@@ -23,6 +23,29 @@ function makeGrid(side: number, step: number, z: number): { positions: Float64Ar
 }
 
 describe("Garment settle early convergence and hierarchical start clearing", (): void => {
+  test("a stretched pose keeps just the carried positions and two histories across patch turns", (): void => {
+    const cloth = makeGrid(4, 0.05, 0);
+    const skin = makeGrid(8, 0.05, -0.003);
+    const touch = prepareGarmentTouch(prepareGarmentSheet(skin.indices, skin.positions.length / 3), skin.positions);
+    const { settle } = prepareGarmentSettle({
+      chart: cloth.positions, indices: cloth.indices, stretch: 0.05,
+      flat: cloth.indices.map((row) => ({ x: cloth.positions[3 * row]!, y: cloth.positions[3 * row + 1]! })),
+      held: [], ties: [], under: [{ touch, gap: 0.001, solid: true }],
+    });
+    let copies: number = 0;
+    class Places extends Float64Array {
+      public override slice(start?: number, end?: number) {
+        ++copies;
+        return super.slice(start, end);
+      }
+    }
+    const start = cloth.positions.map((v, i) => i % 3 === 0 ? 1.5 * v : v);
+    const moved = new Places(start);
+    settle(moved);
+    assert.ok(moved[12]! - moved[0]! < start[12]! - start[0]!);
+    assert.equal(copies, 3);
+  });
+
   test("a projected cloth does not accelerate away from its plane after reaching rest", (): void => {
     const failures: number[][] = [];
     const body = makeGrid(6, 1 / 16, 0);
@@ -30,7 +53,7 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
     const lift: number = 1 / 128;
     const support = prepareGarmentTouch(prepareGarmentSheet(body.indices, body.positions.length / 3), body.positions);
     const reads: number[] = [];
-    const settle = prepareGarmentSettle({
+    const { settle } = prepareGarmentSettle({
       chart: cloth.positions,
       indices: cloth.indices,
       flat: cloth.indices.map((row) => ({ x: cloth.positions[3 * row]!, y: cloth.positions[3 * row + 1]! })),
@@ -83,7 +106,7 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
       x: cloth.positions[3 * row]!,
       y: cloth.positions[3 * row + 1]!,
     }));
-    const settle = prepareGarmentSettle({
+    const { settle } = prepareGarmentSettle({
       chart: cloth.positions,
       indices: cloth.indices,
       flat,

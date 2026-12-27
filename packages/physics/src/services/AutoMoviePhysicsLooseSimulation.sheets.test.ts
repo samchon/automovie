@@ -2,6 +2,8 @@ import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieRigLooseSheet
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { createFindingReport } from "../internal/findings/createFindingReport";
+import { prepareLoose } from "../internal/loose-simulation/prepareLoose";
 import { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
 
 type IProps = AutoMoviePhysicsLooseSimulation.IProps;
@@ -106,18 +108,22 @@ describe("Sheets and volumes that are moved", (): void => {
   });
 
   test("a run over the whole sheet is told for a shear that does not fit its stretch, and the sheet's own fabric is not", (): void => {
-    const told = (own: number, count: number, shear: number): readonly number[] => {
+    const told = (own: number, count: number, shear: number) => {
       const sheet = strip([{ from: 0, count, stretch: STRETCH, shear, density: DENSITY }]).rig.rig.loose![0] as IAutoMovieRigLooseSheet;
-      const read = AutoMoviePhysicsLooseSimulation.simulate({
+      const report = createFindingReport("sheet");
+      const prepared = prepareLoose(report, {
         bodies: [body(0, { ...sheet, shear: own })],
         led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: 0, z: 0 },
         tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 1 / 60 }, start: "settled", most: 1e12,
       });
-      return read.success ? [] : read.errors.filter(({ kind }) => kind === "conflict").map(({ value }) => (value as readonly number[])[2]!);
+      const fabrics = prepared.meshes!.sheets[0]!.fabrics;
+      assert.equal(fabrics.length, 32);
+      for (const fabric of fabrics) assert.equal(fabric.shear, STRETCH / 2);
+      return report.findings.map(({ kind, value }) => [kind, value]);
     };
-    assert.deepEqual(told(STRETCH, 32, STRETCH), [0]);
+    assert.deepEqual(told(STRETCH, 32, STRETCH), [["conflict", [0, 0, 0, STRETCH]]]);
     assert.deepEqual(told(STRETCH, 32, STRETCH / 2), []);
-    assert.deepEqual(told(STRETCH, 16, STRETCH / 2), [16]);
+    assert.deepEqual(told(STRETCH, 16, STRETCH / 2), [["conflict", [0, 0, 16, STRETCH]]]);
   });
 
   test("a way of a stated length keeps a point of a sheet no farther away", (): void => {

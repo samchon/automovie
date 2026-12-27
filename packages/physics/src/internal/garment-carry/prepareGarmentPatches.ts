@@ -25,7 +25,8 @@ import { orderPatches } from "./orderPatches";
  * @param props.held Particles that are drawn back to where the skin carries them.
  * @param props.hold Adds that draw at `positions` to `out`.
  * @param props.grip Its greatest stiffness, against 1 for an edge.
- * @returns Opens one pose. Each call of its result is one turn: it moves the
+ * @returns Opens an independent workspace. Each pose starts at turn zero to take its own
+ *   directions and factor. Each turn moves the
  *   particles in place, drawing the held ones towards `carried`, along the
  *   `walls` they lie on. `clear` pushes the particles off those after each step.
  */
@@ -45,6 +46,7 @@ export function prepareGarmentPatches(props: {
   carried: Float64Array,
   walls: readonly IGarmentWall[],
   clear: () => void,
+  turn: number,
 ) => void {
   const { count, sides, lengths, held, hold, grip } = props;
   const { firsts, starts, patches, weights } = layPatches(count, sides, lengths);
@@ -56,221 +58,220 @@ export function prepareGarmentPatches(props: {
     offsets[i] = entries - firsts[i]!;
     entries += i + 1 - firsts[i]!;
   }
-  const lower = new Float64Array(entries);
-  const rightScratch: Float64Array = new Float64Array(wide);
-  const solScratch: Float64Array = new Float64Array(wide);
   const stiffness: Float64Array = new Float64Array(count);
   for (const v of sides) ++stiffness[v]!;
   for (const v of held) stiffness[v]! += grip;
 
-  /** For each particle the projection onto the directions that its walls leave it. */
-  const free: Float64Array = new Float64Array(9 * count);
-  const pull: Float64Array = new Float64Array(3 * count);
-  const block: Float64Array = new Float64Array(9);
-  const way: Float64Array = new Float64Array(3);
-  const normals: Float64Array = new Float64Array(6);
-  const pivotTol: number = Number.EPSILON * Math.max(1, wide);
   return () => {
-    let turn: number = 0;
+    const lower = new Float64Array(entries);
+    const rightScratch: Float64Array = new Float64Array(wide);
+    const solScratch: Float64Array = new Float64Array(wide);
+    /** For each particle the projection onto the directions that its walls leave it. */
+    const free: Float64Array = new Float64Array(9 * count);
+    const pull: Float64Array = new Float64Array(3 * count);
+    const block: Float64Array = new Float64Array(9);
+    const way: Float64Array = new Float64Array(3);
+    const normals: Float64Array = new Float64Array(6);
+    const pivotTol: number = Number.EPSILON * Math.max(1, wide);
+    const kept = new Float64Array(3 * count);
     let factored: boolean = false;
-    return (positions, carried, walls, clear) => {
+    return (positions, carried, walls, clear, turn) => {
       clear();
-      const kept: Float64Array = positions.slice();
       let least: number = Infinity;
       for (let step: number = 0; step < STEPS; ++step) {
         const stretch: number = gather(positions, carried);
         if (stretch >= least) {
-          positions.set(kept);
+          if (step !== 0) positions.set(kept);
           return;
         }
         least = stretch;
-        kept.set(positions);
-        if (step === 0 && turn++ % RENEW === 0)
+        if (step === 0 && turn % RENEW === 0)
           factored = factor(positions, walls);
         if (!factored) return;
+        kept.set(positions);
         restrict(rightScratch);
         solveFlatCholesky(lower, firsts, offsets, rightScratch, solScratch);
         move(positions, solScratch);
         clear();
       }
     };
-  };
 
-  /** Write the pull on every particle and return the squared stretch behind it. */
-  function gather(positions: Float64Array, carried: Float64Array): number {
-    let stretch: number = 0;
-    pull.fill(0);
-    for (let i: number = 0; i < lengths.length; ++i) {
-      const [a, b] = [3 * sides[2 * i]!, 3 * sides[2 * i + 1]!];
-      const [x, y, z] = [
-        positions[b]! - positions[a]!,
-        positions[b + 1]! - positions[a + 1]!,
-        positions[b + 2]! - positions[a + 2]!,
-      ];
-      const length: number = Math.sqrt(x * x + y * y + z * z);
-      const over: number = length - lengths[i]!;
-      if (over <= 0) continue;
-      stretch += over * over;
-      const share: number = over / length;
-      pull[a]! += share * x;
-      pull[a + 1]! += share * y;
-      pull[a + 2]! += share * z;
-      pull[b]! -= share * x;
-      pull[b + 1]! -= share * y;
-      pull[b + 2]! -= share * z;
+    /** Write the pull on every particle and return the squared stretch behind it. */
+    function gather(positions: Float64Array, carried: Float64Array): number {
+      let stretch: number = 0;
+      pull.fill(0);
+      for (let i: number = 0; i < lengths.length; ++i) {
+        const [a, b] = [3 * sides[2 * i]!, 3 * sides[2 * i + 1]!];
+        const [x, y, z] = [
+          positions[b]! - positions[a]!,
+          positions[b + 1]! - positions[a + 1]!,
+          positions[b + 2]! - positions[a + 2]!,
+        ];
+        const length: number = Math.sqrt(x * x + y * y + z * z);
+        const over: number = length - lengths[i]!;
+        if (over <= 0) continue;
+        stretch += over * over;
+        const share: number = over / length;
+        pull[a]! += share * x;
+        pull[a + 1]! += share * y;
+        pull[a + 2]! += share * z;
+        pull[b]! -= share * x;
+        pull[b + 1]! -= share * y;
+        pull[b + 2]! -= share * z;
+      }
+      hold(positions, carried, pull);
+      return stretch;
     }
-    hold(positions, carried, pull);
-    return stretch;
-  }
 
-  /** Read which way every particle may move, and factor the flat lower-triangular matrix in place. */
-  function factor(
-    positions: Float64Array,
-    walls: readonly IGarmentWall[],
-  ): boolean {
-    for (let i: number = 0; i < count; ++i) release(positions, walls, i);
-    lower.fill(0);
-    for (let i: number = 0; i < count; ++i) join(i, i, stiffness[i]!);
-    for (let i: number = 0; i < sides.length; i += 2)
-      join(sides[i]!, sides[i + 1]!, -1);
-    for (let i: number = 0; i < wide; ++i) {
-      const offI: number = offsets[i]!;
-      const first: number = firsts[i]!;
-      for (let j: number = first; j < i; ++j) {
-        let sum: number = lower[offI + j]!;
-        const offJ: number = offsets[j]!;
-        for (let k: number = Math.max(first, firsts[j]!); k < j; ++k)
-          sum -= lower[offI + k]! * lower[offJ + k]!;
-        const entry: number = sum / lower[offJ + j]!;
-        if (AutoMovieGeometryMath.overflowsBinary64(entry)) return false;
-        lower[offI + j] = entry;
+    /** Read which way every particle may move, and factor the flat lower-triangular matrix in place. */
+    function factor(
+      positions: Float64Array,
+      walls: readonly IGarmentWall[],
+    ): boolean {
+      for (let i: number = 0; i < count; ++i) release(positions, walls, i);
+      lower.fill(0);
+      for (let i: number = 0; i < count; ++i) join(i, i, stiffness[i]!);
+      for (let i: number = 0; i < sides.length; i += 2)
+        join(sides[i]!, sides[i + 1]!, -1);
+      for (let i: number = 0; i < wide; ++i) {
+        const offI: number = offsets[i]!;
+        const first: number = firsts[i]!;
+        for (let j: number = first; j < i; ++j) {
+          let sum: number = lower[offI + j]!;
+          const offJ: number = offsets[j]!;
+          for (let k: number = Math.max(first, firsts[j]!); k < j; ++k)
+            sum -= lower[offI + k]! * lower[offJ + k]!;
+          const entry: number = sum / lower[offJ + j]!;
+          if (AutoMovieGeometryMath.overflowsBinary64(entry)) return false;
+          lower[offI + j] = entry;
+        }
+        let diag: number = lower[offI + i]! + RIDGE;
+        if (AutoMovieGeometryMath.overflowsBinary64(diag)) return false;
+        let taken: number = 0;
+        for (let k: number = first; k < i; ++k) {
+          const value: number = lower[offI + k]!;
+          diag -= value * value;
+          taken += value * value;
+        }
+        if (diag > pivotTol * Math.max(1, taken)) lower[offI + i] = Math.sqrt(diag);
+        else return false;
       }
-      let diag: number = lower[offI + i]! + RIDGE;
-      if (AutoMovieGeometryMath.overflowsBinary64(diag)) return false;
-      let taken: number = 0;
-      for (let k: number = first; k < i; ++k) {
-        const value: number = lower[offI + k]!;
-        diag -= value * value;
-        taken += value * value;
-      }
-      if (!(diag > 0) || diag <= pivotTol * Math.max(1, taken)) return false;
-      lower[offI + i] = Math.sqrt(diag);
+      return true;
     }
-    return true;
-  }
 
-  function release(
-    positions: Float64Array,
-    walls: readonly IGarmentWall[],
-    i: number,
-  ): void {
-    let found: number = 0;
-    for (const { planes, on, gaps } of walls) {
-      const [at, to]: [number, number] = [3 * i, 4 * i];
-      const [x, y, z] = [planes[to]!, planes[to + 1]!, planes[to + 2]!];
-      if (!on[i] || found > 3) continue;
-      if (
-        x * positions[at]! + y * positions[at +
-        1]! + z * positions[at +
-        2]! - planes[to +
-        3]! >
-        gaps[i]! + TOUCH
-      )
-        continue;
-      // The pull may still lift it off its own surface.
-      if (
-        found === 0 &&
-        x * pull[at]! + y * pull[at +
-        1]! + z * pull[at +
-        2]! > 0
-      )
-        continue;
-      const along: number = found
-        ? x * normals[0]! + y * normals[1]! + z * normals[2]!
-        : 0;
-      const [u, v, w] = [
-        x - along * normals[0]!,
-        y - along * normals[1]!,
-        z - along * normals[2]!,
-      ];
-      const length: number = Math.sqrt(u * u + v * v + w * w);
-      if (length < APART) continue;
-      normals[found] = u / length;
-      normals[found + 1] = v / length;
-      normals[found + 2] = w / length;
-      found += 3;
+    function release(
+      positions: Float64Array,
+      walls: readonly IGarmentWall[],
+      i: number,
+    ): void {
+      let found: number = 0;
+      for (const { planes, on, gaps } of walls) {
+        const [at, to]: [number, number] = [3 * i, 4 * i];
+        const [x, y, z] = [planes[to]!, planes[to + 1]!, planes[to + 2]!];
+        if (!on[i] || found > 3) continue;
+        if (
+          x * positions[at]! + y * positions[at +
+          1]! + z * positions[at +
+          2]! - planes[to +
+          3]! >
+          gaps[i]! + TOUCH
+        )
+          continue;
+        // The pull may still lift it off its own surface.
+        if (
+          found === 0 &&
+          x * pull[at]! + y * pull[at +
+          1]! + z * pull[at +
+          2]! > 0
+        )
+          continue;
+        const along: number = found
+          ? x * normals[0]! + y * normals[1]! + z * normals[2]!
+          : 0;
+        const [u, v, w] = [
+          x - along * normals[0]!,
+          y - along * normals[1]!,
+          z - along * normals[2]!,
+        ];
+        const length: number = Math.sqrt(u * u + v * v + w * w);
+        if (length < APART) continue;
+        normals[found] = u / length;
+        normals[found + 1] = v / length;
+        normals[found + 2] = w / length;
+        found += 3;
+      }
+      for (let r: number = 0; r < 3; ++r)
+        for (let c: number = 0; c < 3; ++c) {
+          let value: number = r === c ? 1 : 0;
+          for (let k: number = 0; k < found; k += 3)
+            value -= normals[k +
+            r]! * normals[k +
+            c]!;
+          free[9 * i + 3 * r + c] = value;
+        }
     }
-    for (let r: number = 0; r < 3; ++r)
-      for (let c: number = 0; c < 3; ++c) {
-        let value: number = r === c ? 1 : 0;
-        for (let k: number = 0; k < found; k += 3)
-          value -= normals[k +
-          r]! * normals[k +
-          c]!;
-        free[9 * i + 3 * r + c] = value;
-      }
-  }
 
-  /** Add the stiffness between two particles to every pair of their patches, below the diagonal. */
-  function join(a: number, b: number, share: number): void {
-    for (let r: number = 0; r < 3; ++r)
-      for (let c: number = 0; c < 3; ++c) {
-        let sum: number = 0;
-        for (let k: number = 0; k < 3; ++k)
-          sum += free[9 * a +
-          3 * r +
-          k]! * free[9 * b +
-          3 * k +
-          c]!;
-        block[3 * r + c] = share * sum;
-      }
-    for (let i: number = starts[a]!; i < starts[a + 1]!; ++i)
-      for (let j: number = starts[b]!; j < starts[b + 1]!; ++j) {
-        const k: number = 3 * patches[i]!;
-        const l: number = 3 * patches[j]!;
-        const both: number = weights[i]! * weights[j]!;
-        for (let r: number = 0; r < 3; ++r)
-          for (let c: number = 0; c < 3; ++c) {
-            const val: number = both * block[3 * r + c]!;
-            if (l + c <= k + r) lower[offsets[k + r]! + l + c]! += val;
-            if (a !== b && k + r <= l + c) lower[offsets[l + c]! + k + r]! += val;
-          }
-      }
-  }
+    /** Add the stiffness between two particles to every pair of their patches, below the diagonal. */
+    function join(a: number, b: number, share: number): void {
+      for (let r: number = 0; r < 3; ++r)
+        for (let c: number = 0; c < 3; ++c) {
+          let sum: number = 0;
+          for (let k: number = 0; k < 3; ++k)
+            sum += free[9 * a +
+            3 * r +
+            k]! * free[9 * b +
+            3 * k +
+            c]!;
+          block[3 * r + c] = share * sum;
+        }
+      for (let i: number = starts[a]!; i < starts[a + 1]!; ++i)
+        for (let j: number = starts[b]!; j < starts[b + 1]!; ++j) {
+          const k: number = 3 * patches[i]!;
+          const l: number = 3 * patches[j]!;
+          const both: number = weights[i]! * weights[j]!;
+          for (let r: number = 0; r < 3; ++r)
+            for (let c: number = 0; c < 3; ++c) {
+              const val: number = both * block[3 * r + c]!;
+              if (l + c <= k + r) lower[offsets[k + r]! + l + c]! += val;
+              if (a !== b && k + r <= l + c) lower[offsets[l + c]! + k + r]! += val;
+            }
+        }
+    }
 
-  /** Gather the pull on the patches into the flat scratch vector. */
-  function restrict(right: Float64Array): void {
-    right.fill(0);
-    for (let i: number = 0; i < count; ++i)
-      for (let axis: number = 0; axis < 3; ++axis) {
-        let sum: number = 0;
-        for (let c: number = 0; c < 3; ++c)
-          sum += free[9 * i +
-          3 * axis +
-          c]! * pull[3 * i +
-          c]!;
-        for (let k: number = starts[i]!; k < starts[i +
-          1]!; ++k)
-          right[3 * patches[k]! +
-          axis]! += weights[k]! * sum;
-      }
-  }
+    /** Gather the pull on the patches into the flat scratch vector. */
+    function restrict(right: Float64Array): void {
+      right.fill(0);
+      for (let i: number = 0; i < count; ++i)
+        for (let axis: number = 0; axis < 3; ++axis) {
+          let sum: number = 0;
+          for (let c: number = 0; c < 3; ++c)
+            sum += free[9 * i +
+            3 * axis +
+            c]! * pull[3 * i +
+            c]!;
+          for (let k: number = starts[i]!; k < starts[i +
+            1]!; ++k)
+            right[3 * patches[k]! +
+            axis]! += weights[k]! * sum;
+        }
+    }
 
-  function move(positions: Float64Array, steps: Float64Array): void {
-    for (let i: number = 0; i < count; ++i) {
-      way.fill(0);
-      for (let k: number = starts[i]!; k < starts[i + 1]!; ++k)
+    function move(positions: Float64Array, steps: Float64Array): void {
+      for (let i: number = 0; i < count; ++i) {
+        way.fill(0);
+        for (let k: number = starts[i]!; k < starts[i + 1]!; ++k)
+          for (let axis: number = 0; axis < 3; ++axis)
+            way[axis]! += weights[k]! * steps[3 * patches[k]! +
+            axis]!;
         for (let axis: number = 0; axis < 3; ++axis)
-          way[axis]! += weights[k]! * steps[3 * patches[k]! +
-          axis]!;
-      for (let axis: number = 0; axis < 3; ++axis)
-        for (let c: number = 0; c < 3; ++c)
-          positions[3 * i +
-          axis]! += REACH * free[9 * i +
-          3 * axis +
-          c]! * way[c]!;
+          for (let c: number = 0; c < 3; ++c)
+            positions[3 * i +
+            axis]! += REACH * free[9 * i +
+            3 * axis +
+            c]! * way[c]!;
+      }
     }
-  }
+  };
 }
 
 /** Solve `L L^T x = b`. Row `i` of `L` holds nothing before column `firsts[i]`. */

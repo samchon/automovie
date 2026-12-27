@@ -19,6 +19,12 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
   if (!followed.success) return followed;
   const follow = followed.value;
   const bearer: IGarmentTouch = prepareGarmentTouch(sheet, skin.positions, skin.thickness, root);
+  // Every outer layer can rest on the same frozen layer. Its neutral boxes
+  // depend on the vertices and their incidence, never on the requested gap.
+  const supports = new Map<ArrayLike<number>, Map<ArrayLike<number>, {
+    sheet: ReturnType<typeof prepareGarmentSheet>;
+    root: ReturnType<typeof boxGarmentSheet>;
+  }>>();
   let posed: ArrayLike<number> = skin.positions;
   return { success: true, value: { pose, bind } };
 
@@ -27,27 +33,46 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     bearer.pose(positions);
   }
 
+  function touchOf({ positions, indices, thickness }: IAutoMovieGarmentSolver.IObstacle): IGarmentTouch {
+    let surfaces = supports.get(positions);
+    if (!surfaces) supports.set(positions, surfaces = new Map());
+    let support = surfaces.get(indices);
+    if (!support) {
+      const sheet = prepareGarmentSheet(indices, positions.length / 3);
+      support = { sheet, root: boxGarmentSheet(sheet, positions) };
+      surfaces.set(indices, support);
+    }
+    // A contact reader owns its offsets, refitted boxes and current normals.
+    return prepareGarmentTouch(support.sheet, positions, thickness, support.root);
+  }
+
   function bind(
     cloth: IAutoMovieGarmentSolver.ICarried,
   ): ReturnType<IAutoMovieGarmentSolver.ICarrier["bind"]> {
     const chart: Float64Array = Float64Array.from(cloth.positions);
-    const bound: ReturnType<typeof follow> = follow(chart);
-    if (!bound.success) return bound;
-    const carry = bound.value;
-    const beneath: readonly IGarmentTouch[] = cloth.under.map(touchOf);
-    const settle: ReturnType<typeof prepareGarmentSettle> = prepareGarmentSettle({
+    // Binding reads the neutral surface even when a previous layer has already moved.
+    // A variable skin offset changes the closest contact but not the underlying skin.
+    const anchors = skin.thickness?.faces ? undefined : new Uint32Array(chart.length / 3);
+    if (posed !== skin.positions) bearer.pose(skin.positions);
+    const { settle, addLayer } = prepareGarmentSettle({
       chart,
+      anchors,
       indices: cloth.indices,
       flat: cloth.flat,
       thickness: cloth.thickness,
       stretch: cloth.stretch,
       held: cloth.held,
       ties: cloth.ties,
-      under: [
-        { touch: bearer, gap: cloth.clearance, solid: true },
-        ...beneath.map((touch, i) => ({ touch, gap: cloth.under[i]!.clearance, solid: false })),
-      ],
+      under: [{ touch: bearer, gap: cloth.clearance, solid: true }],
     });
+    if (posed !== skin.positions) bearer.pose(posed);
+    const bound: ReturnType<typeof follow> = follow(chart, anchors);
+    if (!bound.success) return bound;
+    // A failed binding may be retried with fresh copies of the same lower
+    // layers. Only a cloth the skin can carry needs their neutral surfaces.
+    const beneath: readonly IGarmentTouch[] = cloth.under.map(touchOf);
+    for (const [i, touch] of beneath.entries()) addLayer(touch, cloth.under[i]!.clearance);
+    const carry = bound.value;
     return {
       success: true,
       value: (under, unturned, pierced) => {
@@ -60,7 +85,3 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     };
   }
 };
-
-function touchOf({ positions, indices, thickness }: IAutoMovieGarmentSolver.ISurface): IGarmentTouch {
-  return prepareGarmentTouch(prepareGarmentSheet(indices, positions.length / 3), positions, thickness);
-}

@@ -27,10 +27,12 @@ export function frameGarmentFace(
     AutoMovieGeometryMath.hypot(edge[0], edge[1], edge[2]),
     AutoMovieGeometryMath.hypot(off[0], off[1], off[2]),
   ];
-  if (!(length > 0 && area > 0)) return null;
-  const along: Vector = [edge[0] / length, edge[1] / length, edge[2] / length];
-  const out: Vector = [off[0] / area, off[1] / area, off[2] / area];
-  return [along, out, V.cross(out, along)];
+  if (length > 0 && area > 0) {
+    const along: Vector = [edge[0] / length, edge[1] / length, edge[2] / length];
+    const out: Vector = [off[0] / area, off[1] / area, off[2] / area];
+    return [along, out, V.cross(out, along)];
+  }
+  return null;
 }
 
 type Vector = IGarmentBind.Vector;

@@ -55,6 +55,7 @@ export function prepareGarmentFollow(
 ): IAutoMovieResult<
   (
     points: ArrayLike<number>,
+    anchors?: Uint32Array,
   ) => IAutoMovieResult<GarmentFollow, IAutoMovieGeometryError, null>,
   IAutoMovieGeometryError,
   null
@@ -75,6 +76,7 @@ export function prepareGarmentFollow(
 
   function bind(
     points: ArrayLike<number>,
+    anchors?: Uint32Array,
   ): IAutoMovieResult<GarmentFollow, IAutoMovieGeometryError, null> {
     const corners: IGarmentBind[] = [];
     /** Of each corner, the place of its face among those that carry any. */
@@ -84,12 +86,17 @@ export function prepareGarmentFollow(
     const known: Map<string, number> = new Map();
     const places: Uint32Array = new Uint32Array(8 * points.length / 3);
     const weights: Float64Array = new Float64Array(places.length);
+    const shares: Float64Array = new Float64Array(3);
     for (let i: number = 0; i < points.length; i += 3) {
-      const own: IGarmentPlace = nearest([
-        points[i]!,
-        points[i + 1]!,
-        points[i + 2]!,
-      ]);
+      const point: Vector = [points[i]!, points[i + 1]!, points[i + 2]!];
+      const face = anchors?.[i / 3];
+      // The contact pass already found the supporting face. Recover its
+      // barycentric location without another search across the whole skin.
+      const own: IGarmentPlace = face === undefined ? nearest(point) : {
+        face,
+        distance: measureGarmentFace(sheet.indices, positions, face, ...point, shares),
+        shares: [shares[0]!, shares[1]!, shares[2]!],
+      };
       const home: Vector = placeOf(own);
       const cell: number[] = [0, 1, 2].map((axis) =>
         Math.floor(points[i + axis]! / CELL),

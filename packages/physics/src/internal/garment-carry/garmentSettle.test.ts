@@ -44,7 +44,7 @@ function patternOf({ positions, indices }: { positions: Float64Array; indices: n
 
 function longest(from: Float64Array, to: Float64Array, indices: readonly number[]): number {
   const length = (p: Float64Array, a: number, b: number): number =>
-    Math.hypot(...[0, 1, 2].map((axis) => p[3 * a + axis]! - p[3 * b + axis]!));
+    AutoMovieGeometryMath.hypot(p[3 * a]! - p[3 * b]!, p[3 * a + 1]! - p[3 * b + 1]!, p[3 * a + 2]! - p[3 * b + 2]!);
   return Math.max(...indices.map((a, i) => {
     const b: number = indices[i % 3 === 2 ? i - 2 : i + 1]!;
     return length(to, a, b) / length(from, a, b);
@@ -169,7 +169,7 @@ describe("garment settle", () => {
     const test = AutoMovieGeometryMeshCrossingQuery.prepareSelf({
       positions: Array.from(chart), indices, normals: null, uvs: null, skin: null,
     });
-    const settle = prepareGarmentSettle({
+    const { settle } = prepareGarmentSettle({
       chart, indices, flat: patternOf({ positions: chart, indices }), stretch: 0.5,
       held: [], ties: [], thickness: { base: d / 32 },
       under: [{ touch: touchOf(skin), gap: d / 32, solid: true }],
@@ -188,6 +188,37 @@ describe("garment settle", () => {
     assert.deepEqual(rest, chart);
   });
 
+  it("restores support under a separate panel pushed by a local crossing", () => {
+    // Two opposite faces stay together, so only those two enter the crossing
+    // patch. Their thickness pushes the small triangle below them off its plane.
+    const gap: number = 1 / 1024;
+    const z: number = 1.5 * gap;
+    const chart = Float64Array.of(
+      -0.06, -0.06, z, 0.06, -0.06, z, 0, 0.06, z,
+      -0.01, -0.01, gap, 0.01, -0.01, gap, 0, 0.01, gap,
+    );
+    const indices = [0, 1, 2, 0, 2, 1, 3, 4, 5];
+    const support = touchOf(skin);
+    let below: number = 0;
+    const { settle } = prepareGarmentSettle({
+      chart, indices, flat: patternOf({ positions: chart, indices }), stretch: 0.5,
+      held: [], ties: [], thickness: { base: gap },
+      under: [{ solid: true, gap, touch: {
+        ...support,
+        near(face, x, y, height, place): number {
+          if (height < gap / 2 && Math.abs(x) < 0.02 && Math.abs(y) < 0.02) ++below;
+          return support.near(face, x, y, height, place);
+        },
+      } }],
+    });
+    const pose = chart.slice();
+    const reports: number[][] = [];
+    settle(pose, (...pair) => reports.push(pair));
+    assert.deepEqual(reports, [[0, 1]]);
+    assert.ok(below > 0);
+    for (const i of [11, 14, 17]) assert.ok(pose[i]! >= gap - 1e-12);
+  });
+
   it("tells the faces that it cannot part, since they stand on the same three points", () => {
     const chart = Float64Array.of(-0.03, -0.03, 0.05, 0.03, -0.03, 0.05, 0, 0.03, 0.05);
     const indices = [0, 1, 2, 0, 2, 1];
@@ -195,7 +226,7 @@ describe("garment settle", () => {
     prepareGarmentSettle({
       chart, indices, flat: patternOf({ positions: chart, indices }), stretch: 0.5, held: [], ties: [], thickness: { base: 0.001 },
       under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
-    })(chart.slice(), (...pair) => left.push(pair));
+    }).settle(chart.slice(), (...pair) => left.push(pair));
     assert.deepEqual(left, [[0, 1]]);
   });
 
@@ -203,7 +234,7 @@ describe("garment settle", () => {
     const sheet = grid(40, 0.0095, () => 0.003);
     const wave = (x: number): number => 0.02 * AutoMovieGeometryMath.sin(10 * Math.PI * x);
     const support = touchOf(skin);
-    const run = prepareGarmentSettle({
+    const { settle: run } = prepareGarmentSettle({
       chart: sheet.positions, indices: sheet.indices, flat: patternOf(sheet), stretch: 0.5, held: [], ties: [],
       thickness: { base: 0.001 }, under: [{ touch: support, gap: 0.001, solid: true }],
     });
@@ -227,7 +258,7 @@ describe("garment settle", () => {
     const p = 16 * step;
     const chart = Float64Array.of(-p, -p, step, p, -p, step, -p, p, step);
     const indices = [0, 1, 2];
-    const settle = prepareGarmentSettle({
+    const { settle } = prepareGarmentSettle({
       chart, indices, flat: patternOf({ positions: chart, indices }), stretch: 0.5,
       held: [], ties: [], thickness: { base: step / 4 },
       under: [{ touch: support, gap: step / 4, solid: true }],
@@ -248,7 +279,7 @@ describe("garment settle", () => {
     assert.deepEqual(rest, chart);
   });
 
-  const settle = prepareGarmentSettle({
+  const { settle } = prepareGarmentSettle({
     chart: cloth.positions, indices: cloth.indices, flat: patternOf(cloth), stretch: 0.5, held: [], ties: [],
     under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
   });
@@ -259,7 +290,7 @@ describe("garment settle", () => {
       const positions = chart.slice();
       prepareGarmentSettle({
         chart, indices, flat: patternOf({ positions: chart, indices }), stretch: 0.5, held: [], ties: [], under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
-      })(positions);
+      }).settle(positions);
       for (const [i, value] of positions.entries()) assert.ok(Math.abs(value - chart[i]!) < 1e-12);
     }
   });
@@ -274,11 +305,12 @@ describe("garment settle", () => {
     const settleTight = (worn: number): Float64Array => {
       const positions = cloth.positions.map((value, i) => i % 3 === 0 ? 0.85 * value : value);
       // A ripple that pressed cloth grows into a fold.
-      for (let i: number = 0; i < positions.length; i += 3) positions[i + 2]! += 0.0005 * (1 + Math.cos(positions[i]! / 0.85 * Math.PI / 0.02));
+      for (let i: number = 0; i < positions.length; i += 3)
+        positions[i + 2]! += 0.0005 * (1 + AutoMovieGeometryMath.cos(positions[i]! / 0.85 * Math.PI / 0.02));
       prepareGarmentSettle({
         chart: cloth.positions, indices: cloth.indices, flat: patternOf(cloth, worn), stretch: 0.5, held: [], ties: [],
         under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
-      })(positions);
+      }).settle(positions);
       return positions;
     };
     const height = (p: Float64Array): number => Math.max(...p.filter((_, i) => i % 3 === 2));
@@ -296,10 +328,11 @@ describe("garment settle", () => {
       prepareGarmentSettle({
         chart: cloth.positions, indices: cloth.indices, flat: patternOf(cloth), stretch: 0.5, held: rows, ties: [],
         under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
-      })(positions);
+      }).settle(positions);
       return Math.max(...held.map((i) => Math.abs(positions[3 * i + 1]! - carried[3 * i + 1]!)));
     };
-    assert.ok(run(held) < 0.5 * run([]), `${run(held)} ${run([])}`);
+    const kept = run(held), free = run([]);
+    assert.ok(kept < 0.5 * free, `${kept} ${free}`);
   });
 
   it("depends on no pose before it", () => {
@@ -314,7 +347,7 @@ describe("garment settle", () => {
   it("lies clear of a hump between its points", () => {
     const touch = touchOf(skin);
     const close = grid(8, 0.02, () => 0.0004);
-    const run = prepareGarmentSettle({
+    const { settle: run } = prepareGarmentSettle({
       chart: close.positions, indices: close.indices, flat: patternOf(close), stretch: 0.5, held: [], ties: [], under: [{ touch, gap: 0.001, solid: true }],
     });
     const hump = (x: number, y: number): number => 0.02 * Math.exp(-(x * x + y * y) / 0.001);
@@ -335,7 +368,7 @@ describe("garment settle", () => {
     const lower = grid(10, 0.02, () => 0.002);
     const [body, layer] = [touchOf(skin), touchOf(lower)];
     const last: number = cloth.positions.length / 3 - 1;
-    const run = prepareGarmentSettle({
+    const { settle: run } = prepareGarmentSettle({
       chart: cloth.positions, indices: cloth.indices, flat: patternOf(cloth), stretch: 0.5, held: [], ties: [[0, last]],
       under: [{ touch: body, gap: 0.0005, solid: true }, { touch: layer, gap: 0.0005, solid: false }],
     });
@@ -345,7 +378,7 @@ describe("garment settle", () => {
     for (let i: number = 2; i < positions.length; i += 3) if (positions[i]! < 0.0109) assert.fail(`${positions[i]}`);
     const apart = cloth.positions.map((value, i) => i % 3 === 2 ? value : 1.2 * value);
     run(apart);
-    const span = (p: Float64Array): number => Math.hypot(p[0]! - p[3 * last]!, p[1]! - p[3 * last + 1]!);
+    const span = (p: Float64Array): number => AutoMovieGeometryMath.hypot(p[0]! - p[3 * last]!, p[1]! - p[3 * last + 1]!);
     assert.ok(span(apart) < 1.01 * span(cloth.positions));
   });
 
@@ -359,7 +392,7 @@ describe("garment settle", () => {
     };
     const touch = touchOf(pair);
     const high = grid(8, 0.02, () => 0.01);
-    const run = prepareGarmentSettle({
+    const { settle: run } = prepareGarmentSettle({
       chart: high.positions, indices: high.indices, flat: patternOf(high), stretch: 0.5, held: [], ties: [], under: [{ touch, gap: 0.001, solid: true }],
     });
     touch.pose(pair.positions.map((value, i) => i >= 3 * count && i % 3 === 2 ? 0.009 : value));
