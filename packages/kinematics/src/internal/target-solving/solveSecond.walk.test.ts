@@ -1,0 +1,141 @@
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMovieResolvedPose, IAutoMovieStaging } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { readTerm } from "../approach-laying/readTerm";
+import { activeAt } from "../frame-moving/activeAt";
+import { frameOfLink } from "../frame-moving/frameOfLink";
+import { speedOfPoint } from "../frame-moving/speedOfPoint";
+import { velocityOfLink } from "../frame-moving/velocityOfLink";
+import { firstWay } from "../leg-solving/firstWay";
+import type { ITimed } from "../leg-solving/ITimed";
+import { layBase } from "../root-carrying/layBase";
+import { statementInterval } from "../schedule-setting/statementInterval";
+import { acceptStaged } from "../test/acceptStaged";
+import { HORSE_WALK } from "../test/trial/HORSE_WALK";
+import { createHorseWalk } from "../test/trial/createHorseWalk";
+import { createPersonWalk } from "../test/trial/createPersonWalk";
+import { readHorseWalk } from "../test/trial/readHorseWalk";
+import { withTimed } from "../test/trial/withTimed";
+import { solveSecond } from "./solveSecond";
+
+/** Ask the original joint and contact graph only at the boundaries under test. */
+function walk(timed: ITimed, name: string, count: number) {
+  const { staging, schedule: { seconds }, passes } = timed;
+  const body = staging.bodies.findIndex((one) => one.id === name);
+  const { rig } = staging.bodies[body]!;
+  const contacts = staging.statements.flatMap((one, number) =>
+    one.statement.type !== "relation" ? [] : [{
+      name: one.address.path.at(-1)!, number, ...statementInterval(staging, seconds, number),
+    }]);
+  assert.equal(contacts.length, count);
+  const movement = acceptStaged(firstWay(timed, {
+    ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+  }, 0));
+  const { pieces } = movement;
+  const base = pieces.find((one) => one.body === body)!;
+  const open = [{ body, root: true, coordinates: Int32Array.from(rig.coordinates.keys()) }];
+  const stated = (_: number, freedom: number | "root") => freedom === "root" || base.coordinates[freedom] != null;
+  let calls = 0;
+  let rounds = 0;
+  const counted = { ...timed, passes: { ...passes, solvePose: (...args: Parameters<typeof passes.solvePose>) => {
+    ++calls;
+    const answer = passes.solvePose(...args);
+    if (answer.value) rounds += answer.value.rounds;
+    return answer;
+  } } };
+  const solve = (second: number) => {
+    const props = { unit: name, open, second, pieces, stated, solved: [] };
+    const { pose } = acceptStaged(solveSecond(counted, props));
+    return { pose, rates: (rated: "left" | "right") => acceptStaged(solveSecond(counted, { ...props, near: pose, rated })).pose };
+  };
+  const sample = (pose: IAutoMovieResolvedPose, site: string) => {
+    const one = pose.bodies.find((item) => item.body === body)!;
+    const { on } = rig.rig.sites!.find(({ id }) => id === site)!;
+    assert.equal(on.type, "link");
+    const link = rig.links.findIndex(({ id }) => id === on.id);
+    const swept = acceptStaged(passes.sweepTree({ rig, pose: one, want: { velocities: true } }));
+    const at = frameOfLink(swept.frames, link);
+    const arm = Q.rotateVector(at.rotation, on.frame.position);
+    const speed = speedOfPoint(velocityOfLink(swept.velocities!, link), arm);
+    return { position: V.add(at.position, arm), speed: V.length(speed), joints: one.rates! };
+  };
+  const border = (id: string, site: string, end: "start" | "end", interior?: number) => {
+    const contact = contacts.find((one) => one.name === id)!;
+    const second = contact[end];
+    const direction = end === "start" ? 1 : -1;
+    // Use a quarter of the nearest distinct gap. A neighbouring contact
+    // cannot stand in for the one that starts or ends at this very knot.
+    let gap = contact.end - contact.start;
+    for (const time of seconds) if (time !== second) gap = Math.min(gap, Math.abs(time - second));
+    const present = (time: number) => activeAt(staging, seconds, time).includes(contact.number);
+    assert.ok(gap > 0 && present(second) && present(second + direction * gap / 4) && !present(second - direction * gap / 4));
+    const knot = solve(second);
+    const held = sample(knot.rates(end === "start" ? "right" : "left"), site);
+    const other = sample(knot.rates(end === "start" ? "left" : "right"), site);
+    const detail = JSON.stringify({ id, second, calls, rounds, speed: held.speed, height: held.position.y });
+    assert.ok(calls > 0 && held.joints.length === rig.coordinates.length && other.joints.length === held.joints.length, detail);
+    assert.ok(V.distance(held.position, other.position) < 1e-8, detail);
+    assert.ok(Math.abs(held.position.y) <= staging.staging.tolerance.distance && held.speed <= 1e-8, detail);
+    if (interior !== undefined) {
+      assert.ok(contact.start < interior && interior < contact.end);
+      const inside = sample(solve(interior).pose, site);
+      assert.ok(V.distance(inside.position, held.position) <= staging.staging.tolerance.distance, detail);
+      assert.ok(inside.speed <= 1e-8, detail);
+    }
+    return { second, held, other };
+  };
+  return { base, border, rig, contacts };
+}
+
+for (const [h, mass, second] of [[1.75, 70, 2.59], [1.55, 52, 2.338]] as const)
+  for (const variant of ["base", "bare"] as const)
+    test(`the last toes stand through ${second} s on a ${h} m walk with ${variant}`, () => {
+      withTimed(createPersonWalk(h, mass, variant), (timed) => {
+        const { rig, border } = walk(timed, "person", 11);
+        assert.ok(Math.abs(rig.mass! - mass) < 1e-8);
+        border("leftToesAfter", "leftToes", "start", second);
+      });
+    });
+
+for (const height of [1.655, 1.42])
+  for (const phase of ["both", "before", "after", "neither", "bare"] as const)
+    test(`the right foreleg keeps its ${phase} supports at ${height} m`, () => {
+      const original = createHorseWalk(height, phase === "bare" ? "bare" : "base");
+      const before = phase !== "neither" && phase !== "after";
+      const after = phase !== "neither" && phase !== "before";
+      const stage: IAutoMovieStaging = { ...original, statements: original.statements
+        .filter(({ id }) => id !== "rightForeBefore" || before)
+        .map((one) => one.type !== "cycle" || after ? one : {
+          ...one, members: one.members.filter(({ statements }) => statements.every(({ id }) => id !== "rightForeStands")),
+        }) };
+      withTimed(stage, (timed) => {
+        const { rig, base, border } = walk(timed, "horse", 6 + Number(before) + Number(after));
+        const { period } = readHorseWalk(height);
+        const reach = period * 0.5;
+        const release = period * (HORSE_WALK.stance.Fore / HORSE_WALK.period - 0.5);
+        const axis = rig.coordinates.findIndex(({ of, axis }) => of === "rightForeCarpus" && axis === "fold");
+        assert.ok(axis >= 0);
+        if (before) {
+          const lifted = border("rightForeBefore", "rightForeHoof", "end", release / 2);
+          assert.ok(Math.abs(lifted.second - release) < 1e-10);
+        }
+        if (after) {
+          const landed = border("rightForeStands", "rightForeHoof", "start", 0.979 * period / 0.904);
+          assert.ok(Math.abs(landed.second - reach) < 1e-10);
+        }
+        if (phase === "bare") return;
+        const curve = base.coordinates[axis]!;
+        const middle = (reach + release) / 2;
+        const [fold, rate] = readTerm(curve, middle, "left");
+        assert.ok(Math.abs(fold - 68.7) <= 1e-8);
+        assert.ok(Math.abs(readTerm(curve, middle, "right")[1] - rate) <= 1e-8);
+        let greatest = -Infinity;
+        for (let i = 0; i <= 100; ++i) {
+          const second = (0.097 + 0.403 * i / 100) * period;
+          greatest = Math.max(greatest, readTerm(curve, second, "right")[0]);
+        }
+        assert.ok(Math.abs(greatest - 68.7) <= 5.7);
+      });
+    });
