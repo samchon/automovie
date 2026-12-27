@@ -84,15 +84,23 @@ export function drawHumanNail(
       AutoMovieGeometryMath.pow(FALL.end, power) - AutoMovieGeometryMath.pow(far(share), power), 1 / power);
   };
   const outer: readonly number[] = [...ACROSS.map((x) => -x).reverse(), 0, ...ACROSS];
+  // The two banks and the centre also set the depth of the adjacent sections.
+  const plate: IHumanSkinPoint[][] = ALONG.map((share: number): IHumanSkinPoint[] => {
+    const half: number = halfAt(share);
+    return [-0.92, ...outer, 0.92].map((x: number): IHumanSkinPoint => put(share, x * half));
+  });
 
   /** Point of the inner side, as deep under the outer one as the sketches beside it allow. */
-  const under = (i: number, x: number, depth: number): AutoMovieVector3Tuple => {
-    const [own, ...beside]: IHumanSkinPoint[] =
-      [i, i - 1, i + 1].filter((k) => k in ALONG).map((k) => put(ALONG[k]!, x * halfAt(ALONG[k]!)));
-    return V.sub(own!.at, V.scale(own!.out, limitHumanOffset(own!, beside, wide * depth)));
+  const under = (i: number, column: number, depth: number): AutoMovieVector3Tuple => {
+    const own: IHumanSkinPoint = plate[i]![column]!;
+    const beside: IHumanSkinPoint[] = [];
+    if (i > 0) beside.push(plate[i - 1]![column]!);
+    if (i + 1 < plate.length) beside.push(plate[i + 1]![column]!);
+    return V.sub(own.at, V.scale(own.out, limitHumanOffset(own, beside, wide * depth)));
   };
-  const rows: AutoMovieVector3Tuple[][] = ALONG.map((share, i) =>
-    [under(i, -0.92, RIM), ...outer.map((x) => put(share, x * halfAt(share)).at), under(i, 0.92, RIM), under(i, 0, BODY)]);
+  const rows: AutoMovieVector3Tuple[][] = plate.map((row, i) => [
+    under(i, 0, RIM), ...row.slice(1, -1).map(({ at }) => at), under(i, row.length - 1, RIM), under(i, 1 + ACROSS.length, BODY),
+  ]);
   const edge: AutoMovieVector3Tuple[] = rows.at(-1)!;
   const inside: AutoMovieVector3Tuple = V.combine([0, 90, 180, 270].map((turn) => [1 / 4, tube.at(placeAt(1), turn)]));
   rows.push(...FRONT.map((share) => edge.map((point) => V.add(V.scale(point, 1 - share), V.scale(inside, share)))));

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -19,7 +20,7 @@ function girthOf(tube: IHumanLimbTube, place: number): number {
   const points: AutoMovieVector3Tuple[] = Array.from({ length: 360 }, (_, direction) => tube.at(place, direction));
   return points.reduce((sum, [x, y, z], i) => {
     const [a, b, c] = points[(i + 1) % points.length]!;
-    return sum + Math.hypot(a - x, b - y, c - z);
+    return sum + AutoMovieGeometryMath.hypot(a - x, b - y, c - z);
   }, 0);
 }
 

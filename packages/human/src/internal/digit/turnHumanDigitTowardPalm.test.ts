@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
@@ -18,7 +19,7 @@ describe("turnHumanDigitTowardPalm", () => {
   test("keeps the direction at zero degrees and returns a unit vector", () => {
     near(turnHumanDigitTowardPalm([0, 1, 0], [0, 0, 1], 0), [0, 1, 0]);
     const turned: AutoMovieVector3Tuple = turnHumanDigitTowardPalm([0.6, 0.8, 0], [0, 0, 5], 47);
-    assert.ok(Math.abs(Math.hypot(...turned) - 1) <= TOLERANCE);
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(...turned) - 1) <= TOLERANCE);
   });
 });
 

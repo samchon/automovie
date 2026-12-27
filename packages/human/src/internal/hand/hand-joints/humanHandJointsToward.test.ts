@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -17,7 +18,7 @@ test("spreads to the side of the thumb and bends toward the palm", (): void => {
 
 test("follows the frame of the hand with a unit direction", (): void => {
   const [a, b]: AutoMovieVector3Tuple[] = [FRAME, TURNED].map((frame) => humanHandJointsToward(frame, -26.1, 21.5));
-  assert.ok(Math.abs(Math.hypot(...a!) - 1) <= 1e-12);
+  assert.ok(Math.abs(AutoMovieGeometryMath.hypot(...a!) - 1) <= 1e-12);
   near(b!, [a![0], -a![2], a![1]]);
 });
 

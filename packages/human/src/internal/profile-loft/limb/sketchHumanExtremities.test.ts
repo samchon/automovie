@@ -30,7 +30,7 @@ function planeOf(row: readonly AutoMovieVector3Tuple[]): { readonly middle: Auto
 test.each(["averageWoman", "averageMan", "smallWoman", "child"] as const)(
   "every section of a digit of %s goes on from the one before it", (name): void => {
     // The arm leads the palm, and so the roots that dive into it.
-    const { sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params);
+    const { sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "limbs");
     const folds: string[] = Object.keys({ ...HUMAN_FINGER_FORMS, ...HUMAN_TOE_FORMS }).flatMap((part) => {
       const { rows, places } = sketches[part]!;
       const planes: ReturnType<typeof planeOf>[] = rows.map(planeOf);

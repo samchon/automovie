@@ -78,10 +78,20 @@ export function raiseHumanDigit(
 function leadBack(
   digit: IHumanLimbTube, base: IHumanLimbTube, last: number, crest: NonNullable<IHumanLimbForm.IReach["crest"]>,
 ): IHumanLimbTube["at"] {
-  const off = (place: number): number => Math.abs((base.placeOf(digit.at(place, BACK)) ?? base.reach.to) - last);
-  const start: number = Array.from({ length: PLACES + 1 }, (_, i) => crest.from + (crest.to - crest.from) * i / PLACES)
-    .reduce((near, place) => (off(place) < off(near) ? place : near));
-  const top: AutoMovieVector3Tuple = digit.at(start, BACK);
+  const off = (point: AutoMovieVector3Tuple): number => Math.abs((base.placeOf(point) ?? base.reach.to) - last);
+  let start: number = crest.from;
+  let top: AutoMovieVector3Tuple = digit.at(start, BACK);
+  let least: number = off(top);
+  for (let i: number = 1; i <= PLACES; ++i) {
+    const place: number = crest.from + (crest.to - crest.from) * i / PLACES;
+    const point: AutoMovieVector3Tuple = digit.at(place, BACK);
+    const distance: number = off(point);
+    if (distance < least) {
+      start = place;
+      top = point;
+      least = distance;
+    }
+  }
   const { front }: ReturnType<IHumanLimbTube["frame"]> = digit.frame(start);
   // A back that already stands out of the base, or passes beside it, keeps its own way.
   const rise: number | null = AutoMovieGeometryIllinois.root((way) => base.over(V.add(top, V.scale(front, way)), last), 0, base.girdle, LEVEL, ROUNDS);
