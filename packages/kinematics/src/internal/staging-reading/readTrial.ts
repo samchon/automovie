@@ -9,14 +9,12 @@ import type { IReadingTrial } from "./IReadingTrial";
 import { boundTracks } from "./boundTracks";
 import { boundWays } from "./boundWays";
 import { listStatements } from "./listStatements";
-import { readChoices } from "./readChoices";
 import { readEntries } from "./readEntries";
 
 /**
  * Read one group of a choice as if it had been taken, without a trace in the reading.
  *
- * Its faults go to the report. Those of a choice in it are told too, although that choice is
- * only listed once this one was made.
+ * Its faults go to the report. The caller visits choices in it after its bounds are known.
  */
 export function readTrial(
   reading: IReading,
@@ -65,6 +63,5 @@ export function readTrial(
   );
   boundWays(trial);
   boundTracks(trial);
-  readChoices(trial, reading.entries.length);
   return { reading: trial, statements: read };
 }

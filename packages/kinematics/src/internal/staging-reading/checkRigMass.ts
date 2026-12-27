@@ -55,10 +55,17 @@ export function checkRigMass(
     });
     return;
   }
-  const half: number = (moments.x + moments.y + moments.z) / 2;
-  const [xx, yy, zz] = [half - moments.x, half - moments.y, half - moments.z];
-  const [yz, zx, xy] = [-products.x, -products.y, -products.z];
-  const slack: number = Reading.ROUNDING * Math.max(1, half);
+  // Factor in units of the largest component so the trace and products cannot
+  // overflow, and a change of length unit cannot hide an impossible inertia.
+  const scale = Math.max(...inertia.map(Math.abs));
+  if (scale === 0) return;
+  const x = moments.x / scale;
+  const y = moments.y / scale;
+  const z = moments.z / scale;
+  const half: number = (x + y + z) / 2;
+  const [xx, yy, zz] = [half - x, half - y, half - z];
+  const [yz, zx, xy] = [-products.x / scale, -products.y / scale, -products.z / scale];
+  const slack: number = Reading.ROUNDING * half;
   const first: number = xx + slack;
   const second: number = yy + slack - (xy * xy) / first;
   const cross: number = yz - (xy * zx) / first;
@@ -68,7 +75,7 @@ export function checkRigMass(
     (cross *
     cross) / second;
   if (first > 0 && second > 0 && third > 0) return;
-  const miss: number = -2 * leastPrincipalValue([xx, yy, zz, yz, zx, xy]);
+  const miss: number = -2 * leastPrincipalValue([xx, yy, zz, yz, zx, xy]) * scale;
   Reading.addFinding(report, {
     kind: "range",
     segments: [...segments, "moments"],

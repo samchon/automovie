@@ -24,7 +24,7 @@ export function createReading(
     decisions,
     report: Reading.openReport(producer),
     rigs: staging.bodies.map(
-      ({ id }): IAutoMovieResolvedRig | null => rigs[id] ?? null,
+      ({ id }): IAutoMovieResolvedRig | null => Object.hasOwn(rigs, id) ? rigs[id]! : null,
     ),
     top: {
       parent: null,
@@ -34,6 +34,7 @@ export function createReading(
       pass: 0,
     },
     entries: [],
+    expansion: { passes: 0 },
     numbered: [],
     manners: [],
     durations: [],
@@ -68,7 +69,7 @@ export function createReading(
         reason: `"${id}" already names the body at bodies.${first}.`,
         fix: "Give one of both another id.",
       });
-    if (reading.rigs[index] === null)
+    if (first === undefined && reading.rigs[index] === null)
       Reading.addFinding(reading.report, {
         kind: "reference",
         segments: ["bodies", index, "rig"],

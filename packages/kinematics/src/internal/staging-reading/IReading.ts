@@ -45,6 +45,9 @@ export interface IReading {
   /** All occurrences in the order of the text and then by pass. */
   readonly entries: IReadingEntry[];
 
+  /** Passes already opened in this reading, including trials of undecided groups. */
+  expansion?: { passes: number };
+
   /** Those of them that have a number, each at its own. */
   readonly numbered: IReadingEntry[];
 

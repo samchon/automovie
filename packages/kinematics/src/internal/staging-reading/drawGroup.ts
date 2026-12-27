@@ -24,13 +24,17 @@ export function drawGroup(
   const weights: readonly number[] = groups.map(
     (group: number): number => choice.groups[group]!.weight ?? 1,
   );
-  let left: number = AutoMovieGeometryRandom.createRandom(seed).float(0) *
-    weights.reduce((
-    sum: number,
-    weight: number,
-  ): number => sum + weight, 0);
+  let total = weights.reduce((sum, weight) => sum + weight, 0);
+  // Keep ordinary seeded draws bit for bit. Rescale before the draw can overflow or
+  // lose its fraction in the subnormal range.
+  let scale: number = 1;
+  if (total === Infinity || total < 2.2250738585072014e-308) {
+    scale = weights.reduce((largest, weight) => Math.max(largest, weight), 0);
+    total = weights.reduce((sum, weight) => sum + weight / scale, 0);
+  }
+  let left: number = AutoMovieGeometryRandom.createRandom(seed).float(0) * total;
   for (const [index, weight] of weights.entries()) {
-    left -= weight;
+    left -= weight / scale;
     if (left < 0) return groups[index]!;
   }
   return groups[groups.length - 1]!;

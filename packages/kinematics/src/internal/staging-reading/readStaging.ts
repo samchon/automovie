@@ -112,6 +112,7 @@ function readText(
     const changes = indexChanges(statements);
     const bodies: readonly IAutoMovieResolvedBody[] = staging.bodies.flatMap(
       (body, index: number): readonly IAutoMovieResolvedBody[] => {
+        if (reading.bodies.get(body.id) !== index) return [];
         const read: IAutoMovieResolvedBody | null = readBody(
           reading,
           body,

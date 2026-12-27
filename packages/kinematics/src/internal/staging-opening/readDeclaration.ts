@@ -47,7 +47,12 @@ export function readDeclaration(props: {
     body: IAutoMovieStagingBody,
     index: number,
   ): void => {
-    rigs[body.id] = null;
+    // Admission still reports every declaration. Only the first can survive a duplicate.
+    const first: boolean = !Object.hasOwn(rigs, body.id);
+    if (first)
+      Object.defineProperty(rigs, body.id, {
+        value: null, writable: true, enumerable: true, configurable: true,
+      });
     const here: readonly (string | number)[] = ["bodies", index, "rig"];
     const inPlace: boolean = body.rig.type === "rig";
     // A fault inside another declaration lies there. The body names it as its cause.
@@ -71,7 +76,7 @@ export function readDeclaration(props: {
       { severity },
     ) => inPlace || severity !== "error");
     findings.push(...own.map(place));
-    rigs[body.id] = admitted.value;
+    if (first) rigs[body.id] = admitted.value;
   });
 
   const staging: IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> = passes.readStaging(

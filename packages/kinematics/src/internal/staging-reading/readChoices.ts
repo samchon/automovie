@@ -1,6 +1,7 @@
 import type { IReading } from "./IReading";
 import type { IReadingChoice } from "./IReadingChoice";
 import type { IReadingEntry } from "./IReadingEntry";
+import type { IReadingTrial } from "./IReadingTrial";
 import { isLateChoice } from "./isLateChoice";
 import { readTrial } from "./readTrial";
 import { readWhen } from "./readWhen";
@@ -33,12 +34,17 @@ export function readChoices(
   return entries.flatMap((entry: IReadingEntry): readonly IReadingChoice[] => {
     const { node, inside, address } = entry;
     if (node.type !== "choice") return [];
+    const visit = (group: number): IReadingTrial => {
+      const trial = readTrial(reading, entry, node, group);
+      readChoices(trial.reading, reading.entries.length);
+      return trial;
+    };
     const when: IReadingChoice["when"] | undefined = conditions.get(entry);
     if (when !== undefined)
       return [{ entry, when, trials: node.groups.map((
       _,
       group: number,
-    ) => readTrial(reading, entry, node, group)) }];
+    ) => visit(group)) }];
     if (
       isLateChoice(node) === false && address.passes.every((
       pass: number,
@@ -46,7 +52,7 @@ export function readChoices(
     )
       node.groups.forEach(({ id }, group: number): void => {
         const taken: string | undefined = inside[0]?.entries.values().next().value?.address.path[address.path.length];
-        if (id !== taken) readTrial(reading, entry, node, group);
+        if (id !== taken) visit(group);
       });
     return [];
   });

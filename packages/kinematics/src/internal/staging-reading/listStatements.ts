@@ -175,6 +175,22 @@ export function listStatements(
       });
       return;
     }
+    const expansion = reading.expansion ??= { passes: 0 };
+    const remaining = MAX_CYCLE_PASSES - expansion.passes;
+    // Refuse a product of fixed counts before allocating even the outer moments.
+    // Only the passes actually opened are charged, including later decisions.
+    if (passes > remaining || (passes > 1 && passes * perPass(node) > remaining)) {
+      Reading.addFinding(report, {
+        kind: "range",
+        segments: [...segments, "until"],
+        value: passes,
+        expected: `At most ${MAX_CYCLE_PASSES} passes across the staging`,
+        reason: `Opening "${node.id}" and its nested cycles exceeds the total pass limit.`,
+        fix: "State fewer passes, or a longer pass duration.",
+      });
+      return;
+    }
+    expansion.passes += passes;
     const phase: number = node.members.reduce((latest, member) => Math.max(latest, member.phase), 0);
     const begins: readonly number[] = Array.from(
       { length: phase > 0 && passes > 0 ? passes + 1 : passes },
@@ -265,3 +281,18 @@ export function listStatements(
 
 /** Maximum number of cycle passes that can be unrolled into explicit statement entries. */
 const MAX_CYCLE_PASSES: number = 100_000;
+
+/** A pass and the fixed passes it must open, irrespective of choices or timing. */
+function perPass(cycle: IAutoMovieStagingCycle): number {
+  let count = 1;
+  for (const member of cycle.members) visit(member.statements);
+  return count;
+
+  function visit(statements: readonly IAutoMovieStagingStatement[]): void {
+    for (const node of statements) {
+      if (node.type === "group") visit(node.statements);
+      if (node.type === "cycle" && node.until.type === "passes")
+        count += node.until.count * perPass(node);
+    }
+  }
+}
