@@ -173,7 +173,26 @@ describe("The three-step limb walk", (): void => {
       const ankle = kick.frame("a", "leftFoot", 1.8).position;
       const gap = Vector.distance(ankle, { x: 2.1, y: 0.2, z: 0.7 });
       assert.deepEqual(kick.relations(1.8), []);
-      assert.ok(kick.findings.length === 0 && gap <= kick.staging.tolerance.distance, JSON.stringify({ gap, ankle, findings: kick.findings }));
+      // The kick starts after landing. The other sole must still hold its original
+      // mark through the first landing, including both sides of the support change.
+      const right = Array.from({ length: 19 }, (_, frame) => frame / 30).flatMap((second) =>
+        (["left", "right"] as const).filter((side) => side === "left" ? second > 0 : second < 0.6)
+          .map((side) => {
+            const sole = kick.frame("a", "rightSole", second, side).position;
+            return {
+              second, side, sole, root: kick.frame("a", null, second, side).position,
+              miss: Math.max(Math.abs(sole.x - 1.9), Math.abs(sole.y), Math.abs(sole.z)),
+            };
+          }));
+      const distance = kick.staging.tolerance.distance;
+      const index = right.findIndex(({ miss }) => !(miss <= distance));
+      const data = JSON.stringify({
+        gap, ankle, findings: kick.findings, support: kick.spans("rightIn"),
+        first: right[index], previous: right[index - 1], landing: right.filter(({ second }) => second === 0.5),
+      });
+      assert.ok(kick.findings.length === 0 && gap <= distance, data);
+      assert.deepEqual(kick.spans("rightIn"), [{ start: 0, end: 0.6 }], data);
+      assert.equal(index, -1, data);
     });
   }
 
