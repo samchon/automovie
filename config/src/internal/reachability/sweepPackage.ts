@@ -87,7 +87,7 @@ export function sweepPackage(
   for (const file of removed) console.log(`packages/${name}/${file}`);
   for (const line of broken)
     console.log(`broken import: packages/${name}/${line}`);
-  if (!apply) return broken.length === 0 ? 0 : 1;
+  if (!apply || broken.length !== 0) return broken.length === 0 ? 0 : 1;
   for (const file of removed) {
     fs.rmSync(path.join(folder, file));
     // Remove the folders the deletion empties, up to src.

@@ -24,15 +24,18 @@ import { relativeFile } from "./relativeFile.ts";
  */
 export function recordUnits(
   folder: string,
+  testLimitMs: number = STEP_LIMIT_MS,
 ): NonNullable<ViteUserConfig["test"]> {
+  const stepLimitMs: number = Math.max(STEP_LIMIT_MS, testLimitMs);
+  const limitMs: number = Math.max(FILE_LIMIT_MS, stepLimitMs);
   return {
     pool: {
       name: "limited-forks",
       createPoolWorker: (options: PoolOptions): PoolWorker =>
         createLimitedWorker({
           options,
-          limitMs: FILE_LIMIT_MS,
-          stepLimitMs: STEP_LIMIT_MS,
+          limitMs,
+          stepLimitMs,
           create: (own: PoolOptions): PoolWorker => new ForksPoolWorker(own),
           readStep(name: string): IUnitStep | undefined {
             const file: string = relativeFile(options.project.config.root, name);

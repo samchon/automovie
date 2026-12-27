@@ -32,6 +32,7 @@ interface IProcess {
 interface IOpenStep {
   id?: string;
   nextId?: string;
+  limitMs?: number;
 
   /** Whether the file ends as soon as the step has been stopped once. */
   passes: boolean;
@@ -113,7 +114,13 @@ async function play(
   const onHang = (): boolean => {
     if (hold === undefined) return false;
     const next = hold.nextId !== undefined && stops.length > 0;
-    step = { file: HANGS, id: next ? hold.nextId : hold.id, name: next ? "another case" : "a case", at: Date.now() };
+    step = {
+      file: HANGS,
+      id: next ? hold.nextId : hold.id,
+      name: next ? "another case" : "a case",
+      at: Date.now(),
+      ...(hold.limitMs === undefined ? {} : { limitMs: hold.limitMs }),
+    };
     return hold.passes && stops.length >= (hold.nextId === undefined ? 1 : 2);
   };
   const cancels: Set<() => void> = new Set();
@@ -315,5 +322,38 @@ describe("a worker with a limit for each file", () => {
     assert.deepEqual(stops, [HANGS]);
     assert.deepEqual(processes.map(played), [[FIRST, HANGS], [LAST]]);
     await worker.stop();
+  });
+
+  test("honors a step's declared limitMs when it exceeds stepLimitMs and ignores non-finite or smaller limits", async (): Promise<void> => {
+    vi.useFakeTimers();
+    try {
+      const longer: IScene = await play([HANGS], undefined, {
+        limitMs: 3 * LIMIT,
+        passes: false,
+      });
+      await vi.advanceTimersByTimeAsync(2 * LIMIT);
+      assert.deepEqual(longer.stops, []);
+      await vi.advanceTimersByTimeAsync(LIMIT + 1);
+      assert.deepEqual(longer.stops, [HANGS]);
+      assert.deepEqual(messages(await longer.end), [
+        `${HANGS} was stopped after its limit of ${3 * LIMIT} ms in "a case" and counts as failed.`,
+      ]);
+      await longer.worker.stop();
+
+      for (const ignored of [Infinity, Number.NaN, 0, LIMIT / 2]) {
+        const scene: IScene = await play([HANGS], undefined, {
+          limitMs: ignored,
+          passes: false,
+        });
+        await vi.advanceTimersByTimeAsync(LIMIT + 1);
+        assert.deepEqual(scene.stops, [HANGS], String(ignored));
+        assert.deepEqual(messages(await scene.end), [
+          `${HANGS} was stopped after its limit of ${LIMIT} ms in "a case" and counts as failed.`,
+        ]);
+        await scene.worker.stop();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

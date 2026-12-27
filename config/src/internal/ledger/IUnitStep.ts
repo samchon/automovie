@@ -12,6 +12,13 @@ export interface IUnitStep {
   /** When the step began, in milliseconds since the epoch. */
   at: number;
 
+  /**
+   * Declared timeout of this test or suite hook in milliseconds, when greater
+   * than zero. The limited worker honors it whenever it exceeds the shared step
+   * limit, up to the file limit.
+   */
+  limitMs?: number;
+
   /** Only the return from a finished test can carry its verdict into the next hooks. */
   finished?: {
     id: string;

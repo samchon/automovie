@@ -60,8 +60,14 @@ export default class StepRunner extends TestRunner {
     const name = nameTask(test);
     this.replay?.(test, name);
     await super.onBeforeRunTask(test);
-    if (test.mode === "run" || test.mode === "queued")
-      this.begin(test.file, { id: test.id, name });
+    if (test.mode === "run" || test.mode === "queued") {
+      const limitMs: number | undefined = finiteLimit(test.timeout);
+      this.begin(test.file, {
+        id: test.id,
+        name,
+        ...(limitMs === undefined ? {} : { limitMs }),
+      });
+    }
   }
 
   override onBeforeTryTask(
@@ -77,20 +83,55 @@ export default class StepRunner extends TestRunner {
   }
 
   private beginHooks(suite: RunnerTestSuite, finished?: IUnitStep["finished"]): void {
+    const limitMs: number | undefined = readHookLimit(suite, this.config.hookTimeout);
     this.begin(suite.file, {
       id: suite.id,
       ...(finished && { finished }),
+      ...(limitMs === undefined ? {} : { limitMs }),
       name: ["hooks", nameTask(suite)].filter((name: string): boolean => name !== "").join(" of "),
     });
   }
 
-  private begin(file: RunnerTestFile, step: Pick<IUnitStep, "id" | "name" | "finished">): void {
+  private begin(file: RunnerTestFile, step: Pick<IUnitStep, "id" | "name" | "finished" | "limitMs">): void {
     appendJsonLine(path.join(this.folder, "steps.jsonl"), {
       file: relativeFile(this.config.root, file.filepath),
       ...step,
       at: now(),
     } satisfies IUnitStep);
   }
+}
+
+const CLEANUP_TIMEOUT_KEY: symbol = Symbol.for("VITEST_CLEANUP_TIMEOUT");
+const AROUND_TIMEOUT_KEY: symbol = Symbol.for("VITEST_AROUND_TIMEOUT");
+
+/** Return a declared timeout in milliseconds when it is finite and positive. */
+function finiteLimit(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? value
+    : undefined;
+}
+
+/** Read the longest declared hook timeout on a suite, falling back to config. */
+function readHookLimit(
+  suite: RunnerTestSuite,
+  defaultTimeout: unknown,
+): number | undefined {
+  let limit: number | undefined = finiteLimit(defaultTimeout);
+  const hooks = TestRunner.getSuiteHooks(suite);
+  if (hooks === undefined) return limit;
+  for (const list of Object.values(hooks)) {
+    if (!Array.isArray(list)) continue;
+    for (const hook of list) {
+      if (typeof hook !== "function") continue;
+      const record = hook as unknown as Record<symbol, unknown>;
+      for (const key of [CLEANUP_TIMEOUT_KEY, AROUND_TIMEOUT_KEY]) {
+        const declared: number | undefined = finiteLimit(record[key]);
+        if (declared !== undefined && (limit === undefined || declared > limit))
+          limit = declared;
+      }
+    }
+  }
+  return limit;
 }
 
 /** The error of a stopped step, which the ledger reads as `not finished`. */

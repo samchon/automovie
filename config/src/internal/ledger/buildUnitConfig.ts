@@ -40,7 +40,7 @@ export function buildUnitConfig(
       include: [`src/**/*.test.{${SOURCE_ENDINGS.join(",")}}`],
       exclude: ["**/node_modules/**", "**/lib/**"],
       testTimeout: limitMs,
-      ...(folder === undefined ? {} : recordUnits(folder)),
+      ...(folder === undefined ? {} : recordUnits(folder, limitMs)),
     },
   };
 }

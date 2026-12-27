@@ -55,6 +55,16 @@ export function createLimitedWorker(
     worker.send({ ...run, context: { ...run.context, files: [file] } });
   }
 
+  /** Effective timeout for the currently open step, respecting longer declared limits. */
+  function effectiveStepLimit(step: IUnitStep | undefined): number {
+    const declared: number | undefined = step?.limitMs;
+    return declared !== undefined &&
+      Number.isFinite(declared) &&
+      declared > stepLimitMs
+      ? declared
+      : stepLimitMs;
+  }
+
   /** Look after some milliseconds whether the file or its open step is over its limit. */
   function watch(file: ITestFile, began: number, ms: number): void {
     timer = setTimeout((): void => {
@@ -63,7 +73,7 @@ export function createLimitedWorker(
       const step: IUnitStep | undefined = last !== undefined && last.at >= began ? last : undefined;
       const now: number = Date.now();
       const fileLeft: number = began + limitMs - now;
-      const stepLeft: number = (step?.at ?? began) + stepLimitMs - now;
+      const stepLeft: number = (step?.at ?? began) + effectiveStepLimit(step) - now;
       if (fileLeft > 0 && stepLeft > 0)
         watch(file, began, Math.min(fileLeft, stepLeft));
       else replacement = replace(file, step, fileLeft <= 0);
@@ -86,7 +96,7 @@ export function createLimitedWorker(
     } else
       errors.push(
         new Error(
-          `${file.filepath} was stopped after its limit of ${spent ? limitMs : stepLimitMs} ms${step === undefined ? "" : ` in "${step.name}"`} and counts as failed.`,
+          `${file.filepath} was stopped after its limit of ${spent ? limitMs : effectiveStepLimit(step)} ms${step === undefined ? "" : ` in "${step.name}"`} and counts as failed.`,
         ),
       );
     try {
