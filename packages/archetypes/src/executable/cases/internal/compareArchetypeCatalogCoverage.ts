@@ -1,3 +1,4 @@
+import type { IArchetypeMigrationFixture } from "../IArchetypeMigrationFixture";
 import type { IArchetypeBaselineManifest } from "./IArchetypeBaselineManifest";
 import type { IArchetypeCall } from "./IArchetypeCall";
 import type { IArchetypeCatalogCoverageReport } from "./IArchetypeCatalogCoverageReport";
@@ -11,13 +12,21 @@ import type { IArchetypePublishedGraph } from "./IArchetypePublishedGraph";
  * and the inventory with its destinations.
  *
  * A call of the baseline needs its entry even after its source is gone, and a
- * call added since needs one before the old catalog is dropped.
+ * call added since needs one before the old catalog is dropped. A removed call
+ * needs its names and variants from the published calls of its destination. A
+ * part's type names no contact or control, so its fixtures show them.
+ *
+ * @param props.fixtures Executed calls with the names that each one published.
  */
 export function compareArchetypeCatalogCoverage(props: {
   graph: Pick<IArchetypePublishedGraph, "entries">;
   baseline: IArchetypeBaselineManifest;
   inventory: readonly IArchetypeMigrationEntry[];
   destinations: readonly IArchetypeMigrationDestination[];
+  fixtures: readonly Pick<
+    IArchetypeMigrationFixture,
+    "module" | "exportName" | "method" | "target" | "expectedAffordances"
+  >[];
 }): IArchetypeCatalogCoverageReport {
   const findings: IArchetypeCatalogFinding[] = [];
   const report = (
@@ -34,6 +43,11 @@ export function compareArchetypeCatalogCoverage(props: {
   const live: Map<string, IArchetypePublishedGraph["entries"][number]> = new Map(
     props.graph.entries.map((call) => [keyOf(call), call]),
   );
+  // An export recorded without a call stays published when it gains one.
+  const published: Set<string> = new Set([
+    ...live.keys(),
+    ...props.graph.entries.map((call) => keyOf({ ...call, method: null })),
+  ]);
   const recorded: Map<string, IArchetypeMigrationEntry> = new Map();
   for (const entry of props.inventory) {
     const key: string = keyOf(entry);
@@ -108,9 +122,33 @@ export function compareArchetypeCatalogCoverage(props: {
   for (const target of planned.keys())
     if (!claims.has(target)) report("unclaimed-destination", target);
 
+  for (const [target, entries] of claims) {
+    const removed: IArchetypeMigrationEntry[] = entries.filter(
+      (entry) => baseline.has(keyOf(entry)) && !published.has(keyOf(entry)),
+    );
+    if (removed.length === 0) continue;
+    const kept = entries.flatMap((entry) => live.get(keyOf(entry)) ?? []);
+    const names: Set<string> = new Set([
+      ...kept.flatMap((call) => call.affordances),
+      ...props.fixtures
+        .filter((each) => each.target === target && live.has(keyOf(each)))
+        .flatMap((each) => each.expectedAffordances),
+    ]);
+    const variants: Set<string> = new Set(kept.flatMap((call) => call.variants));
+    for (const id of new Set(
+      removed.flatMap((x) => [...x.contactNames, ...x.controlNames]),
+    ))
+      if (!names.has(id)) report("lost-affordance", target, id);
+    for (const each of new Set(removed.flatMap((x) => x.variants)))
+      if (each !== "default" && !variants.has(each))
+        report("lost-variant", target, each);
+  }
+
   return {
     added: [...live.keys()].filter((key) => !baseline.has(key)).sort(order),
-    removed: [...baseline.keys()].filter((key) => !live.has(key)).sort(order),
+    removed: [...baseline.keys()]
+      .filter((key) => !published.has(key))
+      .sort(order),
     findings: findings.sort(
       (a, b) =>
         order(a.kind, b.kind) ||
