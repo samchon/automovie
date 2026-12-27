@@ -21,15 +21,37 @@ export function placeHumanPress(
   vertexRegions: ArrayLike<number>,
 ): readonly [number, number] | null {
   const [first, second] = pair.pockets ?? [null, null];
-  if (first === null && second === null)
-    return pair.witness === undefined
-      ? null
-      : [surface.indices[3 * pair.witness.triangle]!, surface.indices[3 * pair.witness.other]!];
+  if (first === null && second === null) {
+    if (!pair.witness) return null;
+    const a = representative(pair.witness.triangle);
+    const b = representative(pair.witness.other);
+    if (!a || !b) return null;
+    if (a.region === pair.regions[0] && b.region === pair.regions[1]) return [a.vertex, b.vertex];
+    if (b.region === pair.regions[0] && a.region === pair.regions[1]) return [b.vertex, a.vertex];
+    return null;
+  }
   if (second === null || (first !== null && first.depth >= second.depth)) {
     const vertex: number = first!.vertex;
     return [vertex, nearest(vertex, pair.regions[1])];
   }
   return [nearest(second.vertex, pair.regions[0]), second.vertex];
+
+  // Geometry orders the pair by region but the witness by triangle.
+  // Follow its majority rule, with the first corner breaking a three-way
+  // tie. Among matching corners use the lowest vertex across cyclic orders.
+  function representative(face: number): { region: string; vertex: number } | null {
+    const i = 3 * face;
+    const a = surface.indices[i]!;
+    const b = surface.indices[i + 1]!;
+    const c = surface.indices[i + 2]!;
+    const owner = vertexRegions[b] === vertexRegions[c] ? vertexRegions[b]! : vertexRegions[a]!;
+    const region = surface.regions[owner];
+    if (region === undefined) return null;
+    let vertex = vertexRegions[a] === owner ? a : b;
+    if (vertexRegions[b] === owner) vertex = Math.min(vertex, b);
+    if (vertexRegions[c] === owner) vertex = Math.min(vertex, c);
+    return { region, vertex };
+  }
 
   /** The vertex of a region nearest to another vertex, the lowest of equal ones. */
   function nearest(to: number, region: string): number {

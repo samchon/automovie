@@ -87,7 +87,7 @@ export function prepareHumanTissue(
     return { ...line, bone: form.bone, moved: movedOf(form.toward, line, skin) };
   }
 
-  /** The bone's way from the line of the joints. A person at rest faces `+Z`, with the left at `+X`. */
+  /** Prepared skin faces +X and has its right at +Z. */
   function movedOf(
     toward: IHumanBoneForm.IToward | undefined,
     line: ILine,
@@ -98,9 +98,9 @@ export function prepareHumanTissue(
       skin.reduce((sum, at) => sum + V.distance(at, nearest(line, at)), 0) /
       skin.length;
     const angle: number = (toward.direction * Math.PI) / 180;
-    const outer: number = line.from.x < 0 ? -1 : 1;
+    const outer: number = line.from.z < 0 ? -1 : 1;
     return V.scale(
-      { x: outer * AutoMovieGeometryMath.cos(angle), y: 0, z: AutoMovieGeometryMath.sin(angle) },
+      { x: AutoMovieGeometryMath.sin(angle), y: 0, z: outer * AutoMovieGeometryMath.cos(angle) },
       toward.share * radius,
     );
   }

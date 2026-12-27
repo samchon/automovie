@@ -7,6 +7,33 @@ import type { IAutoMovieHumanSkinPoint } from "@automovie/interface";
 import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
 
 describe("prepareLocateHumanSkinPoint", (): void => {
+  test("one lazy chart keeps the first face across remote turns and unknown owners", () => {
+    const turn = 2 * Math.PI;
+    const remote = 18014398509481984 * turn;
+    const coordinates = [0, 0, 0, 0, 1, 0, 0, 0, 1];
+    let reads = 0;
+    Object.defineProperty(coordinates, 0, { get(): number { ++reads; return 0; } });
+    const locate = prepareLocateHumanSkinPoint({
+      owners: ["skin", "skin"], coordinates, indices: [0, 1, 2],
+    });
+    assert.equal(reads, 0);
+    assert.throws(() => locate({ owner: "other", station: 0.25, phase: 0 }), /no triangle/);
+    assert.equal(reads, 0);
+    for (const phase of [0, remote, -remote, turn, -turn, 0]) {
+      const point = locate({ owner: "skin", station: 0.25, phase });
+      assert.deepEqual(point.vertices, [0, 1, 2]);
+      assert.deepEqual(point.weights, [0.75, 0.25, 0]);
+    }
+    assert.equal(reads, 1);
+    for (const order of [[0, 1, 2, 3, 4, 5], [3, 4, 5, 0, 1, 2]]) {
+      const mixed = prepareLocateHumanSkinPoint({
+        owners: ["skin"], indices: order,
+        coordinates: [...coordinates, 0, 0, remote, 0, 1, remote, 0, 0, remote],
+      });
+      assert.deepEqual(mixed({ owner: "skin", station: 0.25, phase: 0 }).vertices, order.slice(0, 3));
+    }
+  });
+
   test("a shared pole follows each incident meridian across the phase seam", (): void => {
     const step: number = Math.PI / 2;
     const coordinates: number[] = [0, 1, 0];
