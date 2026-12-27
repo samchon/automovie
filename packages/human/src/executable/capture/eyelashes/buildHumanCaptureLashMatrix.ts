@@ -48,13 +48,13 @@ export function buildHumanCaptureLashMatrix(
     camera,
   );
   const frames: IHumanLashFrame[] = listHumanLashFrames();
-  const mount: IHumanLashMount = prepareHumanLashMount(
+  const mount: ReturnType<typeof prepareHumanLashMount> = prepareHumanLashMount(
     prepared,
     instance,
     readSource,
   );
   const measure: ReturnType<typeof prepareHumanLashInspection> = prepareHumanLashInspection(
-    prepared,
+    prepared, mount.readVertices,
   );
   const fps: number = 10;
   // The head overview distance; nearer cells narrow the lens from it.

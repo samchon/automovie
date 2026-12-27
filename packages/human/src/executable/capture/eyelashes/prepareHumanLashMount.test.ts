@@ -223,6 +223,8 @@ test("mounted lashes follow the skinned lids of a turned head and release on dis
     const geometry: THREE.BufferGeometry = left!.geometry;
     const black: THREE.Material = left!.material;
     mount.apply({ left: { color: "red", length: 12 }, right: { color: "black", length: 12 } }, "tube");
+    assert.equal(mount.read("left")!.set.color, "red");
+    assert.equal(mount.read("right")!.set.color, "black");
     assert.equal(left!.geometry, geometry);
     assert.notEqual(left!.material, black);
     assert.equal(right!.material, black);
@@ -278,6 +280,8 @@ test("mounted lash cards follow a turned head and own the surface that shows the
       [left!.geometry, left!.material, right!.material];
     for (const material of [dyed, kept]) material.addEventListener("dispose", (): void => { ++released; });
     mount.apply({ left: { color: "red", length: 10 }, right: { color: "black", length: 10 } }, "card");
+    assert.equal(mount.read("left")!.set.color, "red");
+    assert.equal(mount.read("right")!.set.color, "black");
     assert.equal(lashes(instance)[0], left);
     assert.equal(left!.geometry, geometry);
     assert.notEqual(left!.material, dyed);
