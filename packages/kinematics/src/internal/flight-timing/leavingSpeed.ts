@@ -58,7 +58,7 @@ export function leavingSpeed(
   }
   let travel: ISpeed | undefined;
   let turn: ISpeed | undefined;
-  for (const { statement, frames, from: begin, rank } of staging.statements) {
+  for (const [number, { statement, frames, from: begin, rank }] of staging.statements.entries()) {
     if (
       seconds[begin] !== start || statement.type !== "goal" ||
       statement.aim.type !== "frame" || statement.aim.velocity === undefined
@@ -69,9 +69,9 @@ export function leavingSpeed(
     const { linear, angular }: typeof statement.aim.velocity = statement.aim.velocity;
     const order: number = rank ?? Infinity;
     if (linear !== undefined && (travel === undefined || order < travel.order))
-      travel = { frames, order, value: linear, allowance: statement.aim.speedTolerance };
+      travel = { number, frames, order, value: linear, allowance: statement.aim.speedTolerance };
     if (angular !== undefined && (turn === undefined || order < turn.order))
-      turn = { frames, order, value: angular, allowance: statement.aim.turnTolerance };
+      turn = { number, frames, order, value: angular, allowance: statement.aim.turnTolerance };
   }
   if (travel === undefined && turn === undefined)
     return { success: true, value: { linear: null, angular: null } };
@@ -93,9 +93,9 @@ export function leavingSpeed(
         read.value[axis]!.velocity.angular,
         AutoMovieGeometryQuaternion.rotateVector(read.value[axis]!.at.rotation, turn.value),
       );
-  const turned: Pick<ILeaving, "angular" | "turnTolerance"> = {
+  const turned: Pick<ILeaving, "angular" | "turnTolerance" | "turnGoal"> = {
     angular: turning,
-    ...(turn && { turnTolerance: turn.allowance ?? assumeError([turn.value], staging.staging.tolerance.angle) }),
+    ...(turn && { turnGoal: turn.number, turnTolerance: turn.allowance ?? assumeError([turn.value], staging.staging.tolerance.angle) }),
   };
   if (travel === undefined)
     return { success: true, value: { linear: null, ...turned } };
@@ -117,6 +117,7 @@ export function leavingSpeed(
         ? speed
         : shift(speed, turning, own.at.position, point),
       ...turned,
+      travelGoal: travel.number,
       speedTolerance: travel.allowance ?? assumeError([travel.value], staging.staging.tolerance.distance),
     },
   };
@@ -124,6 +125,7 @@ export function leavingSpeed(
 
 /** One speed in the reference frame of the goal that states it. */
 interface ISpeed {
+  readonly number: number;
   readonly frames: IAutoMovieResolvedStatement["frames"];
   readonly order: number;
   readonly value: IAutoMovieVector3;
@@ -132,6 +134,10 @@ interface ISpeed {
 
 /** The speed of a body as it leaves, as far as something states it. */
 interface ILeaving {
+  /** The goals that state each component, absent for a start or a later destination. */
+  readonly travelGoal?: number;
+  readonly turnGoal?: number;
+
   /** Metres per second of the asked point in the world, or `null` when it is open. */
   readonly linear: IAutoMovieVector3 | null;
 

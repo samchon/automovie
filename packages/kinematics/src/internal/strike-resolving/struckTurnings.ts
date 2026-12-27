@@ -15,6 +15,7 @@ import type { IStop } from "../joint-keeping/IStop";
 import type { ITimed } from "../leg-solving/ITimed";
 import { inertiaOf } from "../mass-leading/inertiaOf";
 import { massAt } from "../mass-leading/massAt";
+import { impactGroup } from "./impactGroup";
 import { impactsAt } from "./impactsAt";
 import { pushesOfStop } from "./pushesOfStop";
 import { strikesAt } from "./strikesAt";
@@ -35,7 +36,8 @@ export function struckTurnings(
   const found: Map<number, IStruckTurning> = new Map();
   for (const [second, strikes] of strikesAt(timed)) {
     if (
-      !strikes.some(({ kind, a, b }) => kind !== "end" && (a.body === body || b.body === body))
+      !strikes.some(({ kind }) => kind !== "end") ||
+      !impactGroup(timed, strikes.filter(({ kind }) => kind !== "end")).reached.has(body)
     )
       continue;
     const { gains, turnings } = impactsAt(timed, pieces, strikes).value;
@@ -87,7 +89,8 @@ export function struckTurnings(
     ];
     const whole: number = dot(x, cross(y, z));
     // A body without an extent has no turning that a push could change.
-    if (!(whole > 0)) continue;
+    const invertible = whole > 0;
+    if (!invertible) continue;
     const change: IAutoMovieVector3 = scale(
       {
         x: dot(own, cross(y, z)),

@@ -2,6 +2,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** What a strike has to give so that the struck body leaves as it is stated. */
 export interface IPushed {
+  /** The goals that state each component, absent for a start or a later destination. */
+  readonly travelGoal?: number;
+  readonly turnGoal?: number;
+
   /** The push on the struck body in the world, newton seconds. */
   readonly push: IAutoMovieVector3;
 

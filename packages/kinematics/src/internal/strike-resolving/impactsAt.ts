@@ -24,6 +24,7 @@ import type { IImpactBody } from "./IImpactBody";
 import type { IPushed } from "./IPushed";
 import type { IStrike } from "./IStrike";
 import { impactGroup } from "./impactGroup";
+import { placeImpact } from "./placeImpact";
 import { pushOfStrike } from "./pushOfStrike";
 import { writeImpact } from "./writeImpact";
 
@@ -46,7 +47,9 @@ export function impactsAt(
   const { passes, staging } = timed;
   const { second } = strikes[0]!;
   const findings: IPasses.IFinding[] = [];
-  const wanted: Map<IStrike, IPushed> = new Map();
+  const wanted = new Map<number, IPushed | null>();
+  const launches = new Map<number, IStrike>();
+  const pushedBodies = new Set<number>();
   const near: IStrike[] = [];
   let reader: ReturnType<typeof prepareGapReader> | undefined;
   const gap: ReturnType<typeof prepareGapReader> = (
@@ -58,13 +61,14 @@ export function impactsAt(
     if (arrival !== null) near.push(arrival.strike);
   }
   for (const strike of near) {
+    if (strike.kind === "end" || strike.kind === "touch" || !strike.answers[1] || wanted.has(strike.b.body)) continue;
     const pushed: ReturnType<typeof pushOfStrike> = pushOfStrike(
       timed,
       { pieces },
       strike,
     );
     findings.push(...findingsOf(pushed));
-    if (pushed.value) wanted.set(strike, pushed.value);
+    wanted.set(strike.b.body, pushed.value);
   }
   const met: IMet[] = [];
   const gains: IStop[] = [];
@@ -83,7 +87,9 @@ export function impactsAt(
       pieces,
       pose.value,
       near,
-      near.map((strike) => wanted.get(strike)?.normal ?? null),
+      near.map((strike) => strike.kind !== "touch" && strike.answers[1]
+        ? wanted.get(strike.b.body)?.normal ?? null
+        : null),
       group,
     );
     if (!written.success)
@@ -95,7 +101,7 @@ export function impactsAt(
       ...near.flatMap((strike) => strike.findings.map((finding) => placeFinding(staging, strike.statement, finding))),
     );
     findings.push(
-      ...findingsOf(impact).map((finding) => placeFinding(staging, statement, { ...finding, segments: [] })),
+      ...findingsOf(impact).map((finding) => placeImpact(staging, request, statement, finding)),
     );
     if (impact.value) {
       for (const [index, strike] of near.entries()) {
@@ -108,11 +114,11 @@ export function impactsAt(
         );
         if (one === null) continue;
         met.push(one);
-        const asked: IPushed | undefined = wanted.get(strike);
-        if (asked === undefined) continue;
-        const { body }: IStrike.IStruck = strike.b;
-        const struck: number = bodies.findIndex(({ pose: { body: own } }) => own === body);
-        compare(strike, asked, one.impulse, impact.value.bodies[struck]?.angular ?? null);
+        const { body } = strike.b;
+        const asked = wanted.get(body);
+        if (!asked || !strike.answers[1] || strike.kind === "touch" ||
+          strike.kind === "end" || launches.has(body)) continue;
+        launches.set(body, strike);
         if (asked.angular !== null) turnings.set(body, asked.angular);
         if (asked.tolerance === null) continue;
         departures.set(body, {
@@ -125,6 +131,16 @@ export function impactsAt(
           moment: { x: 0, y: 0, z: 0 },
         });
       }
+      // A held joint may receive a reaction without being named by a
+      // strike. Do not reconstruct rates on an unrelated, unpushed rig.
+      const remember = ({ a, b }: Pick<AutoMoviePhysicsImpact.ITouch, "a" | "b">): void => {
+        for (const side of [a, b])
+          if (side.answers && side.body >= 0) pushedBodies.add(bodies[side.body]!.pose.body);
+      };
+      for (const [index, { impulse }] of impact.value.touches.entries())
+        if (impulse.x !== 0 || impulse.y !== 0 || impulse.z !== 0) remember(request.touches[index]!);
+      for (const [index, amounts] of impact.value.joins.entries())
+        if (amounts.some((amount) => amount !== 0)) remember(request.joins[index]!);
       for (const [index, one] of bodies.entries()) {
         const gain: IAutoMovieStagingResult<IStop | null> = gainOf(
           one,
@@ -218,19 +234,22 @@ export function impactsAt(
    */
   function compare(
     { statement, b }: IStrike,
-    { push, mass, tolerance: most, angular, turnTolerance }: IPushed,
+    { push, mass, tolerance: most, angular, turnTolerance, travelGoal, turnGoal }: IPushed,
     impulse: IAutoMovieVector3 | null,
     turning: IAutoMovieVector3 | null,
   ): void {
     const { id } = staging.bodies[b.body]!;
+    const named = (goal: number | undefined): string => goal === undefined
+      ? ""
+      : ` for ${staging.statements[goal]!.address.path.join("/")}`;
     const turns: number = angular === null || turning === null ? 0 : AutoMovieGeometryVector3.distance(angular, turning);
     if (turns > turnTolerance)
-      findings.push(placeFinding(staging, statement, stagingFinding({
+      findings.push(placeFinding(staging, turnGoal ?? statement, stagingFinding({
         kind: "missed",
         severity: "warning",
         segments: [],
         value: turns,
-        expected: `A push that lets ${id} turn as it is stated, within ${turnTolerance} deg/s`,
+        expected: `A push that lets ${id} turn as it is stated, within ${turnTolerance} deg/s${named(turnGoal)}`,
         reason: `The strike at ${second} s would let ${id} leave with a turning that is ${turns.toPrecision(3)} deg/s away from the stated one. It leaves as stated.`,
         fix: "Let the strike meet it elsewhere or along another direction, or state another turning.",
       })));
@@ -238,12 +257,12 @@ export function impactsAt(
     const missed: number = AutoMovieGeometryVector3.distance(push, impulse ?? { x: 0, y: 0, z: 0 }) /
       mass;
     if (missed <= most) return;
-    findings.push(placeFinding(staging, statement, stagingFinding({
+    findings.push(placeFinding(staging, travelGoal ?? statement, stagingFinding({
       kind: "missed",
       severity: "warning",
       segments: [],
       value: missed,
-      expected: `A push that lets ${id} leave as it is stated, within ${most} m/s`,
+      expected: `A push that lets ${id} leave as it is stated, within ${most} m/s${named(travelGoal)}`,
       reason: `The strike at ${second} s would let ${id} leave with a speed that is ${missed.toPrecision(3)} m/s away from the stated one. It leaves as stated.`,
       fix: "Let the strike arrive with another speed, or state another departure.",
     })));
@@ -257,10 +276,7 @@ export function impactsAt(
   ): IAutoMovieStagingResult<IStop | null> {
     const { body } = pose;
     const fixed: boolean = staging.bodies[body]!.fixed;
-    if (departures.has(body) || (fixed && (joints.length === 0 || !met.some(
-      ({ strike: { a, b, answers }, impulse }: IMet): boolean => impulse !== null &&
-        ((a.body === body && answers[0]) || (b.body === body && answers[1])),
-    ))))
+    if (fixed && (joints.length === 0 || !pushedBodies.has(body)))
       return { success: true, value: null };
     const rates: Float64Array = pose.rates.slice();
     const outgoing: Map<number, number> = new Map();
@@ -288,6 +304,13 @@ export function impactsAt(
       AutoMovieGeometryVector3.subtract(behind.velocity, before.velocity),
       mass,
     );
+    // The wish applies to the whole change of momentum, including reactions
+    // at other contacts and holds. A single contact gives only its own share.
+    const launch = launches.get(body);
+    if (launch) {
+      compare(launch, wanted.get(body)!, impulse, after.angular);
+      if (departures.has(body)) return { success: true, value: null };
+    }
     const moment: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       behind.turning,
       before.turning,

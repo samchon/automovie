@@ -188,7 +188,8 @@ export function departureOf(
     if (angular === null) return answerWith(null, findings);
     // A release continues at its incoming speed. A strike may still change it.
     return answerWith({
-      before, turning, linear: before.velocity, speedTolerance: null,
+      before, turning, ...(stated.value.turnGoal !== undefined && { turnGoal: stated.value.turnGoal }),
+      linear: before.velocity, speedTolerance: null,
       angular, turnTolerance: turnTolerance ?? 0,
     }, findings);
   }
@@ -237,6 +238,7 @@ export function departureOf(
       before,
       turning,
       linear,
+      ...(stated.value.turnGoal !== undefined && { turnGoal: stated.value.turnGoal }),
       angular: stated.value.angular ?? (isTurned ? angular : null),
       // A velocity difference accumulates for the whole flight to its last target.
       speedTolerance: tolerance.distance / (last - second),
@@ -338,6 +340,10 @@ export function departureOf(
 
 /** How a body leaves what has met it. */
 interface IDeparture {
+  /** The goals that state each component, absent for a start or a later destination. */
+  readonly travelGoal?: number;
+  readonly turnGoal?: number;
+
   /** Its mass before the touch. */
   readonly before: IMassState;
 

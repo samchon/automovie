@@ -335,6 +335,27 @@ describe("What a strike has to give", (): void => {
             solids: [{ id: "blockSolid", material: "surface", kind: "sphere", radius: 0.1, transform: TRIAL_ORIGIN }],
           }],
         };
+        const link = rig.links[0]!;
+        const sphere = link.solids[0]!;
+        const mass = link.mass!;
+        const box = ball.rig.links[0]!.solids[0]!;
+        for (const variant of [
+          { ...link, solids: [sphere, { ...box, id: "box" }] },
+          { ...link, solids: [{ ...box, id: "box" }, sphere] },
+          { ...link, mass: { ...mass, centre: { x: 0.01, y: 0, z: 0 } } },
+          { ...link, mass: { ...mass, moments: { ...mass.moments, z: 0.005 } } },
+          { ...link, mass: { ...mass, products: { ...mass.products, x: 0.001 } } },
+        ]) {
+          const shape = { ...rig, links: [variant] };
+          withTimed({ ...staging, bodies: [hand, { ...ball, rig: shape }] }, (timed) => {
+            const strike = strikesAt(timed).get(1)![0]!;
+            const asked = pushOfStrike(timed, { pieces }, strike).value;
+            assert.ok(asked?.normal);
+            assert.deepEqual(asked.at, variant.mass!.centre);
+            near(AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(asked.normal, asked.push)),
+              0, 1e-14, "no scalar sphere torque on an offset or compound body");
+          });
+        }
         withTimed({ ...staging, bodies: [hand, { ...ball, rig }] }, (timed) => {
           const strikes = strikesAt(timed).get(1)!;
           const asked = pushOfStrike(timed, { pieces }, strikes[0]!).value;
@@ -355,6 +376,49 @@ describe("What a strike has to give", (): void => {
           assert.equal(turns.length, 1);
           assert.equal(turns[0]!.severity, "warning");
           near(Number(turns[0]!.value), AutoMovieGeometryMath.degrees(Math.sqrt(parallel * parallel + across * across)), 1e-9, "unmet turning");
+        });
+      });
+    }
+  });
+
+  test("the whole change of momentum is compared with a single departure, in either contact order", () => {
+    for (const direction of [1, -1]) for (const error of [0, 0.5]) {
+      // Three equal masses. Two approach at 3 m/s, with opposite velocities
+      // or from the same side. A plastic impact gives the mean velocity.
+      const velocity = 1 + direction + error;
+      const leaves: IAutoMovieStagingGoal = {
+        type: "goal", id: "launch", when: { type: "moment", at: atMoment("hit") },
+        aim: {
+          type: "frame", in: TRIAL_WORLD, frame: onBody("block"),
+          velocity: { linear: { x: 0, y: velocity, z: 0 } }, speedTolerance: 0.01,
+        },
+      };
+      playBlow({ law: { type: "solid", rebound: 0 }, more: [leaves] }, (original, pieces) => {
+        const { staging } = original.staging;
+        const first = strikesAt(original).get(1)![0]!;
+        const place = pieces[0]!.place!;
+        const moving = [
+          ...pieces,
+          { ...pieces[0]!, body: 2, place: { ...place, coefficients: place.coefficients.map((value) => value * direction) } },
+        ];
+        const second: IStrike = {
+          ...first, a: { ...first.a, body: 2 },
+          witness: { point: TRIAL_ORIGIN.position, normal: { x: 0, y: direction, z: 0 } },
+        };
+        withTimed({ ...staging, bodies: [...staging.bodies, { ...staging.bodies[0]!, id: "other" }] }, (timed) => {
+          for (const strikes of [[first, second], [second, first]]) {
+            const answer = impactsAt(timed, moving, strikes);
+            const { met, gains } = answer.value;
+            assert.equal(met.length, 2);
+            const actual = met.reduce((sum, one) => sum + one.impulse!.y, 0);
+            near(actual, 2 * (1 + direction), 1e-6, "sum of both contact impulses");
+            near(gains.find(({ body }) => body === 1)?.impulse.y ?? 0, 2 * velocity, 1e-6, "declared departure");
+            const findings = findingsOf(answer);
+            const goal = staging.statements.findIndex(({ id }) => id === "launch");
+            assert.deepEqual(findings.map(({ kind, severity, segments }) => [kind, severity, segments]),
+              error ? [["missed", "warning", ["statements", goal]]] : []);
+            if (error) near(Number(findings[0]!.value), error, 1e-6, "one speed discrepancy");
+          }
         });
       });
     }

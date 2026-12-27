@@ -58,10 +58,15 @@ export function pushOfStrike(
   );
   const size: number = AutoMovieGeometryVector3.length(push);
   const { speedTolerance: tolerance, turnTolerance } = leaves.value;
+  const { travelGoal, turnGoal } = leaves.value;
+  const goals = {
+    ...(travelGoal !== undefined && { travelGoal }),
+    ...(turnGoal !== undefined && { turnGoal }),
+  };
   // Even a wish to stay at rest can conflict with the actual impulse. It supplies no direction.
   if (size === 0)
     return answerWith(
-      { push, normal: null, at: centre, mass, angular, tolerance, turnTolerance },
+      { ...goals, push, normal: null, at: centre, mass, angular, tolerance, turnTolerance },
       findingsOf(leaves),
     );
   const along: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
@@ -73,7 +78,7 @@ export function pushOfStrike(
     ? straight
     : turned(straight, AutoMovieGeometryVector3.subtract(angular, turning));
   return answerWith(
-    { push, ...touched, mass, angular, tolerance, turnTolerance },
+    { ...goals, push, ...touched, mass, angular, tolerance, turnTolerance },
     findingsOf(leaves),
   );
 
@@ -81,9 +86,16 @@ export function pushOfStrike(
   function turned(given: ITouched, change: IAutoMovieVector3): ITouched {
     const { links: [link, another] } = staging.bodies[body]!.rig.rig;
     const solid = link?.solids[0];
-    if (link === undefined || another !== undefined || solid?.kind !== "sphere")
+    if (link === undefined || another !== undefined || link.solids.length !== 1 ||
+      link.contents?.length || solid?.kind !== "sphere")
       return given;
     const own: IAutoMovieRigMass = AutoMoviePhysicsImpact.weigh(link);
+    // Only a sphere centred on its mass and with isotropic inertia has
+    // the same lever and scalar moment in every world direction.
+    const { moments, products } = own;
+    if (!AutoMovieGeometryVector3.equals(own.centre, solid.transform.position) ||
+      moments.x !== moments.y || moments.x !== moments.z ||
+      products.x !== 0 || products.y !== 0 || products.z !== 0) return given;
     const { cross, add, addScaled, dot, scale } = AutoMovieGeometryVector3;
     // (-R n) cross J can supply only the change perpendicular to J.
     // Its component along J is left for the comparison after the impact.

@@ -26,6 +26,7 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { meetAt } from "../test/trial/meetAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -262,6 +263,93 @@ describe("An impact between two bodies that are led", (): void => {
         assert.equal(outgoing, undefined);
         assert.equal(hits[0]![1], undefined);
       }
+    }
+  });
+
+  test("a solver finding follows its own stroke past another touch in either order", () => {
+    const other = goalOnPlace("second", atMoment("hit"), onBody("hand", "middle"), TRIAL_ORIGIN.position);
+    playBlow({ law: ELASTIC, more: [other] }, (timed, pieces) => {
+      const first = strikesAt(timed).get(1)![0]!;
+      const statement = timed.staging.statements.findIndex(({ statement }) => statement.id === "second");
+      const address = timed.staging.staging.statements.findIndex(({ id }) => id === "second");
+      const bad: IStrike = {
+        ...first, statement, witness: { point: TRIAL_ORIGIN.position, normal: TRIAL_ORIGIN.position },
+      };
+      for (const strokes of [[first, bad], [bad, first]]) {
+        const answer = impactsAt(timed, pieces, strokes);
+        const faults = findingsOf(answer).filter(({ kind }) => kind === "range");
+        assert.deepEqual(faults.map(({ segments, value }) => [segments, value]),
+          [[["statements", address], strokes.indexOf(bad)]]);
+      }
+    });
+  });
+
+  test("a held kilogram and a two kilogram slide stop together whichever reaches the wall", () => {
+    const half = { x: 0.1, y: 0.1, z: 0.1 };
+    const block = (id: string, mass: number | null) => createBlockRig({
+      id, half, mass, sites: [0.1, -0.1].map((y) => ({
+        id: y > 0 ? "top" : "bottom", frame: { ...TRIAL_ORIGIN, position: { x: 0, y, z: 0 } },
+      })),
+    });
+    const head = block("head", 2);
+    const slider: IAutoMovieRig = {
+      ...head, links: [...createBlockRig({ id: "base", half, mass: 1, sites: [] }).links, ...head.links],
+      joints: [{
+        id: "rail", parent: "baseBody", child: "headBody",
+        frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 2, z: 0 } },
+        motion: { type: "axes", axes: [{
+          id: "travel", motion: "slide", direction: { x: 0, y: 1, z: 0 }, range: { least: -2, most: 2 }, rest: 0,
+        }] },
+      }],
+    };
+    for (const direct of [true, false]) for (const reverse of [false, true]) {
+      const front = direct ? "ram" : "load";
+      const rear = direct ? "load" : "ram";
+      const bodies: playStated.IBody[] = [
+        { id: "ram", rig: slider, fixed: true, place: [0, direct ? -2.2 : -2.4, 0], values: { "rail.travel": [-1, 1] } },
+        { id: "load", rig: block("load", 1), place: [0, [direct ? -1.4 : -1.2, 1], 0] },
+        { id: "wall", rig: block("wall", null), fixed: true },
+        { id: "other", rig: block("other", 1), place: [0, 0.2, 0] },
+      ];
+      if (reverse) bodies.reverse();
+      const whole = spanOf(atMoment("start"), atMoment("last"));
+      const { staging, motion } = playStated({
+        end: 1.5, instants: { hit: 1 }, bodies,
+        statements: [
+          meetAt("held", whole, onBody(rear, "top"), onBody(front, "bottom")),
+          meetAt("behind", whole, onBody("wall", "top"), onBody("other", "bottom")),
+          {
+            type: "meeting", id: "limit", during: whole,
+            a: { bodies: [front], only: [{ body: front, part: direct ? "headBody" : "loadBody" }] },
+            b: { bodies: ["wall"] }, law: { type: "solid", moves: "a", rebound: 0 },
+          },
+          {
+            type: "goal", id: "seat", when: { type: "moment", at: atMoment("hit") },
+            aim: { type: "frame", frame: onBody(front, "top"), in: onBody("wall", "bottom") },
+          },
+        ],
+      });
+      const pieces = viewPieces(staging, motion);
+      withTimed(staging.staging, (timed) => {
+        const strikes = strikesAt(timed).get(1)!;
+        const ram = bodies.findIndex(({ id }) => id === "ram");
+        const load = bodies.findIndex(({ id }) => id === "load");
+        const other = bodies.findIndex(({ id }) => id === "other");
+        const pose = acceptStaged(readPose({ ...timed, pieces, bodies: bodies.keys(), second: 1, side: "left" }));
+        const { request } = acceptStaged(writeImpact(timed, pieces, pose, strikes, [null]));
+        assert.equal(request.joins.length, 1);
+        assert.ok(request.bodies.every(({ body }) => body !== other));
+        assert.equal(request.bodies.length, 3);
+        const result = impactsAt(timed, pieces, strikes);
+        assert.deepEqual(findingsOf(result), []);
+        const { gains, changed, met } = result.value;
+        assert.equal(met.length, 1);
+        near(met[0]!.impulse!.y, 3, EXACT, "the wall stops three kilograms at one metre per second");
+        assert.equal(gains.length, 2);
+        near(gains.find(({ body }) => body === ram)!.impulse.y, -2, EXACT, "moving head");
+        near(gains.find(({ body }) => body === load)!.impulse.y, -1, EXACT, "held load");
+        near(changed.get(ram)!.get(0)!, 0, EXACT, "the slide stops even on an indirect hit");
+      });
     }
   });
 
