@@ -7,6 +7,7 @@ export type * from "./IAutoMovieStagedInstant";
 export type * from "./IAutoMovieStagedLayer";
 export type * from "./IAutoMovieStagedLoad";
 export type * from "./IAutoMovieStagedLoose";
+export type * from "./IAutoMovieStagedLooseMemory";
 export type * from "./IAutoMovieStagedMotion";
 export type * from "./IAutoMovieStagedOrder";
 export type * from "./IAutoMovieStagedParted";
