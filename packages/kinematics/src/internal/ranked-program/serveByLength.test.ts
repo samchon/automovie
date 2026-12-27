@@ -85,6 +85,43 @@ describe("Rows of one rank that differ in length", (): void => {
       }
   });
 
+  test("a row of which the others leave only rounding moves nothing, however much it asks for", (): void => {
+    // The foot of a straight leg keeps its place and attitude while the hip rises. Hip, knee and ankle
+    // turn by about 1e-15 rad, so what the height row has left behind the others is the rounding of its slopes.
+    const [turn, slip]: readonly [number, number] = [180 / Math.PI, 4.5e-15];
+    const held: readonly (readonly number[])[] = [
+      [0, 1000, -3.9e-30, -8.9e-14, -1.8e-14, 125, 0],
+      [-1000, 0, -2.8e-14, -625, -125, -1.8e-14, 0],
+      [turn, -slip, 1.2e-15, turn, turn, 3.7e-15, -1.1e-14],
+      [-slip, 1.2e-31, turn, -1.2e-15, -1.2e-15, -5.6e-32, turn],
+      [slip, turn, -1.4e-31, -3.7e-15, -3.7e-15, turn, 6.7e-31],
+    ];
+    const height: readonly number[] = [3.9e-30, 9e-14, -2.2e-46, -7.2e-30, -9.9e-31, 3.4e-14, 1.4e-61];
+    const size: number = height.length;
+    const least: number = -2451.6625;
+    const rows: readonly (readonly number[])[] = [held[0]!, height, ...held.slice(1)];
+    const asked: Float64Array = Float64Array.from(rows, (row) => (row === height ? least : 0));
+    for (const ranks of [[rows], [held, [height]]]) {
+      const { step, missed, stopped } = solveStructuredRanks({
+        size,
+        weights: new Float64Array(size).fill(1),
+        rounds: 400,
+        ranks: [
+          { kind: "room", lower: new Float64Array(size).fill(-Infinity), upper: new Float64Array(size).fill(Infinity), lines: [] },
+          ...ranks.map((own): IStructuredRank => {
+            const bounds: Float64Array = own === rows ? asked : Float64Array.from(own, (row) => (row === height ? least : 0));
+            return { kind: "rows", rows: own.map((row) => Float64Array.from(row)), lower: bounds, upper: bounds, weights: null };
+          }),
+        ],
+      });
+      assert.equal(stopped, "settled");
+      assert.ok(step.every((value) => Math.abs(value) < 1e-6), step.join());
+      const own: readonly number[] = missed.slice(1).flatMap((values) => [...values]);
+      assert.equal(own.filter((value) => Math.abs(value) > 1e-3).length, 1);
+      assert.ok(own.some((value) => Math.abs(value + least) < 1e-6), own.join());
+    }
+  });
+
   test("a weaker rank moves only what both rows leave", (): void => {
     // The rows of the first rank fix x and y, and only z is left to the second one.
     const { step, missed } = serve([[[1, -1, 0], 2], [[1e8, 1e8, 0], 0]], [[[1, 0, 0], 4], [[0, 0, 1], 3]]);

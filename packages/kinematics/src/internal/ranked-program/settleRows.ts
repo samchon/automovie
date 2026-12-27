@@ -8,7 +8,8 @@ import { materializeRow } from "./materializeRow";
  *
  * A row of which stronger rows leave nothing fixes none. What is left is measured
  * against the length with which the row came, because a row that repeats a
- * stronger one leaves rounding alone.
+ * stronger one leaves rounding alone. A weaker row that still waits loses such a
+ * rest too, or its own rank would divide what it asks for by that rounding.
  *
  * Single-column rows settle by exact sign flip or two-column signed swap without
  * materializing implicit diagonal rows or widening disjoint dense rows. Multi-column
@@ -240,6 +241,10 @@ export function settleRows(state: IRankedState): void {
         value += entries[column]! * vector[column]!;
       least[row] = least[row]! - value;
       most[row] = most[row]! - value;
+      let rest: number = 0;
+      for (let column: number = state.settled; column <= rowLast[row]!; ++column)
+        rest += entries[column]! * entries[column]!;
+      if (rest <= impliedSq * given[row]!) entries.fill(0, state.settled);
     }
     status[row] = 0;
   }
