@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { onPart } from "../../../internal/statement/onPart";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
-import { placePerson } from "../../../internal/test/staging/placePerson";
+import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionReaction } from "./AutoMovieMotionReaction";
@@ -17,9 +16,9 @@ const GROUND_TOP = onPart("ground", "top");
 
 describe("Reactions of a person: give, stagger, and fall", (): void => {
   test("the hips give along the way of a hit and come back over the feet", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "floor");
     const played = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [body],
       statements: [AutoMovieMotionReaction.give({
         id: "flinches", from: STAGE_START, body: "a", how: "flinch", way: { x: 0, z: -1 },
         share: 0.8, chestAngle: 5, side: "right", notices: 0.2, rises: 0.3, holds: 0.2, recovers: 0.4,
@@ -33,9 +32,9 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
   });
 
   test("a stagger tips, steps after the weight and ends in a stand", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "floor");
     const played = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [body],
       statements: [AutoMovieMotionReaction.stagger({
         id: "staggers", from: STAGE_START, body: "a", notices: 0.2, way: { x: 0, z: -1 },
         steps: [{ side: "right", goes: 0.35 }, { side: "left", goes: 0.45 }],
@@ -50,9 +49,9 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
   });
 
   test("a fall onto the back brings the upper back down to the ground", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "floor");
     const back = playActs({
-      bodies: [GROUND, body], declarations: [declaration],
+      bodies: [GROUND, body],
       statements: [AutoMovieMotionReaction.fall({
         id: "fallsBack", from: STAGE_START, body: "a", ground: GROUND_TOP, notices: 0.2, onto: "back",
         seated: 0.5, rolls: 0.4, supine: 0.4, rollLean: -45,
@@ -65,9 +64,9 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
   });
 
   test("a fall onto the front brings the chest down to the ground", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "floor");
     const front = playActs({
-      bodies: [GROUND, body], declarations: [declaration],
+      bodies: [GROUND, body],
       statements: [AutoMovieMotionReaction.fall({
         id: "fallsFront", from: STAGE_START, body: "a", ground: GROUND_TOP, notices: 0.2, onto: "front",
         kneels: 0.5, braced: 0.4, prone: 0.5, kneelLean: 30, kneelHip: 100, braceLean: 70, braceElbow: 30,

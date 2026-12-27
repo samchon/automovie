@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { placePerson } from "../../../internal/test/staging/placePerson";
+import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionStance } from "./AutoMovieMotionStance";
@@ -14,9 +13,9 @@ useStageCompiler();
 
 describe("Standing, stepping into stance, single step, and foot tap of a person", (): void => {
   test("feet stay through a stand that ends at a stated instant and one that goes on from there", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "feet");
     const played = playActs({
-      seconds: 2, bodies: [body], declarations: [declaration],
+      seconds: 2, bodies: [body],
       statements: [
         AutoMovieMotionStance.still({ id: "first", from: STAGE_START, body: "a", lasts: { ...STAGE_START, offset: 0.8 }, balanced: false }),
         AutoMovieMotionStance.still({ id: "rest", from: { type: "instant", id: "first/end" }, stood: { type: "instant", id: "first/end" }, body: "a", lasts: null }),
@@ -29,10 +28,10 @@ describe("Standing, stepping into stance, single step, and foot tap of a person"
   });
 
   test("a stance is taken foot by foot, with the hips lowered over it", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "feet");
     const startsAt = { ...STAGE_START, offset: 0.1 } as const;
     const played = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [body],
       statements: [
         AutoMovieMotionStance.still({ id: "before", from: STAGE_START, body: "a", lasts: startsAt }),
         AutoMovieMotionStance.into({
@@ -55,9 +54,9 @@ describe("Standing, stepping into stance, single step, and foot tap of a person"
   });
 
   test("a step lifts the foot over the ground and sinks onto it", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "feet");
     const played = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [body],
       statements: [AutoMovieMotionStance.step({
         id: "steps", from: STAGE_START, body: "a", side: "left", to: { z: 0.35 },
         still: 0.2, loads: 0.3, swings: 0.4, bears: 0.3, sinks: 0.08, share: 0.8,
@@ -72,15 +71,15 @@ describe("Standing, stepping into stance, single step, and foot tap of a person"
   });
 
   test("toes tap over a heel that stays down, and a whole foot leaves the ground", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "feet");
     const toes = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [body],
       statements: [AutoMovieMotionStance.tap({
         id: "toes", from: STAGE_START, body: "a", side: "right", with: "toes", count: 2, cycle: 0.4, lifts: 0.045,
       })],
     });
     const sole = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [body],
       statements: [AutoMovieMotionStance.tap({
         id: "sole", from: STAGE_START, body: "a", side: "right", with: "sole", count: 2, cycle: 0.4, rests: 0.15, lifts: 0.15,
       })],

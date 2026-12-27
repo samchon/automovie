@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { onPart } from "../../../internal/statement/onPart";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { placePerson } from "../../../internal/test/staging/placePerson";
+import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionFloor } from "./AutoMovieMotionFloor";
@@ -22,10 +21,10 @@ const LAST_BEAT: Readonly<Record<AutoMovieMotionFloor.Onto, string>> = {
 
 describe("Going down to the floor and rising back up", (): void => {
   test.each(["seat", "back", "front", "hands", "fours"] as const)("a person goes down onto %s and rises to the height of its stand", (onto): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "floor");
     const side = onto === "fours" || onto === "hands" ? "left" : "right";
     const played = playActs({
-      bodies: [GROUND, body], declarations: [declaration],
+      bodies: [GROUND, body],
       statements: [
         AutoMovieMotionFloor.down({ id: "down", from: STAGE_START, until: { type: "instant", id: "up/begin" }, body: "a", onto, side, ground: GROUND_TOP }),
         AutoMovieMotionFloor.up({ id: "up", from: { type: "instant", id: "down/end" }, stood: STAGE_START, body: "a", off: onto, side, ground: GROUND_TOP }),
@@ -44,9 +43,9 @@ describe("Going down to the floor and rising back up", (): void => {
   });
 
   test("a person takes its own seconds to sit down on the floor and to stand up", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "floor");
     const played = playActs({
-      bodies: [GROUND, body], declarations: [declaration],
+      bodies: [GROUND, body],
       statements: [
         AutoMovieMotionFloor.down({ id: "down", from: STAGE_START, until: { type: "instant", id: "up/begin" }, body: "a", onto: "seat", ground: GROUND_TOP, seconds: { seated: 0.9 } }),
         AutoMovieMotionFloor.up({ id: "up", from: { type: "instant", id: "down/end" }, stood: STAGE_START, body: "a", off: "seat", ground: GROUND_TOP, seconds: { stands: 0.9 } }),

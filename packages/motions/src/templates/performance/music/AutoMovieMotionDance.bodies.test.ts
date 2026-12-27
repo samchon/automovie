@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { placePerson } from "../../../internal/test/staging/placePerson";
+import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionDance } from "./AutoMovieMotionDance";
@@ -14,9 +13,9 @@ useStageCompiler();
 
 describe("Dancing of a person", (): void => {
   test("a lowered sway meets every statement and brings the hips to each side on its beat", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "feet");
     const played = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [body],
       statements: [AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, passes: 1, ends: "far", closes: 0.4, aside: 0.04, trails: 0.2, sinks: 0.02 })],
     });
     const missed = played.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
@@ -30,9 +29,9 @@ describe("Dancing of a person", (): void => {
   });
 
   test("steps to beats of the scene lift the foot, set its ball at its place and lower the hips", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "feet");
     const played = playActs({
-      seconds: 1.8, bodies: [body], declarations: [declaration],
+      seconds: 1.8, bodies: [body],
       statements: [AutoMovieMotionDance.steps({
         id: "dances", from: STAGE_START, body: "a", by: "scene", lift: 0.06, air: 0.3, closes: null,
         steps: [
@@ -51,9 +50,9 @@ describe("Dancing of a person", (): void => {
   });
 
   test("a sway goes aside and down as far as it is asked to, without a jump at its beats", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "feet");
     const played = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [body],
       statements: [AutoMovieMotionDance.sway({
         id: "sways", from: STAGE_START, body: "a", opens: 0.8, seconds: 0.5, passes: 1, ends: "far", closes: 0.4, aside: 0.05, trails: 0.2, sinks: 0.04, free: ["leftToePads"],
       })],

@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { onPart } from "../../../internal/statement/onPart";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placeBox } from "../../../internal/test/staging/placeBox";
-import { placePerson } from "../../../internal/test/staging/placePerson";
+import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionSeat } from "./AutoMovieMotionSeat";
@@ -17,10 +16,10 @@ useStageCompiler();
 
 describe("Sitting down and rising from a seat", (): void => {
   test.each([0.42, 0.5])("a person sits down on a seat of %d m, leaning ahead, and rises from it", (seatHeight): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "floor");
     const stool = placeBox({ id: "stool", half: { x: 0.25, y: seatHeight / 2, z: 0.25 }, mass: null, at: { x: 0, y: seatHeight / 2, z: -0.3 } });
     const played = playActs({
-      bodies: [GROUND, body, stool], declarations: [declaration],
+      bodies: [GROUND, body, stool],
       statements: [
         AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, until: { type: "instant", id: "rises/begin" }, body: "a", on: onPart("stool", "top"), seconds: 1.2, leans: 0.08 }),
         AutoMovieMotionSeat.rise({ id: "rises", from: { type: "instant", id: "sits/end" }, body: "a", on: onPart("stool", "top"), seconds: 1.0, leans: 0.08 }),
@@ -38,12 +37,23 @@ describe("Sitting down and rising from a seat", (): void => {
   });
 
   test("a person who is stopped on the way to a seat does not rest on it", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "floor");
     const stool = placeBox({ id: "stool", half: { x: 0.25, y: 0.22, z: 0.25 }, mass: null, at: { x: 0, y: 0.22, z: -0.3 } });
     const played = playActs({
-      seconds: 1.6, bodies: [GROUND, body, stool], declarations: [declaration],
+      seconds: 1.6, bodies: [GROUND, body, stool],
       statements: [AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, until: { ...STAGE_START, offset: 0.6 }, body: "a", on: onPart("stool", "top"), seconds: 1.4 })],
     });
+    const index = played.motion.bodies.findIndex(({ id }) => id === "a");
+    const cut = (side: "left" | "right") => {
+      const sample = played.reader.read({ second: 0.6, side, rates: true }).bodies[index];
+      assert.ok(sample?.type === "present" && sample.velocities && sample.rates);
+      return { speeds: [...sample.velocities, ...sample.rates], root: sample.frames.subarray(0, 3) };
+    };
+    const before = cut("left");
+    const after = cut("right");
+    assert.ok(before.speeds.some((v) => Math.abs(v) > 1e-8), "sitting down had already begun");
+    before.root.forEach((value, i) => assertNear(after.root[i]!, value, `root position ${i} at cancellation`, 1e-8));
+    before.speeds.forEach((value, i) => assertNear(after.speeds[i]!, value, `speed ${i} at cancellation`, 1e-8));
     assert.ok(played.frame("a", "seat", 1.4).position.y > 0.44 + 0.05, "cancelled sit stops before resting on stool");
   });
 });

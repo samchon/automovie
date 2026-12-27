@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { onPart } from "../../../internal/statement/onPart";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { placePerson } from "../../../internal/test/staging/placePerson";
+import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionKneel } from "./AutoMovieMotionKneel";
@@ -16,9 +15,9 @@ useStageCompiler();
 
 describe("Crouching and kneeling of a person", (): void => {
   test("a crouch ends low or rises again, and brings the palms to the thighs where it is braced", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "floor");
     const stayDown = playActs({
-      bodies: [GROUND, body], declarations: [declaration],
+      bodies: [GROUND, body],
       statements: [AutoMovieMotionKneel.crouch({
         id: "crouches", from: STAGE_START, body: "a", ground: onPart("ground", "top"), low: "half", braced: true,
         seconds: { lowers: 0.6, holds: 0, rises: null },
@@ -31,7 +30,7 @@ describe("Crouching and kneeling of a person", (): void => {
     const bracedThigh = stayDown.frame("a", "rightThighFront", 0.9).position;
 
     const unbraced = playActs({
-      bodies: [GROUND, body], declarations: [declaration],
+      bodies: [GROUND, body],
       statements: [AutoMovieMotionKneel.crouch({
         id: "crouches", from: STAGE_START, body: "a", ground: onPart("ground", "top"), low: "half", braced: false,
         seconds: { lowers: 0.6, holds: 0.3, rises: 0.6 },
@@ -46,9 +45,9 @@ describe("Crouching and kneeling of a person", (): void => {
   });
 
   test("a person kneels on one knee and then the other, leans where it is asked to, and rises to its stand", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "floor");
     const playKneel = (leans: number, braced: boolean) => playActs({
-      bodies: [GROUND, body], declarations: [declaration],
+      bodies: [GROUND, body],
       statements: [AutoMovieMotionKneel.kneel({
         id: "kneels", from: STAGE_START, body: "a", ground: onPart("ground", "top"), side: "right", on: "both", leans, braced, rises: true,
         seconds: { step: 0.4, lower: 0.5, settle: 0.3, hold: 0.3 },

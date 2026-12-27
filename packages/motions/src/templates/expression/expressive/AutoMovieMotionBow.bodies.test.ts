@@ -3,11 +3,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { placePerson } from "../../../internal/test/staging/placePerson";
+import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionBow } from "./AutoMovieMotionBow";
@@ -19,9 +18,9 @@ const lean = (from: IAutoMovieVector3, to: IAutoMovieVector3): number => (AutoMo
 
 describe("Bowing and curtsying of a person", (): void => {
   test("a bow leans the trunk over feet that stay, and brings it upright again", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "feet");
     const played = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [body],
       statements: [AutoMovieMotionBow.bow({
         id: "bows", from: STAGE_START, body: "a", still: 0.3, lowers: 0.7, stays: 0.4, rises: 0.6, degrees: 35, tolerance: 3,
       })],
@@ -38,9 +37,9 @@ describe("Bowing and curtsying of a person", (): void => {
   });
 
   test("a curtsy sinks over a foot behind, and brings that foot home", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "feet");
     const played = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [body],
       statements: [AutoMovieMotionBow.curtsy({
         id: "curtsies", from: STAGE_START, body: "a", still: 0.2, steps: 0.4, lowers: 0.5, stays: 0.3, rises: 0.5, settles: 0.3,
         behind: "right", sinks: 0.14, back: 0.3, across: 0.16,
