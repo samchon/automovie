@@ -3,9 +3,9 @@
 import { type ReactElement, useEffect, useRef, useState } from "react";
 
 import { TurnedCanvas } from "../stage/TurnedCanvas";
-import type { IMountedView } from "../stage/mountView";
 import { FIGURE_RANGES } from "./FIGURE_RANGES";
 import type { IFigure, IPerson } from "./IPerson";
+import type { IPeopleView } from "./mountPerson";
 import { nearestPerson } from "./nearestPerson";
 import styles from "./people.module.css";
 
@@ -29,29 +29,33 @@ const SLIDERS: readonly { readonly name: "age" | "height" | "weight"; readonly l
  */
 export function PeopleViewer({ people }: { people: readonly IPerson[] }): ReactElement {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const view = useRef<Omit<IMountedView, "redraw"> | null>(null);
+  const view = useRef<IPeopleView | null>(null);
   const [figure, setFigure] = useState<IFigure>(people[0]!);
-  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const [shown, setShown] = useState<{ id: string; state: "ready" | "failed" }>();
   const { id, name, age, height, weight } = nearestPerson(figure, people);
+  const state = shown?.id === id ? shown.state : "loading";
   const ready = state === "ready";
+
+  useEffect(() => () => {
+    view.current?.unmount();
+    view.current = null;
+  }, []);
 
   useEffect(() => {
     let alive = true;
-    setState("loading");
+    setShown(undefined);
     import("./mountPerson")
-      .then(({ mountPerson }) => mountPerson(id, canvas.current!))
-      .then((mounted) => {
-        if (!alive) return mounted.unmount();
-        view.current = mounted;
-        setState("ready");
+      .then(async ({ mountPerson }) => {
+        if (!alive) return;
+        view.current ??= mountPerson(canvas.current!);
+        await view.current.show(id, () => alive);
+        if (alive) setShown({ id, state: "ready" });
       })
       .catch(() => {
-        if (alive) setState("failed");
+        if (alive) setShown({ id, state: "failed" });
       });
     return () => {
       alive = false;
-      view.current?.unmount();
-      view.current = null;
     };
   }, [id]);
 

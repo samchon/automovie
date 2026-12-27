@@ -28,6 +28,7 @@ import {
 import { MOTIONS } from "../src/showcase/catalog/MOTIONS";
 import { archetypeSmokeCases } from "../src/smoke/catalogue/archetypeSmokeCases";
 import { checkMotionCards, checkOpenedMotion, checkReducedMotion } from "../src/smoke/checkMotions";
+import { checkPeople } from "../src/smoke/checkPeople";
 import { checkPhotoWorker } from "../src/smoke/checkPhotoWorker";
 import { type IContrastFinding, type IContrastReport, measureContrast } from "../src/smoke/measureContrast";
 import {
@@ -163,11 +164,12 @@ const CASES: readonly ICase[] = [
     check: checkReducedMotion,
   },
   {
-    name: "the former Human address arrives at the landing page",
+    name: "people stand, turn and change on one drawing context",
     path: "human/",
-    arrives: "",
-    shows: [".am-hero h1"],
-    lacks: [],
+    shows: ['[data-person][data-state="ready"]'],
+    lacks: ['[data-state="failed"]'],
+    contexts: 1,
+    check: checkPeople,
   },
   {
     name: "the docs open",

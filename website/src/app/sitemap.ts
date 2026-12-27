@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ),
     "archetypes",
     "motions",
+    "human",
     "human/photo",
   ];
   return [...new Set(paths)].map(

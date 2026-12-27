@@ -18,6 +18,10 @@
   gap: 2rem;
 }
 
+.columns:not([data-state="ready"]) .view canvas {
+  opacity: 0;
+}
+
 .shown {
   margin: var(--am-space-3) 0 0;
   font-size: 1.0625rem;

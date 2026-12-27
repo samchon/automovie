@@ -23,7 +23,7 @@ Rejected:
 
 ## The frame
 
-Nextra draws the logo, Docs, Archetypes, Motions, search and the repository link in the navigation bar. Its theme switch sits above the footer. The guide at `/docs/` serves the person who makes a film. Its sidebar opens with the Introduction, Setup and How AutoMovie works, follows the making of a film under Making a film, and ends with Development, which links the SDK guides and TypeDoc API reference. The archetype catalogue has its own index, and the motions are one page of cards.
+Nextra draws the logo, Docs, Archetypes, Motions, People, search and the repository link in the navigation bar. Its theme switch sits above the footer. The guide at `/docs/` serves the person who makes a film. Its sidebar opens with the Introduction, Setup and How AutoMovie works, follows the making of a film under Making a film, and ends with Development, which links the SDK guides and TypeDoc API reference. The archetype catalogue has its own index, and the motions are one page of cards.
 
 The footer holds the brand line and three columns of links: Learn, Tools and Project.
 
@@ -48,6 +48,12 @@ Below 960 px every pair of columns stacks and nothing sticks.
 Keep ids, seeds, findings, contacts, loads and every other word of the engine off this page. Choose an example because it is pleasant to watch, and leave out one that loads slowly.
 
 `pnpm run motions` plays the examples when the site is built, so a browser only fetches poses and draws them. Every card and the opened motion draw on the page's one WebGL renderer. The styles that only this page needs are in `src/showcase/player/motions.module.css`.
+
+## People
+
+`/human/` shows one realistic adult at a time, in plain underwear and a neutral stance, so that the build of the body can be seen. The view stands beside a chip for each person, the person's age, height and weight, and four inputs: sex, age from 18, height and weight. The inputs bring up the finished person who comes nearest, and the page says so. Dragging, the arrow keys and the zoom buttons turn the view, and everyone is seen from the same distance, so a taller person looks taller. Below 760 px the inputs stand under the view.
+
+`pnpm run people` builds the people before the export, because a skin and the fit of its underwear take minutes. It reports the findings and leaves out anyone whose skin, clothing or coverage check fails.
 
 ## Archetypes
 

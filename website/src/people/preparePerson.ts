@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
   IAutoMovieDressing,
   IAutoMovieErrorBase,
@@ -21,8 +22,7 @@ const UNDERWEAR: Readonly<Record<"female" | "male", IAutoMovieHumanUnderwear>> =
 
 /**
  * How high the waistband of the men's shorts stands above the hips, of the height below them.
- * The close cut's own band leaves the top of the pelvis bare on a man whose waist is hardly
- * narrower than his hips.
+ * The coverage check still decides whether the cut fits each wearer.
  */
 const MEN_RISE: number = 0.2;
 
@@ -50,6 +50,7 @@ export function preparePerson({ id, massKg, sex, parameters }: {
 }): { readonly value: IAutoMovieModel | null; readonly errors: readonly IAutoMovieErrorBase[] } {
   const errors: IAutoMovieErrorBase[] = [];
   function take<T, F>(result: IAutoMovieResult<T, IAutoMovieErrorBase, F>): T | null {
+    if (result.warnings) errors.push(...result.warnings);
     if (result.success) return result.value;
     errors.push(...result.errors);
     return null;
@@ -61,6 +62,7 @@ export function preparePerson({ id, massKg, sex, parameters }: {
       human: { type: "human", id, massKg, parameters },
     };
     take(compiler.replace([skin]));
+    if (errors.some(({ severity }) => severity === "error")) return { value: null, errors };
     const wearer: IAutoMovieDressing["wearer"] = { type: "reference", target: "skin", id };
     const taken = take(compiler.model.product(
       { type: "dressing", id: "measured", wearer, layers: [] }, { type: "garmentMeasurements" },
@@ -79,11 +81,16 @@ export function preparePerson({ id, massKg, sex, parameters }: {
     const dressed = take(compiler.model.product(dressing, { type: "scene" }));
     const appearance = dressed && take(compiler.model.product(skin, { type: "appearance", size: IMAGE }));
     if (dressed === null || appearance === null) return { value: null, errors };
-    // The dressing draws the bare skin again as its body; the finished skin takes its place.
-    const cloth = dressed.parts.filter(({ name }) => name !== "body");
+    // A dressing includes the entire rigged wearer. Only the declared cloth
+    // belongs beside the appearance, which supplies its own body and materials.
+    const cloth = dressing.layers.map(({ id: layer }) => {
+      const part = dressed.parts.find(({ id }) => id === AutoMovieGeometryGarment.namePart(layer));
+      if (!part) throw new Error(`${id} is missing the fitted ${layer}.`);
+      return part;
+    });
     const { model } = appearance;
     return {
-      value: { ...model, parts: [...model.parts, ...cloth], materials: [...model.materials, ...dressed.materials] },
+      value: { ...model, parts: [...model.parts, ...cloth] },
       errors,
     };
   } finally {

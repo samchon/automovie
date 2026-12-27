@@ -7,6 +7,10 @@ const READY = '[data-person][data-state="ready"]';
 
 /** The shown person turns and fits a phone, every other one loads, and the inputs offer adults only. */
 export async function checkPeople(page: Page, problems: string[]): Promise<void> {
+  await page.waitForFunction((selector) => {
+    const canvas = document.querySelector<HTMLCanvasElement>(selector);
+    return canvas && canvas.getContext("2d")!.getImageData(0, 0, 1, 1).data[3] !== 0;
+  }, CANVAS);
   const front: string = await pixels(page);
   await page.locator(CANVAS).press("ArrowRight");
   await page.waitForTimeout(200);
@@ -21,6 +25,15 @@ export async function checkPeople(page: Page, problems: string[]): Promise<void>
     problems.push(`The youngest age is ${await age.inputValue()}.`);
 
   const people = page.locator('[aria-label="Finished people"] button');
+  if (await people.count() < 2) problems.push("There is no second person to choose.");
+  const sexes = page.getByRole("group", { name: "Sex" }).getByRole("button");
+  if (await sexes.count() !== 2) problems.push("The choice of sex is incomplete.");
+  for (const sex of await sexes.all()) {
+    await sex.click();
+    await page.waitForSelector(READY);
+    if ((await sex.getAttribute("aria-pressed")) !== "true")
+      problems.push(`${await sex.textContent()} did not become the chosen sex.`);
+  }
   for (const person of await people.all()) {
     await person.click();
     await page.waitForSelector(READY);
