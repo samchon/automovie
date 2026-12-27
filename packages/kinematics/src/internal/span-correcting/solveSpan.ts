@@ -4,12 +4,10 @@ import type {
   IAutoMovieResolvedPose,
   IAutoMovieResolvedSpan,
   IAutoMovieStagingResult,
-  IAutoMovieTolerance,
 } from "@automovie/interface";
 
 import { holdOf } from "../contact-resting/holdOf";
 import { activeAt } from "../frame-moving/activeAt";
-import { directionsBetween } from "../frame-moving/directionsBetween";
 import { isEdge } from "../frame-moving/isEdge";
 import { readPose } from "../frame-moving/readPose";
 import type { ILocked } from "../joint-keeping/ILocked";
@@ -21,8 +19,8 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
 import { placeMasses } from "../mass-leading/placeMasses";
+import { sameValue } from "../motion-measuring/sameValue";
 import { isSamePose } from "../piece-joining/isSamePose";
-import { SETTLED } from "../pose-solve/SETTLED";
 import { fitsMasses } from "../schedule-setting/fitsMasses";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { prepareSolvePlan } from "../solve-order/prepareSolvePlan";
@@ -106,7 +104,7 @@ export function solveSpan(
   // span. Let the ordinary solve supply both sides of such a knot.
   if (isSame && !work.copied)
     for (const knot of work.knots)
-      if (knot.pose.bodies.every(({ rates, velocity }) => rates !== null && velocity !== null))
+      if (hasRates(knot))
         knownBySecond.set(knot.second, knot);
   const travel = prepareJointReach(timed, span);
   const reopen = new Map<number, readonly [ISolvedKnot | undefined, ISolvedKnot | undefined]>();
@@ -188,9 +186,8 @@ export function solveSpan(
       // A different opening invalidates the old solution as a starting
       // guess. It could meet the endpoint without clearing the new path.
       // So does a start that the movement gave with the old opening.
-      const isSameOpening: boolean = target !== undefined && sameSources(target.knot);
-      const origin: IPosedTarget | undefined = target === undefined || isSameOpening ? target : fromRest(staging, target);
-      if (target !== undefined && origin !== undefined) {
+      let origin = target;
+      if (target !== undefined) {
         const side: AutoMovieCompilerSide = second === schedule.seconds[1]
           ? "left"
           : "right";
@@ -205,6 +202,10 @@ export function solveSpan(
           },
         );
         if (!there.success) return there;
+        const isSameOpening = sameSources(target.knot) && target.knot.pose.bodies.every(
+          ({ body, parted }) => sameValue(parted, there.value.bodies.find((one) => one.body === body)?.parted),
+        );
+        if (!isSameOpening) origin = fromRest(staging, target);
         const isHeard: boolean =
           masses.value.every(({ edges }) => edges.length === 0) ||
           target.knot.parts.some(({ answers }) => answers.some(isEdge));
@@ -221,11 +222,11 @@ export function solveSpan(
                 ),
               )),
         );
-        if (isSameOpening) guess = target.knot.pose;
+        if (isSameOpening && hasIncomingRates(target.knot)) guess = target.knot.pose;
         const replay: IAutoMovieResolvedPose | null =
           again === undefined && isHeard && isAnswered &&
           guess !== undefined && isSamePose(staging, guess, there.value)
-            ? takeJoints(target.knot, there.value, span, movementLocks, staging.staging.tolerance)
+            ? takeJoints(target.knot, there.value, span, movementLocks)
             : null;
         const fits: IAutoMovieStagingResult<boolean> = replay === null
           ? { success: true, value: false }
@@ -262,7 +263,7 @@ export function solveSpan(
           if (!taken.success) return taken;
           continue;
         }
-        near = nearAgain(origin, there.value);
+        near = nearAgain(origin!, there.value);
       }
       const openAtSecond = (at: number): typeof span.unknowns => {
         if (at >= span.violated.start && at <= span.violated.end)
@@ -403,7 +404,7 @@ export function solveSpan(
   if (first !== undefined) {
     const independent = new Set(first);
     for (const knot of knots) {
-      if (independent.has(knot.second) && !reopen.has(knot.second) &&
+      if (independent.has(knot.second) && !reopen.has(knot.second) && hasRates(knot) &&
         !sources.has(knot.second) && !knot.kept?.length && !knot.openings?.length)
         knownBySecond.set(knot.second, knot);
     }
@@ -419,6 +420,7 @@ export function solveSpan(
       !work.copied &&
       work.between.length > 0 &&
       work.corrections.length > 0 &&
+      knots.every((knot) => knownBySecond.get(knot.second) === knot) &&
       ((work.jointLimited === true && sameHolds()) || fixedBetweenKnots());
     let joined: ReturnType<typeof join> = keep ? { success: true, value: work } : join(knots);
     if (!joined.success) return joined;
@@ -534,13 +536,29 @@ export function solveSpan(
 function samePlaces(source: IAutoMovieResolvedPose, current: IAutoMovieResolvedPose): boolean {
   return source.bodies.every(({ body, root, values, parted }) => {
     const found = current.bodies.find((other) => other.body === body);
-    if (found === undefined || found.parted !== parted) return false;
+    if (found === undefined || !sameValue(found.parted, parted)) return false;
     const { position, rotation } = found.root;
     return root.position.x === position.x && root.position.y === position.y && root.position.z === position.z &&
       root.rotation.x === rotation.x && root.rotation.y === rotation.y &&
       root.rotation.z === rotation.z && root.rotation.w === rotation.w &&
       values.length === found.values.length && values.every((value, i) => value === found.values[i]);
   });
+}
+
+/** A separate incoming pose must describe the same bodies with their own rates. */
+function hasIncomingRates({ pose, before }: ISolvedKnot): boolean {
+  return before === undefined || pose.bodies.every(({ body }, index) => {
+    const left = before.bodies[index]?.body === body
+      ? before.bodies[index]
+      : before.bodies.find((one) => one.body === body);
+    return left !== undefined && left.velocity !== null && left.rates !== null;
+  });
+}
+
+/** Whether a knot can supply both tangents to a join without another solve. */
+function hasRates(knot: ISolvedKnot): boolean {
+  return knot.pose.bodies.every(({ rates, velocity }) => rates !== null && velocity !== null) &&
+    hasIncomingRates(knot);
 }
 
 /**
@@ -553,15 +571,19 @@ function takeJoints(
   there: IAutoMovieResolvedPose,
   span: IAutoMovieResolvedSpan,
   locks: readonly ILocked[],
-  { distance, angle }: IAutoMovieTolerance,
 ): IAutoMovieResolvedPose | null {
   let bodies: IAutoMovieResolvedPose.IBody[] | undefined;
   for (const [index, current] of there.bodies.entries()) {
     const { body } = current;
     const solved = pose.bodies.find((one) => one.body === body);
     if (solved === undefined) return null;
-    const moved: Float64Array = directionsBetween(solved.root, current.root);
-    if (moved.some((by, axis) => Math.abs(by) > SETTLED * (axis < 3 ? distance : angle))) return null;
+    // No angular tolerance bounds the displacement of an arbitrarily long
+    // link. Opposite quaternion signs still give exactly the same rotation.
+    const { position: a, rotation: r } = solved.root;
+    const { position: b, rotation: s } = current.root;
+    if (a.x !== b.x || a.y !== b.y || a.z !== b.z) return null;
+    if (!(r.x === s.x && r.y === s.y && r.z === s.z && r.w === s.w) &&
+      !(r.x === -s.x && r.y === -s.y && r.z === -s.z && r.w === -s.w)) return null;
     if (solved.values.every((value, i) => value === current.values[i])) continue;
     const open = span.unknowns.find((one) => one.body === body);
     if (open === undefined) return null;

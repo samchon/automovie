@@ -979,6 +979,20 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
         assert.equal(knot.parts === target.knot.parts, !locked || angle === 0);
       }
     }
+    const original = target.knot.pose.bodies[0]!;
+    const detached = { link: 2, frame: { ...original.root, position: { x: 1, y: 0, z: 0 } }, velocity: null };
+    const turn = AutoMovieGeometryMath.radians(0.00005) / 2;
+    const rotated = {
+      ...original.root, rotation: { x: 0, y: AutoMovieGeometryMath.sin(turn), z: 0, w: AutoMovieGeometryMath.cos(turn) },
+    };
+    for (const body of [{ ...original, parted: [detached] }, { ...original, root: rotated }]) {
+      const old = { ...target, knot: { ...target.knot, pose: { bodies: [body] } } };
+      const result = acceptStaged(solveSpan(timed, first, work, [old]));
+      const current = result.knots[0]!;
+      assert.notEqual(current.parts, old.knot.parts);
+      assert.deepEqual(current.pose.bodies[0]!.parted, original.parted);
+      assert.deepEqual(current.pose.bodies[0]!.root, original.root);
+    }
   });
 
   test("a kept direction reads the changed opening even when the closing pose is unchanged", (): void => {
@@ -1308,6 +1322,18 @@ test("a new interior hinge pose sees both neighbours and a repeated correction n
   assert.deepEqual(warm.knots, cold.knots);
   assert.deepEqual(warm.findings, cold.findings);
   assert.deepEqual(warm.corrections, cold.corrections);
+  for (const missing of ["rates", "velocity"] as const) {
+    const knots = cold.knots.map((knot) => knot.second !== 0.25 ? knot : {
+      ...knot,
+      before: { bodies: knot.pose.bodies.map((one) => ({ ...one, [missing]: null })) },
+    });
+    requests.length = 0;
+    const repaired = acceptStaged(solveSpan(measured, initial, { ...cold, knots }, []));
+    assert.ok(requests.length > 0);
+    assert.deepEqual(repaired.knots, cold.knots);
+    assert.deepEqual(repaired.corrections, cold.corrections);
+    assert.deepEqual(repaired.findings, cold.findings);
+  }
 });
 
 test.each([10, 30])("joint travel reopens only the two ends that cannot be reached in one second at %i degrees", (angle) => {
