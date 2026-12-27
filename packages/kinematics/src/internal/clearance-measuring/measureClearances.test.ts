@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { createContext } from "../motion-measuring/createContext";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { impactsAt } from "../strike-resolving/impactsAt";
 import { strikesAt } from "../strike-resolving/strikesAt";
@@ -120,6 +121,34 @@ test("a named strike proves only the pair within reach, whether four or eight li
   // It is halved down to the 1 ms that the staging tells apart, with a pose at each end of a half.
   const most = 2 * Math.ceil(Math.log2(1 / 0.001)) + 2;
   assert.ok(counts[0]! <= most, `${counts[0]} poses, at most ${most}`);
+});
+
+test("a share that touches zero at the midpoint carries the load on both sides", () => {
+  const during = spanOf(atMoment("start"));
+  const played = playStated({
+    end: 1,
+    bodies: ["carrier", "load", "target"].map((id) => ({ id, rig: rigOf(id, 0, 0.1) })),
+    statements: [
+      meetAt("joins", during, onBody("carrier", "face"), onBody("load", "face")),
+      { type: "meeting", id: "apart", during, a: { bodies: ["carrier"], carried: true },
+        b: { bodies: ["target"] }, law: { type: "clear", margin: 0.25, yields: "a" } },
+    ],
+  });
+  const { motion } = played;
+  const context = createContext({ ...played, motion: {
+    ...motion,
+    relations: motion.relations.map((one) => ({ ...one, lead: motion.curves.length })),
+    curves: [...motion.curves, {
+      kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(1, -4, 4, 0),
+    }],
+  } }, null);
+  const table = preparePairTable(context, [[], [], []]);
+  assert.deepEqual(table.times, [{ start: 0, end: 0.5 }, { start: 0.5, end: 1 }]);
+  for (const interval of table.times) {
+    const { units, lawOf } = table.during(interval);
+    const law = lawOf(units[1]!, units[2]!);
+    assert.ok(law && typeof law !== "string" && law.type === "clear" && law.gap === 0.25);
+  }
 });
 
 test("the meeting index and every pair agree on ordered laws, carried links and changes of scope", (): void => {

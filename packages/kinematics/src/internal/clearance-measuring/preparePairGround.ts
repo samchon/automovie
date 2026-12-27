@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { existenceEdges } from "../motion-measuring/existenceEdges";
+import { leadCuts } from "../motion-measuring/leadCuts";
 import { isStill } from "../staged-motion/isStill";
 import type { IPairLaw } from "../staging-reporting/IPairLaw";
 import type { IPairMeeting } from "../staging-reporting/IPairMeeting";
@@ -59,14 +60,18 @@ export function preparePairGround(
     );
   });
   const numbers: ReadonlyMap<ISolidUnit, number> = new Map(all.map((unit, number) => [unit, number]));
+  const carries: boolean = meetings.some(({ a, b }) => a.carried || b.carried);
   const cuts: readonly number[] = [...new Set([
     ...motion.bodies.flatMap(existenceEdges),
     ...meetings.flatMap(({ interval }) => endsOf(interval)),
     // What a body carries belongs to its group, and changes with the relations.
     ...(meetings.length > 0 ? motion.relations.flatMap(({ interval }) => endsOf(interval)) : []),
+    // A share may touch zero or one only at a turn. That instant cannot stand for either side.
+    ...(carries ? motion.relations.flatMap(({ interval, lead }) =>
+      lead < 0 ? [] : leadCuts(motion.curves[lead]!, interval)) : []),
   ])].sort((a, b) => a - b);
   // A share that goes over within a relation changes what is carried between two of these seconds.
-  const isSteady: boolean = meetings.every(({ a, b }) => !a.carried && !b.carried) ||
+  const isSteady: boolean = !carries ||
     motion.relations.every(({ lead }: IAutoMovieStagedRelation): boolean => lead < 0 || isStill(motion.curves[lead]!.coefficients, 1));
   const stages: (IStage | undefined)[] = [];
   const distinct: Map<string, IStage> = new Map();
