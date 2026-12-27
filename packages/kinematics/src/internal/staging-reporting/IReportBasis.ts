@@ -5,10 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 
 /** What every part of a report reads. */
-export interface IReportBasis {
+export interface IReportBasis extends Pick<AutoMovieKinematicsStagingReporting.IProps, "missedEvents"> {
   /** The finished motion with its staging, its seconds and the motion before the corrections. */
   readonly context: IMeasureContext;
 

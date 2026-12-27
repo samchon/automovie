@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedMass,
   IAutoMovieResolvedReads,
   IAutoMovieResolvedViolation,
@@ -30,6 +31,12 @@ export namespace AutoMovieKinematicsStagingReporting {
      * no such frame is known.
      */
     readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
+
+    /** Events proved false throughout the given time on this very staging and schedule. */
+    readonly missedEvents?: readonly {
+      readonly statement: number;
+      readonly interval: IAutoMovieMotionInterval;
+    }[];
 
     /** The movements of the common masses. */
     readonly masses: readonly IAutoMovieResolvedMass[];

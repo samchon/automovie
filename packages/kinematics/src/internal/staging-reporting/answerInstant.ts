@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedStatement,
   IAutoMovieStagingAnswer,
   IAutoMovieStagingInstant,
+  IAutoMovieStagingPredicate,
 } from "@automovie/interface";
 
 import { searchLeast } from "../condition-judging/searchLeast";
@@ -22,7 +23,7 @@ import { writeAnswers } from "./writeAnswers";
  * it could have come.
  */
 export function answerInstant(
-  { context }: IReportBasis,
+  { context, missedEvents }: Pick<IReportBasis, "context" | "missedEvents">,
   number: number,
 ): readonly IAutoMovieStagingAnswer[] {
   const { motion, schedule: { missed, seconds }, staging } = context;
@@ -56,6 +57,15 @@ export function answerInstant(
     if (!(start <
       end))
       return [untestedAnswer(motion.interval, null, `time behind ${nameMoment(staging, after)}`)];
+    // A failed condition on the schedule alone misses the whole time. A numerical
+    // judgement gives the worst miss, whereas the report needs the least.
+    if (missedEvents?.some(({ statement, interval }) =>
+      statement === number && interval.start === start && interval.end === end,
+    ) && onSchedule(at.that))
+      return [{
+        interval: { start, end }, part: null, worst: start,
+        outcome: { type: "nearest", remains: { value: end - start, unit: "s" }, against: [] },
+      }];
     const { predicate, readers } = resolveMeasures(resolved, seconds);
     return writeAnswers(null, [
       searchLeast(context, readers, predicate!, { start, end }),
@@ -87,4 +97,20 @@ export function answerInstant(
       };
     }),
   ];
+}
+
+/** Whether corrections to the played motion can leave every leaf untouched by construction. */
+function onSchedule(predicate: AutoMovieResolvedNumbers<IAutoMovieStagingPredicate>): boolean {
+  switch (predicate.type) {
+    case "active":
+    case "after":
+      return true;
+    case "not":
+      return onSchedule(predicate.of);
+    case "any":
+    case "all":
+      return predicate.of.every(onSchedule);
+    default:
+      return false;
+  }
 }
