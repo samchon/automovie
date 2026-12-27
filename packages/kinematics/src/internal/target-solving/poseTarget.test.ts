@@ -731,7 +731,8 @@ test.each([30, 60])("a third reach at %i degrees can take only an equal earlier 
     ));
     assert.ok(result);
     const answers = result.knot.parts.flatMap((part) => part.answers);
-    assert.equal(answers.length, 3);
+    // The other three directions are held at zero by the frame declaration.
+    assert.deepEqual(answers.map(({ part }) => part).sort(), ["turnX", "turnY", "turnZ", "x", "y", "z"]);
     for (const answer of answers) {
       assert.equal(answer.statement, statement);
       assert.equal(answer.outcome.type, "met");

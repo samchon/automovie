@@ -24,6 +24,7 @@ import { readState } from "../pose-solve/readState";
 import { stateProblem } from "../pose-solve/stateProblem";
 import { layBase } from "../root-carrying/layBase";
 import { fitsMasses } from "../schedule-setting/fitsMasses";
+import { nameSecond } from "../staging-opening/nameSecond";
 import { poseTarget } from "../target-solving/poseTarget";
 import { acceptStaged } from "../test/acceptStaged";
 import { drawChain } from "../test/drawChain";
@@ -1332,12 +1333,13 @@ test.each([10, 30])("joint travel reopens only the two ends that cannot be reach
     statements: Int32Array.from(["first", "last"], (id) => timed.staging.statements.findIndex(({ statement }) => statement.id === id)),
     unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
   };
-  const reopened: number[] = [];
+  const reopened: string[] = [];
   const work = acceptStaged(solveSpan({ ...timed, passes: {
     ...timed.passes,
     solvePose: (unit, request) => {
       if (request.rounds > 0 && request.reach?.jointsOnly) {
-        reopened.push(request.second);
+        // The narrowed request is at zero. Its unit retains the staging moment.
+        reopened.push(unit);
         assert.equal(request.reach.over, 1);
         assert.equal(request.reach.other, undefined);
       }
@@ -1346,7 +1348,7 @@ test.each([10, 30])("joint travel reopens only the two ends that cannot be reach
   } }, below, {
     span, between: [], knots: [], corrections: [], findings: [], swings: [], halved: [], under: null,
   }, []));
-  assert.deepEqual(reopened, angle > 20 ? [0, 1] : []);
+  assert.deepEqual(reopened, angle > 20 ? [0, 1].map((second) => `travel/${nameSecond(timed, second)}/arm`) : []);
   assert.deepEqual(work.knots.map(({ second }) => second), [0, 1]);
   const [a, b] = work.knots.map(({ pose }) => pose.bodies[0]!.values[0]!);
   assert.ok(Math.abs(b! - a!) <= 20 + 1e-10, JSON.stringify({ a, b }));
@@ -1386,11 +1388,11 @@ test("reopening two neighbours leaves an independent earlier pose in place", () 
     ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
   }));
   const interval = { start: 0, end: 2 };
-  const asks: number[] = [];
+  const asks: string[] = [];
   const work = acceptStaged(solveSpan({ ...timed, passes: {
     ...timed.passes,
     solvePose: (unit, request) => {
-      if (request.rounds > 0) asks.push(request.second);
+      if (request.rounds > 0) asks.push(unit);
       return timed.passes.solvePose(unit, request);
     },
   } }, below, {
@@ -1402,7 +1404,7 @@ test("reopening two neighbours leaves an independent earlier pose in place", () 
     },
     between: [], knots: [], corrections: [], findings: [], swings: [], halved: [], under: null,
   }, []));
-  assert.deepEqual(asks, [0, 1, 2, 1, 2]);
+  assert.deepEqual(asks, [0, 1, 2, 1, 2].map((second) => `local/${nameSecond(timed, second)}/arm`));
   assert.deepEqual(work.knots.map(({ second }) => second), [0, 1, 2]);
   const angles = work.knots.map(({ pose }) => pose.bodies[0]!.values[0]!);
   assert.equal(angles[0], 0);

@@ -101,9 +101,13 @@ export function solveSpan(
     work.under !== null &&
     work.under.length === relevantUnder.length &&
     work.under.every((one, index) => one === relevantUnder[index]);
-  const knownBySecond: Map<number, ISolvedKnot> = isSame && !work.copied
-    ? new Map(work.knots.map((knot) => [knot.second, knot]))
-    : new Map();
+  const knownBySecond = new Map<number, ISolvedKnot>();
+  // A target can give a position without the rates needed to join a
+  // span. Let the ordinary solve supply both sides of such a knot.
+  if (isSame && !work.copied)
+    for (const knot of work.knots)
+      if (knot.pose.bodies.every(({ rates, velocity }) => rates !== null && velocity !== null))
+        knownBySecond.set(knot.second, knot);
   const travel = prepareJointReach(timed, span);
   const reopen = new Map<number, readonly [ISolvedKnot | undefined, ISolvedKnot | undefined]>();
   const revised = new Map<number, ISolvedKnot>();
