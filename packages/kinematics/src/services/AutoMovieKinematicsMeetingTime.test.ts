@@ -141,4 +141,36 @@ describe("The first meeting with a moving target", (): void => {
     assert.deepEqual(missed.value, { second: 4, at: { x: 5, y: 0, z: 0 } });
     assert.deepEqual(missed.errors.map(({ kind, value }) => [kind, value]), [["missed", 1.5]]);
   });
+
+  test("a cubic target comes within reach for one millisecond or misses at its nearest point", () => {
+    // From 3/4 s onwards the mover covers t - 1/2 metres. At the target
+    // the two coordinates are in the ratio 3:4, so the distance left is
+    // (t - 2)^2 (192 + 32t) + offset. Its only minimum in [0, 4] is at 2.
+    const chase = (offset: number) => {
+      const coefficients = [0, 1, 2, 3].flatMap((time) => {
+        const d = time - 2;
+        const radius = [
+          time - 0.5 + d * d * (256 + 32 * d) + offset,
+          1 + 512 * d + 96 * d * d, 256 + 96 * d, 32,
+        ];
+        return [...radius.map((x) => x * 0.6), ...radius.map((x) => x * 0.8), 0, 0, 0, 0];
+      });
+      return AutoMovieKinematicsMeetingTime.find({
+        target: reading({
+          kind: "place", width: 3, times: Float64Array.of(0, 1, 2, 3, 4),
+          coefficients: Float64Array.from(coefficients),
+        }),
+        goers: [plain({ leaves: 0.25, speed: 1, acceleration: 4, braking: 4 })],
+        interval: { start: 0, end: 4 }, step: 0.001, tolerance: 0.001,
+      });
+    };
+    const { second, at } = acceptStaged(chase(-0.000064));
+    assert.ok(second >= 1.998 && second <= 2.001);
+    assert.ok(Math.abs(Math.sqrt(at.x * at.x + at.y * at.y) - (second - 0.5)) < 0.02);
+    const miss = missStaged(chase(0.125));
+    assert.ok(miss.value);
+    assert.ok(Math.abs(miss.value.second - 2) < 1e-9);
+    assert.equal(miss.errors[0]!.kind, "missed");
+    assert.ok(Math.abs(Number(miss.errors[0]!.value) - 0.125) < 1e-4);
+  });
 });
