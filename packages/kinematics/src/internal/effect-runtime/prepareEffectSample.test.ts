@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { type IAutoMovieCompiledEffect, type IAutoMovieContactReceipt, type IAutoMovieEffectRecipe, type IAutoMovieEffectSample, type IAutoMovieVector3 } from "@automovie/interface";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 import { filmEffectRecipe } from "../test/engine/filmEffectRecipe";
 import { filmEffectWorld } from "../test/engine/filmEffectWorld";
 import { filmEffectZone } from "../test/engine/filmEffectZone";
+import { readWords } from "../test/readWords";
 import { prepareEffectSample } from "./prepareEffectSample";
 import { materializeCompiledEffects } from "./materializeCompiledEffects";
 
@@ -634,30 +635,28 @@ describe("Effect compiled particle retention", (): void => {
         cues: [{ id: "burst", zone: "yard", start: 0, end: 2, intensity: { from: 1, to: 1 } }],
       }).value[0]!;
     };
-    const sinSpy = vi.spyOn(AutoMovieGeometryMath, "sin");
-    try {
-      for (const burst of [32, 64]) {
-        const sample = prepareEffectSample(makeBurst(burst, false, 0));
-        sinSpy.mockClear();
-        const frame = sample(0.5);
-        assert.equal(frame.particles.length, burst);
-        // Zero turbulence skips per-particle trig and all burst particles share 1 sine fade call.
-        assert.equal(sinSpy.mock.calls.length, 1);
-      }
-      // With nonzero turbulence, subsequent frames still share 1 sine fade call across all 32 particles.
-      const turbulent = prepareEffectSample(makeBurst(32, false, 0.5));
-      turbulent(0.25);
-      sinSpy.mockClear();
-      assert.equal(turbulent(0.5).particles.length, 32);
-      assert.equal(sinSpy.mock.calls.length, 1);
-      // Positive control: varied lifetimes produce distinct ageRatio values and evaluate each.
-      const varied = prepareEffectSample(makeBurst(16, true, 0));
-      sinSpy.mockClear();
-      const variedFrame = varied(0.5);
-      assert.equal(variedFrame.particles.length, 16);
-      assert.equal(sinSpy.mock.calls.length, 16);
-    } finally {
-      sinSpy.mockRestore();
-    }
+    // A sine reads the words of its angle, so a frame reads those of its fades and no others.
+    const checkFades = (
+      sample: ReturnType<typeof prepareEffectSample>,
+      particles: number,
+      fades: number,
+    ): void => {
+      const { value: frame, words } = readWords(() => sample(0.5));
+      assert.equal(frame.particles.length, particles);
+      const ratios: readonly number[] = [...new Set(frame.particles.map(({ ageRatio }) => ageRatio))];
+      assert.equal(ratios.length, fades);
+      const alone = readWords(() => ratios.map((ratio) => AutoMovieGeometryMath.sin(Math.PI * ratio)));
+      assert.ok(alone.words.length >= 2 * fades);
+      assert.deepEqual(words, alone.words);
+    };
+    // Zero turbulence skips per-particle trig and all burst particles share 1 sine fade call.
+    for (const burst of [32, 64])
+      checkFades(prepareEffectSample(makeBurst(burst, false, 0)), burst, 1);
+    // With nonzero turbulence, subsequent frames still share 1 sine fade call across all 32 particles.
+    const turbulent = prepareEffectSample(makeBurst(32, false, 0.5));
+    turbulent(0.25);
+    checkFades(turbulent, 32, 1);
+    // Positive control: varied lifetimes produce distinct ageRatio values and evaluate each.
+    checkFades(prepareEffectSample(makeBurst(16, true, 0)), 16, 16);
   });
 });
