@@ -85,6 +85,19 @@ function blow(props: {
 const leaving = (played: IPlayedActs, second: number): number =>
   (played.frame("pad", null, second + 0.005).position.z - played.frame("pad", null, second).position.z) / 0.005;
 
+/**
+ * The ball behind the blow, and behind one whose joints go the same way in less time. Their speeds grow by a tenth and
+ * their accelerations by a fifth, which the limits of the arm allow.
+ */
+function sent(): readonly [Required<IPlayedActs>, Required<IPlayedActs>] {
+  const [lift, bend] = JOINTS;
+  const play = (faster: number): Required<IPlayedActs> => playActs(blow({
+    struck: ball, law: { type: "solid", rebound: 0.5 },
+    joints: [{ ...lift, begins: lift.begins / faster }, { ...bend, begins: bend.begins / faster }],
+  }));
+  return [play(1), play(1.1)];
+}
+
 /** A wish of the author about the struck thing. */
 const wished = (id: string, second: number, aim: Partial<Extract<Extract<IAutoMovieStagingStatement, { type: "goal" }>["aim"], { type: "frame" }>>): IAutoMovieStagingStatement => ({
   type: "goal", id, when: { type: "moment", at: { type: "instant", id: "blow/contact", offset: second } },
@@ -255,23 +268,23 @@ describe("What the touch of a blow does", (): void => {
     assertNear(some! / none!, 1.3, "a rebound of 0.3 against none", 0.05);
   });
 
-  // The joints of the arm are stated through the touch, so the arm keeps its speed there whatever is wished of the thing.
-  // A thing that shall leave more slowly than that is run into. So both wishes ask what the law makes of this blow.
-  test("a wish on what is struck states the speed that the blow gives it", (): void => {
-    const free = playActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 } }));
-    const arrives: number = (free.frame("arm", "tip", 0.9, "left").position.z - free.frame("arm", "tip", 0.899).position.z) / 0.001;
-    const leaves: number = leaving(free, 0.91);
-    assert.ok(leaves > arrives, `it leaves with ${leaves} m/s before an arm of ${arrives} m/s`);
-    const [from, to] = [0.91, 1.91].map((second) => free.frame("pad", null, second).position) as [IAutoMovieVector3, IAutoMovieVector3];
+  // Both wishes ask for what the same ball gets from a faster arm. This arm does not give it, so a wish that is not heard fails.
+  test("a wish on what is struck gives it another speed than the blow does", (): void => {
+    const [free, faster] = sent();
+    const [from, to] = [0.91, 1.91].map((second) => faster.frame("pad", null, second).position) as [IAutoMovieVector3, IAutoMovieVector3];
     // Nothing acts on it behind the touch, so its way in one second is its speed.
     const quick = wished("quick", 0, { velocity: { linear: { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z } }, speedTolerance: 0.05 });
+    const wanted: number = leaving(faster, 0.91);
+    assert.ok(wanted - leaving(free, 0.91) > 0.05, `${wanted} m/s is what the blow gives without the wish`);
     const played = playActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 }, beside: [quick] }));
-    assertNear(leaving(played, 0.91), leaves, "speed", 0.05);
+    assertNear(leaving(played, 0.91), wanted, "speed", 0.05);
     assert.equal(played.motion.events.filter(({ kind }) => kind === "impact").length, 1);
   });
 
   test("a wish on where it comes to after the touch is met without a second one", (): void => {
-    const aim: IAutoMovieVector3 = playActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 } })).frame("pad", null, 1.9).position;
+    const [free, faster] = sent();
+    const aim: IAutoMovieVector3 = faster.frame("pad", null, 1.9).position;
+    assert.throws(() => assertNear(distanceOf(free.frame("pad", null, 1.9).position, aim), 0, "place"), "the blow brings it there without the wish");
     const there = wished("there", 1, { in: worldAt(aim), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } });
     const played = playActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 }, beside: [there] }));
     assertNear(distanceOf(played.frame("pad", null, 1.9).position, aim), 0, "place");
