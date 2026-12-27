@@ -124,4 +124,25 @@ test("work at a held boundary follows the side that the contact reads", () => {
   assert.deepEqual(edge.answers, run(missing, changedPieces, null).answers);
   assert.ok(edge.probes > 0);
   assert.deepEqual(counts.slice(0, 3), [0, 0, 0]);
+
+  // A shared preparation first needs the groups when it can use its
+  // previous answers. The next reuse needs neither a scan nor a pose.
+  let scans = 0;
+  const measured = { ...reads, statements: reads.statements.map((one) => ({
+    ...one, get ends() { ++scans; return one.ends; },
+  })) };
+  const input = { ...base, reads: measured };
+  const ready = { ...input, prepared: prepareCheck(input) };
+  assert.equal(scans, 0);
+  let requirements = findRequirements(ready, keepAnswers(ready), prepareHeldReads(ready));
+  assert.deepEqual(requirements, first);
+  scans = 0;
+  for (const expected of [measured.statements.length, 0]) {
+    const previous = { ...input, checked: { ...checked, answers: { ...checked.answers, requirements } } };
+    const next = { ...ready, last: previous };
+    requirements = findRequirements(next, keepAnswers(next), prepareHeldReads(next));
+    assert.deepEqual(requirements, first);
+    assert.equal(scans, expected);
+    scans = 0;
+  }
 });

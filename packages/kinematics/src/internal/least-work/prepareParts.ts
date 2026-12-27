@@ -17,7 +17,7 @@ type Inputs = Pick<Props, "staging" | "interval" | "masses" | "wanted" | "loose"
  */
 export function prepareParts(props: Pick<Props, "staging" | "reads" | "schedule">) {
   const { schedule, reads } = props;
-  const groups = partStaging(props);
+  let groups: ReturnType<typeof partStaging> | undefined;
   let prior: {
     readonly inputs: Inputs;
     readonly pieces: ReturnType<typeof groupPieces>;
@@ -41,12 +41,16 @@ export function prepareParts(props: Pick<Props, "staging" | "reads" | "schedule"
       ? prior : undefined;
     const count = staging.bodies.length;
     const rows: (readonly IFindings[])[] = new Array(count + staging.statements.length);
-    if (old !== undefined)
+    if (old !== undefined) {
+      // Only a compatible earlier answer can supply a group. A fresh
+      // preparation may instead reuse individual curve checks alone.
+      groups ??= partStaging(props);
       for (const group of groups) {
         if (!group.bodies.every((body) => isSameList(pieces.get(body) ?? [], old.pieces.get(body) ?? []))) continue;
         for (const body of group.bodies) rows[body] = old.rows[body]!;
         for (const n of group.statements) rows[count + n] = old.rows[count + n]!;
       }
+    }
     for (const body of staging.bodies.keys()) rows[body] ??= rig(body);
     for (const n of staging.statements.keys()) rows[count + n] ??= statement(n);
     const answers = rows.flat();
