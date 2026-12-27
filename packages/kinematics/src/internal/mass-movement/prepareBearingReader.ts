@@ -23,6 +23,7 @@ import type { IRegionReserve } from "./IRegionReserve";
 import { boundLoadPlaces } from "./boundLoadPlaces";
 import { certifyMultiLevelSupport } from "./certifyMultiLevelSupport";
 import { isLimitedContact } from "./isLimitedContact";
+import { listRayContacts } from "./listRayContacts";
 import { listRoundContacts } from "./listRoundContacts";
 import { measureBoundedSupport } from "./measureBoundedSupport";
 import { measureFlatSupport } from "./measureFlatSupport";
@@ -218,7 +219,8 @@ export function prepareBearingReader(
     }
   }
 
-  const limited: boolean = contacts.some(isLimitedContact);
+  const bearing: IBearingQuestion["contacts"] = listRayContacts(fixed);
+  const limited: boolean = bearing.some(isLimitedContact);
   let ownedSolver: IBoundedSupportSolver | null = isBoundedSupportSolver(
     testFeasible,
   )
@@ -239,14 +241,14 @@ export function prepareBearingReader(
   }
   let fixedSeparation: ReturnType<typeof preparePyramidSeparation> | undefined;
   function separation(turned: IBearingQuestion["contacts"]): ReturnType<typeof preparePyramidSeparation> {
-    if (turned !== fixed) return preparePyramidSeparation(turned);
-    if (fixedSeparation === undefined) fixedSeparation = preparePyramidSeparation(fixed);
+    if (turned !== bearing) return preparePyramidSeparation(turned);
+    if (fixedSeparation === undefined) fixedSeparation = preparePyramidSeparation(bearing);
     return fixedSeparation;
   }
   let fixedRound: ReturnType<typeof prepareRoundSupport> | undefined;
   function round(question: IBearingQuestion): ILoadRegion {
-    if (question.contacts !== fixed) return measureSupportRegion(question, tolerance, false);
-    fixedRound ??= prepareRoundSupport(fixed, tolerance, false);
+    if (question.contacts !== bearing) return measureSupportRegion(question, tolerance, false);
+    fixedRound ??= prepareRoundSupport(bearing, tolerance, false);
     return fixedRound(question);
   }
   let lastAway: {
@@ -261,9 +263,9 @@ export function prepareBearingReader(
     { contacts: turned, force, twist }: IBearingQuestion,
     line: Vector,
   ): ReturnType<ReturnType<typeof Balance.prepareSupportDistance>> {
-    if (turned !== fixed)
+    if (turned !== bearing)
       return Balance.prepareSupportDistance({ contacts: listRoundContacts(turned), tolerance })(force, twist, line);
-    fixedDistance ??= Balance.prepareSupportDistance({ contacts: listRoundContacts(fixed), tolerance });
+    fixedDistance ??= Balance.prepareSupportDistance({ contacts: listRoundContacts(bearing), tolerance });
     return fixedDistance(force, twist, line);
   }
   /** The greatest turns of the regions, prepared where a load first turns. */
@@ -322,7 +324,7 @@ export function prepareBearingReader(
         };
       }
       // Compute the region directly and cache it for identical subsequent (force, twist, height, near) queries.
-      const question: IBearingQuestion = {
+      const whole: IBearingQuestion = {
         contacts: turned,
         force: frame.enter(force),
         twist,
@@ -330,7 +332,7 @@ export function prepareBearingReader(
         near: askNear,
       };
       const flat: ILoadRegion | undefined = measureFlatSupport(
-        question, turned === fixed ? region ?? undefined : undefined,
+        whole, turned === fixed ? region ?? undefined : undefined,
       );
       if (flat !== undefined) {
         cachedAsk = {
@@ -350,6 +352,8 @@ export function prepareBearingReader(
           value: measureRegionReserve(flat, line, askNear).reserve,
         };
       }
+      const bearers: IBearingQuestion["contacts"] = turned === fixed ? bearing : listRayContacts(turned);
+      const question: IBearingQuestion = { ...whole, contacts: bearers };
       // For limited contacts with `exact = false`, project the load line onto the bounded support
       // region in one sparse QP over free place variables `(x, z)` before outlining: certified
       // projection gives `0` inside, `-distance` outside, or `-Infinity` only on a certified empty
@@ -367,9 +371,11 @@ export function prepareBearingReader(
       }
       // For unrestricted contacts with `exact = false`, test single-point feasibility in 1 LP
       // using the inscribed 16-gon friction pyramid before outlining with round friction cones.
+      // Contacts that slide leave no room for rounding within their cones, so the last forces prove nothing there.
       if (
         !exact &&
         !limited &&
+        bearers === turned &&
         testFeasible !== undefined &&
         testFeasible(question, line, (matrix, bounds): boolean =>
           separation(turned)?.(matrix, bounds) ?? false,

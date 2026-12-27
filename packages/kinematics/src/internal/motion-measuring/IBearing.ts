@@ -7,8 +7,9 @@ export interface IBearing {
   /** The bodies with all that they carry, rising. */
   readonly bodies: Int32Array;
 
-  /** What bears them, in the order of the loads of `support`. */
+  /** What bears them, in the order of `loads`. */
   readonly contacts: readonly IAutoMovieResolvedContact[];
 
-  readonly support: AutoMovieKinematicsMassSupport.ISupport;
+  /** The force of each contact on the bodies, or `null` where they cannot bear the motion. */
+  readonly loads: readonly AutoMovieKinematicsMassSupport.ILoad[] | null;
 }

@@ -42,7 +42,6 @@ export function prepareLoads(
       second,
       side,
       distance,
-      true,
     );
     known.set(key, found);
     return found;
@@ -69,13 +68,13 @@ export function prepareLoads(
         if (!other.some((body) => found.bodies.includes(body))) return null;
         continue;
       }
-      if (!found.support.loads)
+      if (!found.loads)
         return {
           type: "open",
           missing: `contacts that can bear what relation ${nameStatement(address)} holds`,
           halve: false,
         };
-      const { force, moment, point } = found.support.loads[number]!;
+      const { force, moment, point } = found.loads[number]!;
       return {
         force: AutoMovieGeometryVector3.scale(force, sign),
         moment: AutoMovieGeometryVector3.scale(moment, sign),

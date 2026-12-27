@@ -58,7 +58,6 @@ export function findLoadOver(
         second,
         side,
         distance,
-        true,
       );
       if ("type" in found) {
         missing ??= found.missing;
@@ -71,10 +70,10 @@ export function findLoadOver(
         if (!other.some((body) => found.bodies.includes(body))) return 0;
         continue;
       }
-      if (!found.support.loads)
+      if (!found.loads)
         return `contacts that can bear what relation ${nameStatement(resolved.address)} holds`;
       return AutoMovieGeometryVector3.length(
-        found.support.loads[contactIndex]!.force,
+        found.loads[contactIndex]!.force,
       );
     }
     return missing ?? `force of relation ${nameStatement(resolved.address)}`;

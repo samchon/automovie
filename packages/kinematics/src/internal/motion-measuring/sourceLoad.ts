@@ -75,7 +75,6 @@ export function sourceLoad(
         second,
         side,
         distance,
-        true,
       );
       if ("type" in found) {
         missing ??= found;
@@ -91,14 +90,14 @@ export function sourceLoad(
         }
         continue;
       }
-      if (!found.support.loads)
+      if (!found.loads)
         return {
           type: "open",
           missing: `contacts that can bear what relation ${nameStatement(address)} holds`,
           halve: false,
         };
       force = AutoMovieGeometryVector3.scale(
-        found.support.loads[contactIndex]!.force,
+        found.loads[contactIndex]!.force,
         sign,
       );
       break;

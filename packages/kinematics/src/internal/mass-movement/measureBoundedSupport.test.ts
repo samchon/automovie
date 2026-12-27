@@ -192,31 +192,28 @@ describe("measureBoundedSupport optimization and certification guards", (): void
       assert.equal(prepareCalls, 0);
       assert.equal(solveCalls, 0);
 
-      // 2. Outside plain subset but borne with sliding contact across 8 moving positions:
-      // 1 Quadratic.prepare total and exactly 1 LP solve per position.
+      // 2. Outside plain subset but borne with sliding contact across 8 moving positions.
+      // Its corner pushes along one direction, so the search over forces answers without a program.
       for (let i: number = 0; i < 8; ++i) {
         const reader = prepareBearingReader([standContact, slideAt(0.4 + 0.03 * i)], gravity, 5e-4, testFeasible);
         const ok = reader.read(weight, { x: 0.2 + 0.01 * i, y: 0.5, z: 0 }, false);
         assert.equal(ok.success, true);
         assert.ok(ok.value >= 0);
       }
-      assert.equal(prepareCalls, 1, "moving sliding contact must reuse Quadratic.prepare pattern");
-      assert.equal(solveCalls, 1, "first point solves via Clarabel and subsequent same-pattern interior points certify via 5-check active-set warm start");
+      assert.equal(prepareCalls, 0);
+      assert.equal(solveCalls, 0);
 
-      // 3. Clearly outside full support: falls back to exact negative reserve matching an independent fresh exact reader.
+      // 3. Clearly outside full support. Friction in motion at 0.5 m takes 0.9 of its press, which the other contact
+      // gives back by at most 0.8 of its own, so the farthest place lies 8 / 17 of the way from 0.1 to 0.5 m.
       const readerOut = prepareBearingReader([standContact, slideAt(0.5)], gravity, 5e-4, testFeasible);
       const freshExact = prepareBearingReader([standContact, slideAt(0.5)], gravity, 5e-4);
       const nonExactOut = readerOut.read(weight, { x: 1.0, y: 0.5, z: 0 }, false);
       const exactOut = freshExact.read(weight, { x: 1.0, y: 0.5, z: 0 }, true);
       assert.equal(nonExactOut.success, true);
       assert.equal(exactOut.success, true);
-      assert.ok(nonExactOut.value < -0.5);
-      // Rank #1 projects onto the bounded support region in 1 QP (1e-9 Clarabel tolerance)
-      // instead of outlining with directional LPs, matching the independent exact outline to 1e-9.
-      assert.ok(
-        Math.abs(nonExactOut.value - exactOut.value) <= 1e-9,
-        `nonExactOut=${nonExactOut.value}, exactOut=${exactOut.value}, diff=${Math.abs(nonExactOut.value - exactOut.value)}`,
-      );
+      const expected: number = 0.1 + (0.4 * 8) / 17 - 1;
+      for (const { value } of [nonExactOut, exactOut])
+        assert.ok(Math.abs(value - expected) <= 5e-4, `${value} for ${expected}`);
     } finally {
       spy.mockRestore();
     }
