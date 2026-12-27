@@ -234,6 +234,43 @@ for (const mode of ["independent", "shared", "stronger"] as const)
     } else assert.deepEqual(reversed, forward);
   });
 
+test("a begin at an earlier wish overlaps the coordinates of that wish alone, by the stated share", () => {
+  // The first wish asks h0 at 1 s. The second one asks both coordinates at 2 s and begins at `from`.
+  const plan = (from: string | null, overlap: number | null) => withTimed({
+    ...TRIAL_SETTING, id: "chained", end: atMoment("end"),
+    bodies: [placeBody("crane", createReachRig("crane", ["x", "y"], 1, 0), {}, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("middle", 0.5), momentAt("first", 1), momentAt("second", 2), momentAt("end", 3),
+      goalOnValue({ id: "one", at: atMoment("first"), body: "crane", of: "h0", axis: "turn", value: 20, spread: 0 }),
+      ...["h0", "h1"].map((of) => ({
+        ...goalOnValue({ id: `two-${of}`, at: atMoment("second"), body: "crane", of, axis: "turn", value: 50, spread: 0 }),
+        approach: { ...(from === null ? {} : { from: atMoment(from) }), ...(overlap === null ? {} : { overlap }) },
+      })),
+    ],
+  }, (timed) => {
+    const first = acceptStaged(firstWay(timed, { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] }, 0));
+    const { plans, targets, movement } = leadTargets(timed, first, 0);
+    for (const [second, value] of [[1, 20], [2, 50]] as const)
+      near(acceptStaged(readPose({
+        passes: timed.passes, staging: timed.staging, pieces: movement.pieces, bodies: [0], second, side: "left",
+      })).bodies[0]!.values[0]!, value, TRIAL_SETTING.tolerance.angle, `h0 at ${second}`);
+    return [0, 1].map((freedom) => {
+      const { time, isBeginStated } = plans.find((one) => one.freedom === freedom)!
+        .meets.find(({ target }) => targets[target]!.second === 2)!;
+      return [time.begin, isBeginStated];
+    });
+  });
+  assert.deepEqual(plan("first", 0.25), [[0.75, false], [1, true]]);
+  assert.deepEqual(plan("first", 0), [[1, true], [1, true]]);
+  // A begin alone cuts nothing short.
+  assert.deepEqual(plan("first", null), [[1, true], [1, true]]);
+  // The earlier wish is not met at this begin, so no coordinate overlaps it.
+  assert.deepEqual(plan("middle", 0.25), [[0.5, true], [0.5, true]]);
+  // Without a begin each coordinate finds its own.
+  assert.deepEqual(plan(null, 0.25), [[0.75, false], [0, false]]);
+  assert.deepEqual(plan(null, null), [[0.8, false], [0, false]]);
+});
+
 test("only a new base of the approached coordinate can take it over by a ramp", (): void => {
   const coordinate = { body: "arm", of: "h0", axis: "turn" };
   const key = (at: string, value: number, of: string = "h0") => ({

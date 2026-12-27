@@ -47,7 +47,8 @@ export function approachOf(
   return {
     from,
     pace,
-    overlap: approach.overlap ?? PLAIN_APPROACH.overlap,
+    // A stated begin alone is no wish to cut the movement before it short.
+    overlap: approach.overlap ?? (from === null ? PLAIN_APPROACH.overlap : 0),
     own: (approach.own ?? []).map((own): IApproach.IOwn => {
       const { body, coordinates: numbers, shares }: IAutoMovieResolvedCoordinateUse = coordinates[coordinate++]!;
       return {
