@@ -40,7 +40,6 @@ import { sinkHumanLimb } from "./sinkHumanLimb";
 import { sketchHumanFoot } from "./sketchHumanFoot";
 import { sketchHumanHand } from "./sketchHumanHand";
 import { tapeHumanShoulders } from "./tapeHumanShoulders";
-import { turnHumanMedian } from "./turnHumanMedian";
 
 type ISketch = AutoMovieGeometryLoftAssembly.ISketch;
 
@@ -220,8 +219,7 @@ export function sketchHumanBody(
   ].sort((a, b) => a - b);
   // The end of the trunk lies in both thighs. An end narrower than the gap between them would hang there as a blade along their sides.
   const floor: number = legs[0]!.clear + FLOOR * legs[0]!.tube.girdle;
-  const drawn: ISketch = drawTrunk(trunk, detail, step, undefined, held, floor);
-  const torso: ISketch = { ...drawn, turns: turnHumanMedian(trunkForm.stations, drawn.places!, HALF) };
+  const torso: ISketch = drawTrunk(trunk, detail, step, undefined, held, floor);
   const limbs = sides.map((_, side) => {
     const a = upper.length === 1 ? 0 : side;
     const b = lower.length === 1 ? 0 : side;
