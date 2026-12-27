@@ -34,11 +34,11 @@ export function rigidTransformVelocity(
   current: Readonly<Pick<IAutoMovieTransform, "translation" | "rotation">>,
   elapsedSeconds: number,
 ): IAutoMovieRigidTransformVelocity.IResult {
-  if (elapsedSeconds <= 0)
-    throw new RangeError("Rigid velocity requires positive seconds");
-
   const admission: IAutoMovieViolationCollector =
     new AutoMovieGeometryViolationCollector();
+  admission.positive("elapsedSeconds", elapsedSeconds, "Elapsed seconds");
+  if (admission.items.length !== 0)
+    throw new RangeError("Rigid velocity requires positive seconds");
   for (const frame of [previous, current]) {
     admission.unitQuaternion("rotation", frame.rotation, "WORLD rotation");
   }

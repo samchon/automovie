@@ -9,6 +9,18 @@ import {
 import type { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { hypotBinary64 } from "../binary64/binary64Operations";
 
+/** Admit the dimensions and stopping rule before charging any work. */
+function admit(width: number, count: number, tolerance: number, budget: IAutoMovieSimplexBudget): void {
+  if (
+    Number.isSafeInteger(width) && width > 0 && count > 0 && tolerance > 0 &&
+    [budget.maxIterations, budget.maxEntries, budget.maxWork].every(
+      (value) => Number.isSafeInteger(value) && value > 0,
+    ) &&
+    count <= budget.maxWork
+  ) return;
+  throw new Error("simplex-quadratic: bounded dimensions and tolerance required");
+}
+
 /**
  * Minimize `½‖Σ λᵢaᵢ‖² + Σ λᵢbᵢ` over the simplex of atom weights.
  *
@@ -28,19 +40,7 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
   budget: IAutoMovieSimplexBudget,
   charge?: ((work: number) => void) | AutoMovieGeometryMath.ISimplexCharge<ErrorT>,
 ): IAutoMovieResult<IAutoMovieSimplexMinimum, ErrorT, null> {
-  if (
-    !Number.isSafeInteger(width) ||
-    width < 1 ||
-    atoms.length < 1 ||
-    tolerance <= 0 ||
-    ![budget?.maxIterations, budget?.maxEntries, budget?.maxWork].every(
-      (value: number): boolean => Number.isSafeInteger(value) && value > 0,
-    ) ||
-    atoms.length > budget.maxWork
-  )
-    throw new Error(
-      "simplex-quadratic: bounded dimensions and tolerance required",
-    );
+  admit(width, atoms.length, tolerance, budget);
   const chargeWork: AutoMovieGeometryMath.ISimplexCharge<ErrorT>["charge"] | undefined =
     typeof charge === "function"
       ? (amount: number): undefined => {
