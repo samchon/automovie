@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 import { test } from "vitest";
@@ -9,14 +9,19 @@ import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
 import { sum } from "../../../internal/statement/sum";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { animalActLasts } from "../../../internal/test/staging/animalActLasts";
+import { animalGait } from "../../../internal/test/staging/animalGait";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { findStatement } from "../../../internal/test/staging/findStatement";
+import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionAnimal } from "./AutoMovieMotionAnimal";
+import { AutoMovieMotionLegs } from "./AutoMovieMotionLegs";
 
 useStageCompiler();
 
@@ -138,7 +143,7 @@ function flatten(statements: readonly IAutoMovieStagingStatement[]): readonly IA
   return statements.flatMap((statement) => (statement.type === "group" ? [statement, ...flatten(statement.statements)] : [statement]));
 }
 
-test("AutoMovieMotionAnimal.does leaves trunk y open for lie/sit, carries tucked leap hooves, and pivots rear over hind", (): void => {
+test("a lying animal rests on sternum and haunches until it stands", (): void => {
   const lie = flatten(AutoMovieMotionAnimal.does({ id: "lie", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "lie" }).statements);
   const liePlaces = lie.filter((statement) => statement.type === "goal" && statement.id.startsWith("trunkPlace"));
   assert.equal(liePlaces.length, AutoMovieMotionAnimal.ACTS.lie.beats.length);
@@ -153,6 +158,9 @@ test("AutoMovieMotionAnimal.does leaves trunk y open for lie/sit, carries tucked
   assert.ok(restRelations.some((statement) => statement.type === "relation" && JSON.stringify(statement.b) === JSON.stringify(facing(onPart("horse", "sternum")))));
   assert.ok(restRelations.some((statement) => statement.type === "relation" && JSON.stringify(statement.b) === JSON.stringify(facing(onPart("horse", "haunches")))));
 
+});
+
+test("the seat leaves height to its support", () => {
   const sit = flatten(AutoMovieMotionAnimal.does({ id: "sit", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "sit" }).statements);
   const sitPlaces = sit.filter((statement) => statement.type === "goal" && statement.id.startsWith("trunkPlace"));
   assert.equal(sitPlaces.length, AutoMovieMotionAnimal.ACTS.sit.beats.length);
@@ -162,43 +170,63 @@ test("AutoMovieMotionAnimal.does leaves trunk y open for lie/sit, carries tucked
     assert.equal(goal.aim.hold?.y?.type, "open");
   }
 
+});
+
+test("a leap tucks all four hooves under the moving trunk", () => {
   const leap = flatten(AutoMovieMotionAnimal.does({ id: "leap", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "leap" }).statements);
   const tuckedGoals = leap.filter((statement) => statement.type === "goal" && statement.aim.type === "frame" && statement.aim.in.type === "carried");
   assert.ok(tuckedGoals.length >= 4);
 
+});
+
+test("rearing pivots the trunk about the hind feet", () => {
   const rear = flatten(AutoMovieMotionAnimal.does({ id: "rear", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "rear" }).statements);
   const trunkPath = rear.find((statement) => statement.type === "path" && statement.id === "trunk");
-  assert.notEqual(trunkPath, undefined);
-  if (trunkPath?.type === "path" && trunkPath.course.type === "points") {
-    assert.equal(trunkPath.course.frame.type, "carried");
-    assert.equal(trunkPath.course.in.type, "held");
+  assert.ok(trunkPath?.type === "path" && trunkPath.course.type === "points");
+  assert.equal(trunkPath.course.frame.type, "carried");
+  assert.equal(trunkPath.course.in.type, "held");
+});
+
+test("a horse and a foal walk with the same stride, lift, sink and tolerance in trunk heights", () => {
+  for (const size of [1.5, 0.6]) {
+    const walk = AutoMovieMotionLegs.go({
+      id: "walk", from: STAGE_START, body: "horse", trunk: TRUNK, passes: 2, ...animalGait("walk", size),
+    });
+    const { course, tolerance } = findStatement(walk, "way/goes", "path");
+    assert.ok(course.type === "points");
+    assertNear(numberOf(tolerance?.distance), 0.02 * size, "allowed departure", 1e-12);
+    // Four quarters make the first pass after the starting point.
+    assertNear(numberOf(course.points[4]!.shift?.z), 1.1 * size, "stride", 1e-12);
+    assertNear(numberOf(course.points[4]!.shift?.y), -0.03 * size, "sink", 1e-12);
+    const { members } = findStatement(walk, "way/steps/way/pass", "cycle");
+    assert.equal(members.length, 4);
+    for (const { statements } of members) {
+      const stand = statements.find((one) => one.type === "relation");
+      assert.ok(stand?.type === "relation");
+      assertNear(numberOf(stand.begin?.clear), 0.08 * size, "lift before landing", 1e-12);
+      assertNear(numberOf(stand.end?.clear), 0.08 * size, "lift after release", 1e-12);
+    }
   }
 });
 
 test("AutoMovieMotionAnimal.does spin steps all four feet with positive contact spans and closing symmetry", (): void => {
-  const spin = AutoMovieMotionAnimal.ACTS.spin;
-  const order = new Map<string, number>([["begin", 0], ...spin.beats.map((beat, index) => [beat.name, index + 1] as const)]);
-  // All four feet step and close square at 90 degrees with strictly positive stand durations.
-  for (const foot of AutoMovieMotionAnimal.FEET) {
-    const stands = spin.stands?.[foot];
-    assert.ok(stands !== undefined && stands.length > 0, `spin missing stands for ${foot}`);
-    for (const stand of stands) {
-      const start = order.get(stand.from ?? "begin")!;
-      if (stand.to !== null && stand.to !== undefined) {
-        const stop = order.get(stand.to)!;
-        assert.ok(stop > start, `spin.${foot} has non-positive stand ${stand.from}..${stand.to}`);
-      }
-    }
-    assert.equal(stands.at(-1)?.turn, 90, `spin.${foot} does not close at 90 degrees`);
-    assert.equal(stands.at(-1)?.to ?? null, null, `spin.${foot} last stand does not stay open`);
-  }
-  const staged = flatten(AutoMovieMotionAnimal.does({ id: "spin", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "spin" }).statements);
-  const relations = staged.filter((statement) => statement.type === "relation");
+  const spin = AutoMovieMotionAnimal.does({
+    id: "spin", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND,
+    size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "spin",
+  });
+  const second = secondsOf(spin, "way/feet/way");
+  const relations = flatten(spin.statements).filter((one) => one.type === "relation");
   for (const foot of AutoMovieMotionAnimal.FEET) {
     const footContacts = relations.filter((statement) =>
       statement.type === "relation" && JSON.stringify(statement.b) === JSON.stringify(facing(onPart("horse", foot))));
     assert.ok(footContacts.length >= 3, `spin emitted fewer than 3 contacts for ${foot}`);
-    assert.ok(footContacts.some((statement) => statement.type === "relation" && statement.a.type === "carried"));
+    for (const { during } of footContacts)
+      if (during.to) assert.ok(second(during.to) > second(during.from), `${foot} has a non-positive stand`);
+    const last = footContacts.at(-1)!;
+    assert.equal(last.during.to ?? null, null);
+    assert.ok(last.a.type === "carried" && last.a.frame.type === "carried" && last.a.frame.to.type === "offset");
+    const yaw = last.a.frame.to.by.rotation.turns?.find(({ axis }) => axis === "y");
+    assert.equal(numberOf(yaw?.degrees), 90, `${foot} closes at a quarter turn`);
   }
 });
 
@@ -220,11 +248,65 @@ test("a rhythm of joints is one wave from the begin of the act to its end, which
 });
 
 test("a spin begins and ends at rest, so its first and last turns are the smallest", (): void => {
-  const yaws = [0, ...AutoMovieMotionAnimal.ACTS.spin.beats.map(({ trunk }) => trunk?.yaw ?? 0)];
+  const act = AutoMovieMotionAnimal.does({
+    id: "spin", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND,
+    size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "spin",
+  });
+  const { course } = findStatement(act, "way/trunk", "path");
+  assert.ok(course.type === "points" && course.attitude.type === "keyed");
+  const yaws = course.attitude.keys.map(({ rotation }) =>
+    numberOf(rotation.turns?.find(({ axis }) => axis === "y")?.degrees ?? 0));
   const turns = yaws.slice(1).map((yaw, index) => yaw - yaws[index]!);
   assert.equal(turns.reduce((all, one) => all + one, 0), 90);
   const between = Math.min(...turns.slice(1, -1));
   for (const turn of [turns[0]!, turns.at(-1)!]) assert.ok(turn > 0 && turn <= between / 2, JSON.stringify(turns));
+});
+
+test.each([[1, undefined], [-1, "mirror"]] as const)("a spin steps round by a quarter to its side (%d) and lands each beat at its moment without a jump", (side, symmetry): void => {
+  const walker = placeWalker({ id: "horse", legs: 4, height: 0.52, speed: 0 });
+  const { rig } = walker;
+  assert.ok(rig.type === "rig");
+  // The legs of a walker stand in pairs from the front, the left one first.
+  const named = (id: string): string => (id.startsWith("foot") ? AutoMovieMotionAnimal.FEET[Number(id.slice(4))]! : id);
+  const legs = ["thigh", "shank", "hip", "knee"].flatMap((part) => [[`${part}0`, `${part}1`], [`${part}2`, `${part}3`]] as const);
+  const horse = {
+    ...walker,
+    rig: {
+      ...rig, sites: rig.sites!.map((site) => ({ ...site, id: named(site.id) })),
+      symmetries: [{
+        id: "mirror", map: { type: "mirror" as const, point: ORIGIN, normal: { x: 1, y: 0, z: 0 } },
+        parts: [...legs, ["leftFore", "rightFore"], ["leftHind", "rightHind"]].flatMap(([a, b]) => [{ from: a!, to: b! }, { from: b!, to: a! }]),
+        values: [0, 1, 2, 3].map((leg) => ({ coordinate: { of: `hip${leg}`, axis: "spread" }, factor: -1, offset: 0 })),
+      }],
+    },
+  };
+  const played = playActs({
+    seconds: animalActLasts("spin") + 0.4,
+    bodies: [placeBox({ id: "ground", half: { x: 2, y: 0.5, z: 2 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }), horse],
+    statements: [AutoMovieMotionAnimal.does({
+      id: "spins", from: STAGE_START, body: "horse", trunk: onPart("horse"), ground: GROUND, size: 0.52, feet: AutoMovieMotionAnimal.FEET, what: "spin",
+      ...(symmetry === undefined ? {} : { symmetry }),
+    })],
+  });
+  const beats = AutoMovieMotionAnimal.ACTS.spin.beats.map(({ name }) => played.second(`spins/${name}`));
+  const end = played.second("spins/end");
+  assert.ok(end > 0.5, "the turn lasts through its beats");
+  assertNear(beats.at(-1)!, end, "the last step ends the turn");
+  const left = played.frame("horse", null, end / 2, "left").position;
+  const right = played.frame("horse", null, end / 2).position;
+  assertNear(AutoMovieGeometryMath.hypot(left.x - right.x, left.y - right.y, left.z - right.z), 0, "trunk halfway through the turn");
+  for (const [index, second] of beats.entries()) {
+    assert.ok(second > (beats[index - 1] ?? 0), `beat ${index}`);
+    const [a, b] = [played.frame("horse", null, second, "left").position, played.frame("horse", null, second).position];
+    assertNear(AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y, a.z - b.z), 0, `trunk at beat ${index}`);
+  }
+  const { rotation } = played.frame("horse", null, beats.at(-1)!);
+  const { x, y, z, w } = AutoMovieGeometryQuaternion.multiply(
+    played.frame("horse", null, end).rotation, AutoMovieGeometryQuaternion.inverse(played.frame("horse", null, 0).rotation),
+  );
+  const yaw = AutoMovieGeometryMath.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)) * 180 / Math.PI;
+  assert.ok(side * yaw > 45, `turn from the initial direction: ${yaw}`);
+  assertNear((2 * AutoMovieGeometryMath.atan2(rotation.y, rotation.w) * 180) / Math.PI, 90 * side, "a quarter to its side", 4);
 });
 
 test("an act through a symmetry of the body goes to the other side with the other limb", (): void => {
@@ -250,7 +332,7 @@ test("an act through a symmetry of the body goes to the other side with the othe
     },
   };
   const end = (symmetry?: string) => {
-    const { played } = drawActs({
+    const played = playActs({
       seconds: 1, gravity: 0, bodies: [twin],
       statements: [AutoMovieMotionAnimal.does({
         id: "turns", from: STAGE_START, body: "twin", trunk: onPart("twin"), ground: { type: "world" }, size: 0.5, feet: [],
