@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type {
@@ -17,7 +18,7 @@ import type {
   IAutoMovieSceneDisplay,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { describe, onTestFinished, test, vi } from "vitest";
 
 import { AutoMovieExport } from "../../../index";
 import { createSkinRig } from "../../test/export/createSkinRig";
@@ -185,11 +186,16 @@ describe("capture portable delivery", (): void => {
   });
 
   test("propagates acquisition failures and releases after an unexpected read", (): void => {
+    const close = vi.spyOn(AutoMovieCompiler.prototype, "close");
+    onTestFinished((): void => { close.mockRestore(); });
+    refuse({ ...sceneRequest, limits: { ...options.limits, samples: 0 } }, generation(), "capacity limits.samples");
+    assert.equal(close.mock.calls.length, 1);
     const fault: Error = new Error("provider");
     assert.throws((): IResult => AutoMovieExport.admit({
       request: sceneRequest,
       source: { acquire(): never { throw fault; } },
     }), (cause: unknown): boolean => cause === fault);
+    assert.equal(close.mock.calls.length, 2);
     let releases: number = 0;
     const input: IGeneration = {
       ...generation(),
@@ -198,6 +204,30 @@ describe("capture portable delivery", (): void => {
     };
     assert.throws((): IResult => run(sceneRequest, input), (cause: unknown): boolean => cause === fault);
     assert.equal(releases, 1);
+    assert.equal(close.mock.calls.length, 3);
+    assert.equal(new Set(close.mock.contexts).size, 3);
+  });
+
+  test("hands the open compiler to the admission and closes it once even if release throws", (): void => {
+    const close = vi.spyOn(AutoMovieCompiler.prototype, "close");
+    onTestFinished((): void => { close.mockRestore(); });
+    const fault = new Error("release");
+    let releases = 0;
+    const result = run(sceneRequest, {
+      ...generation(),
+      release(): never {
+        ++releases;
+        assert.equal(close.mock.calls.length, 0);
+        throw fault;
+      },
+    });
+    assert.ok(result.success);
+    assert.equal(close.mock.calls.length, 0);
+    assert.equal(releases, 0);
+    assert.throws(() => result.value.dispose(), (error: unknown) => error === fault);
+    result.value.dispose();
+    assert.equal(releases, 1);
+    assert.equal(close.mock.calls.length, 1);
   });
 
   test("shares ordered resources across placements and scopes partial geometry to each instance", (): void => {
