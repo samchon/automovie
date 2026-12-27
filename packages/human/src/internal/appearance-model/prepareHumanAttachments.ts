@@ -37,7 +37,16 @@ export function prepareHumanAttachments(
       if (!appearance.browPair) return sets;
       for (const side of ["left", "right"] as const) {
         const source = appearance.browPair[side];
-        const anatomical = (input = source) => read({ [side]: input }, findings, seed)[0];
+        let original: IHumanBrowSet | undefined;
+        let measured = false;
+        const anatomical = (input = source) => {
+          if (input !== source) return read({ [side]: input }, findings, seed)[0];
+          if (!measured) {
+            original = read({ [side]: source }, findings, seed)[0];
+            measured = true;
+          }
+          return original;
+        };
         const choice = choices?.find((item) => item.region === "brow" && item.side === side);
         const builder = choice && factories?.attachments?.[choice.factory];
         const result = builder?.region === "brow"
@@ -59,9 +68,16 @@ export function prepareHumanAttachments(
       if (appearance.lashPair)
         for (const side of ["left", "right"] as const) {
           const source = appearance.lashPair[side];
+          let measured = false;
+          let original: IHumanLashSet | undefined;
           const anatomical = (input = source) => {
+            if (input === source && measured) return original;
             const own = read({ [side]: input }, seed);
             if (!own.success) diagnostics.push(...own.diagnostics);
+            if (input === source) {
+              measured = true;
+              original = own.value[0];
+            }
             return own.value[0];
           };
           const choice = choices?.find((item) => item.region === "lash" && item.side === side);

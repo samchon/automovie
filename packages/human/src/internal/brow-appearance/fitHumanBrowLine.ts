@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
+import { resolveHumanHeadCharts } from "../hair-surface/resolveHumanHeadCharts";
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IHumanJointRecord } from "../model/IHumanJointRecord";
 import type { IHumanBrowLine } from "./IHumanBrowLine";
@@ -28,7 +29,7 @@ import { spanHumanBrow } from "./spanHumanBrow";
  *   refuses a brow that does not stand over the eye. Here it is marked.
  */
 export function fitHumanBrowLine(
-  skin: Pick<IHumanBrowSkin, "restBones" | "sex">,
+  skin: Pick<IHumanBrowSkin, "restBones" | "sex" | "owners" | "coordinates">,
   surface: Pick<IHumanBrowSurface, "positions">,
   boundaries: IHumanLidBoundaries,
   side: "left" | "right",
@@ -81,7 +82,7 @@ export function fitHumanBrowLine(
  * structural proportions (or sets the baseline on synthetic forehead-only meshes).
  */
 function measureBrowRobustness(
-  skin: Pick<IHumanBrowSkin, "restBones" | "sex">,
+  skin: Pick<IHumanBrowSkin, "restBones" | "sex" | "owners" | "coordinates">,
   positions: ArrayLike<number>,
   eye: IAutoMovieVector3,
   eyeWidth: number,
@@ -89,6 +90,7 @@ function measureBrowRobustness(
   const sexPrior: number | undefined =
     skin.sex === "male" ? 1 : skin.sex === "female" ? 0 : undefined;
   if (eyeWidth <= 0) return sexPrior ?? 0;
+  const charts = resolveHumanHeadCharts(skin.owners);
   let jawHalf: number = 0;
   const lowY: number = eye.y - 3.1 * eyeWidth;
   const highY: number = eye.y - 2.1 * eyeWidth;
@@ -99,6 +101,7 @@ function measureBrowRobustness(
     if (y < lowY || y > highY) continue;
     const x: number = positions[i]!;
     if (x < backX || x > frontX) continue;
+    if (!charts.has(skin.coordinates[i]!)) continue;
     const z: number = Math.abs(positions[i + 2]!);
     if (z > jawHalf) jawHalf = z;
   }

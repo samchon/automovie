@@ -495,3 +495,24 @@ test("a woman's brow rises to the outer corner of the eye, and a man's sinks tow
   // Realistic terminal brow hair caliber (~0.08-0.14 mm, not vanishing 0.02 mm).
   assert.ok(f.midStrandW > 0.08 && m.midStrandW > f.midStrandW, `strandW f=${f.midStrandW} m=${m.midStrandW}`);
 });
+
+
+test("a raised arm at jaw height changes neither brow", (): void => {
+  const skin = fixture();
+  const { positions, indices } = skin.bodyMesh;
+  const base = positions.length / 3;
+  const owners = [...skin.owners, "arm.left"];
+  const measure = (owner: number) => {
+    const surface = {
+      positions: [...positions, -0.03, -0.065, -0.2, -0.04, -0.065, -0.2, -0.03, -0.066, -0.2],
+      indices: [...indices!, base, base + 1, base + 2],
+      coordinates: Float64Array.from([...skin.coordinates, owner, 0, 0, owner, 0, 0, owner, 0, 0]),
+      owners,
+    };
+    const boundaries = deriveHumanLidMargins(surface);
+    return (["left", "right"] as const).map((side) =>
+      fitHumanBrowLine({ ...skin, owners, coordinates: surface.coordinates }, surface, boundaries, side)!.fullness);
+  };
+  assert.deepEqual(measure(owners.length - 1), [0, 0]);
+  assert.deepEqual(measure(0), [1, 1]);
+});

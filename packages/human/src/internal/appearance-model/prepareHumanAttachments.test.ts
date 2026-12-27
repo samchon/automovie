@@ -48,15 +48,26 @@ test("a builder draws its own side alone, and a part of the other side gives way
         return { part: anatomical({ ...source, length: 8 }) };
       },
     },
-    crossed: { region: "lash", revision: "one", prepare: () => ({ part: crossed }) },
+    crossed: {
+      region: "lash", revision: "one",
+      prepare({ anatomical }) {
+        assert.equal(anatomical(), anatomical());
+        return { part: crossed };
+      },
+    },
   } };
   function read(installed?: IAutoMovieHumanPartFactories) {
     const findings: IHumanAppearanceFinding[] = [];
     const { brows, lashes } = prepareHumanAttachments(skin, appearance, installed, findings);
+    let rightReads = 0;
     const parts: readonly (IHumanBrowSet | IHumanLashSet)[] = [
       ...brows((pair) => grow<IHumanBrowSet>(pair)),
-      ...lashes((pair) => ({ success: true, value: grow<IHumanLashSet>(pair) })).value,
+      ...lashes((pair) => {
+        if (pair?.right) ++rightReads;
+        return { success: true, value: grow<IHumanLashSet>(pair) };
+      }).value,
     ];
+    assert.equal(rightReads, 1);
     return { drawn: parts.map((part) => [part.side, asked.get(part)]), paths: findings.map(({ path }) => path) };
   }
   const { browPair, lashPair } = appearance;
