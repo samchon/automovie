@@ -1,0 +1,447 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMoviePhysicsSurfaceCrossing } from "./AutoMoviePhysicsSurfaceCrossing";
+import { AutoMoviePhysicsSurfaceGap } from "./AutoMoviePhysicsSurfaceGap";
+
+type Point = readonly [number, number, number];
+type Shape = AutoMoviePhysicsSurfaceCrossing.IShape;
+type Surface = AutoMoviePhysicsSurfaceCrossing.ISurface;
+
+const TOLERANCE: number = 1e-5;
+
+/** The triangles of boxes, each given by its middle and its three sides. */
+function boxes(...solids: readonly (readonly [middle: Point, sides: Point])[]): {
+  positions: number[];
+  indices: number[];
+  closed: boolean;
+} {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const [middle, sides] of solids) {
+    const first: number = positions.length / 3;
+    for (let i: number = 0; i < 8; ++i)
+      for (let axis: number = 0; axis < 3; ++axis)
+        positions.push(middle[axis]! + (i & (1 << axis) ? 0.5 : -0.5) * sides[axis]!);
+    for (
+      const vertex of
+      [
+        0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4,
+        2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5,
+      ]
+    )
+      indices.push(first + vertex);
+  }
+  return { positions, indices, closed: true };
+}
+
+/** A ball of rings about the y axis. */
+function ball(radius: number): { positions: number[]; indices: number[]; closed: boolean } {
+  const rings: number = 12;
+  const sides: number = 24;
+  const positions: number[] = [0, radius, 0];
+  for (let i: number = 1; i < rings; ++i)
+    for (let j: number = 0; j < sides; ++j) {
+      const down: number = (Math.PI * i) / rings;
+      const round: number = (2 * Math.PI * j) / sides;
+      positions.push(
+        radius * Math.sin(down) * Math.cos(round),
+        radius * Math.cos(down),
+        radius * Math.sin(down) * Math.sin(round),
+      );
+    }
+  positions.push(0, -radius, 0);
+  const indices: number[] = [];
+  const at = (ring: number, side: number): number =>
+    ring === 0
+      ? 0
+      : ring === rings
+        ? 1 + (rings - 1) * sides
+        : 1 + (ring - 1) * sides + (side % sides);
+  for (let i: number = 0; i < rings; ++i)
+    for (let j: number = 0; j < sides; ++j) {
+      if (i > 0) indices.push(at(i, j), at(i, j + 1), at(i + 1, j));
+      if (i < rings - 1) indices.push(at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
+    }
+  return { positions, indices, closed: true };
+}
+
+const make = AutoMoviePhysicsSurfaceCrossing.prepareShape;
+
+/** A frame that turns about the y axis, then moves. Its axes have a length, negative to mirror. */
+function frame(origin: Point, turn: number = 0, sizes: Point = [1, 1, 1]): number[] {
+  const c: number = Math.cos(turn);
+  const s: number = Math.sin(turn);
+  return [
+    c * sizes[0], 0, -s * sizes[0],
+    0, sizes[1], 0,
+    s * sizes[2], 0, c * sizes[2],
+    ...origin,
+  ];
+}
+
+function put(shape: Shape, origin: Point, turn?: number, sizes?: Point): Surface {
+  return AutoMoviePhysicsSurfaceCrossing.place({ shape, frame: frame(origin, turn, sizes) });
+}
+
+function still(surface: Surface): AutoMoviePhysicsSurfaceGap.IWay {
+  return { from: surface, to: surface };
+}
+
+function near(actual: number, expected: number, within: number): void {
+  assert.ok(Math.abs(actual - expected) <= within, `${actual} is not ${expected}`);
+}
+
+/** Places of the vertices of a shape, stretched and moved, as a bent surface has them. */
+function bend(
+  stated: { readonly positions: readonly number[] },
+  shape: Shape,
+  origin: Point,
+  sizes: Point = [1, 1, 1],
+): Surface {
+  return AutoMoviePhysicsSurfaceCrossing.place({
+    shape,
+    frame: frame([0, 0, 0]),
+    positions: stated.positions.map(
+      (value: number, i: number): number => value * sizes[i % 3]! + origin[i % 3]!,
+    ),
+  });
+}
+
+/** An upright and a lying leg that leave the corner open. */
+const ANGLE = boxes([[-0.75, 0, 0], [0.5, 2, 0.5]], [[0.25, -0.75, 0], [1.5, 0.5, 0.5]]);
+
+describe("AutoMoviePhysicsSurfaceGap", () => {
+  describe("prove", () => {
+    test("proves the distance of faces, edges and corners, at any size and place", () => {
+      const cube = boxes([[0, 0, 0], [1, 1, 1]]);
+      for (const size of [0.001, 1, 1000])
+        for (const away of [0, 1000]) {
+          const shape: Shape = make({
+            ...cube,
+            positions: cube.positions.map((value: number): number => value * size),
+          });
+          const sides: readonly (readonly [Point, number])[] = [
+            [[1.25, 0.3, 0.2], 0.25],
+            [[1.3, 1.4, 0.2], 0.5],
+            [[1.2, 1.2, 1.1], 0.3],
+          ];
+          for (const [[x, y, z], gap] of sides) {
+            const a: Surface = put(shape, [away, away, -away]);
+            const b: Surface = put(shape, [away + size * x, away + size * y, size * z - away]);
+            const wanted: number = 0.999 * gap * size;
+            const proof = AutoMoviePhysicsSurfaceGap.prove({ a, b, least: wanted });
+            assert.ok(proof !== null && proof.gap > wanted && !proof.nested);
+            near(proof.gap, gap * size, 2e-3 * gap * size);
+            assert.equal(
+              AutoMoviePhysicsSurfaceGap.prove({ a, b, least: 1.001 * gap * size }),
+              null,
+            );
+          }
+        }
+    });
+
+    test("never proves more than the distance of leaning plates whose boxes overlap", () => {
+      // Half a right angle about z, so the boxes of the plates and of all their triangles meet.
+      const half: number = Math.SQRT1_2;
+      const lean = (gap: number): number[] => [
+        half, half, 0, -half, half, 0, 0, 0, 1, -half * gap, half * gap, 0,
+      ];
+      const shape: Shape = make(boxes([[0, 0, 0], [2, 0.04, 1]]));
+      const small: Shape = make(boxes([[0, 0, 0], [1, 0.04, 0.5]]));
+      const a: Surface = AutoMoviePhysicsSurfaceCrossing.place({ shape, frame: lean(0) });
+      const b: Surface = AutoMoviePhysicsSurfaceCrossing.place({ shape: small, frame: lean(0.12) });
+      const proof = AutoMoviePhysicsSurfaceGap.prove({ a, b, least: 0.001 });
+      assert.ok(proof !== null && proof.gap > 0.001 && proof.gap <= 0.08);
+      assert.equal(AutoMoviePhysicsSurfaceGap.prove({ a, b, least: 0.0801 }), null);
+    });
+
+    test("measures stretched, skewed and mirrored frames in the world", () => {
+      const shape: Shape = make(boxes([[0, 0, 0], [1, 1, 1]]));
+      const a: Surface = put(shape, [0, 0, 0], 0, [4, -0.5, 2]);
+      const b: Surface = put(shape, [2.6, 0, 0], 0, [1, 3, 1]);
+      assert.ok(AutoMoviePhysicsSurfaceGap.prove({ a, b, least: 0.0999 }) !== null);
+      assert.equal(AutoMoviePhysicsSurfaceGap.prove({ a, b, least: 0.1001 }), null);
+      // The y axis leans to x by its own length, so the top reaches to 1.
+      const skewed: Surface = AutoMoviePhysicsSurfaceCrossing.place({
+        shape,
+        frame: [1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0],
+      });
+      for (const surfaces of [[skewed, put(shape, [1.6, 0, 0])], [put(shape, [1.6, 0, 0]), skewed]]) {
+        const [one, other] = surfaces;
+        assert.ok(AutoMoviePhysicsSurfaceGap.prove({ a: one!, b: other!, least: 0.0999 }) !== null);
+        assert.equal(AutoMoviePhysicsSurfaceGap.prove({ a: one!, b: other!, least: 0.1001 }), null);
+      }
+    });
+
+    test("proves nothing for surfaces that touch or cross without a near corner or edge", () => {
+      const cube: Shape = make(boxes([[0, 0, 0], [1, 1, 1]]));
+      assert.equal(
+        AutoMoviePhysicsSurfaceGap.prove({ a: put(cube, [0, 0, 0]), b: put(cube, [1, 0, 0]) }),
+        null,
+      );
+      const sheet: Shape = make({
+        positions: [-9, 0, -9, -9, 0, 9, 9, 0, 9, 9, 0, -9],
+        indices: [0, 1, 2, 0, 2, 3],
+        closed: false,
+      });
+      const rod: Shape = make(boxes([[0, 0, 0], [0.01, 4, 0.01]]));
+      assert.equal(
+        AutoMoviePhysicsSurfaceGap.prove({ a: put(sheet, [0, 0, 0]), b: put(rod, [3, 0, -4]) }),
+        null,
+      );
+    });
+
+    test("tells a piece that lies in a closed surface, wherever it stands in the list", () => {
+      const holder: Surface = put(make(boxes([[0, 0, 0], [2, 1, 1]])), [5, 0, 0], Math.PI / 2);
+      const small: Point = [0.001, 0.001, 0.001];
+      // The turned box spans 4.5 to 5.5 along x and -1 to 1 along z.
+      const around: readonly Point[] = [
+        [4.3, 0.1, 0.1], [5, 0.7, 0.2], [5, 0.1, 1.2], [5.8, -0.1, -0.9],
+      ];
+      const strands = (places: readonly Point[]): Surface =>
+        put(make(boxes(...places.map((place) => [place, small] as const))), [0, 0, 0]);
+      const outside = AutoMoviePhysicsSurfaceGap.prove({ a: strands(around), b: holder });
+      assert.equal(outside?.nested, false);
+      for (let i: number = 0; i <= around.length; ++i) {
+        const mover: Surface = strands([
+          ...around.slice(0, i), [5.1, 0.12, 0.83], ...around.slice(i),
+        ]);
+        assert.equal(AutoMoviePhysicsSurfaceGap.prove({ a: mover, b: holder })?.nested, true);
+        assert.equal(AutoMoviePhysicsSurfaceGap.prove({ a: holder, b: mover })?.nested, true);
+      }
+    });
+
+    test("takes the error of the vertices off, reads a bent surface, and one without triangles", () => {
+      const stated = boxes([[0, 0, 0], [1, 1, 1]]);
+      const shape: Shape = make(stated);
+      const a: Surface = put(shape, [0, 0, 0]);
+      const vague: Surface = AutoMoviePhysicsSurfaceCrossing.place({
+        shape,
+        frame: frame([1.1, 0, 0]),
+        error: 0.05,
+      });
+      near(AutoMoviePhysicsSurfaceGap.prove({ a, b: vague })!.gap, 0.05, 1e-12);
+      const bent: Surface = bend(stated, shape, [1.2, 0, 0], [1.2, 1, 1]);
+      near(AutoMoviePhysicsSurfaceGap.prove({ a, b: bent })!.gap, 0.1, 1e-12);
+      const none: Surface = put(make({ positions: [], indices: [], closed: false }), [0, 0, 0]);
+      assert.deepEqual(
+        [AutoMoviePhysicsSurfaceGap.prove({ a, b: none })!.gap],
+        [Infinity],
+      );
+    });
+
+    test("reads no vertex of surfaces whose boxes keep apart", () => {
+      const stated = ball(1);
+      let reads: number = 0;
+      const positions: ArrayLike<number> = new Proxy(stated.positions, {
+        get: (target, key): unknown => {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(target, key);
+        },
+      });
+      const shape: Shape = make({ ...stated, positions });
+      // The box of the turned one reaches cos 0.3 + sin 0.3 = 1.25 along x.
+      const [a, b] = [put(shape, [0, 0, 0]), put(shape, [2.4, 0, 0], 0.3)];
+      reads = 0;
+      assert.ok(AutoMoviePhysicsSurfaceGap.prove({ a, b }) !== null);
+      assert.equal(reads, 0);
+    });
+  });
+
+  test("holds a proof while the way of one as seen from the other is shorter than the gap", () => {
+    const shape: Shape = make(boxes([[0, 0, 0], [1, 1, 1]]));
+    const [a, b] = [put(shape, [0, 0, 0]), put(shape, [1.1, 0, 0])];
+    const proof = AutoMoviePhysicsSurfaceGap.prove({ a, b })!;
+    const holds = (one: Surface, other: Surface): boolean =>
+      AutoMoviePhysicsSurfaceGap.holds({ proof, a: one, b: other });
+    assert.equal(holds(a, put(shape, [1.01, 0, 0])), true);
+    assert.equal(holds(a, put(shape, [0.99, 0, 0])), false);
+    // Both go round together, and then the second one lags behind.
+    const turn: number = 1;
+    const beside = (way: number): Point => [
+      5 + way * Math.cos(turn), 2, 7 - way * Math.sin(turn),
+    ];
+    assert.equal(holds(put(shape, [5, 2, 7], turn), put(shape, beside(1.1), turn)), true);
+    assert.equal(holds(put(shape, [5, 2, 7], turn), put(shape, beside(0.99), turn)), false);
+    // The first one grows into the second one, which rests.
+    assert.equal(holds(put(shape, [0, 0, 0], 0, [1.3, 1, 1]), b), false);
+    const other: Shape = make(boxes([[0, 0, 0], [1.3, 1, 1]]));
+    assert.equal(holds(a, put(other, [1.1, 0, 0])), false);
+  });
+
+  describe("staysApart", () => {
+    function apart(
+      a: AutoMoviePhysicsSurfaceGap.IWay,
+      b: AutoMoviePhysicsSurfaceGap.IWay,
+    ): boolean {
+      const one: boolean = AutoMoviePhysicsSurfaceGap.staysApart({ a, b, tolerance: TOLERANCE });
+      // The order of the two and the direction of the time mean nothing.
+      for (
+        const [c, d] of [
+          [b, a],
+          [{ from: a.to, to: a.from }, { from: b.to, to: b.from }],
+        ]
+      )
+        assert.equal(
+          AutoMoviePhysicsSurfaceGap.staysApart({ a: c!, b: d!, tolerance: TOLERANCE }),
+          one,
+        );
+      return one;
+    }
+
+    test("a pair that turns and moves as one keeps what it has, even a touch", () => {
+      const head: Shape = make(ball(0.12));
+      const pupil: Shape = make(ball(0.005));
+      const turn: number = Math.PI / 3;
+      for (const way of [0.13, 0.12])
+        assert.equal(
+          apart(
+            { from: put(head, [0, 1.7, 0]), to: put(head, [1.2, 1.8, -0.8], turn) },
+            {
+              from: put(pupil, [0, 1.7, way]),
+              to: put(pupil, [1.2 + way * Math.sin(turn), 1.8, way * Math.cos(turn) - 0.8], turn),
+            },
+          ),
+          true,
+        );
+    });
+
+    test("nothing thin or fast slips through between the ends, at any size", () => {
+      for (const size of [0.01, 1, 100]) {
+        const plate: Shape = make(boxes([[0, 0, 0], [size, size, 1e-4 * size]]));
+        const pin: Shape = make(boxes([[0, 0, 0], [1e-3 * size, 1e-3 * size, 0.02 * size]]));
+        assert.equal(
+          apart(still(put(plate, [0, 0, 0])), {
+            from: put(pin, [0, 0, -2 * size]),
+            to: put(pin, [0, 0, 2 * size]),
+          }),
+          false,
+        );
+      }
+    });
+
+    test("a turning rod meets what its tip sweeps over, and nothing beyond it", () => {
+      const rod: Shape = make(boxes([[0, 0, 0], [2, 0.05, 0.05]]));
+      const post: Shape = make(boxes([[0, 0, 0], [0.1, 0.1, 0.1]]));
+      const sweep = (turn: number, place: Point): boolean =>
+        apart(
+          { from: put(rod, [0, 0, 0]), to: put(rod, [0, 0, 0], turn) },
+          still(put(post, place)),
+        );
+      assert.equal(sweep(Math.PI / 2, [0.65, 0, -0.65]), false);
+      assert.equal(sweep(Math.PI - 1e-9, [0, 0, -0.5]), false);
+      assert.equal(sweep(Math.PI - 1e-9, [0, 0, -1.3]), true);
+    });
+
+    test("a near pass along a face is proven at any size, also by a mirrored body", () => {
+      for (const size of [0.01, 1, 100]) {
+        const cube: Shape = make(boxes([[0, 0, 0], [size, size, size]]));
+        assert.equal(
+          apart(still(put(cube, [0, 0, 0])), {
+            from: put(cube, [-3 * size, 1.001 * size, 0]),
+            to: put(cube, [3 * size, 1.001 * size, 0]),
+          }),
+          true,
+        );
+      }
+      const floor: Shape = make(boxes([[0, 0, 0], [2, 0.1, 2]]));
+      const foot: Shape = make(boxes([[0, 0, 0], [0.1, 0.04, 0.2]]));
+      assert.equal(
+        apart(
+          {
+            from: put(foot, [0, 0.04, 0.2], 0, [1, -1, 1]),
+            to: put(foot, [0, 0.05, -0.05], 0, [1, -1, 1]),
+          },
+          still(put(floor, [0, -0.05, 0])),
+        ),
+        true,
+      );
+    });
+
+    test("where boxes overlap the triangles decide", () => {
+      const round: Shape = make(ball(1));
+      assert.equal(
+        apart(still(put(round, [0, 0, 0])), {
+          from: put(round, [1.55, 1.55, 0]),
+          to: put(round, [1.57, 1.55, 0]),
+        }),
+        true,
+      );
+      const angle: Surface = put(make(ANGLE), [0, 0, 0]);
+      const probe: Shape = make(ball(0.15));
+      const pass = (from: Point, to: Point): boolean =>
+        apart(still(angle), { from: put(probe, from), to: put(probe, to) });
+      assert.equal(pass([0.2, 0.2, 0], [0.65, 0.65, 0]), true);
+      assert.equal(pass([-1.3, 0.4, 0], [0.3, 0.4, 0]), false);
+    });
+
+    test("a body that grows is proven beside what it does not reach alone", () => {
+      const cube: Shape = make(boxes([[0, 0, 0], [0.2, 0.2, 0.2]]));
+      const grow = (way: number): boolean =>
+        apart(still(put(cube, [0, 0, 0])), {
+          from: put(cube, [way, 0, 0]),
+          to: put(cube, [way, 0, 0], 0, [2, 2, 2]),
+        });
+      assert.equal(grow(1), true);
+      assert.equal(grow(0.29), false);
+    });
+
+    test("a bent surface that goes by is proven, and one that goes through is not", () => {
+      const stated = ball(0.1);
+      const shape: Shape = make(stated);
+      const wall: Shape = make(boxes([[0, 0, 0], [0.2, 0.2, 0.2]]));
+      const pass = (height: number): boolean =>
+        apart(
+          {
+            from: bend(stated, shape, [-1, height, 0]),
+            to: bend(stated, shape, [1, height, 0], [1.2, 0.9, 1.1]),
+          },
+          still(put(wall, [0, 0, 0])),
+        );
+      assert.equal(pass(0.25), true);
+      assert.equal(pass(0), false);
+    });
+
+    test("a turning body beside a bent one is not taken to go straight", () => {
+      // The tip at (1, 0, 0) turns by a right angle to (0, 0, -1). Its chord passes the ball at
+      // more than 0.15 m and its arc goes through it.
+      const rod: Shape = make(boxes([[0, 0, 0], [2, 0.02, 0.02]]));
+      const stated = ball(0.05);
+      const shape: Shape = make(stated);
+      const pass = (place: Point): boolean =>
+        apart(
+          { from: put(rod, [0, 0, 0]), to: put(rod, [0, 0, 0], Math.PI / 2) },
+          { from: bend(stated, shape, place), to: bend(stated, shape, place, [1.01, 1, 1]) },
+        );
+      assert.equal(pass([0.7, 0, -0.7]), false);
+      assert.equal(pass([1.2, 0, -1.2]), true);
+    });
+  });
+
+  test("a body that lies on another one may roll and slide, and sink by the depth alone", () => {
+    const floor: Surface = put(make(boxes([[0, -0.05, 0], [4, 0.1, 4]])), [0, 0, 0]);
+    const round = ball(0.25);
+    const shape: Shape = make(round);
+    const sinks = (low: number, depth: number, turn: number = 0): boolean =>
+      AutoMoviePhysicsSurfaceGap.sinksNoDeeper({
+        a: { from: put(shape, [-1, 0.25, 0]), to: put(shape, [1, 0.25 - low, 0], turn) },
+        b: still(floor),
+        depth,
+        tolerance: TOLERANCE,
+      });
+    assert.equal(sinks(0, 0), true);
+    assert.equal(sinks(0.01, 0), false);
+    assert.equal(sinks(0.01, 0.0101), true);
+    // A turn by a tenth of a radian lifts an arc of 0.54 mm on the half diagonal.
+    assert.equal(sinks(0, 0, 0.1), false);
+    assert.equal(sinks(0, 0.0006, 0.1), true);
+    const bent = AutoMoviePhysicsSurfaceGap.sinksNoDeeper({
+      a: { from: bend(round, shape, [-1, 0.25, 0]), to: bend(round, shape, [1, 0.25, 0]) },
+      b: still(floor),
+      depth: 0,
+      tolerance: TOLERANCE,
+    });
+    assert.equal(bent, true);
+  });
+});

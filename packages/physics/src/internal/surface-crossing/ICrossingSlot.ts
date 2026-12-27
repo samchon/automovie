@@ -1,6 +1,5 @@
 import type { ICrossingPart } from "./ICrossingPart";
 import type { ICrossingShape } from "./ICrossingShape";
-import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 
 /** A part at its place. Its triangles are worked on only once another part comes near. */
 export interface ICrossingSlot {
@@ -28,8 +27,8 @@ export interface ICrossingSlot {
   /** Least and greatest corner of a box in the world that holds it, error included. */
   readonly box: Float64Array;
 
-  /** Its leaf in the tree of boxes, or `null` when it is in none. */
-  leaf: IDynamicAabbNode | null;
+  /** Whether its box is in the tree of the session, which holds only parts with a triangle. */
+  boxed: boolean;
 
   /** The surface as it was last placed, or `null` before. */
   part: ICrossingPart | null;

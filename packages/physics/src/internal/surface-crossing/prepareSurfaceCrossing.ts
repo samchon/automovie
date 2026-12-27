@@ -1,19 +1,15 @@
+import type { AutoMoviePhysicsBoxTree } from "../../services/AutoMoviePhysicsBoxTree";
 import type { AutoMoviePhysicsSurfaceCrossing } from "../../services/AutoMoviePhysicsSurfaceCrossing";
 import type { ICrossingAnswer } from "./ICrossingAnswer";
 import type { ICrossingBudget } from "./ICrossingBudget";
 import type { ICrossingSlot } from "./ICrossingSlot";
-import type { IDynamicAabbNode } from "./IDynamicAabbNode";
-import type { IDynamicAabbTree } from "./IDynamicAabbTree";
 import { boxCrossingPart } from "./boxCrossingPart";
-import { createDynamicAabbTree } from "./createDynamicAabbTree";
 import { doCrossingBoxesMeet } from "./doCrossingBoxesMeet";
 import { measureCrossingExtent } from "./measureCrossingExtent";
-import { placeCrossingLeaf } from "./placeCrossingLeaf";
 import { poseCrossingPart } from "./poseCrossingPart";
+import { prepareBoxTree } from "./prepareBoxTree";
 import { prepareCrossingLaw } from "./prepareCrossingLaw";
-import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
 import { readCrossingPair } from "./readCrossingPair";
-import { removeDynamicAabbLeaf } from "./removeDynamicAabbLeaf";
 import { takeCrossingPart } from "./takeCrossingPart";
 
 /**
@@ -40,8 +36,7 @@ export function prepareSurfaceCrossing(
   const gives: Map<number, number> = new Map();
   for (const { a, b, depth } of props.gives)
     gives.set(keyOf(a, b), Math.max(gives.get(keyOf(a, b)) ?? 0, depth));
-  const tree: IDynamicAabbTree = createDynamicAabbTree();
-  const stack: IDynamicAabbNode[] = [];
+  const tree: AutoMoviePhysicsBoxTree.ITree = prepareBoxTree();
   /** The partners of each part whose boxes meet its own. */
   const partners: readonly Set<number>[] = slots.map((): Set<number> => new Set());
   const answers: Map<number, ICrossingAnswer | null> = new Map();
@@ -49,8 +44,8 @@ export function prepareSurfaceCrossing(
   /** The pair that was judged or cut off last. */
   let tried: number = -1;
 
-  function meet({ leaf, box }: ICrossingSlot, other: ICrossingSlot): boolean {
-    return leaf !== null && other.leaf !== null && doCrossingBoxesMeet(box, other.box);
+  function meet({ boxed, box }: ICrossingSlot, other: ICrossingSlot): boolean {
+    return boxed && other.boxed && doCrossingBoxesMeet(box, other.box);
   }
   function mayJudge(a: number, b: number): boolean {
     const group: number | undefined = slots[a]!.group;
@@ -80,8 +75,8 @@ export function prepareSurfaceCrossing(
       moved.add(part);
     }
     for (let index: number = 0; index < count; ++index) {
-      const { place, leaf }: ICrossingSlot = slots[index]!;
-      let same: boolean = leaf !== null;
+      const { place, boxed }: ICrossingSlot = slots[index]!;
+      let same: boolean = boxed;
       for (let i: number = 0; i < 12; ++i) {
         if (place[i] !== places[12 * index + i]) same = false;
         place[i] = places[12 * index + i]!;
@@ -96,13 +91,13 @@ export function prepareSurfaceCrossing(
       const slot: ICrossingSlot = slots[index]!;
       slot.posed = false;
       if (slot.shape.stated.indices.length === 0) {
-        if (slot.leaf !== null) removeDynamicAabbLeaf(tree, slot.leaf);
-        slot.leaf = null;
+        tree.drop(index);
+        slot.boxed = false;
         continue;
       }
-      const before: Float64Array | null = slot.leaf === null ? null : slot.box.slice();
       boxCrossingPart(slot);
-      slot.leaf = placeCrossingLeaf(tree, slot.leaf, index, slot.box, before);
+      tree.put(index, slot.box);
+      slot.boxed = true;
     }
     for (const index of moved) {
       const slot: ICrossingSlot = slots[index]!;
@@ -115,11 +110,9 @@ export function prepareSurfaceCrossing(
           partners[other]!.delete(index);
         }
       }
-      if (slot.leaf === null) continue;
-      const [x, y, z, toX, toY, toZ] = slot.box;
-      queryDynamicAabbTree(tree, x!, y!, z!, toX!, toY!, toZ!, stack, (other: number): void => {
-        if (partners[index]!.has(other) || !mayJudge(index, other) || !meet(slot, slots[other]!))
-          return;
+      if (!slot.boxed) continue;
+      tree.visit(slot.box, (other: number): void => {
+        if (partners[index]!.has(other) || !mayJudge(index, other)) return;
         partners[index]!.add(other);
         partners[other]!.add(index);
         answers.set(keyOf(index, other), null);

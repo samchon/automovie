@@ -19,6 +19,6 @@ export function takeCrossingPart(
     posed: false,
   };
   return slot === undefined
-    ? { ...taken, place: new Float64Array(12), box: new Float64Array(6), leaf: null }
+    ? { ...taken, place: new Float64Array(12), box: new Float64Array(6), boxed: false }
     : Object.assign(slot, taken);
 }
