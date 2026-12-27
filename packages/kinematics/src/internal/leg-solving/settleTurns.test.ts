@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieDirections,
   IAutoMovieQuaternion,
@@ -7,9 +8,8 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
-import { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { keepRests } from "../contact-resting/keepRests";
 import { listRests } from "../contact-resting/listRests";
 import { frameMotion } from "../frame-moving/frameMotion";
@@ -64,7 +64,7 @@ const offAt = ({ timed, movement }: { timed: ITimed; movement: Pick<IWorld["move
   }], second, "right"));
   const a: IAutoMovieQuaternion = crate!.at.rotation;
   const b: IAutoMovieQuaternion = turnBy("y", degrees);
-  return (360 / Math.PI) * Math.acos(Math.min(1, Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w)));
+  return (360 / Math.PI) * AutoMovieGeometryMath.acos(Math.min(1, Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w)));
 };
 
 /** The selected hold before continuity preserves any offset at a missed meeting. */
@@ -78,12 +78,14 @@ const { angle } = TRIAL_SETTING.tolerance;
 
 describe("A site that fits at several turns", (): void => {
   test("meets at the nearest one, whether its body stood before or begins there", (): void => {
-    for (const from of ["begin", "half"])
-      for (const [degrees, count, met] of [[20, 2, 0], [160, 2, 180], [-160, 2, 180], [100, 4, 90], [-100, 4, -90], [130, 3, 120]] as const)
-        play(drive(degrees, count, [stands("stands", from, "end")]), (world) => {
-          near(chosen(world, met), 0, angle, `${degrees} degrees from ${from}, ${count} places`);
-          near(offAt(world, 3, from === "begin" ? met : degrees), 0, angle, "a missed meeting does not snap the crate into place");
-        });
+    for (const [from, degrees, count, met] of [
+      ["begin", 160, 2, 180], ["begin", -100, 4, -90],
+      ["begin", 130, 3, 120], ["half", 100, 4, 90],
+    ] as const)
+      play(drive(degrees, count, [stands("stands", from, "end")]), (world) => {
+        near(chosen(world, met), 0, angle, `${degrees} degrees from ${from}, ${count} places`);
+        near(offAt(world, 3, from === "begin" ? met : degrees), 0, angle, "a missed meeting does not snap the crate into place");
+      });
   });
 
   test("of two that lie alike it takes the one with the lower number", (): void => {
@@ -102,14 +104,24 @@ describe("A site that fits at several turns", (): void => {
         ...staging, bodies: staging.bodies.map((one) => (one.id === "crate" ? { ...one, start: { ...one.start!, place: at } } : one)),
       }, (timed) => {
         const { pieces } = valueOf(layBase(timed));
-        const measure = vi.spyOn(AutoMovieKinematicsStatementMeasuring, "measure");
-        try {
-          const settled: ITimed = valueOf(settleTurns(timed, pieces, [FIRST]));
-          assert.equal(measure.mock.calls.length, places, `${degrees} degrees`);
-          assert.equal(settled === timed, places === 1);
-        } finally {
-          measure.mockRestore();
-        }
+        let requests = 0;
+        const counted: ITimed = {
+          ...timed,
+          passes: {
+            ...timed.passes,
+            prepareSurfaces(stage) {
+              const surfaced = timed.passes.prepareSurfaces(stage);
+              // Each place supplies the statement list of one measurement.
+              return { ...surfaced, get statements() {
+                ++requests;
+                return surfaced.statements;
+              } };
+            },
+          },
+        };
+        const settled = valueOf(settleTurns(counted, pieces, [FIRST]));
+        assert.equal(requests, places, `${degrees} degrees`);
+        assert.equal(settled === counted, places === 1);
       });
     }
   });

@@ -85,7 +85,7 @@ export function swingOn<
     for (const [curve, least, unit] of [[move, distance, "m"], [turn, angle, "degrees"]] as const) {
       const value: Float64Array = new Float64Array(3);
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, end, "left", value);
-      const size: number = Math.sqrt(value[0]! ** 2 + value[1]! ** 2 + value[2]! ** 2);
+      const size: number = Math.sqrt(value[0]! * value[0]! + value[1]! * value[1]! + value[2]! * value[2]!);
       if (size > least)
         tell(stagingFinding({
           kind: "conflict", severity: "warning", segments: ["on", target], value: size,

@@ -25,7 +25,7 @@ export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Flo
   const rows = new Map<string, IRow>();
   for (const key of keys) {
     const second = seconds[key.moment]!;
-    if (!Number.isFinite(second)) continue;
+    if (second === Infinity) continue;
     const { coordinates } = key.use;
     const name = coordinates.join();
     let row = rows.get(name);

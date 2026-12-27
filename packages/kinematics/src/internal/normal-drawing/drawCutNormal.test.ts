@@ -15,8 +15,10 @@ describe("Cut normal draw", (): void => {
     assert.ok(Math.abs(mean) < 4 / Math.sqrt(count));
     assert.ok(Math.abs(second - 1) < 4 * Math.sqrt(2 / count));
     assert.ok(Math.abs(drawCutNormal(0.25) + drawCutNormal(0.75)) < 1e-12);
-    assert.ok(Number.isFinite(drawCutNormal(0)));
-    assert.ok(Number.isFinite(drawCutNormal(1 - 2 ** -53)));
+    const first = drawCutNormal(0);
+    assert.ok(first > -9 && first < -8);
+    assert.equal(drawCutNormal(1 - Number.EPSILON / 2), -first);
+    assert.equal(drawCutNormal(0.5, 2, 2), 2);
   });
 
   test("a cut draw stays inside its bounds with the truncated variance and no pile-up", (): void => {
@@ -29,7 +31,7 @@ describe("Cut normal draw", (): void => {
     assert.ok(values.filter((one) => Math.abs(one) === bound).length === 0);
     const mean: number = values.reduce((sum, one) => sum + one, 0) / count;
     const spread: number = Math.sqrt(
-      values.reduce((sum, one) => sum + (one - mean) ** 2, 0) / count,
+      values.reduce((sum, one) => sum + (one - mean) * (one - mean), 0) / count,
     );
     const expected: number = Math.sqrt(
       1 - (4 * AutoMovieGeometryMath.exp(-2)) / Math.sqrt(2 * Math.PI) / 0.9544997361036416,

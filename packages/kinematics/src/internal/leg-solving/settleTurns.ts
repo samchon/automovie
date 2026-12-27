@@ -157,7 +157,11 @@ function findNearest(
       kept: [], ways: waysAt(timed.ways, second, "right"), moved: [], solids: null, tracks, bases: null, unknowns: [],
     }).value;
     const missOf = (unit: "deg" | "m"): number =>
-      Math.sqrt(rows.reduce((sum, { value, unit: own, least, most }) => (own === unit ? sum + Math.max(0, least - value, value - most) ** 2 : sum), 0));
+      Math.sqrt(rows.reduce((sum, { value, unit: own, least, most }) => {
+        if (own !== unit) return sum;
+        const miss = Math.max(0, least - value, value - most);
+        return sum + miss * miss;
+      }, 0));
     return { turned, angle: missOf("deg"), distance: missOf("m") };
   };
   const [first, ...others]: readonly Turned[] = listPlaces(staging, resolved);
