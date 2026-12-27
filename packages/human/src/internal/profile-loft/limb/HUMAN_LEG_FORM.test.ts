@@ -66,6 +66,13 @@ test.each(["woman", "man"] as const)("the back of the thigh of a %s runs in to t
   assert.ok(bows.every((bow) => bow < EVEN / 2 && bow > -EVEN), bows.map((bow) => bow.toFixed(1)).join(" "));
 });
 
+test.each(["woman", "man"] as const)("the inner line of a %s runs from the thigh into the knee without a step", (name): void => {
+  const leg: IHumanLimbTube = legOf(name);
+  // The inner vastus fills this side down to the upper part of the kneecap. The picture showed 12 mm within 40 of height.
+  const bows: readonly number[] = [0.65, 0.7, 0.75, 0.8, 0.85, 0.9].map((middle) => bowOf(leg, middle, [middle - 0.1, middle + 0.1], ([left]) => -left));
+  assert.ok(bows.every((bow) => Math.abs(bow) < EVEN), bows.map((bow) => bow.toFixed(1)).join(" "));
+});
+
 test.each([["woman", 0.31, 0.323], ["man", 0.304, 0.331]] as const)("the knee of a %s has the surveyed shares of its girth", (name, broad, deep): void => {
   const leg: IHumanLimbTube = legOf(name);
   const points: AutoMovieVector3Tuple[] = Array.from({ length: 120 }, (_, i) => leg.at(1.015, 3 * i));

@@ -26,8 +26,8 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     // The usual girths are the means of women and men of `HUMAN_MEASURE_TABLE` against their stature.
     // 100 mm over the kneecap the thigh has 85 mm more of girth than there, and 32 at 50 (Medicina 2024, 60:1860). The bellies of the muscles
     // end on this way, so without these two girths the thigh was hollow. ESTIMATE: the front runs down straight but for 2 mm.
-    { place: 0.713, girth: { thighCircumference: 0.42, lowerThighCircumference: 0.58 }, usual: 0.278, ratio: 1.1, square: 0.02, side: -0.012, front: -0.02 },
-    { place: 0.835, girth: { thighCircumference: 0.155, lowerThighCircumference: 0.845 }, usual: 0.2464, ratio: 1.115, square: 0.04, side: -0.05, front: -0.03 },
+    { place: 0.713, girth: { thighCircumference: 0.42, lowerThighCircumference: 0.58 }, usual: 0.278, ratio: 1.1, square: 0.02, side: -0.014, front: -0.02 },
+    { place: 0.835, girth: { thighCircumference: 0.162, lowerThighCircumference: 0.845 }, usual: 0.2488, ratio: 1.08, square: 0.04, side: -0.05, front: -0.03 },
     // The tape lies at the upper border of the kneecap, 22 mm over its middle.
     // ESTIMATE, all four shares: no survey states the breadth or the depth there, so they are nearly those of the knee.
     { place: 0.957, girth: { lowerThighCircumference: 1 }, usual: 0.2275, ratio: 1.115, square: 0.065, side: -0.023, front: -0.045 },
@@ -56,9 +56,11 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     rectusFemoris: { place: 0.314, direction: 65.8, tissue: "muscle", height: 0.4, above: 0.559, below: 0.369, width: 58.8 },
     // Its belly is thickest at half the femur, clear of the hip, whose breadth is a measure of its own.
     vastusLateralis: { place: 0.5, direction: 180, tissue: "muscle", height: 0.2, above: 0.17, below: 0.2, width: 58.4 },
-    vastusMedialis: { place: 0.7, direction: 26.6, tissue: "muscle", height: 0.15, above: 0.28, below: 0.16, width: 34 },
+    // Its oblique part is the belly beside and over the kneecap, whose upper inner border it reaches (St George's 2016, ultrasound at a finger over
+    // the kneecap, at its border and at its middle). With its middle at 0.7 the inner line stepped in there. ESTIMATE: fullest 45 mm over the kneecap.
+    vastusMedialis: { place: 0.85, direction: 26.6, tissue: "muscle", height: 0.15, above: 0.33, below: 0.14, width: 34 },
     // Their bellies are thickest near half the femur and run down to the hollow of the knee. A short mark at 0.615 turned the back of the thigh in at a corner.
-    hamstrings: { place: 0.52, direction: 264.1, tissue: "muscle", height: 0.156, above: 0.25, below: 0.33, width: 67.2 },
+    hamstrings: { place: 0.52, direction: 264.1, tissue: "muscle", height: 0.128, above: 0.25, below: 0.33, width: 67.2 },
     // The tendon of the quadriceps leaves the kneecap over some 75 mm. Below, the bone ends 22 mm under its middle. With 0.103 the
     // section under it had to go in by a third as far as the tuberosity, and the line of the front carried that slope up over the kneecap.
     // A shorter end than this turns the front by more than an edge has.
