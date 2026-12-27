@@ -401,6 +401,50 @@ describe("createAudioSource", (): void => {
     assert.equal(told.panners[0]!.disconnected, 1);
   });
 
+  test("plans native loops through audioStarts and falls back when planned duration is shorter than the loop", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+    // For start=0.1, offset=0.2, buffer.duration=0.5, loop=[0.2, 0.4]:
+    // film.audioStarts plans offset=0.30000000000000004 and duration=0.19999999999999996
+    // (< loop span 0.2), whereas a manual cue.start + (buffer.duration - cue.offset)
+    // check evaluates to 0.4 and would wrongly take a native loop shorter than the span.
+    const shortDevice: AudioRecording.Context = new AudioRecording.Context();
+    const shortAudio = AutoMovieViewerAudio.createSource({
+      context: shortDevice.context,
+      decoded: { voice: { buffer: AudioRecording.buffer(0.5), digest: "one" } },
+      cues: [{ ...cue, start: 0.1, offset: 0.2, duration: null }],
+    });
+    await shortAudio.play(0.2, 1, { start: 0.2, end: 0.4 });
+    assert.equal(passes.length, 1);
+    shortAudio.dispose();
+
+    // A cue with a non-zero offset whose planned duration covers the loop still
+    // uses the native loop with bounds derived from audioStarts.
+    const offsetDevice: AudioRecording.Context = new AudioRecording.Context();
+    offsetDevice.currentTime = 7;
+    const offsetAudio = AutoMovieViewerAudio.createSource({
+      context: offsetDevice.context,
+      decoded: { voice: { buffer: AudioRecording.buffer(6), digest: "one" } },
+      cues: [{ ...cue, start: 0.25, offset: 0.5, duration: 4 }],
+    });
+    await offsetAudio.play(1.25, 1, { start: 0.5, end: 3.5 });
+    assert.equal(passes.length, 1);
+    const [source] = offsetDevice.sources;
+    assert.deepEqual(
+      [source!.loop, source!.loopStart, source!.loopEnd, source!.start],
+      [true, 0.75, 3.75, [7, 1.5]],
+    );
+    offsetAudio.dispose();
+  });
+
   test("dispose still clears cache when active stop throws", async (): Promise<void> => {
     const device: AudioRecording.Context = new AudioRecording.Context();
     const audio = open(device, [{ ...cue, start: 0 }]);

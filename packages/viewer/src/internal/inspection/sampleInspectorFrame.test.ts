@@ -27,8 +27,8 @@ async function sample(optics: IAutoMovieFilmOptics | undefined): Promise<IRecord
         dispose: (): void => {},
       },
       indirect: {
-        draw: ({ sample: index }, draw: () => void): void => {
-          steps.push(`light ${index}`);
+        draw: ({ sample: index, samples }, draw: () => void): void => {
+          steps.push(`light ${index}/${String(samples)}`);
           draw();
         },
         dispose: (): void => {},
@@ -74,7 +74,7 @@ test("draws every sample of the optics inside the indirect light and places the 
   assert.deepEqual(
     steps.filter((step: string): boolean => /light|add|\//u.test(step)),
     [0, 1, 2].flatMap((index: number): string[] => [
-      `light ${index}`,
+      `light ${index}/3`,
       `add ${index} of 3`,
       `${index + 1}/3`,
     ]),

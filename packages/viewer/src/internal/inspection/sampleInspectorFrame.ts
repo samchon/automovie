@@ -51,6 +51,7 @@ export async function sampleInspectorFrame(
           camera: sample.camera,
           seconds: sample.seconds,
           sample: sample.index,
+          samples: sample.count,
           shading: instance.shading?.(sample.seconds),
           optics: true,
         },

@@ -1,8 +1,11 @@
+import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 import { AutoMovieRenderSceneRenderMode } from "@automovie/render";
 
 import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
 import type { IAutoMovieViewerAudioCue } from "../../audio/IAutoMovieViewerAudioCue";
 import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
+import { decodedAudioAssets } from "./decodedAudioAssets";
+import { planAudioPlayback } from "./planAudioPlayback";
 import { playAudioCues } from "./playAudioCues";
 import { renderAudioLoop } from "./renderAudioLoop";
 
@@ -236,8 +239,9 @@ interface INativeLoop {
 }
 
 /**
- * Resolve native `AudioBufferSourceNode` loop bounds when one unity-gain,
- * center-panned cue at real-time speed covers the full loop without gaps.
+ * Resolve native `AudioBufferSourceNode` loop bounds from the compiler's own
+ * `audioStarts` plan when one unity-gain, center-panned cue at real-time speed
+ * covers the full loop without gaps or findings.
  */
 function nativeLoop(
   cues: readonly IAutoMovieViewerAudioCue[],
@@ -247,41 +251,72 @@ function nativeLoop(
   loop: Readonly<AutoMovieViewerTransport.IRange>,
   clock?: IAutoMovieViewerAudioCue["clock"],
 ): INativeLoop | null {
-  if (cues.length !== 1 || rate !== 1) return null;
+  const [firstCue]: readonly IAutoMovieViewerAudioCue[] = cues;
+  if (firstCue === undefined || cues.length !== 1 || rate !== 1) return null;
+  if (loop.end <= loop.start || seconds < loop.start || seconds >= loop.end)
+    return null;
+  const clockKind: IAutoMovieViewerAudioCue["clock"] = clock ?? firstCue.clock;
+  const assets: IAutoMovieCompilerFilm.IAsset[] = decodedAudioAssets(decoded);
+  const planned: ReturnType<typeof planAudioPlayback> = planAudioPlayback({
+    cues,
+    assets,
+    clock: {
+      clock: clockKind,
+      interval: [loop.start, loop.end],
+      second: loop.start,
+      grid: null,
+      rate: 1,
+      mode: "once",
+      playing: true,
+    },
+  });
   if (
-    loop.end <= loop.start ||
-    seconds < loop.start ||
-    seconds >= loop.end
+    !planned.success ||
+    (planned.warnings?.length ?? 0) > 0 ||
+    planned.value.length !== 1
   )
     return null;
-  const cue: IAutoMovieViewerAudioCue = cues[0]!;
-  if (clock !== undefined && cue.clock !== clock) return null;
-  if (cue.rate !== 1 || cue.gain !== 1 || cue.pan !== 0) return null;
-  const entry: AutoMovieViewerAudio.IDecoded | undefined = decoded[cue.asset];
+  const [start]: readonly AutoMovieViewerAudio.IStart[] = planned.value;
   if (
-    entry === undefined ||
-    entry.digest !== cue.digest ||
-    entry.buffer.duration <= 0
+    start === undefined ||
+    start.delay !== 0 ||
+    start.playbackRate !== 1 ||
+    start.gain !== 1 ||
+    start.pan !== 0 ||
+    start.duration < loop.end - loop.start
   )
     return null;
-  if (
-    cue.offset < 0 ||
-    cue.offset > entry.buffer.duration ||
-    (cue.duration !== null && cue.duration < 0)
-  )
-    return null;
-  if (cue.start > loop.start) return null;
-  const availableEnd: number = cue.start + (entry.buffer.duration - cue.offset);
-  const cueEnd: number =
-    cue.duration === null
-      ? availableEnd
-      : Math.min(cue.start + cue.duration, availableEnd);
-  if (cueEnd < loop.end) return null;
+  let offset: number = start.offset;
+  if (seconds !== loop.start) {
+    const atSecond: ReturnType<typeof planAudioPlayback> = planAudioPlayback({
+      cues,
+      assets,
+      clock: {
+        clock: clockKind,
+        interval: [loop.start, loop.end],
+        second: seconds,
+        grid: null,
+        rate: 1,
+        mode: "once",
+        playing: true,
+      },
+    });
+    const secondStart: AutoMovieViewerAudio.IStart | undefined =
+      atSecond.success &&
+      (atSecond.warnings?.length ?? 0) === 0 &&
+      atSecond.value.length === 1
+        ? atSecond.value[0]
+        : undefined;
+    if (secondStart === undefined || secondStart.delay !== 0) return null;
+    offset = secondStart.offset;
+  }
+  const entry: AutoMovieViewerAudio.IDecoded | undefined = decoded[start.asset];
+  if (entry === undefined) return null;
   return {
     buffer: entry.buffer,
-    loopStart: cue.offset + (loop.start - cue.start),
-    loopEnd: cue.offset + (loop.end - cue.start),
-    offset: cue.offset + (seconds - cue.start),
+    loopStart: start.offset,
+    loopEnd: start.offset + start.duration,
+    offset,
   };
 }
 
