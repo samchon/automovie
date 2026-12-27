@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
   IAutoMovieDressing,
   IAutoMovieErrorBase,
@@ -11,6 +10,8 @@ import type {
   IAutoMovieModel,
   IAutoMovieResult,
 } from "@automovie/interface";
+
+import { finishPerson } from "./finishPerson";
 
 /** Edge of a skin image, pixels. A figure fills at most some thousand pixels of a page. */
 const IMAGE: number = 2048;
@@ -85,22 +86,14 @@ export function preparePerson({ id, massKg, sex, parameters }: {
         segments: 8, allowance: 0, spacing: 0.02,
       }, UNDERWEAR[sex]),
     };
-    const dressed = take(compiler.model.product(dressing, { type: "scene" }));
-    if (dressed === null) return { value: null, errors, failed: { stage: "scene", measurement: taken } };
-    const appearance = take(compiler.model.product(skin, { type: "appearance", size: IMAGE }));
-    if (appearance === null) return { value: null, errors, failed: { stage: "appearance", measurement: taken } };
-    // A dressing includes the entire rigged wearer. Only the declared cloth
-    // belongs beside the appearance, which supplies its own body and materials.
-    const cloth = dressing.layers.map(({ id: layer }) => {
-      const part = dressed.parts.find(({ id }) => id === AutoMovieGeometryGarment.namePart(layer));
-      if (!part) throw new Error(`${id} is missing the fitted ${layer}.`);
-      return part;
-    });
-    const { model } = appearance;
-    return {
-      value: { ...model, parts: [...model.parts, ...cloth] },
-      errors,
-    };
+    const finished = finishPerson(
+      id, dressing.layers, compiler.model.product(dressing, { type: "scene" }),
+      () => compiler.model.product(skin, { type: "appearance", size: IMAGE }),
+    );
+    errors.push(...finished.errors);
+    return "stage" in finished
+      ? { value: null, errors, failed: { stage: finished.stage, measurement: taken } }
+      : { value: finished.value, errors };
   } finally {
     compiler.close();
   }
