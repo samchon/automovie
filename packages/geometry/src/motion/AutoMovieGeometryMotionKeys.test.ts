@@ -52,6 +52,14 @@ describe("AutoMovieGeometryMotionKeys", (): void => {
       assert.ok(curvedKeys.length > 2);
       for (let i: number = 1; i < curvedKeys.length; ++i)
         assert.ok(curvedKeys[i]!.pose > curvedKeys[i - 1]!.pose);
+      for (let i = 0; i <= 16; ++i) {
+        const end = curvedKeys.findIndex((key) => key.pose >= i);
+        const b = curvedKeys[end]!;
+        const a = curvedKeys[Math.max(0, end - 1)]!;
+        const share = end === 0 ? 0 : (i - a.pose) / (b.pose - a.pose);
+        const restored = a.value + share * (b.value - a.value);
+        assert.ok(Math.abs(restored - scale * i * i / 256) <= 0.02 * scale);
+      }
     }
   });
 });

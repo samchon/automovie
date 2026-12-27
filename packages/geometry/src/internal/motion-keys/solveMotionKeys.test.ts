@@ -163,3 +163,24 @@ describe("solveMotionKeys", (): void => {
     assert.deepEqual(await fail((pose: number): boolean => !serial.includes(pose)), expected);
   });
 });
+
+test("completed guesses stay bounded while the first key is pending", async () => {
+  const lanes = 2;
+  const started: number[] = [];
+  let release!: () => void;
+  const first = new Promise<void>((resolve) => { release = resolve; });
+  const keys: IMotionKey<number>[] = [];
+  const run = solveMotionKeys(POSES, async (pose) => {
+    started.push(pose);
+    if (pose === 0) await first;
+    return valueOf(pose);
+  }, miss, 0.05, lanes, (key) => { keys.push(key); });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  const pending = [...started];
+  release();
+  await run;
+  assert.deepEqual(keys, selectMotionKeys(POSES, valueOf, miss, 0.05));
+  assert.equal(pending[0], 0);
+  assert.equal(pending.length, 1 + lanes);
+  assert.equal(new Set(started).size, started.length);
+});

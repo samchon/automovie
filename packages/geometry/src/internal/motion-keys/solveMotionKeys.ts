@@ -43,10 +43,12 @@ export async function solveMotionKeys<T>(
   const taken: Set<number> = new Set();
   let busy: number = 0;
   let asked: IMotionKeyAsk | undefined;
+  let candidates: Iterator<number> | undefined;
   let step: ReturnType<typeof choice.next> = choice.next();
   try {
     while (step.done !== true) {
       asked = step.value;
+      candidates = undefined;
       const { pose }: IMotionKeyAsk = asked;
       const [value, need]: readonly [Promise<T>, () => void] = early.get(pose) ??
         start(pose);
@@ -58,6 +60,9 @@ export async function solveMotionKeys<T>(
     }
   } finally {
     asked = undefined;
+    candidates = undefined;
+    early.clear();
+    taken.clear();
   }
 
   function start(pose: number): readonly [Promise<T>, () => void] {
@@ -81,11 +86,17 @@ export async function solveMotionKeys<T>(
   }
 
   function fill(): void {
-    if (asked === undefined || busy >= lanes) return;
-    for (const pose of asked.ahead()) {
+    // Completed guesses still retain their value. Bound both the active
+    // work and this backlog, and resume the same candidate walk on release.
+    if (asked === undefined || busy >= lanes || early.size >= lanes) return;
+    candidates ??= asked.ahead()[Symbol.iterator]();
+    for (;;) {
+      const next = candidates.next();
+      if (next.done) return;
+      const pose = next.value;
       if (taken.has(pose) || early.has(pose)) continue;
       early.set(pose, start(pose));
-      if (busy >= lanes) return;
+      if (busy >= lanes || early.size >= lanes) return;
     }
   }
 }

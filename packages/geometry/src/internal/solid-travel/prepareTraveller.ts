@@ -65,6 +65,7 @@ export function prepareTraveller(
     vectorOfTurn(x, y, z, w, turn, 0);
     return turn;
   });
+  let cursor = -1;
   const part: Float64Array = new Float64Array(4);
   return {
     id,
@@ -77,9 +78,18 @@ export function prepareTraveller(
 
   /** The last stop that is passed, -1 before the first. */
   function passed(time: number): number {
-    let k: number = kept.length - 1;
-    while (k >= 0 && kept[k]!.time > time) --k;
-    return k;
+    if (cursor >= 0 && kept[cursor]!.time > time) {
+      // A new pair can start anywhere in the track.
+      let low = -1;
+      let high = cursor;
+      while (high - low > 1) {
+        const mid = (low + high) >>> 1;
+        if (kept[mid]!.time <= time) low = mid;
+        else high = mid;
+      }
+      cursor = low;
+    } else while (cursor + 1 < kept.length && kept[cursor + 1]!.time <= time) ++cursor;
+    return cursor;
   }
 
   function place(time: number): IAutoMovieRigidTransform {

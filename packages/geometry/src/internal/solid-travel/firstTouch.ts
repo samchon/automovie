@@ -41,7 +41,8 @@ export function firstTouch(
   );
   const gap: ISurfaceGap = createSurfaceGap();
   let best = null as IAutoMovieCompilerEnvironment.ITouch | null;
-  let end: number = Math.max(mover.end, ...met.map((other) => other.end));
+  let end: number = mover.end;
+  for (const other of met) end = Math.max(end, other.end);
   for (const other of met)
     for (const own of mover.solids)
       for (const solid of other.solids) advance(own, other, solid);
