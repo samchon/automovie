@@ -6,6 +6,7 @@ import type {
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { powBinary64 } from "../binary64/binary64Operations";
+import { outlinePoints } from "../model-form/outlinePoints";
 import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { prepareSketchSection } from "./prepareSketchSection";
@@ -64,7 +65,8 @@ export function parameterizeSweepSection(
       },
     };
   }
-  const points: IAutoMovieSweepSection.IPoint[] = section.points;
+  const points: IAutoMovieSweepSection.IPoint[] =
+    section.type === "polygon" ? outlinePoints(section.points) : section.points;
   const m: number = points.length;
   function at(k: number): IAutoMovieSweepSection.IPoint {
     return points[positiveModulo(k, m)]!;

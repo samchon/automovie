@@ -131,7 +131,9 @@ function draw(
       let width: number = 0;
       for (const { section, holes = [] } of sweep.stations) {
         let own: number = 0;
-        for (const loop of [section, ...holes]) own += loop.type === "polygon" ? loop.points.length : 1;
+        for (const loop of [section, ...holes])
+          own += loop.type !== "polygon" ? 1
+            : loop.points.reduce((sum, item) => sum + ("center" in item ? item.segments ?? 1 : 1), 0);
         width = Math.max(width, own);
       }
       // The stated rows and corners alone, before any of them is divided.

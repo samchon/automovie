@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { MODEL_ARC_FIELD } from "./MODEL_ARC_FIELD";
+import { MODEL_ELLIPTIC_ARC_FIELD } from "./MODEL_ELLIPTIC_ARC_FIELD";
 import { MODEL_FINISH_FIELD } from "./MODEL_FINISH_FIELD";
 import { MODEL_PART_PATH_FIELD } from "./MODEL_PART_PATH_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
@@ -47,7 +48,7 @@ const axis: ModelField.IUnion<IAutoMovieConstructionAxis> = {
 };
 const section: ModelField.IRecord<IAutoMovieSweepSection> = {
   fields: {
-    type: fixed, points: { list: plane },
+    type: fixed, points: { list: { fields: { ...plane.fields, ...MODEL_ELLIPTIC_ARC_FIELD.fields } } },
     right: metres, left: metres, up: metres, down: metres, centre: plane,
     exponents: { fields: { upperRight: ratio, upperLeft: ratio, lowerRight: ratio, lowerLeft: ratio } },
     parameterization: fixed,
