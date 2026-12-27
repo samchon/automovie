@@ -81,6 +81,14 @@ describe("listCameraSubjectMeshes", (): void => {
         },
       ],
       [
+        "render hook of the material",
+        (): THREE.Object3D => {
+          const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+          material.onBeforeRender = (): void => {};
+          return mesh(material);
+        },
+      ],
+      [
         "displacement",
         (): THREE.Object3D =>
           mesh(new THREE.MeshStandardMaterial({ displacementMap: new THREE.Texture() })),

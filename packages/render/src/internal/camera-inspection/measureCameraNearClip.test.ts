@@ -62,16 +62,20 @@ describe("measureCameraNearClip", (): void => {
     }
   });
 
-  test("clears a subject wholly beyond the near plane without reading vertices", (): void => {
+  test("clears a subject wholly beyond the near plane or beside the frame without reading vertices", (): void => {
     const { mesh, dispose } = box();
     const share: IShare = createShare();
-    mesh.position.set(0, 0, -3);
-    mesh.updateMatrixWorld(true);
     try {
-      assert.deepEqual(
-        measureCameraNearClip({ camera: perspective(), meshes: [mesh], triangleBudget: 192 }, share.open),
-        { success: true, value: { type: "clear", triangles: 0 } },
-      );
+      // The second box reaches before the near plane 9 m to the right of a frame 1.5 m wide there.
+      for (const [x, z] of [[0, -3], [10, -1]] as const) {
+        mesh.position.set(x, 0, z);
+        mesh.updateMatrixWorld(true);
+        assert.deepEqual(
+          measureCameraNearClip({ camera: perspective(), meshes: [mesh], triangleBudget: 192 }, share.open),
+          { success: true, value: { type: "clear", triangles: 0 } },
+          `(${x}, ${z})`,
+        );
+      }
       assert.equal(share.opens, 0);
     } finally {
       dispose();
