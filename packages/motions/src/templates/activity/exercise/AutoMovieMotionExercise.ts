@@ -80,13 +80,12 @@ export namespace AutoMovieMotionExercise {
   ): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { body, kind, side, still, count, alternates = false, loads, stood = at("begin"), ground = underFeet(body, stood), on, seconds },
+      { body, kind, side, still, count, alternates = false, expanded = false, order, loads, stood = at("begin"), ground = underFeet(body, stood), on, seconds },
     ) => {
       const hands: Readonly<Partial<Record<AutoMovieBodySide, string>>> = loads?.hands ?? {};
       const does: (p: exerciseBody.IBody) => IExerciseCourse = KINDS[kind];
       const { goes, rests = [], set, closes } = does(exerciseBody({
-        body, stood, ground, act: "goes", side, count, alternates, on: { site: on?.site ?? ground },
-        seconds: Object.keys(seconds ?? {}),
+        body, stood, ground, act: "goes", side, count, alternates, expanded, order, on: { site: on?.site ?? ground },
       }));
       const who = { body, stood };
       const weights: readonly string[] = [...new Set(SIDES.flatMap((hand) => hands[hand] ?? []))];
@@ -161,7 +160,8 @@ export namespace AutoMovieMotionExercise {
     readonly still: number;
 
     /**
-     * Repetitions. Those of the exercise, two or three, when absent. One that is held is done once.
+     * Repetitions, or pairs of them where the sides alternate. Those of the exercise when absent.
+     * One that is held is done once.
      *
      * @minimum 1
      * @multipleOf 1
@@ -170,6 +170,12 @@ export namespace AutoMovieMotionExercise {
 
     /** Whether the side changes from one repetition to the next where one side works. `false` when absent. */
     readonly alternates?: boolean;
+
+    /** Whether each repetition is written out, so that `seconds` can time one of them alone. Equal ones are one pass that comes again when absent. */
+    readonly expanded?: boolean;
+
+    /** The sides of all repetitions in order, such as `["right", "left", "right"]`, instead of `count` and `alternates`. Each one is written out. */
+    readonly order?: readonly [AutoMovieBodySide, ...AutoMovieBodySide[]];
 
     /**
      * Ids of what each hand holds (the same one twice for a bar in both) together with the
@@ -182,7 +188,7 @@ export namespace AutoMovieMotionExercise {
       readonly closes: AutoMovieMotionWhen;
     };
 
-    /** Seconds from the position before to single ones, instead of those of the exercise: by the name of a position, such as `effort1`, or without its number for every repetition, such as `effort` and `back`. The way down to the ground has names of its own, such as `folds`. */
+    /** Seconds from the position before, instead of those of the exercise, by the name of a position: `effort` for every repetition, `effort1` for the first one alone where each is written out, and `folds` on the way down to the ground. */
     readonly seconds?: timed.ISeconds;
 
     /** When it stood where its places are counted from. The begin when absent. */

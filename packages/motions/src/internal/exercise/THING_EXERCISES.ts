@@ -151,7 +151,7 @@ function stepUp(p: IBody): IExerciseCourse {
   });
   return {
     goes: { positions: [], balanced: [{ from: "begin", to: "still" }] }, rests: p.feet(),
-    set: p.set(p.turns(2), (lead) => {
+    set: p.set(p.turns(2, p.pairs(1)), (lead) => {
       const follows: AutoMovieBodySide = otherOf(lead);
       const [up, low, toes] = [`${lead}Sole`, `${follows}Sole`, `${follows}ToePads`];
       /** One foot on the box and the other one on the ground. */

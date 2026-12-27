@@ -24,12 +24,11 @@ export function exerciseSet(
 ): exerciseSet.ICycle {
   const [body, ...weights] = bodies;
   const all: readonly IStep[] = turns.flatMap(({ positions }, turn) => {
+    // The plain name times a beat in every repetition. A numbered one times a single beat, which only
+    // a pass that comes once has.
     const own = timed(
-      positions.map(({ as, ...position }) => ({
-        ...position,
-        name: (as ?? ((n: number) => `${position.name}${n}`))(turn + 1),
-      })),
-      seconds,
+      timed(positions, seconds).map(({ name, as = (n) => `${name}${n}`, arrives }) => ({ name: as(turn + 1), arrives })),
+      count === 1 ? seconds : undefined,
     );
     return positions.map(
       (position, index): IStep => ({

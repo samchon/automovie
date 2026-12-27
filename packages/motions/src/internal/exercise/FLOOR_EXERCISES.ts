@@ -376,7 +376,7 @@ function deadBug(p: IBody): IExerciseCourse {
       { ...ready, name: "ready", arrives: 1.2 },
     ]),
     rests: p.down(down, BACK_PARTS),
-    set: p.set(p.alternating(2), (arm) => {
+    set: p.set(p.pairs(1), (arm) => {
       const low: IPose = {
         ...ready,
         hands: { ...hands, [arm]: { ...FLAT, arm: OVER } },
