@@ -1,6 +1,7 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
@@ -31,12 +32,33 @@ export function prepareLoads(
   statement: number,
 ) => AutoMovieKinematicsMassSupport.ILoad | IMeasureOpen | null {
   const { distance } = context.staging.staging.tolerance;
+  const { bodies: stagedBodies, statements } = context.staging;
   // The relations of one body share the answer of its contacts.
-  const known: Map<string, IBearing | IMeasureOpen> = new Map();
+  // Single-body lookups avoid joining keys into strings; each bearing builds a
+  // lazy relation-to-index map so repeated statement lookups stay O(1).
+  const singleKnown: Map<number, IBearingEntry | IMeasureOpen> = new Map();
+  const multiKnown: Map<string, IBearingEntry | IMeasureOpen> = new Map();
   let activeMeasure: ReturnType<typeof prepareBearingMeasure> | undefined = measure;
-  const bear = (bodies: readonly number[]): IBearing | IMeasureOpen => {
+  const bear = (bodies: readonly number[]): IBearingEntry | IMeasureOpen => {
+    if (bodies.length === 1) {
+      const body: number = bodies[0]!;
+      const cached: IBearingEntry | IMeasureOpen | undefined = singleKnown.get(body);
+      if (cached !== undefined) return cached;
+      activeMeasure ??= prepareBearingMeasure(context);
+      const found: IBearing | IMeasureOpen = activeMeasure.bearing(
+        bodies,
+        second,
+        side,
+        distance,
+      );
+      const entry: IBearingEntry | IMeasureOpen = "type" in found
+        ? found
+        : { bearing: found, byRelation: null, bodySet: null };
+      singleKnown.set(body, entry);
+      return entry;
+    }
     const key: string = bodies.join();
-    const cached: IBearing | IMeasureOpen | undefined = known.get(key);
+    const cached: IBearingEntry | IMeasureOpen | undefined = multiKnown.get(key);
     if (cached !== undefined) return cached;
     activeMeasure ??= prepareBearingMeasure(context);
     const found: IBearing | IMeasureOpen = activeMeasure.bearing(
@@ -45,34 +67,46 @@ export function prepareLoads(
       side,
       distance,
     );
-    known.set(key, found);
-    return found;
+    const entry: IBearingEntry | IMeasureOpen = "type" in found
+      ? found
+      : { bearing: found, byRelation: null, bodySet: null };
+    multiKnown.set(key, entry);
+    return entry;
+  };
+  const unfixedOf = (frame: IAutoMovieResolvedFrame): readonly number[] => {
+    const raw: readonly number[] = frameBodies(frame);
+    if (raw.length === 0) return EMPTY_BODIES;
+    if (raw.length === 1) {
+      const only: number = raw[0]!;
+      return stagedBodies[only]!.fixed ? EMPTY_BODIES : raw;
+    }
+    const kept: number[] = [];
+    for (let i: number = 0; i < raw.length; ++i) {
+      const body: number = raw[i]!;
+      if (!stagedBodies[body]!.fixed) kept.push(body);
+    }
+    return kept;
   };
   return (statement) => {
-    const { address, frames }: IAutoMovieResolvedStatement = context.staging.statements[statement]!;
-    const [a, b]: readonly (readonly number[])[] = frames.slice(0, 2).map(
-      (frame) =>
-        frameBodies(frame).filter(
-          (body) => !context.staging.bodies[body]!.fixed,
-        ),
-    );
+    const { address, frames }: IAutoMovieResolvedStatement = statements[statement]!;
+    const a: readonly number[] = unfixedOf(frames[0]!);
+    const b: readonly number[] = unfixedOf(frames[1]!);
     let missing: IMeasureOpen | null = null;
-    for (const [own, other, sign] of [
-      [b!, a!, 1],
-      [a!, b!, -1],
-    ] as const) {
-      if (!own.length) continue;
-      const found: IBearing | IMeasureOpen = bear(own);
-      if ("type" in found) {
-        missing ??= found;
+    for (let pass: number = 0; pass < 2; ++pass) {
+      const own: readonly number[] = pass === 0 ? b : a;
+      if (own.length === 0) continue;
+      const other: readonly number[] = pass === 0 ? a : b;
+      const sign: number = pass === 0 ? 1 : -1;
+      const entry: IBearingEntry | IMeasureOpen = bear(own);
+      if ("type" in entry) {
+        missing ??= entry;
         continue;
       }
-      const number: number = found.contacts.findIndex(
-        ({ relation }) => relation === statement,
-      );
-      if (number < 0) {
+      const found: IBearing = entry.bearing;
+      const number: number | undefined = relationIndex(entry, statement);
+      if (number === undefined) {
         // One that carries the other side cannot tell what passes between them.
-        if (!other.some((body) => found.bodies.includes(body))) return null;
+        if (!containsAny(entry, other)) return null;
         continue;
       }
       if (!found.loads)
@@ -94,4 +128,54 @@ export function prepareLoads(
       halve: false,
     };
   };
+}
+
+/** Shared empty body list for fixed-only or world frames. */
+const EMPTY_BODIES: readonly number[] = [];
+
+/** Cached bearing answer with lazy O(1) relation and body membership indexes. */
+interface IBearingEntry {
+  readonly bearing: IBearing;
+  byRelation: Map<number, number> | null;
+  bodySet: Set<number> | null;
+}
+
+/** Locate the first contact index matching `statement` in O(1) amortized time. */
+function relationIndex(
+  entry: IBearingEntry,
+  statement: number,
+): number | undefined {
+  let index: Map<number, number> | null = entry.byRelation;
+  if (index === null) {
+    index = new Map();
+    const { contacts } = entry.bearing;
+    for (let i: number = 0; i < contacts.length; ++i) {
+      const relation: number = contacts[i]!.relation;
+      if (!index.has(relation)) index.set(relation, i);
+    }
+    entry.byRelation = index;
+  }
+  return index.get(statement);
+}
+
+/** Whether any body in `other` is included in `entry.bearing.bodies`. */
+function containsAny(
+  entry: IBearingEntry,
+  other: readonly number[],
+): boolean {
+  if (other.length === 0) return false;
+  const { bodies } = entry.bearing;
+  if (bodies.length <= 4) {
+    for (let i: number = 0; i < other.length; ++i)
+      if (bodies.includes(other[i]!)) return true;
+    return false;
+  }
+  let set: Set<number> | null = entry.bodySet;
+  if (set === null) {
+    set = new Set(bodies);
+    entry.bodySet = set;
+  }
+  for (let i: number = 0; i < other.length; ++i)
+    if (set.has(other[i]!)) return true;
+  return false;
 }
