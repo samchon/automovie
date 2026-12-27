@@ -2370,6 +2370,10 @@ export function assemblePartModel(
           return localJoinLinkIds.get(name) ??
             (control?.kind === "joint" ? control.target : null);
         };
+        const carrierOf = (id: string): string | null => {
+          const parent: string | null = tree.links.get(id)?.parent ?? null;
+          return parent === tree.rootLink ? null : parent;
+        };
         let origin: string | undefined;
         const names: IAssemblyNames = {
           coordinate: (name) =>
@@ -2417,6 +2421,32 @@ export function assemblePartModel(
             return site === undefined
               ? localLinkFrames.get(id)!
               : compose(localLinkFrames.get(site.link)!, site.frame);
+          },
+          joint: (id) => tree.links.get(id)?.joint ?? null,
+          parent: carrierOf,
+          place: (use, contact) => {
+            const child: IPlacedChild | undefined = use === null
+              ? undefined
+              : orderedPlaced.find(({ child }) => child.label === use);
+            if (use !== null && child === undefined) return null;
+            const at: Pick<ISubtreePort, "link" | "frame"> | undefined =
+              child === undefined
+                ? tree.sites.get(contact!)
+                : contact === undefined
+                  ? { link: child.mountLink, frame: child.rootToMount }
+                  : (childSiteMaps.get(child.child)!.get(contact) ??
+                    childPortMaps.get(child.child)!.get(contact));
+            const link: string | null = at?.link ??
+              (use === null ? jointOf(contact!) : null);
+            return link === null
+              ? null
+              : {
+                  link: link === tree.rootLink ? null : link,
+                  frame: compose(
+                    localLinkFrames.get(link)!,
+                    at?.frame ?? identity(),
+                  ),
+                };
           },
           add: (name) => allocateId(usedNames, name),
         };

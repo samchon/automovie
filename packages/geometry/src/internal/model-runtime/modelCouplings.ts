@@ -110,7 +110,7 @@ export function modelCouplings(
         pending.push({
           follower, missing: `Missing travel at either end of the stack that lifts ${follower.id}`,
           step: () => {
-            const rows = pickupRows(spec, leader, follower, layout, owners, placed);
+            const rows = pickupRows(spec, leader, follower, layout, owners, (id) => parents.get(id));
             if (rows) transmit(leader, follower, rows, !spec.holds);
             return rows && [leader, follower];
           },
@@ -138,7 +138,6 @@ export function modelCouplings(
   propagate(queue);
   // A stop at either end of a stack limits every member. Alternate the order so
   // a chain declared from either end resolves in two passes.
-  const placed = new Map(joints.map((joint) => [joint.id, joint]));
   let waiting = pending;
   while (waiting.length) {
     const open = waiting.filter(({ follower, step }): boolean => {

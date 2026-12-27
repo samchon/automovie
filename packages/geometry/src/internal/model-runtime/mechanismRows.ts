@@ -33,7 +33,7 @@ import { restsDead } from "./restsDead";
  */
 export function mechanismRows(
   spec: IAutoMovieModelCouplingLine | IAutoMovieModelCouplingLinkage | IAutoMovieModelCouplingPassing,
-  leader: IAutoMovieModelPlaceJoint, follower: IAutoMovieModelPlaceJoint, layout: ReturnType<typeof placeModel>,
+  leader: IAutoMovieModelPlaceJoint, follower: IAutoMovieModelPlaceJoint, layout: ILayout,
   owners: ReadonlyMap<string, string>, carrier: (
     joint: string,
   ) => string | null | undefined,
@@ -290,6 +290,14 @@ export function mechanismRows(
     if (apart)
       throw new RangeError(`${what} changes with another joint, since ${apart.others || moves[0]!.others} moves a part of it alone`);
   }
+}
+
+type Layout = ReturnType<typeof placeModel>;
+
+/** What is read of a placed model. */
+interface ILayout extends Pick<Layout, "anchor"> {
+  readonly images: Pick<Layout["images"], "couplings">;
+  readonly input: Pick<Layout["input"], "lines">;
 }
 
 /** How far a loop may be open between two rows, metres. A micrometre keeps every joint on its contact. */

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieModelCouplingPickup,
   IAutoMovieModelPlaceJoint,
-  IAutoMovieModelProducts,
 } from "@automovie/interface";
 
 import type { IJointTraits } from "../affordance-admission/IJointTraits";
@@ -15,12 +14,9 @@ import type { placeModel } from "./placeModel";
 /** Rest until the leader arrives, then its own travel. Null while neither end of the pair is limited. */
 export function pickupRows(
   spec: IAutoMovieModelCouplingPickup, leader: IAutoMovieModelPlaceJoint, follower: IAutoMovieModelPlaceJoint,
-  layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
-  joints: ReadonlyMap<string, IAutoMovieModelProducts.IJoint>,
+  layout: Pick<ReturnType<typeof placeModel>, "anchor">, owners: ReadonlyMap<string, string>,
+  carrier: (joint: string) => string | null | undefined,
 ): IJointLaw.IRow[] | null {
-  const carrier = (id: string): string | null | undefined => joints.get(
-    id,
-  )?.parent;
   const leading: IJointTraits = jointTraits(leader);
   const lifted: IJointTraits = jointTraits(follower);
   if (leading.turns || lifted.turns)

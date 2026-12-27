@@ -207,7 +207,9 @@ test("tells a coupling that does not hold, and publishes none of it", (): void =
   assert.deepEqual(told({ type: "stroke", id: "a", leader: wheel, follower: right }), [["range", 0]]);
   assert.deepEqual(told({ type: "formula", id: "a", leader: { of: "both" }, follower: right, value: "leader" }), [["range", 0]]);
   assert.deepEqual(told({ type: "stroke", id: "a", leader: left, follower: right }, "independent"), [["conflict", 0]]);
-  assert.deepEqual(told({ type: "pickup", id: "a", leader: left, follower: right, point: { part: "left" }, against: { part: "right" } }), [["unsupported", 0]]);
+  // A pickup joins two slides, and these are hinges.
+  assert.deepEqual(told({ type: "pickup", id: "a", leader: left, follower: right, point: { part: "left" }, against: { part: "right" } }), [["range", 0]]);
+  assert.deepEqual(told({ type: "line", id: "a", leader: left, follower: right, line: "rope" }), [["unsupported", 0]]);
 });
 
 test("a channel that a coupling sets takes no value of its own", (): void => {

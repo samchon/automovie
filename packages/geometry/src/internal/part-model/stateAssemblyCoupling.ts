@@ -10,20 +10,22 @@ import { driverLimit } from "../model-runtime/driverLimit";
 import { formulaRows } from "../model-runtime/formulaRows";
 import { renameCoupling } from "../model-runtime/renameCoupling";
 import type { IAssemblyNames } from "./IAssemblyNames";
+import { measureAssemblyCoupling } from "./measureAssemblyCoupling";
 
 type Path = readonly (string | number)[];
 
 /**
  * A coupling of an assembly as its rig has it, in the names of its subtree.
  *
- * A stroke becomes a sum, and a formula a table over the range of its leader.
+ * A stroke becomes a sum. A formula becomes a table over the range of its leader, and so does
+ * a mechanism, which is measured at rest.
  *
  * @param names What the names of the assembly stand for, its shares among the coordinates.
  * @returns The coupling, or null where it is told and left out.
  */
 export function stateAssemblyCoupling(
   coupling: IAutoMovieModelCoupling,
-  names: Pick<IAssemblyNames, "coordinate" | "end" | "range">,
+  names: IAssemblyNames,
   path: Path,
   issues: ModelIssues,
 ): IAutoMovieRigCoupling | null {
@@ -78,17 +80,28 @@ export function stateAssemblyCoupling(
         ...(holds && { holds }),
       };
     }
-    case "line":
     case "linkage":
     case "passing":
-    case "pickup":
+    case "pickup": {
+      const [leader, follower] = [coupling.leader, coupling.follower].map(single);
+      return {
+        type: "table",
+        id,
+        leader: { of: leader! },
+        follower: { of: follower! },
+        rows: measureAssemblyCoupling(coupling, leader!, follower!, names, (reason) =>
+          issues.tell("model.assembly", "range", path, reason, follower!)),
+        ...(coupling.holds && { holds: coupling.holds }),
+      };
+    }
+    case "line":
       issues.warn(
         "model.assembly",
         "unsupported",
         path,
-        `The ${coupling.type} coupling "${id}" is left out, because a part-model does not measure its parts for it.`,
+        `The line coupling "${id}" is left out, because a part-model has no lines.`,
         id,
-        "State the coupling as a table or as a loop between two sites.",
+        "State the coupling as a table, or as a linkage between two sites.",
       );
       return null;
   }
