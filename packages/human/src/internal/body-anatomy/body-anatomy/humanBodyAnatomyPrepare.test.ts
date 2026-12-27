@@ -83,16 +83,24 @@ test("refuses invalid stated body measures rather than silently replacing them w
     assert.throws(() => humanBodyAnatomyPrepare(params), RangeError);
     assert.throws(() => AutoMovieHumanBodyAnatomy.resolve(params), RangeError);
   }
-  // Signed anterior-posterior posture offsets remain valid when negative and finite.
+});
+
+test("allows backward offsets of both posture landmarks", () => {
   const signed: IHumanBodyDefinition = prepare({ sex: "female", stature: 1650, hipForward: -20, cervicaleForward: -55 });
   assert.equal(signed.measures.hipForward, -20);
   assert.equal(signed.measures.cervicaleForward, -55);
-  // Non-positive fat-derived mass records a measured finding while preserving other measures.
+});
+
+test("a non-positive mass from fat leaves the remaining measures in use", () => {
+  const person = HUMAN_TEST_PEOPLE.averageWoman.params;
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   humanBodyAnatomyPrepare({ ...person, body: { anatomy: { sex: "female", stature: STATURE, bodyFatPercentage: 8 }, ageYears: 60 } }, notes);
   assert.equal(notes.length, 1);
   assert.equal(notes[0]!.contract, "bodyFatPercentage");
-  // Extreme tape ratios that clamp the US Navy body-fat estimate record a finding instead of clamping silently.
+});
+
+test("the estimate from the tapes carries its clamp finding to the person", () => {
+  const person = HUMAN_TEST_PEOPLE.averageWoman.params;
   const clampNotes: IAutoMovieConstructionDiagnostic[] = [];
   const clamped: IHumanBodyDefinition = humanBodyAnatomyPrepare(
     { ...person, body: { anatomy: { sex: "male", stature: 1850, neckCircumference: 460, waistCircumference: 620, hipCircumference: 950 } } },

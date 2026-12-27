@@ -28,7 +28,7 @@ export function placeHumanNeckTape(
 ): AutoMovieVector3Tuple {
   const delta: AutoMovieVector3Tuple = V.sub(point, notch);
   const length: number = V.norm(delta);
-  if (!(length > 0)) return end;
+  if (length === 0) return end;
   const throat: AutoMovieVector3Tuple = V.scale(delta, 1 / length);
   const off: AutoMovieVector3Tuple = V.sub(end, notch);
   // Parallel lines leave only the stipulated shortest floor. No extension may pass below the notch.
@@ -42,7 +42,9 @@ export function placeHumanNeckTape(
   // Only a crossing of the throat between the notch and the chin leaves any neck to descend.
   // In particular a parallel base or a coincident pair of landmarks cannot bound that span.
   const height: number = V.dot(throat, V.sub(corner, notch));
-  if (from <= 0 || along <= 0 || from * length >= height * along) return corner;
-  const ring: number = from * length / along;
-  return V.add(corner, V.scale(throat, -DOWN * (height - ring)));
+  if (from > 0 && along > 0 && from * length < height * along) {
+    const ring: number = from * length / along;
+    return V.add(corner, V.scale(throat, -DOWN * (height - ring)));
+  }
+  return corner;
 }

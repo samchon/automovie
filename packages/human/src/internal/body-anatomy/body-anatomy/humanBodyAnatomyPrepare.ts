@@ -48,7 +48,8 @@ export function humanBodyAnatomyPrepare(
   // A stated share of fat tells the mass of a person whose trunk was not taped;
   // include it in the conditioning set before inverting acrossBackShoulderWidth.
   const fat: ReturnType<typeof readHumanMassOfFat> = readHumanMassOfFat(params);
-  if (fat !== null && !(fat.mass > 0)) {
+  const extra = fat !== null && fat.mass > 0 ? { mass: fat.mass } : undefined;
+  if (fat !== null && extra === undefined) {
     notes?.push({
       node: "body",
       contract: "bodyFatPercentage",
@@ -58,7 +59,7 @@ export function humanBodyAnatomyPrepare(
   const system = prepareHumanMeasureSystem();
   const known: ReturnType<typeof readHumanMeasures> = readHumanMeasures(params, {
     system,
-    ...(fat !== null && fat.mass > 0 ? { extra: { mass: fat.mass } } : {}),
+    ...(extra && { extra }),
     ...(notes ? { notes } : {}),
   });
   const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(known, sex, params.body.ageYears, system);
@@ -156,31 +157,13 @@ const POSITIVE_BODY_FIELDS: readonly (keyof IAutoMovieHumanBodyAnatomy)[] = [
   "bodyFatPercentage",
 ];
 
-/** Signed posture angles and anterior-posterior offsets that must be finite when present. */
-const FINITE_BODY_FIELDS: readonly (keyof IAutoMovieHumanBodyAnatomy)[] = [
-  "kyphoticAngle",
-  "lordoticAngle",
-  "craniovertebralAngle",
-  "hipForward",
-  "cervicaleForward",
-];
-
 /** Refuse invalid stated numeric body measures instead of silently replacing them with estimates. */
 function validateStatedBodyAnatomy(given: IAutoMovieHumanBodyAnatomy): void {
   for (const name of POSITIVE_BODY_FIELDS) {
-    const value: unknown = given[name];
-    if (value !== undefined && !(typeof value === "number" && 0 < value && value < Infinity)) {
-      throw new RangeError(
-        `humanBodyAnatomyPrepare: stated ${name} must be a positive finite number; got ${String(value)}.`,
-      );
-    }
-  }
-  for (const name of FINITE_BODY_FIELDS) {
-    const value: unknown = given[name];
-    if (value !== undefined && !(typeof value === "number" && -Infinity < value && value < Infinity)) {
-      throw new RangeError(
-        `humanBodyAnatomyPrepare: stated ${name} must be a finite number; got ${String(value)}.`,
-      );
-    }
+    const value = given[name];
+    if (value === undefined || (typeof value === "number" && value > 0)) continue;
+    throw new RangeError(
+      `humanBodyAnatomyPrepare: stated ${name} must be a positive finite number; got ${String(value)}.`,
+    );
   }
 }
