@@ -78,6 +78,8 @@ export function listFreedoms(
           let upper = Infinity;
           let slowest = -Infinity;
           let fastest = Infinity;
+          let lowest = Infinity;
+          let highest = -Infinity;
           for (const { pose, over, direction } of neighbours) {
             const at = pose?.values[coordinate];
             if (at === undefined) continue;
@@ -91,9 +93,13 @@ export function listFreedoms(
             const room = 0.5 * acceleration * over * over;
             slowest = Math.max(slowest, tangent - room);
             fastest = Math.min(fastest, tangent + room);
+            lowest = Math.min(lowest, tangent - room);
+            highest = Math.max(highest, tangent + room);
           }
-          // Incompatible tangents need another join or a new clock. Keep
-          // the speed interval available for an improving correction.
+          // Where two tangents exclude each other, no value keeps the limit on both sides.
+          // From one interval to the other each side is missed for the sake of the other one.
+          // Beyond both of them each side only misses more.
+          if (slowest > fastest) [slowest, fastest] = [lowest, highest];
           if (acceleration !== undefined && (slowest > lower || fastest < upper) &&
               Math.max(least, lower, slowest) <= Math.min(most, upper, fastest)) {
             travel.set(coordinate, {

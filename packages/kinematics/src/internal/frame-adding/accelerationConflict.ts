@@ -7,6 +7,9 @@ import type { IAccelerationKey } from "./IAccelerationKey";
 
 type Range = Interval.IOutwardInterval;
 
+/** What the test reads of a key, whatever stated or solved it. */
+type Key = Pick<IAccelerationKey, "second" | "time" | "value" | "tolerance" | "rate">;
+
 const {
   pointOutwardInterval: point,
   addOutwardIntervals: add,
@@ -32,10 +35,10 @@ interface IConflict {
  * enclosure gives no proof. Passing either test does not establish feasibility.
  */
 export function accelerationConflict(
-  left: IAccelerationKey,
-  right: IAccelerationKey,
+  left: Key,
+  right: Key,
   maximum: number,
-  middle?: IAccelerationKey,
+  middle?: Key,
 ): IConflict | null {
   if (right.second <= left.second || maximum < 0 || maximum === Infinity) return null;
   try {
@@ -103,11 +106,11 @@ function magnitude([low, high]: Range): number {
   return Math.max(0, low, -high);
 }
 
-function duration(a: IAccelerationKey, b: IAccelerationKey): Range {
+function duration(a: Key, b: Key): Range {
   // Subtract the common epoch before widening either endpoint.
   return add(minus(point(b.second), point(a.second)), add([-a.time, a.time], [-b.time, b.time]));
 }
 
-function travel(a: IAccelerationKey, b: IAccelerationKey): Range {
+function travel(a: Key, b: Key): Range {
   return add(minus(point(b.value), point(a.value)), add([-a.tolerance, a.tolerance], [-b.tolerance, b.tolerance]));
 }

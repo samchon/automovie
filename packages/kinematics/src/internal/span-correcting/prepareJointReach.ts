@@ -1,7 +1,8 @@
 import { AutoMovieGeometryOutwardIntervalOperations as Interval } from "@automovie/geometry";
-import type { IAutoMovieResolvedSpan } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedSpan } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { accelerationConflict } from "../frame-adding/accelerationConflict";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { coordinateName } from "../least-work/coordinateName";
 import { rateAllowance } from "../least-work/rateAllowance";
@@ -96,6 +97,42 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
     return missed;
   };
 
+  /**
+   * The gaps over which no acceleration within its limit leads a joint from one knot to the next.
+   *
+   * Both rates belong to the proof. Another solve of the two knots can find others, so no gap is
+   * told to be impossible here.
+   */
+  const strained = (
+    knots: readonly ISolvedKnot[],
+  ): readonly IAutoMovieMotionInterval[] => {
+    if (!rated) return [];
+    const { schedule: { phases }, staging: { staging: { tolerance } } } = timed;
+    return knots.slice(1).flatMap((right, index): readonly IAutoMovieMotionInterval[] => {
+      const left = knots[index]!;
+      const gap = { start: left.second, end: right.second };
+      if (gap.end <= gap.start || cut(gap.start, gap.end)) return [];
+      // As for a speed, only a phase over all of the gap has one allowance for each part of it.
+      const whole = phases.filter(({ interval }) => interval.start <= gap.start && gap.end <= interval.end);
+      if (whole.length === 0) return [];
+      const isStrained = joints.some(({ body, coordinate, acceleration }) => {
+        if (acceleration === undefined) return false;
+        const read = ({ second }: ISolvedKnot, { bodies }: ISolvedKnot["pose"]) => {
+          const one = bodies.find((other) => other.body === body);
+          const rate = one?.rates?.[coordinate];
+          return one === undefined || rate === undefined
+            ? null
+            : { second, time: 0, value: one.values[coordinate]!, tolerance: 0, rate };
+        };
+        const [from, to] = [read(left, left.pose), read(right, right.before ?? right.pose)];
+        return from !== null && to !== null && accelerationConflict(
+          from, to, acceleration + rateAllowance(whole, gap, acceleration, 2, tolerance.time),
+        ) !== null;
+      });
+      return isStrained ? [gap] : [];
+    });
+  };
+
   /** A new knot can approach a neighbour on either side, but never across a blow. */
   const between = (
     second: number,
@@ -120,7 +157,7 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       ? undefined
       : { ...first, jointsOnly: true, ...(other && { other }) };
   };
-  return { between, unreachable };
+  return { between, strained, unreachable };
 }
 
 /** A speed or an elapsed time rounded up cannot exclude a reachable endpoint. */

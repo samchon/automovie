@@ -333,14 +333,15 @@ export function rateOfPose(
 
   // Rates that already meet the last rank need no second solve.
   let [rates, settled, yields] = find(base, false, plain);
-  if (bounds !== null && rates.some((
-    rate: number,
-    unknown: number,
-  ): boolean => {
-    const value: number = rate * freedoms[unknown]!.scale;
-    return value < bounds.least[unknown]! || value > bounds.most[unknown]!;
-  }))
-    [rates, settled, yields] = find(base, true, false);
+  const excess: number = excessOf(rates);
+  if (excess > 0) {
+    const bound = find(base, true, false);
+    const rest: number = excessOf(bound[0]);
+    // Where the ranks above hold a rate outside of its bounds, the program gains only the
+    // room of its own arithmetic. That is no reason to leave what they ask.
+    if (!settled || rest === 0 || excess - rest > STILL)
+      [rates, settled, yields] = bound;
+  }
   if (settled && speeds.length === 0 && bounds === null && !props.reach)
     rates = holdVelocity(problem, state, rates, STILL, requests);
   // Use the rows of the solve that ran. Materialising the ranked program just to
@@ -394,6 +395,15 @@ export function rateOfPose(
     settled,
     yields: [...new Set(yields)].filter((statement) => statement >= 0),
   };
+
+  /** How far some rates lie outside of their bounds together, radians or metres per second. */
+  function excessOf(some: Float64Array): number {
+    return bounds === null ? 0 : some.reduce((sum: number, rate: number, unknown: number): number => {
+      const { scale } = freedoms[unknown]!;
+      const value: number = rate * scale;
+      return sum + Math.max(0, bounds.least[unknown]! - value, value - bounds.most[unknown]!) / scale;
+    }, 0);
+  }
 }
 
 /** Whether the greatest slope of a row is no leverage by itself, at the same border as in `yieldRates`. */

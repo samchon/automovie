@@ -1541,6 +1541,59 @@ test.each([10, 30])("joint travel reopens only the two ends that cannot be reach
 });
 
 
+test.each([100, 1000])("two folds of one contact that an acceleration of %i cannot join are solved together once", (acceleration) => {
+  const mark = { x: 0, y: Math.sqrt(3), z: 0 };
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "folds", end: atMoment("end"),
+    bodies: [placeBody("arm", drawChain("arm", [{ length: 1, freedom: { acceleration } }, { length: 1, freedom: { acceleration } }]), {}, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      goalOnPlace("first", atMoment("begin"), onBody("arm", "tip"), mark),
+      goalOnPlace("last", atMoment("end"), onBody("arm", "tip"), mark),
+    ],
+  });
+  const initial = acceptStaged(playMovement(timed, {
+    ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+  }));
+  // The movement folds the arm over to the other side, at rest at both ends.
+  const eased = (from: number, to: number) => {
+    const coefficients = new Float64Array(4);
+    Cubic.writeCubicPiece(coefficients, 0, 1, from, 0, to, 0);
+    return { kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 1), coefficients };
+  };
+  const below: IMovement = { ...initial, pieces: initial.pieces.map((one) => ({
+    ...one, coordinates: [eased(-30, 30), eased(60, -60)],
+  })) };
+  const interval = { start: 0, end: 1 };
+  const asks: string[] = [];
+  const measured: ITimed = { ...timed, passes: {
+    ...timed.passes,
+    solvePose: (unit, request) => {
+      if (request.rounds > 0) asks.push(unit);
+      return timed.passes.solvePose(unit, request);
+    },
+  } };
+  const work = acceptStaged(solveSpan(measured, below, {
+    span: {
+      interval, violated: interval, violations: new Int32Array(), worst: 1,
+      seconds: Float64Array.of(0, 1),
+      statements: Int32Array.from(["first", "last"], (id) => timed.staging.statements.findIndex(({ statement }) => statement.id === id)),
+      unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+    },
+    between: [], knots: [], corrections: [], findings: [], swings: [], halved: [], under: null,
+  }, []));
+  const twice = acceleration === 100;
+  assert.deepEqual(asks, (twice ? [0, 1, 0, 1] : [0, 1]).map((second) => `folds/${nameSecond(timed, second)}/arm`));
+  assert.ok(work.knots.every(({ parts }) => parts.every(({ answers }) => answers.every(({ outcome }) => outcome.type === "met"))));
+  const [from, to] = work.knots.map(({ pose }) => pose.bodies[0]!.values[1]!);
+  // At rest at both ends a joint turns by a quarter of its acceleration within one second.
+  assert.equal(Math.abs(to! - from!) > 25, !twice);
+  // Neither knot is new to the next call, so none is asked again.
+  asks.length = 0;
+  assert.deepEqual(acceptStaged(solveSpan(measured, below, work, [])).knots, work.knots);
+  assert.deepEqual(asks, []);
+});
+
 test.each([32, 64])("a growing prefix visits %i answers once even when an opening first lies ahead", (count) => {
   const done: ISolvedKnot[] = [];
   const { solved, solvedAt } = solvedPrefix(done);

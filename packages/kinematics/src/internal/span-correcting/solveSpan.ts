@@ -63,8 +63,9 @@ import { withContactRates } from "./withContactRates";
  * fixed contact point needs the last correction to guide further splits. The targets alone
  * could take the joint past its limit or lead a limb back to another fold of the same contact.
  * While the movement below is the same only new seconds are
- * solved. At a joint with limited speed each new interior pose also has to be within reach
- * of its neighbours. An unreachable pair reopens both ends together once.
+ * solved. At a joint with limited speed or acceleration each new interior pose also has to be within
+ * reach of its neighbours. A pair that no such joint can join reopens both ends together once. What only an
+ * acceleration forbids is taken from it where no answer is lost.
  *
  * A pose that a wish has already got is no second question. Where the movement goes through it and
  * the masses that were moved behind it are borne in it and at their places, its solved joint
@@ -544,14 +545,19 @@ export function solveSpan(
       corrections: [...below.corrections, ...all.corrections],
     });
   const result = fit();
-  if (!result.success || !result.value.unreachable?.length) return result;
+  if (!result.success) return result;
 
-  // No subdivision can bridge a gap wider than a joint can travel. Reopen both
+  // No subdivision can bridge a gap wider than a joint can travel, or one over which it
+  // would have to gain its way or its rate faster than it may. Reopen both
   // neighbours once, without consuming another division or reusing either answer.
-  const { knots, unreachable } = result.value;
+  const { knots, unreachable = [] } = result.value;
+  // Two knots that an earlier call left as they are have been asked together already.
+  const strained = (travel?.strained(knots) ?? []).filter(({ start, end }) =>
+    !knownBySecond.has(start) || !knownBySecond.has(end));
   const endpoints = new Set(
-    unreachable.flatMap(({ start, end }) => [start, end]),
+    [...unreachable, ...strained].flatMap(({ start, end }) => [start, end]),
   );
+  if (endpoints.size === 0) return result;
   for (const [i, knot] of knots.entries()) {
     if (endpoints.has(knot.second))
       reopen.set(knot.second, [knots[i - 1], knots[i + 1]]);
@@ -572,7 +578,14 @@ export function solveSpan(
         knownBySecond.set(knot.second, knot);
     }
   }
-  return fit();
+  const again = fit();
+  if (!again.success || unreachable.length > 0) return again;
+  // More time also takes away what only an acceleration misses, so no pose gives up what it
+  // meets for it. Another fold of the same contact, or a free joint, costs nothing.
+  return countMissed(again.value.knots) <= countMissed(knots) &&
+    travel!.strained(again.value.knots).length < travel!.strained(knots).length
+    ? again
+    : result;
 
   function fit(): IAutoMovieStagingResult<ISpanWork> {
     const first: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solveFirst();
@@ -768,6 +781,12 @@ function hasIncomingRates({ pose, before }: ISolvedKnot): boolean {
       : before.bodies.find((one) => one.body === body);
     return left !== undefined && left.velocity !== null && left.rates !== null;
   });
+}
+
+/** How many answers of some knots do not meet what was asked. */
+function countMissed(knots: readonly ISolvedKnot[]): number {
+  return knots.reduce((sum, { parts }) => sum + parts.reduce((more, { answers }) =>
+    more + answers.filter(({ outcome }) => outcome.type !== "met").length, 0), 0);
 }
 
 /** Whether a knot can supply both tangents to a join without another solve. */

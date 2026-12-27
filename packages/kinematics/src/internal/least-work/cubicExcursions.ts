@@ -60,7 +60,9 @@ export function cubicExcursions(
         candidates.add(projected.start);
         candidates.add(projected.end);
       };
-      include({ start: offset, end: offset });
+      // An end of the piece is its own second on the clock. The elapsed time is
+      // rounded, so projecting it could name the second just before the knot.
+      if (offset > 0 && offset < seconds) include({ start: offset, end: offset });
       if (coefficients[2] !== 0 || coefficients[3] !== 0 || original?.bound) {
         turns ??= Polynomial.encloseCubicLevel(
           original?.curve ?? coefficients, seconds, 0, 0, 1, original?.bound, original?.order,
