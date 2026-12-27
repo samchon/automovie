@@ -1,0 +1,327 @@
+import type {
+  IAutoMoviePartAttachment,
+  IAutoMovieRigAxis,
+  IAutoMovieRigJoint,
+  IAutoMovieRigLink,
+  IAutoMovieStagingBody,
+  IAutoMovieStagingGroup,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { ORIGIN } from "../../internal/statement/ORIGIN";
+import { at } from "../../internal/statement/at";
+import { during } from "../../internal/statement/during";
+import { onPart } from "../../internal/statement/onPart";
+import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../internal/test/staging/assertNear";
+import { compileActs } from "../../internal/test/staging/compileActs";
+import { placeBox } from "../../internal/test/staging/placeBox";
+import { playActs } from "../../internal/test/staging/playActs";
+import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+import { AutoMovieMotionControl } from "./AutoMovieMotionControl";
+
+useStageCompiler();
+
+const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+/** Fixed panel body exposing two independent rotary controls (`lhs`, `rhs`) over `[-120, 120]` degrees. */
+function dualControlPanel(id: string): IAutoMovieStagingBody {
+  const axis = (name: string): IAutoMovieRigAxis => ({
+    id: name,
+    motion: "turn",
+    direction: { x: 0, y: 1, z: 0 },
+    range: { least: -120, most: 120 },
+    rest: 0,
+    speed: 720,
+    acceleration: 7200,
+  });
+  const dialLink = (name: string): IAutoMovieRigLink => ({
+    id: name,
+    mass: { mass: 0.2, centre: ORIGIN, moments: { x: 0.001, y: 0.001, z: 0.001 }, products: ORIGIN },
+    solids: [{
+      kind: "box",
+      id: `${name}Solid`,
+      material: "steel",
+      halfExtents: { x: 0.06, y: 0.005, z: 0.01 },
+      transform: { position: ORIGIN, rotation: IDENTITY_ROTATION },
+    }],
+  });
+  const hinge = (name: string, child: string, position: IAutoMovieVector3): IAutoMovieRigJoint => ({
+    id: name,
+    parent: "panel",
+    child,
+    frame: { position, rotation: IDENTITY_ROTATION },
+    motion: { type: "axes", axes: [axis("turn")] },
+  });
+  return {
+    id,
+    fixed: true,
+    start: {
+      in: { type: "world" },
+      place: { position: ORIGIN, rotation: IDENTITY_ROTATION },
+      values: [{ of: "lhs", value: 0 }, { of: "rhs", value: 0 }],
+    },
+    rig: {
+      type: "rig",
+      id,
+      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        {
+          id: "panel",
+          mass: null,
+          solids: [{
+            kind: "box",
+            id: "panelSolid",
+            material: "steel",
+            halfExtents: { x: 0.3, y: 0.01, z: 0.12 },
+            transform: { position: ORIGIN, rotation: IDENTITY_ROTATION },
+          }],
+        },
+        dialLink("leftDial"),
+        dialLink("rightDial"),
+      ],
+      joints: [
+        hinge("lhs", "leftDial", { x: -0.15, y: 0.02, z: 0 }),
+        hinge("rhs", "rightDial", { x: 0.15, y: 0.02, z: 0 }),
+      ],
+      sites: [
+        { id: "leftMark", material: "steel", surface: { type: "point" }, on: { type: "link", id: "leftDial", frame: { position: { x: 0.05, y: 0.005, z: 0 }, rotation: IDENTITY_ROTATION } } },
+        { id: "rightMark", material: "steel", surface: { type: "point" }, on: { type: "link", id: "rightDial", frame: { position: { x: 0.05, y: 0.005, z: 0 }, rotation: IDENTITY_ROTATION } } },
+      ],
+    },
+  };
+}
+
+/** Fixed hub with one rotating mount port and an independent wheel body that can attach and detach. */
+function hubAndWheel(): readonly [IAutoMovieStagingBody, IAutoMovieStagingBody] {
+  const hub: IAutoMovieStagingBody = {
+    id: "hub",
+    fixed: true,
+    start: {
+      in: { type: "world" },
+      place: { position: { x: 0, y: 0.5, z: 0 }, rotation: IDENTITY_ROTATION },
+      values: [{ of: "spin", value: 0 }],
+    },
+    rig: {
+      type: "rig",
+      id: "hub",
+      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        { id: "base", mass: null, solids: [{ kind: "box", id: "baseSolid", material: "steel", halfExtents: { x: 0.04, y: 0.01, z: 0.04 }, transform: { position: ORIGIN, rotation: IDENTITY_ROTATION } }] },
+        { id: "flange", mass: { mass: 0.5, centre: ORIGIN, moments: { x: 0.002, y: 0.002, z: 0.002 }, products: ORIGIN }, solids: [{ kind: "box", id: "flangeSolid", material: "steel", halfExtents: { x: 0.05, y: 0.01, z: 0.05 }, transform: { position: ORIGIN, rotation: IDENTITY_ROTATION } }] },
+      ],
+      joints: [{
+        id: "spin",
+        parent: "base",
+        child: "flange",
+        frame: { position: { x: 0, y: 0.04, z: 0 }, rotation: IDENTITY_ROTATION },
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -360, most: 360 }, rest: 0, speed: 720, acceleration: 7200 }] },
+      }],
+      sites: [{ id: "mount", material: "steel", surface: { type: "point" }, on: { type: "link", id: "flange", frame: { position: { x: 0.05, y: 0, z: 0 }, rotation: IDENTITY_ROTATION } } }],
+    },
+  };
+  const wheelBase = placeBox({ id: "wheel", half: { x: 0.08, y: 0.02, z: 0.08 }, mass: 2, at: { x: 0.13, y: 0.54, z: 0 } });
+  assert.ok(wheelBase.rig.type === "rig");
+  const wheel: IAutoMovieStagingBody = {
+    ...wheelBase,
+    rig: {
+      ...wheelBase.rig,
+      sites: [
+        ...(wheelBase.rig.sites ?? []),
+        { id: "seat", material: "wood", surface: { type: "point" }, on: { type: "link", id: "box", frame: { position: { x: -0.08, y: 0, z: 0 }, rotation: IDENTITY_ROTATION } } },
+        { id: "mark", material: "wood", surface: { type: "point" }, on: { type: "link", id: "box", frame: { position: { x: 0.08, y: 0, z: 0 }, rotation: IDENTITY_ROTATION } } },
+      ],
+    },
+  };
+  return [hub, wheel];
+}
+
+describe("AutoMovieMotionControl", (): void => {
+  test("publishes scoped turn moments and named attachment intervals", (): void => {
+    const forward: IAutoMovieStagingGroup = AutoMovieMotionControl.turn({
+      id: "forward",
+      body: "panel",
+      control: "lhs",
+      from: 0,
+      to: 90,
+      start: 0,
+      duration: 1,
+    });
+    const back: IAutoMovieStagingGroup = AutoMovieMotionControl.turn({
+      id: "back",
+      body: "panel",
+      control: "lhs",
+      from: 90,
+      to: 0,
+      start: { type: "instant", id: "forward/end" },
+      duration: 1,
+    });
+
+    // Sequenced turns play through the compiler with scoped begin/end moments and untouched sibling control.
+    const played = playActs({
+      seconds: 2,
+      gravity: 0,
+      bodies: [dualControlPanel("panel")],
+      statements: [forward, back],
+    });
+    assertNear(played.second("forward/begin"), 0, "forward/begin", 1e-9);
+    assertNear(played.second("forward/end"), 1, "forward/end", 1e-9);
+    assertNear(played.second("back/begin"), 1, "back/begin", 1e-9);
+    assertNear(played.second("back/end"), 2, "back/end", 1e-9);
+    assertNear(played.value("panel", "lhs", 0), 0, "lhs at start", 0.5);
+    assertNear(played.value("panel", "lhs", 0.5), 45, "lhs at 0.5 s midpoint", 0.5);
+    assertNear(played.value("panel", "lhs", 1), 90, "lhs at forward/end", 0.5);
+    assertNear(played.value("panel", "lhs", 1.5), 45, "lhs at return midpoint", 0.5);
+    assertNear(played.value("panel", "lhs", 2), 0, "lhs at back/end", 0.5);
+    for (const second of [0, 0.5, 1, 1.5, 2])
+      assertNear(played.value("panel", "rhs", second), 0, `rhs stays at rest at ${second} s`, 0.5);
+
+    // Serializable half-open attachment interval binds two distinct bodies over named turn moments.
+    const spin: IAutoMovieStagingGroup = AutoMovieMotionControl.turn({
+      id: "spin",
+      body: "hub",
+      control: "spin",
+      from: 0,
+      to: 90,
+      start: 0,
+      duration: 1,
+    });
+    const attached: IAutoMoviePartAttachment = AutoMovieMotionControl.attach({
+      support: { body: "hub", port: "mount" },
+      base: { body: "wheel", port: "seat" },
+      from: at("spin/begin"),
+      to: at("spin/end"),
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify(attached)), attached);
+    assert.deepEqual(attached.during, during(at("spin/begin"), at("spin/end")));
+    assert.notEqual(attached.support.body, attached.base.body);
+
+    // Play the hub-wheel pair attached over [spin/begin, spin/end) and released at spin/end with single ownership.
+    const [hub, wheel] = hubAndWheel();
+    const detached = playActs({
+      seconds: 1.5,
+      gravity: 9.80665,
+      bodies: [hub, wheel],
+      statements: [
+        spin,
+        {
+          type: "relation",
+          id: "wheelOnHub",
+          during: attached.during,
+          a: onPart(attached.support.body, attached.support.port),
+          b: onPart(attached.base.body, attached.base.port),
+          meet: "frames",
+          lead: 1,
+        },
+      ],
+    });
+    // While attached at 0.5 s, wheel seat tracks hub mount exactly without falling.
+    const seatAtHalf = detached.frame("wheel", "seat", 0.5).position;
+    const mountAtHalf = detached.frame("hub", "mount", 0.5).position;
+    assertNear(seatAtHalf.x, mountAtHalf.x, "attached seat x matches mount", 0.002);
+    assertNear(seatAtHalf.y, mountAtHalf.y, "attached seat y matches mount", 0.002);
+    assertNear(seatAtHalf.z, mountAtHalf.z, "attached seat z matches mount", 0.002);
+    // After release at spin/end (1.0 s), wheel falls freely under gravity: dy = -0.5 * g * (0.5)^2 = -1.2258 m.
+    const seatAfterRelease = detached.frame("wheel", "seat", 1.5).position;
+    const expectedDrop = 0.5 * 9.80665 * 0.5 * 0.5;
+    assertNear(seatAfterRelease.y, mountAtHalf.y - expectedDrop, "released wheel drops under gravity without duplicate hub hold", 0.02);
+
+    // Reject zero duration and missing body/control roles through the real compiler.
+    const zeroDuration = compileActs({
+      seconds: 1,
+      gravity: 0,
+      bodies: [dualControlPanel("panel")],
+      statements: [
+        AutoMovieMotionControl.turn({
+          id: "instantaneous",
+          body: "panel",
+          control: "lhs",
+          from: 0,
+          to: 90,
+          start: 0,
+          duration: 0,
+        }),
+      ],
+    });
+    assert.ok(!zeroDuration.success && zeroDuration.errors.length > 0, "zero duration with distinct endpoints must be rejected");
+
+    const missingControl = compileActs({
+      seconds: 1,
+      gravity: 0,
+      bodies: [dualControlPanel("panel")],
+      statements: [
+        AutoMovieMotionControl.turn({
+          id: "badControl",
+          body: "panel",
+          control: "noSuchControl",
+          from: 0,
+          to: 45,
+          start: 0,
+          duration: 1,
+        }),
+      ],
+    });
+    assert.ok(!missingControl.success && missingControl.errors.length > 0, "missing control role must be rejected");
+
+    const missingBody = compileActs({
+      seconds: 1,
+      gravity: 0,
+      bodies: [dualControlPanel("panel")],
+      statements: [
+        AutoMovieMotionControl.turn({
+          id: "badBody",
+          body: "noSuchBody",
+          control: "lhs",
+          from: 0,
+          to: 45,
+          start: 0,
+          duration: 1,
+        }),
+      ],
+    });
+    assert.ok(!missingBody.success && missingBody.errors.length > 0, "missing body role must be rejected");
+  });
+
+  test("supports open-ended attachments with null release and relative starts from another scope", (): void => {
+    const first = AutoMovieMotionControl.turn({
+      id: "first",
+      body: "panel",
+      control: "lhs",
+      from: -30,
+      to: 30,
+      start: STAGE_START,
+      duration: 0.6,
+    });
+    const second = AutoMovieMotionControl.turn({
+      id: "second",
+      body: "panel",
+      control: "rhs",
+      from: 0,
+      to: -60,
+      start: at("first/end"),
+      duration: 0.4,
+    });
+    const openAttach = AutoMovieMotionControl.attach({
+      support: { body: "hub", port: "mount" },
+      base: { body: "wheel", port: "seat" },
+      from: at("first/begin"),
+      to: null,
+    });
+    assert.equal(openAttach.during.to, null);
+
+    const played = playActs({
+      seconds: 1.2,
+      gravity: 0,
+      bodies: [dualControlPanel("panel")],
+      statements: [first, second],
+    });
+    assertNear(played.second("first/end"), 0.6, "first/end from STAGE_START", 1e-9);
+    assertNear(played.second("second/begin"), 0.6, "second/begin follows first/end", 1e-9);
+    assertNear(played.second("second/end"), 1.0, "second/end", 1e-9);
+    assertNear(played.value("panel", "lhs", 0.6), 30, "lhs reaches 30 degrees", 0.5);
+    assertNear(played.value("panel", "rhs", 0.8), -30, "rhs reaches -30 degrees at midpoint", 0.5);
+    assertNear(played.value("panel", "rhs", 1.0), -60, "rhs reaches -60 degrees at end", 0.5);
+  });
+});

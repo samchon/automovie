@@ -7,13 +7,18 @@ import { after } from "../../internal/statement/after";
 import { at } from "../../internal/statement/at";
 import { during } from "../../internal/statement/during";
 import { onPart } from "../../internal/statement/onPart";
+import { shifted } from "../../internal/statement/shifted";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { compileActs } from "../../internal/test/staging/compileActs";
+import { drawActs } from "../../internal/test/staging/drawActs";
+import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
+import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
+import { AutoMovieMotionPassage } from "../passage/AutoMovieMotionPassage";
 import { AutoMovieMotionReach } from "../target/AutoMovieMotionReach";
 import { AutoMovieMotionVariation } from "./AutoMovieMotionVariation";
 
@@ -137,5 +142,138 @@ describe("Deviations of a body and of an occasion", (): void => {
       statements: [AutoMovieMotionVariation.manner({ id: "bad", body: "arm", during: during(STAGE_START, null), of: ["doesNotExist"], seed: 3 })],
     });
     assert.ok(!unknown.success && unknown.errors.length > 0, "unknown id in manner.of must report a finding");
+  });
+
+  test("manner passes values to tables, shifts place and time, and covers all statements of the body when of is omitted", (): void => {
+    const base = { x: 0, y: 0.85, z: 0.65 };
+    const playSkill = (skill: number) => playActs({
+      seconds: 2,
+      bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [
+        AutoMovieMotionReach.bring({
+          id: "reaches", from: STAGE_START, end: onPart("arm", "tip"),
+          target: shifted(worldAt(base), { x: { type: "table", by: "skill", rows: [{ at: 0, value: -0.05 }, { at: 1, value: 0.05 }] } }),
+          arrives: { type: "table", by: "skill", rows: [{ at: 0, value: 1.2 }, { at: 1, value: 0.5 }] },
+          stance: UNSTATED,
+        }),
+        AutoMovieMotionVariation.manner({
+          id: "level", body: "arm", during: during(STAGE_START, null),
+          of: ["reaches"],
+          values: [{ name: "skill", value: skill }],
+        }),
+      ],
+    });
+    const novice = playSkill(0);
+    const practised = playSkill(1);
+    assertNear(novice.second("reaches/arrival"), 1.2, "table reads skill 0 for arrival");
+    assertNear(practised.second("reaches/arrival"), 0.5, "table reads skill 1 for arrival");
+    assertNear(novice.frame("arm", "tip", 1.2).position.x, -0.05, "table reads skill 0 for target x");
+    assertNear(practised.frame("arm", "tip", 0.5).position.x, 0.05, "table reads skill 1 for target x");
+
+    // Omitting `of` covers every statement that names the body (goal table and place shift alike).
+    const bodyWide = playActs({
+      seconds: 1.2,
+      bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [
+        AutoMovieMotionReach.bring({
+          id: "reaches", from: STAGE_START, end: onPart("arm", "tip"),
+          target: shifted(worldAt(base), { x: { type: "table", by: "skill", rows: [{ at: 0, value: -0.04 }, { at: 1, value: 0.04 }] } }),
+          arrives: 0.6,
+          stance: UNSTATED,
+        }),
+        AutoMovieMotionVariation.manner({
+          id: "allBody", body: "arm", during: during(STAGE_START, null),
+          values: [{ name: "skill", value: 1 }],
+        }),
+      ],
+    });
+    assertNear(bodyWide.frame("arm", "tip", 0.6).position.x, 0.04, "omitted of reaches body goal table");
+
+    const offsetRun = drawActs({
+      seconds: 2,
+      bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [
+        AutoMovieMotionReach.bring({
+          id: "reaches", from: STAGE_START, end: onPart("arm", "tip"),
+          target: worldAt(base), arrives: 0.7, stance: UNSTATED,
+        }),
+        AutoMovieMotionVariation.manner({
+          id: "offset", body: "arm", during: during(STAGE_START, null),
+          of: ["reaches"],
+          shift: { place: { x: 0.04 }, time: 0.2 },
+        }),
+      ],
+    });
+    const arrivedAt = offsetRun.played.second("reaches/arrival");
+    assertNear(arrivedAt, 0.9, "shift.time moves arrival from 0.7 s to 0.9 s");
+    const tip = offsetRun.played.frame("arm", "tip", arrivedAt).position;
+    assertNear(tip.x, base.x + 0.04, "shift.place moves reached target along x");
+    assertNear(tip.y, base.y, "unshifted y stays at target");
+    assertNear(tip.z, base.z, "unshifted z stays at target");
+    const reachReport = offsetRun.played.report.statements.find(({ statement }) => statement.path.join("/") === "reaches/way/arrives");
+    assert.ok(reachReport !== undefined, "report includes shifted goal");
+    assert.ok(
+      reachReport.answers.some(({ outcome }) =>
+        (outcome.type === "nearest" || outcome.type === "impossible") &&
+        outcome.against.some((one) => one.type === "statement" && one.statement.path.join("/") === "offset")),
+      "report attributes shifted miss to manner",
+    );
+  });
+
+  test("manner shift.place reaches course and cycle footfall contacts", (): void => {
+    const ground = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
+    const walker = placeWalker({ id: "walker", legs: 2, height: 0.52, speed: 0 });
+    const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [walker], statements: [] });
+    const f0 = rest.frame("walker", "foot0", 0).position;
+    const f1 = rest.frame("walker", "foot1", 0).position;
+    const shiftZ = 0.03;
+    const course = drawActs({
+      seconds: 1,
+      gravity: 0,
+      bodies: [ground, walker],
+      statements: [
+        AutoMovieMotionPassage.course({
+          id: "stands", from: STAGE_START,
+          beats: [{ name: "hold", arrives: 0.5, sets: "begin", turns: null, root: null, named: [], joints: [], free: [] }],
+          contacts: [
+            { a: worldAt({ x: f0.x, y: 0, z: f0.z }), b: onPart("walker", "foot0"), from: "hold", to: null, sets: "begin" },
+            { a: worldAt({ x: f1.x, y: 0, z: f1.z }), b: onPart("walker", "foot1"), from: "hold", to: null, sets: "begin" },
+          ],
+          balanced: [],
+        }),
+        AutoMovieMotionVariation.manner({
+          id: "drift", body: "walker", during: during(STAGE_START, null),
+          shift: { place: { z: shiftZ } },
+        }),
+      ],
+    });
+    assertNear(course.played.frame("walker", "foot0", 0.7).position.z, f0.z + shiftZ, "course foot0 contact shifted along z", 0.002);
+    assertNear(course.played.frame("walker", "foot1", 0.7).position.z, f1.z + shiftZ, "course foot1 contact shifted along z", 0.002);
+
+    const cycle = drawActs({
+      seconds: 1.2,
+      gravity: 0,
+      bodies: [ground, walker],
+      statements: [
+        AutoMovieMotionPassage.repeat({
+          id: "taps", from: STAGE_START, period: { least: 0.5, most: 0.5 }, count: 2,
+          parts: [{
+            id: "both", phase: 0,
+            positions: [{ name: "still", share: 0.5, root: null, named: [], bends: [] }],
+            contacts: [
+              { a: worldAt({ x: f0.x, y: 0, z: f0.z }), b: onPart("walker", "foot0"), from: 0.2, to: 0.8, sets: null },
+              { a: worldAt({ x: f1.x, y: 0, z: f1.z }), b: onPart("walker", "foot1"), from: 0.2, to: 0.8, sets: null },
+            ],
+            joints: [],
+          }],
+        }),
+        AutoMovieMotionVariation.manner({
+          id: "driftCycle", body: "walker", during: during(STAGE_START, null),
+          shift: { place: { z: shiftZ } },
+        }),
+      ],
+    });
+    assertNear(cycle.played.frame("walker", "foot0", 0.75).position.z, f0.z + shiftZ, "cycle foot0 contact shifted along z", 0.002);
+    assertNear(cycle.played.frame("walker", "foot1", 0.75).position.z, f1.z + shiftZ, "cycle foot1 contact shifted along z", 0.002);
   });
 });

@@ -100,19 +100,19 @@ export namespace AutoMovieMotionVariation {
     ];
   }
 
-  /** Whose misses are drawn. */
+  /** Whose misses, values and shifts apply. */
   export interface IManner extends Pick<
     IAutoMovieStagingManner,
-    "id" | "location" | "body" | "seed"
+    "id" | "location" | "body" | "of" | "values" | "shift" | "seed"
   > {
-    /** Ids of the acts and moments whose numbers it draws. Both moments of {@link offMoment} count. */
-    readonly of: readonly string[];
-
     /** How long it acts so. */
     readonly during: IAutoMovieStagingInterval;
   }
 
-  /** The way in which a body does what is named. Another seed is another body, or another day. */
+  /**
+   * The way in which a body does what is named, or all of its statements when `of` is absent.
+   * Another seed is another body, or another day; `values` feed tables and `shift` offsets times, places or free pose.
+   */
   export function manner(props: IManner): IAutoMovieStagingManner {
     return { type: "manner", ...props };
   }
