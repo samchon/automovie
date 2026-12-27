@@ -11,6 +11,8 @@ export const RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS: readonly (keyof IAutoMovieHuma
     chestCircumference: null,
     underbustCircumference: null,
     waistCircumference: null,
+    rectusAbdominisThickness: null,
+    abdominalSubcutaneousFatThickness: null,
     highHipCircumference: null,
     hipCircumference: null,
     neckBaseCircumference: null,
