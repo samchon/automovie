@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -5,7 +6,6 @@ import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 
 import { HUMAN_TEST_FACES } from "../test/skin-rig/HUMAN_TEST_FACES";
-import { HUMAN_LIP_OPENING } from "./HUMAN_LIP_OPENING";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { prepareHumanLipOpening } from "./prepareHumanLipOpening";
 
@@ -56,27 +56,62 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanLipOpening on a %s 
 
     // A point of the lower lip turns about the jaw's joint, and sinks past the mandible by a share of the incisors' way.
     const angle: number = flexion * Math.PI / 180;
-    const way: number = Math.hypot(retreat, fall);
+    const way: number = AutoMovieGeometryMath.hypot(retreat, fall);
     const sunk = (height: number, share: readonly [number, number]): [number, number] => {
       const [rx, ry]: readonly [number, number] = [x - pivotX, height - pivotY];
       return [
-        rx * (Math.cos(angle) - 1) + ry * Math.sin(angle) + slide[0] + share[0] * way,
-        ry * (Math.cos(angle) - 1) - rx * Math.sin(angle) + slide[1] + share[1] * way,
+        rx * (AutoMovieGeometryMath.cos(angle) - 1) + ry * AutoMovieGeometryMath.sin(angle) + slide[0] + share[0] * way,
+        ry * (AutoMovieGeometryMath.cos(angle) - 1) - rx * AutoMovieGeometryMath.sin(angle) + slide[1] + share[1] * way,
       ];
     };
-    const { edge, border, corner: shares, slope } = HUMAN_LIP_OPENING;
-    const [dx, dy]: [number, number] = sunk(y, [edge[0]!, edge[1]!]);
+    // The lower edge sinks by 15% of incisor travel and recedes by 10%.
+    const [dx, dy]: [number, number] = sunk(y, [-0.1, -0.15]);
     near(5, [0, 0, 0]);
     near(2, [0, 0, 0]);
     near(3, [dx, dy, 0]);
-    near(6, [...sunk(y - depth, [border[0]!, border[1]!]), 0]);
-    // A cubic Hermite from 0 to 1 passes halfway at 1/2 less an eighth of its end slope.
-    const half: number = 1 / 2 - slope / 8;
-    near(4, [
-      dx + half * (shares[0] * dx - dx),
-      dy + half * (shares[1] * dy - dy),
-      0.5 * shares[2] * Math.hypot(dx, dy),
-    ]);
+    near(6, [...sunk(y - depth, [-0.1, -0.1]), 0]);
+    // At a wide gape the mid-column takes a quarter of the corner's
+    // half-travel and three quarters of the centre's whole travel.
+    near(4, [7 * dx / 8, 7 * dy / 8, 0]);
+  });
+
+  test("the lips stay together beside the corners, over a longer part the less the mouth opens", (): void => {
+    // Both rims in columns a fortieth of the half width apart, the corners shared.
+    const columns: number[] = Array.from({ length: 81 }, (_, k): number => (k - 40) / 40);
+    const inner: number[] = columns.slice(1, -1);
+    const positions: number[] = [...columns, ...inner].flatMap((s): number[] => [x, y, s * corner]);
+    const sides: Int8Array = Int8Array.from([...columns.map(() => 1), ...inner.map(() => -1)]);
+    const bind: ReturnType<typeof prepareHumanLipOpening> = prepareHumanLipOpening(
+      mouth, sides, (): number => mouth.stomion, positions, new Uint8Array(sides.length), (): void => {},
+    );
+    /** The width and the area of the opening between the rims, over the distance of the corners. */
+    const openBy = (height: number): [width: number, area: number] => {
+      const apply: ReturnType<typeof bind> = bind({
+        channel: "jawOpen", flexion: 0, abduction: 0, twist: 0,
+        rotation: [0, 0, 0, 1], residual: [0, -2 * corner * height, 0], incisorShift: [0, 0, 0],
+      });
+      const soft: Float64Array = new Float64Array(positions.length);
+      sides.forEach((_, v): void => {
+        const at: number[] = positions.slice(3 * v, 3 * v + 3);
+        apply(v, at, at, soft);
+      });
+      const gaps: number[] = inner.map((_, k): number =>
+        (soft[3 * (k + 1) + 1]! - soft[3 * (columns.length + k) + 1]!) / (2 * corner));
+      assert.ok(nclose(gaps[39]!, height, 1e-12), `${gaps[39]} in the middle for ${height}`);
+      // A contour is drawn where the lips part by about half a millimetre of a mouth of 51 mm.
+      return [gaps.filter((gap): boolean => gap > 0.01).length / 80, gaps.reduce((sum, gap): number => sum + gap, 0) / 80];
+    };
+    // Bonneau et al. 2009 (doi:10.21437/Interspeech.2009-167), table 1, ten speakers: the inner width, height and
+    // area and the distance of the corners in the vowels /a/ and /i/, with the deviations of width and area.
+    const widths: number[] = [[41, 14.9, 492, 51, 3.4, 118], [41.1, 10.4, 326, 53.6, 4.7, 86]].map(
+      ([width, height, area, apart, spread, share]): number => {
+        const [open, wide]: [number, number] = openBy(height! / apart!);
+        assert.ok(Math.abs(open - width! / apart!) <= spread! / apart!, `${open} open, measured ${width! / apart!}`);
+        assert.ok(Math.abs(wide - area! / apart! / apart!) <= share! / apart! / apart!, `area ${wide}, measured ${area! / apart! / apart!}`);
+        return open;
+      },
+    );
+    assert.ok(widths[1]! < widths[0]! && openBy(0.05)[0] < widths[1]!, `${widths.join(", ")} and ${openBy(0.05)[0]}`);
   });
 
   test("a vertex off the rims moves with the lip it belongs to, not with the side of the contact line", (): void => {

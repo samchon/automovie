@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
@@ -50,6 +50,6 @@ export function prepareHumanLipCompression(
       AutoMovieGeometryUnitStepOperations.smootherstepClamped((y - start) / margin) *
       AutoMovieGeometryUnitStepOperations.smootherstepClamped((ceiling - y) / margin) *
       AutoMovieGeometryUnitStepOperations.smootherstepClamped((width - Math.abs(z)) / margin);
-    return weight * retreat * (1 - gap / Math.hypot(gap, retreat));
+    return weight * retreat * (1 - gap / AutoMovieGeometryMath.hypot(gap, retreat));
   };
 }

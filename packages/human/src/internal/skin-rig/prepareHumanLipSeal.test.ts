@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -35,7 +36,7 @@ function moved(seal: IHumanLipSeal, posed: readonly number[], motion: "part" | "
 function raised({ positions, lower }: Sheets, height: number): number[] {
   const first: number = 3 * lower;
   return positions.map((value: number, i: number): number =>
-    i >= first && i % 3 === 1 ? value + height * Math.max(0, Math.sin(Math.PI * positions[i + 1]! / 0.025)) : value);
+    i >= first && i % 3 === 1 ? value + height * Math.max(0, AutoMovieGeometryMath.sin(Math.PI * positions[i + 1]! / 0.025)) : value);
 }
 
 describe("prepareHumanLipSeal", (): void => {
