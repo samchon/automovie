@@ -355,7 +355,6 @@ export namespace walkHelpers {
       part: `${side}Sole`,
       goes: { ...limbsOf(body).ways(by, place), turn },
       about: "body",
-      hold: treads.WALKED,
       span,
     });
   }

@@ -1,6 +1,5 @@
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
-import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -10,6 +9,7 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { foothold } from "../../../internal/whole-body/foothold";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { outOf } from "../../../internal/whole-body/outOf";
@@ -83,5 +83,4 @@ function under(side: AutoMovieBodySide, degrees: number): IAutoMovieFrameReferen
   return shifted(shifted({ type: "world" }, undefined, turnedBy("y", degrees)), { x: limbs.stance(0.5 * outOf(side)), z: limbs.leg(0.045) });
 }
 
-const nearly = bounded(10);
-const FLAT: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: nearly, turnY: nearly, turnZ: nearly };
+const FLAT: IAutoMovieDirections = { ...foothold.HOLDS.Sole, turnY: bounded(10) };

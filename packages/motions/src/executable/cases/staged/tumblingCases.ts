@@ -103,8 +103,8 @@ function vaults(): IStagedCase {
       AutoMovieMotionPassage.course({
         id: "tumbles", location: here(), from: STAGE_START, beats: [begin!, ...beats, ...after], balanced: [{ bodies: ["a"], from: "begin", to: "leans" }, { bodies: ["a"], from: "stood", to: null }],
         contacts: [
-          ...run.contacts, ...run.on("hurdles"), ...SIDES.map((side) => tumbleWay.sole(side, { x: aside(side, 0.11), z: board }, 0, { from: "boards", to: "springs", sets: side === run.last ? "hurdles" : `land${steps.length}` })),
-          ...SIDES.map((side) => tumbleWay.palm(side, { x: aside(side, 0.24), z: 0 }, { from: "handsDown", to: "release", sets: "boards" }, 0, top)), ...SIDES.map((side) => tumbleWay.sole(side, { x: aside(side, 0.12), z: 0 }, 0, { from: "feetDown", to: null, sets: "release" }, mat)),
+          ...run.contacts, ...run.on("hurdles"), ...SIDES.map((side) => tumbleWay.part("ToePads", side, { x: aside(side, 0.11), z: board }, 0, { from: "boards", to: "springs", sets: side === run.last ? "hurdles" : `land${steps.length}` })),
+          ...SIDES.map((side) => tumbleWay.palm(side, { x: aside(side, 0.24), z: 0 }, { from: "handsDown", to: "release", sets: "boards" }, 0, top)), ...SIDES.flatMap((side) => tumbleWay.lands(side, { x: aside(side, 0.12), z: 0 }, 0, { from: "feetDown", down: "absorbed", rises: null, to: null, sets: "release" }, mat)),
         ],
       }),
       ...inverted("tumbles/inverted"), ...flies("springs", "handsDown"), ...flies("release", "feetDown"), ...looks("tumbles/stood", AXES.ahead),

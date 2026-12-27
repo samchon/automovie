@@ -25,6 +25,7 @@ import { AutoMovieMotionMount } from "../../../templates/carrier/AutoMovieMotion
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { foothold } from "../../../internal/whole-body/foothold";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { AXES } from "./AXES";
@@ -63,7 +64,7 @@ import { upright } from "./upright";
 export function ridingCases(): readonly IStagedCase[] {
   return [
     twoWheeled("riding-motorcycle", { machine: motorcycle, seat: { back: 0.18, sole: 0.445 }, feet: (side) => ({ a: onPart("machine", `${side}Footrest`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: MACHINE_GRIP }),
-    twoWheeled("riding-scooter", { machine: scooter, seat: { back: 0.18, sole: 0.488, ahead: 20 }, feet: (side) => ({ a: onPart("machine", `${side}Floorboard`), b: onPart("a", `${side}Sole`), hold: propAct.nearly(20) }), grip: MACHINE_GRIP }),
+    twoWheeled("riding-scooter", { machine: scooter, seat: { back: 0.18, sole: 0.488, ahead: 20 }, feet: (side) => ({ a: onPart("machine", `${side}Floorboard`), b: onPart("a", `${side}Sole`), hold: LEVEL }), grip: MACHINE_GRIP }),
     twoWheeled("riding-bicycle", { machine: bicycle, site: "seat", seat: { back: 0.1, sole: 0.65 }, feet: (side) => ({ a: onPart("machine", `${side}Pedal`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: 0.0115, crank: 500 }),
     mounted(), ...horsed(), trotted(), bucked(), towed(), skated(),
   ];
@@ -118,7 +119,7 @@ const SEAT_HOLD = (() => {
 })();
 const FOOT_HOLD = (() => {
   const play = bounded(limbs.leg(0.054));
-  return { ...tilted(15), x: play, y: ZERO, z: play, turnY: bounded(30) };
+  return { ...foothold.HOLDS.Sole, x: play, z: play, turnY: bounded(30) };
 })();
 
 /** From the left side with both hands on the grips: the right leg goes over the seat, and the hips go down on it. */
@@ -179,10 +180,17 @@ function trotted(): IStagedCase {
   const far: number = (stride * seconds) / period;
   const speed: number = stride / period;
   /** The two legs of a diagonal go together. */
-  const leg = (id: string, phase: number): AutoMovieMotionPassage.ISteps.IEnd => ({
-    id, phase, hangs: true, limb: null,
-    contacts: [{ a: gone(facing(held(onPart("horse", id), STAGE_START)), { z: (phase + 0.75) * stride }, { type: "world" }), b: onPart("horse", id), hold: HOOF, from: 0.5, to: 1, begin: { over: 0, clear: 0.05 }, end: { over: 0, clear: 0.05 } }],
-  });
+  const leg = (id: string, phase: number): AutoMovieMotionPassage.ISteps.IEnd => {
+    const hoof = { a: gone(facing(held(onPart("horse", id), STAGE_START)), { z: (phase + 0.75) * stride }, { type: "world" }), b: onPart("horse", id) };
+    return {
+      id, phase, hangs: true, limb: null,
+      // It lies flat until it turns over its toe, just before it leaves.
+      contacts: [
+        { ...hoof, hold: { ...foothold.HOLDS.Sole, turnY: bounded(10) }, from: 0.5, to: TROT.turns, begin: { over: 0, clear: 0.05 }, end: { over: 0 } },
+        { ...hoof, hold: { ...foothold.HOLDS.Sole, turnX: bounded(35), turnY: bounded(10) }, from: TROT.turns, to: 1, begin: { over: 0 }, end: { over: 0, clear: 0.05 } },
+      ],
+    };
+  };
   return companyCase("riding-horse-trot", {
     seconds, persons: [],
     things: (person) => [
@@ -360,13 +368,11 @@ const FRAME = { seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225, forkRis
 const REIN = { matter: { stretch: null, bend: 2e-3, twist: 2e-3, damping: 0.5, source: "Chosen for a leather rein of 16 mm." }, linearMass: 0.08 } as const;
 /** Radius of the grips of a motorcycle and a scooter. */
 const MACHINE_GRIP: number = FRAME.gripDiameter / 2;
-/** Seconds and metres of a stride, and their number. */
-const TROT = { period: 0.75, stride: 2.4, passes: 5 } as const;
+/** Seconds and metres of a stride, their number, and the share of one at which a hoof begins to turn over its toe. */
+const TROT = { period: 0.75, stride: 2.4, passes: 5, turns: 0.9 } as const;
 const ASTRIDE: readonly IAutoMovieStagingValue[] = SIDES.map((side) => ({ of: `${side}UpperLeg`, axis: "abduction", value: 20 }));
 const SLACK = bounded(0.08);
-const LEVEL: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(20), turnZ: bounded(15) };
-/** A hoof turns over its toe as the leg goes back. */
-const HOOF: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(35), turnY: bounded(10), turnZ: bounded(10) };
+const LEVEL: IAutoMovieDirections = { ...foothold.HOLDS.Sole, turnY: bounded(20) };
 
 /** The ball of a foot in its stirrup. */
 function stirrup(side: AutoMovieBodySide): IAutoMovieMotionJoin {

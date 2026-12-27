@@ -4,7 +4,6 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { walkSteps } from "../../../internal/test/walkSteps";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
-import { gaitOf } from "./gaitOf";
 
 /**
  * A person who stands walks some steps of the scene and stands again, whatever the hands do
@@ -17,7 +16,7 @@ import { gaitOf } from "./gaitOf";
 export function goesAlong({ person = "a", id, from, seconds, carries = [], ...way }: goesAlong.IWalk): IAutoMovieStagingGroup {
   return AutoMovieMotionWalk.walk({
     id, location: here(), from, stood: STAGE_START, body: person, by: "scene", steps: stepsOf({ ...way, seconds }), seconds,
-    loads: walkSteps.LOAD, shared: walkSteps.SHARED, lifts: 0.055, on: AutoMovieMotionWalk.ROLLS, arms: null, carries, hold: gaitOf.LEVEL,
+    loads: walkSteps.LOAD, shared: walkSteps.SHARED, lifts: 0.055, on: AutoMovieMotionWalk.ROLLS, arms: null, carries,
   });
 }
 export namespace goesAlong {

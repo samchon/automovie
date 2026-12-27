@@ -1,8 +1,6 @@
-import type { IAutoMovieDirections, IAutoMovieStagingCoursePoints, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieStagingCoursePoints, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
-import { ZERO } from "../../../internal/statement/ZERO";
-import { bounded } from "../../../internal/statement/bounded";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { walkSteps } from "../../../internal/test/walkSteps";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
@@ -53,9 +51,6 @@ export namespace gaitOf {
   export function lasts({ steps, seconds }: Pick<IGait, "steps" | "seconds">): number {
     return walkSteps.LOAD +(steps + 1) * seconds;
   }
-
-  /** What a sole that stands on a step keeps of its place. */
-  export const LEVEL: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(15), turnZ: bounded(10) };
 }
 
 function evenOf({ person = "a", step, seconds, steps, way = 1, lifts = 0.05 }: gaitOf.IWay): AutoMovieMotionWalk.IEven {
@@ -70,7 +65,6 @@ function evenOf({ person = "a", step, seconds, steps, way = 1, lifts = 0.05 }: g
     loads: walkSteps.LOAD,
     lowers: -0.035,
     on: way < 0 ? AutoMovieMotionWalk.BACK : AutoMovieMotionWalk.ROLLS,
-    hold: gaitOf.LEVEL,
     lifts,
   };
 }

@@ -33,6 +33,7 @@ import { setCase } from "./setCase";
 import { softThing } from "./softThing";
 import { takesMatter } from "./takesMatter";
 import type { sized } from "../../../internal/whole-body/sized";
+import { foothold } from "../../../internal/whole-body/foothold";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { HANGING } from "../../../internal/whole-body/HANGING";
@@ -82,7 +83,7 @@ function wakes(): IStagedCase {
       // The seat slides over the mattress to its edge.
       lain("seat", { from: "begin", to: "sat", sets: null }, { ...ON_FACE, turnY: OPEN }), lain("seat", { from: "sat", to: "seatOff", sets: null }, kept(at("set/sat"))),
       // Faced to the right, the left foot is toward the foot end.
-      ...SIDES.map((side): IContact => ({ a: shifted(GROUND_TOP, { x: feet, z: z + (0.09 * outOf(side)) }, turnedBy("y", -90)), b: onPart("a", `${side}Sole`), hold: tilted(20), from: "sat", to: null, sets: "turned" })),
+      ...SIDES.map((side): IContact => ({ a: shifted(GROUND_TOP, { x: feet, z: z + (0.09 * outOf(side)) }, turnedBy("y", -90)), b: onPart("a", `${side}Sole`), hold: { ...foothold.HOLDS.Sole, turnY: OPEN }, from: "sat", to: null, sets: "turned" })),
     ],
     balanced: [{ bodies: ["a"], from: "standing", to: null }],
     also: [

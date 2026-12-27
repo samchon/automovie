@@ -59,9 +59,9 @@ function handstand(): IStagedCase {
         id: "tumbles", location: here(), from: STAGE_START, beats: [first!, ...others], balanced: [{ bodies: ["a"], from: "begin", to: "ready" }, { bodies: ["a"], from: "inverted", to: "held" }, { bodies: ["a"], from: "stood", to: null }],
         contacts: [
           ...FOOT_PARTS.map((part) => footing(`${lead}${part}`, {}, { from: "begin", to: "ready", sets: null })), footing(`${other}Heel`, {}, { from: "begin", to: "ready", sets: null }), footing(`${other}ToePads`, {}, { from: "begin", to: "kick", sets: null }),
-          tumbleWay.sole(lead, lead1, 0, { from: "kick", to: "handsDown", sets: null }), ...SIDES.map((side) => tumbleWay.palm(side, aside(side, 0.21, hands), { from: "handsDown", to: "release", sets: "steps" }, 0)),
+          tumbleWay.part("ToePads", lead, lead1, 0, { from: "kick", to: "handsDown", sets: null }), ...SIDES.map((side) => tumbleWay.palm(side, aside(side, 0.21, hands), { from: "handsDown", to: "release", sets: "steps" }, 0)),
           // It comes down the way it went up: first the foot that left last.
-          tumbleWay.sole(lead, lead1, 0, { from: "release", to: null, sets: "held" }), tumbleWay.sole(other, aside(other, 0.1, 0.5), 0, { from: "stood", to: null, sets: "release" }),
+          ...tumbleWay.lands(lead, lead1, 0, { from: "release", down: "closes", rises: null, to: null, sets: "held" }), tumbleWay.sole(other, aside(other, 0.1, 0.5), 0, { from: "stood", to: null, sets: "release" }),
         ],
       }),
       ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, GROUND_TOP, AXES.up, ["tumbles/handsDown", "tumbles/release"], { least: -0.01, most: 0.02 }), seen.past(`${side}Foot`, "hips", AXES.up, ["tumbles/inverted", "tumbles/held"], { least: limbs.leg(0.753) })]),
