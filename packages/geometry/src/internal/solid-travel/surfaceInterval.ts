@@ -113,9 +113,15 @@ export function surfaceInterval(
   function readDepth(): boolean {
     const delta: number[] = two.origin.map((value, i) => round(subtract(value, one.origin[i]!)));
     if (!delta.every(representableBinary64)) return false;
-    return readSurfaceGap(own.body, { position: origin, rotation: one.rotation }, other.body, {
-      position: { x: delta[0]!, y: delta[1]!, z: delta[2]! }, rotation: two.rotation,
-    }, Infinity, work, out);
+    if (
+      !readSurfaceGap(own.body, { position: origin, rotation: one.rotation }, other.body, {
+        position: { x: delta[0]!, y: delta[1]!, z: delta[2]! }, rotation: two.rotation,
+      }, Infinity, work, out)
+    )
+      return false;
+    // Detects arithmetic overflow in the approximate separation normal or depth.
+    return [out.normal.x, out.normal.y, out.normal.z].every(representableBinary64) &&
+      representableBinary64(out.distance);
   }
 
   function bounds(gap: number, sign: number): readonly [number, number | null] {

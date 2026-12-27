@@ -922,3 +922,18 @@ test("two bodies that overlap from the first second on touch there, by the depth
   assert.equal(found!.time, 2);
   assert.ok(Math.abs(found!.gap + 0.5) < 1e-9);
 });
+
+test("reports an unresolved finding when a cylinder depth reading overflows binary64", (): void => {
+  const drum = (id: string, x: number): Traveller => goes(id, [{
+    ...base("cylinder"), kind: "cylinder", radius: 0.5, halfLength: 0.5,
+  }], [0, at(x, 0, 0)]);
+  const faults: string[] = [];
+  const hit: IAutoMovieCompilerEnvironment.ITouch | null = firstTouch({
+    body: drum("a", -1e308),
+    others: [drum("b", 1e308)],
+    margin: 1e-3,
+  }, ({ message }) => { faults.push(message); });
+  assert.equal(hit, null);
+  assert.equal(faults.length, 1);
+  assert.match(faults[0]!, /unresolved/);
+});
