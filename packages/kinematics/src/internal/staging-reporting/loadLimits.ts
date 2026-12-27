@@ -56,7 +56,7 @@ export function loadLimits(
         const seen: Set<number> = new Set();
         for (const frame of [relation.a, relation.b])
           for (const part of frameParts(frame)) {
-            if (part.type === "derived" || part.body !== number || part.site == null || seen.has(part.site))
+            if (part.type === "derived" || part.body !== number || part.site < 0 || seen.has(part.site))
               continue;
             seen.add(part.site);
             const list = contacts.get(part.site);

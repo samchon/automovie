@@ -90,6 +90,7 @@ test("a sub-millimetre orbit still loads the bearer through both derivatives", (
         },
       });
       assert.ok(load.success);
+      assert.ok(load.value.moment);
       for (let i = 0; i <= 128; ++i) {
         const second = duration * i / 128;
         const side = i === 128 ? "left" : "right";

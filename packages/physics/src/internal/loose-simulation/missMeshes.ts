@@ -103,7 +103,9 @@ export function missMeshes(
       const w: number = cellStrains[at + 2]!;
       if (contraction !== null) {
         const give: number = stretch === null ? 0 : 1 / (stretch * area);
-        misses[at] = misses[at + 1] = misses[at + 2] = 1;
+        misses[at] = 1;
+        misses[at + 1] = 1;
+        misses[at + 2] = 1;
         wanted[at] = give * (u - contraction * v);
         wanted[at + 1] = give * (v - contraction * u);
         wanted[at + 2] = shear === null ? 0 : w / (shear * area);

@@ -13,7 +13,13 @@ describe("A sliding edge kept on a surface", (): void => {
   const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
   function slide(bed: IAutoMovieRigSurface, points: readonly IAutoMovieVector3[], radius: number) {
-    const chain = drawChain("cart", [{ length: 1, freedom: { motion: "slide", range: { least: -2, most: 2 } } }], {
+    const chain = drawChain("cart", [{
+      length: 1,
+      motion: { type: "axes", axes: [{
+        id: "turn", motion: "slide", direction: { x: 1, y: 0, z: 0 },
+        range: { least: -2, most: 2 }, rest: 0,
+      }] },
+    }], {
       sites: [
         { id: "bed", on: { type: "link", id: "base", frame }, surface: bed, material: "steel" },
         { id: "rim", on: { type: "link", id: "link-1", frame }, material: "steel",

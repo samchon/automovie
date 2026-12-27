@@ -194,12 +194,12 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
     // An interior speed at a noncentral time distinguishes a real pulse
     // from rest when both endpoint readings are identical.
     const rest: IMassReading = { ...sample(1, 0), rates: new Float64Array(12) };
-    const duration = 1e-9;
+    const pulse = 1e-9;
     for (const share of [0.25, 0.5, 0.75]) {
       const rates = new Float64Array(12);
-      rates[0] = 24 * duration * share * (1 - share);
+      rates[0] = 24 * pulse * share * (1 - share);
       for (const last of [false, true]) {
-        const { force } = readMassLoad([mass], gravity, rest, rest, duration, last, { share, rates });
+        const { force } = readMassLoad([mass], gravity, rest, rest, pulse, last, { share, rates });
         assert.ok(Math.abs(force.x - (last ? -480 : 480)) < 1e-10);
       }
     }

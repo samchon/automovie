@@ -91,6 +91,42 @@ function readX(curve: IAutoMovieStagedCurve, time: number, side: AutoMovieCompil
   return { value: value[0]!, rate: rate[0]! };
 }
 
+test("translation leaves the torque about the centre unchanged under gravity", (): void => {
+  // H = t⁴. The moment is 4t³, even on a carriage accelerating across the ground.
+  for (const [fall, acceleration] of [[10, 0], [10, 160], [0, 10]] as const) {
+    let reads = 0;
+    const fitted = fitTurning(
+      [0, 1],
+      (second) => {
+        ++reads;
+        const speed = acceleration * second;
+        const square = second * second;
+        return {
+          success: true,
+          value: {
+            mass: 1,
+            centre: { x: speed * second / 2, y: 1, z: 0 },
+            velocity: { x: speed, y: 0, z: 0 },
+            turning: { x: 0, y: square * square, z: 0 },
+          },
+        };
+      },
+      fall, 0.001, ({ reason }) => assert.fail(reason),
+    );
+    assert.ok(fitted.success);
+    const { times } = fitted.value;
+    assert.equal(reads, 6 * (times.length - 1) + 1);
+    const value = new Float64Array(3);
+    const rate = new Float64Array(3);
+    for (const second of times)
+      for (const side of ["left", "right"] as const) {
+        if (side === "left" ? second === 0 : second === 1) continue;
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(fitted.value, second, side, value, rate);
+        assert.ok(Math.abs(rate[1]! - 4 * second * second * second) <= 0.01);
+      }
+  }
+});
+
 test("six turns between bends exert the same torque as the subdivided motion", (): void => {
   for (const count of [1, 7, 13]) {
     const zero = { x: 0, y: 0, z: 0 };

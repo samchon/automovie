@@ -144,10 +144,11 @@ export function fitTurning(
         ),
       );
     }
-    // Without weight the load is as great as the change of the movement asks.
-    const pull: number =
-      fall +
-        AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(d.velocity, a.velocity)) / length;
+    // Translating the centre does not change the moment about it. Only
+    // without weight do we need the change of velocity as a force scale.
+    const pull: number = fall > 0
+      ? fall
+      : AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(d.velocity, a.velocity)) / length;
     const scale: number = ROUNDING * Math.max(...states.map((one) =>
       AutoMovieGeometryVector3.length(one.turning)));
     let worst: number = 0;
