@@ -8,7 +8,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { frameOfLink } from "../frame-moving/frameOfLink";
-import { sweepScene } from "../statement-measuring/sweepScene";
 import { acceptStaged } from "../test/acceptStaged";
 import { askPose } from "../test/askPose";
 import { stateBodies } from "../test/stateBodies";
@@ -22,6 +21,7 @@ import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { readWalkFigures } from "../test/trial/readWalkFigures";
 import { spanOf } from "../test/trial/spanOf";
+import { sweepTree } from "../tree-sweep/sweepTree";
 import { solvePose } from "./solvePose";
 import { stateProblem } from "./stateProblem";
 
@@ -104,7 +104,8 @@ for (const [h, mass] of [[1.75, 70], [1.55, 52]] as const) for (const lift of [2
         const i = resolved.coordinates.findIndex((one) => one.of === of && one.axis === axis);
         assert.ok(Math.abs(body.values[i]! - value) < 1e-8, `${of}.${axis} at ${body.values[i]}`);
       }
-      const frames = sweepScene(problem.ground, pose, []).placing.links[0]!.frames;
+      // The mass needs every link, even when no statement asks for a frame.
+      const { frames } = acceptStaged(sweepTree({ rig: resolved, pose: body, want: {} }));
       const point = (id: string) => T.preparePoint(frameOfLink(frames, resolved.links.findIndex((link) => link.id === id)));
       const support: Point[] = [];
       for (const [id, mark] of contacts) {

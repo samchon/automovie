@@ -67,6 +67,6 @@ test("the range that follows a knee detects a 4.22 degree excess inside a two-se
       assert.equal(of.part, "joint-1.twist");
       assert.equal(remains.unit, "deg");
       assert.ok(Math.abs(worst - 1.3) <= 1e-8);
-      assert.ok(Math.abs(remains.value - excess) <= 1e-8);
+      assert.ok(Math.abs(remains.value - sign * excess) <= 1e-8, `${field} at ${worst} s, ${remains.value} degrees`);
     }
 });

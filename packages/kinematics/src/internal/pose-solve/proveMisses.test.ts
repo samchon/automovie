@@ -27,7 +27,12 @@ test("one 0.5 m proof covers the two missed axes of a 1.5 m target", () => {
   const proofs = proveMisses(problem, state);
   assert.equal(proofs.length, 1);
   const proof = proofs[0]!;
-  assert.ok(Math.abs(proof.remains.value - 0.5) < 1e-12);
+  // The two half-metre bars span one metre. The proof allows one
+  // trillionth of that length for rounding before claiming a miss.
+  const reach = 1 + 1e-12;
+  assert.deepEqual(proof.against.map(({ limit }) => limit), [{ value: reach, unit: "m" }]);
+  assert.deepEqual(proof.remains, { value: 1.5 - reach, unit: "m" });
+  assert.ok(Math.abs(proof.remains.value + (reach - 1) - 0.5) < 1e-12);
   const missed = answerPose(problem, state, "rounds").filter(({ outcome }) => outcome.type !== "met");
   assert.deepEqual(missed.map(({ part }) => part), ["y", "z"]);
   assert.ok(missed.every(({ outcome }) => outcome.type === "impossible"));
