@@ -58,7 +58,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   }
   linkEdges(request, record, edges);
   record.lent = lent;
-  record.durability = durabilityOfEdges(edges);
+  record.durability = durabilityOfEdges(edges, place.forest.kinds);
   record.verified = place.forest.stamp;
   record.used = request.number;
   request.admitted.add(record);

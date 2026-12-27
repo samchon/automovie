@@ -1,5 +1,6 @@
 import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerSharedStore,
   IAutoMovieError,
@@ -20,6 +21,7 @@ import { jobAddress } from "./internal/job/jobAddress";
 import { createSharedStore } from "./internal/records/createSharedStore";
 import { AutoMovieCompilerModule } from "./internal/session";
 import type { modelProviders } from "./internal/session/modelProviders";
+import { statelessFilm } from "./internal/session/statelessFilm";
 import type {
   IAutoMovieCompilerBundle,
   IAutoMovieCompilerExecution,
@@ -144,6 +146,17 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
    */
   public static decode(bytes: Uint8Array): unknown {
     return Plain.decodePlainContent(bytes);
+  }
+
+  /**
+   * Return the pure stateless film transport helpers (`clock`, `playback`, `audioStarts`)
+   * without creating a compiler session or registering film queries.
+   */
+  public static statelessFilm(): Pick<
+    IAutoMovieCompilerFilm,
+    "clock" | "playback" | "audioStarts"
+  > {
+    return statelessFilm();
   }
 
   /**

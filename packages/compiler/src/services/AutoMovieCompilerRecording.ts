@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
   IAutoMovieCompilerRegistry,
-  IAutoMovieResult,
 } from "@automovie/interface";
+
+import { createRecording } from "../internal/records/createRecording";
 
 /** Give the parts of the engine a place for what they compute. */
 export namespace AutoMovieCompilerRecording {
@@ -26,29 +26,6 @@ export namespace AutoMovieCompilerRecording {
    * often something is computed and never what is answered.
    */
   export function create(props: IProps): IAutoMovieCompilerRecords {
-    return {
-      record: (definition) => record(props.registry, definition),
-    };
-  }
-
-  function record<Input, Output, Kind extends string, Fallback>(
-    registry: IAutoMovieCompilerRegistry,
-    definition: IAutoMovieCompilerRecords.IDefinition<Input, Output, Kind, Fallback>,
-  ): (
-    context: IAutoMovieCompilerQueryContext,
-    input: Input,
-  ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> {
-    const fetch = registry.register<Input, Output, Kind, Fallback>({
-      name: definition.name,
-      ...(definition.opaque === undefined ? {} : { opaque: definition.opaque }),
-      ...(definition.frozen === undefined ? {} : { frozen: definition.frozen }),
-      ...(definition.shareable === undefined ? {} : { shareable: definition.shareable }),
-      ...(definition.key === undefined ? {} : { key: definition.key }),
-      ...(definition.identity === undefined ? {} : { identity: definition.identity }),
-      ...(definition.equals === undefined ? {} : { equals: definition.equals }),
-      execute: (context, key, before) =>
-        definition.compute(context, key.input, before),
-    });
-    return (context, input) => fetch(context, { input });
+    return createRecording(props.registry);
   }
 }

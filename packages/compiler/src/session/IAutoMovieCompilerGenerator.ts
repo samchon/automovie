@@ -12,4 +12,7 @@ import type { IDeclarationKind } from "../internal/records/inputs/IDeclarationKi
 export interface IAutoMovieCompilerGenerator extends IAutoMovieCompilerModelProvider {
   /** The fields with named rows of each kind that has any. */
   readonly rows?: Readonly<Record<string, NonNullable<IDeclarationKind["rows"]>>>;
+
+  /** Optional Salsa durability tier (`0` volatile, `1` environment, `2` asset) per added kind. */
+  readonly durability?: Readonly<Record<string, NonNullable<IDeclarationKind["durability"]>>>;
 }

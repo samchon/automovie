@@ -58,5 +58,13 @@ export function relativeFinding(
     reason: SHARED.has(kind) ? finding.reason : `${kind}: ${finding.reason}`,
     fix: finding.fix,
     ...(finding.feasible === undefined ? {} : { feasible: finding.feasible }),
+    ...(finding.causes === undefined
+      ? {}
+      : { causes: finding.causes.map(relativeFinding) }),
+    ...(finding.termination === undefined
+      ? {}
+      : { termination: finding.termination }),
+    ...(finding.witness === undefined ? {} : { witness: finding.witness }),
+    ...(finding.verdict === undefined ? {} : { verdict: finding.verdict }),
   };
 }

@@ -1,26 +1,16 @@
+import type { DeclarationKinds } from "./DeclarationKinds";
+
 /**
- * Salsa durability tier of a declaration kind:
- * - `2` (high): static asset declarations (models, rigs, figures, garments, dressings)
- * - `1` (medium): environments
- * - `0` (low): volatile declarations (stagings, films, sequences, shots, other kinds)
+ * Salsa durability tier of a declaration kind from the session's registered kinds.
+ *
+ * Defaults to `0` (volatile) when the kind is unregistered or omits a tier.
  *
  * @reference [Salsa](https://github.com/salsa-rs/salsa): durability tiers for O(1)
  *   validation of unchanged asset subgraphs.
  */
-export function durabilityOf(type: string): 0 | 1 | 2 {
-  switch (type) {
-    case "model":
-    case "supplied-model":
-    case "part-model":
-    case "rig":
-    case "human":
-    case "skin":
-    case "garment":
-    case "dressing":
-      return 2;
-    case "environment":
-      return 1;
-    default:
-      return 0;
-  }
+export function durabilityOf(
+  type: string,
+  kinds: DeclarationKinds,
+): 0 | 1 | 2 {
+  return kinds.get(type)?.durability ?? 0;
 }

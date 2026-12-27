@@ -12,4 +12,7 @@ export interface IArchive {
 
   /** The records that were noted, with the version that they held. */
   readonly noted: Map<IRecord, string>;
+
+  /** Reasons why stored rows were refused during restoration. */
+  readonly refused: string[];
 }

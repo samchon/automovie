@@ -48,6 +48,7 @@ export function overlayForest(
       base.changedAt,
       prior ? [prior, root] : [root],
       stamp,
+      base.kinds,
     ),
     revision: base.revision,
     roots,

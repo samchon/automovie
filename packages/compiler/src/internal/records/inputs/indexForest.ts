@@ -43,7 +43,7 @@ export function indexForest(
   return {
     kinds: previous.kinds,
     stamp,
-    changedAt: advanceDurability(previous.changedAt, changed, stamp),
+    changedAt: advanceDurability(previous.changedAt, changed, stamp, previous.kinds),
     revision: previous.revision + 1,
     roots,
     collections,

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedStatement,
@@ -93,19 +94,18 @@ export function sameBodies(
     named.forEach((id) => edited.add(id));
   }
 
-  const leads: Map<string, string> = new Map();
-  const sizes: Map<string, number> = new Map();
-  const groupOf = (id: string): string => {
-    let first: string = id;
-    for (
-      let next: string | undefined = leads.get(first);
-      next !== undefined;
-      next = leads.get(first)
-    )
-      first = next;
-    if (first !== id) leads.set(id, first);
-    return first;
+  const bodyIds: string[] = [];
+  const indexById: Map<string, number> = new Map();
+  const idIndex = (id: string): number => {
+    let index: number | undefined = indexById.get(id);
+    if (index === undefined) {
+      index = bodyIds.length;
+      bodyIds.push(id);
+      indexById.set(id, index);
+    }
+    return index;
   };
+  const joins: [number, number][] = [];
   const readers = new Map<string, Set<string>>();
   const link = (source: string, reader: string): void => {
     const next = readers.get(source);
@@ -117,15 +117,22 @@ export function sameBodies(
     if (!group.length) continue;
     // A fixed frame can be read by several otherwise independent groups.
     for (const id of named) if (!moving.has(id)) link(id, group[0]!);
-    for (const id of group) {
-      const [one, other]: readonly string[] = [groupOf(group[0]!), groupOf(id)];
-      if (one === other) continue;
-      const a: number = sizes.get(one) ?? 1;
-      const b: number = sizes.get(other) ?? 1;
-      leads.set(a >= b ? other : one, a >= b ? one : other);
-      sizes.set(a >= b ? one : other, a + b);
-    }
+    const lead: number = idIndex(group[0]!);
+    for (let i: number = 1; i < group.length; ++i)
+      joins.push([lead, idIndex(group[i]!)]);
   }
+  const labels: readonly number[] = joins.length === 0
+    ? []
+    : AutoMovieGeometryDisjointSetOperations.labelDisjointSet(
+        bodyIds.length,
+        joins,
+      );
+  const groupOf = (id: string): string => {
+    const index: number | undefined = indexById.get(id);
+    return index === undefined || labels.length === 0
+      ? id
+      : bodyIds[labels[index]!]!;
+  };
   const anew: Set<string> = new Set(Array.from(changed, groupOf));
   for (const id of edited) if (moving.has(id)) anew.add(groupOf(id));
 

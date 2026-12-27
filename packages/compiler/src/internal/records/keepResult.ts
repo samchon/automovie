@@ -118,7 +118,7 @@ export async function keepResult<
   if (!isCurrent())
     return stale("The declarations changed while the storage was read.");
 
-  const rows: readonly IArchiveRow[] = stored ? readArchive(stored.bytes) : [];
+  const rows: readonly IArchiveRow[] = stored ? readArchive(stored.bytes, warn) : [];
   const saved: Map<string, IArchiveRow[]> = new Map();
   for (const row of rows) {
     const key: string = archiveKey(row.name, row.version);
@@ -133,6 +133,7 @@ export async function keepResult<
     saved,
     asked: new Map(),
     noted: new Map(),
+    refused: [],
   };
   const before: IArchive | undefined = store.archive;
   store.archive = archive;
@@ -144,6 +145,7 @@ export async function keepResult<
   }
   if (!isCurrent())
     return stale("The declarations changed while the request ran.", made);
+  for (const reason of archive.refused) warn(reason);
   if (!made.success && (made.value === null || made.value === undefined))
     return { ...made, value: null, ...beside(made.warnings) };
 

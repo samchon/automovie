@@ -19,7 +19,7 @@ export function readEnvironmentRig(
   const world = compiled.value && environment.collisionWorld(compiled.value);
   const anchors = compiled.value && environment.anchors(compiled.value);
   const { errors, warnings } = queryFindings([
-    ...(compiled.success ? [] : [compiled]),
+    compiled,
     ...(world === null ? [] : [world]),
     ...(anchors === null ? [] : [anchors]),
   ]);

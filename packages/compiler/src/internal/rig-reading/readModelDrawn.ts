@@ -54,9 +54,8 @@ export function readModelDrawn(
     lines: model.product(key, { type: "lines" }).value ?? [],
   };
   const scene = model.product(key, { type: "scene" });
-  // What is told of a picture beside its errors changes no measure, and the model tells it itself.
-  const { errors } = queryFindings([scene]);
-  if (scene.value === null) return rigAnswer({}, errors, []);
+  const { errors, warnings } = queryFindings([scene]);
+  if (scene.value === null) return rigAnswer({}, errors, warnings);
   // A part that moves by itself is not drawn with its link.
   const loose: ReadonlySet<string> = new Set(
     (rig.loose ?? []).flatMap((part): readonly string[] =>
@@ -75,6 +74,6 @@ export function readModelDrawn(
   return rigAnswer(
     modelDrawn(source, rig.links, drawing, scene.value.rig ?? null),
     errors,
-    [],
+    warnings,
   );
 }

@@ -46,7 +46,7 @@ export function testRecord(
       return "ran";
     }
     // A child can keep its answer while changing which inputs it reads.
-    record.durability = durabilityOfEdges(record.edges);
+    record.durability = durabilityOfEdges(record.edges, place.forest.kinds);
   }
   record.verified = place.forest.stamp;
   record.used = request.number;
