@@ -30,7 +30,7 @@ export function declareSpeciesPart(props: {
     Pick<IQuadrupedPartInput, "earLength" | "aims" | "udder">;
 
   /** Kilograms where the author states none. */
-  readonly massKg: number;
+  readonly massKg: IStandingBodies.Measure;
   readonly material: string;
   readonly footMaterial: string;
 

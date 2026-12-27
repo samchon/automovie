@@ -131,7 +131,7 @@ export namespace AutoMovieArchetypeFireRing {
     readonly plates?: number;
 
     /** Kilograms. */
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
     readonly material?: string;
 
     /** Surface of the wall in high detail. */

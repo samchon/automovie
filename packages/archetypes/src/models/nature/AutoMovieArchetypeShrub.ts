@@ -124,7 +124,7 @@ export namespace AutoMovieArchetypeShrub {
     readonly form?: Readonly<Partial<IForm>>;
 
     /** Kilograms; the middle of its band when absent. */
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
 
     /** Material of the stems. */
     readonly material?: string;

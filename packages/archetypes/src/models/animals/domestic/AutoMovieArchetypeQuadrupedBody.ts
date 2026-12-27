@@ -402,7 +402,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     readonly girth?: PartMeasure;
 
     /** Kilograms of the whole animal with its tack and without what is attached. */
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
 
     /** Another breed, age or individual: its proportions, joint angles and joint ranges. */
     readonly build?: IBuild;
@@ -430,7 +430,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
   export interface IPartParams extends IAnimalPartParams {
     readonly withersHeight: PartMeasure;
     readonly girth: PartMeasure;
-    readonly massKg: number;
+    readonly massKg: PartMeasure;
 
     /** Its proportions; a horse's when absent. */
     readonly body?: Readonly<Omit<IBody, "mass" | "colors">>;

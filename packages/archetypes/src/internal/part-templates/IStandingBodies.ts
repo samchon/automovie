@@ -34,7 +34,7 @@ export interface IStandingBodies {
   >;
 
   /** Mass of the whole in kilograms, of which each solid with a `share` takes its part. */
-  readonly totalKg?: number;
+  readonly totalKg?: IStandingBodies.Measure;
 
   /** Symmetries, channels and couplings between the joints. */
   readonly rig?: IAutoMoviePartAssembly["rig"];

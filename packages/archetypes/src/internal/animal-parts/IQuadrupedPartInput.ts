@@ -30,7 +30,7 @@ export interface IQuadrupedPartInput {
   readonly girth: IStandingBodies.Measure;
 
   /** Kilograms of the whole animal with everything it wears. */
-  readonly massKg: number;
+  readonly massKg: IStandingBodies.Measure;
 
   /** Radii that `body` states by name, metres. */
   readonly radii?: Readonly<Record<string, IStandingBodies.Measure>>;

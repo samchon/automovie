@@ -3,10 +3,10 @@ import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
+import { frontEdgeSeat } from "../part-templates/frontEdgeSeat";
 import { jointedRods } from "../part-templates/jointedRods";
 import type { ITackBearer } from "./ITackBearer";
 import { declareBarrelBand } from "./declareBarrelBand";
-import { declareRidingSeat } from "./declareRidingSeat";
 import { placeOnBack } from "./placeOnBack";
 
 /**
@@ -73,7 +73,7 @@ export function declareSurcingleFitting(
             at: placeOnBack(figure, 0, pad.thick, back - pad.length / 2),
             surface: { type: "rectangle", width: pad.width, depth: pad.length },
           },
-          seat: declareRidingSeat(
+          seat: frontEdgeSeat(
             placeOnBack(figure, 0, pad.thick, back - own.seat),
             pad.width,
             seatSize,

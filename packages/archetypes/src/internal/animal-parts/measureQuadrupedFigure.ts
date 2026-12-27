@@ -63,7 +63,7 @@ export function measureQuadrupedFigure({
     if ("length" in line)
       return { lean: 90 - line.pitch, length: size(line.length), radius: size(radius) };
     const { lean, length } = barTowards(line.rise, line.ahead);
-    return { lean, length: tall(length), radius: size(radius) };
+    return { lean, length: M.times(length, withers), radius: size(radius) };
   };
 
   const trunk: Measure = body.lengths.breast === true
@@ -100,10 +100,10 @@ export function measureQuadrupedFigure({
       const { ahead } = chain.offsets[3];
       const reach: Measure = M.less(
         tall(chain.joint),
-        M.times(Math.abs(ahead) / lines[3]!.length, digit),
+        M.times(M.over(Math.abs(ahead), lines[3]!.length), digit),
       );
       return stands(
-        lines.map(({ lean, length }) => ({ lean, length: M.times(length / down, reach) })),
+        lines.map(({ lean, length }) => ({ lean, length: M.times(M.over(length, down), reach) })),
         tall(chain.joint),
         ahead,
       );

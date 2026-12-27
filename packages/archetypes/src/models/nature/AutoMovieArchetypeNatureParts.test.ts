@@ -206,12 +206,12 @@ test("bends each lower branch of a tree where it leaves the trunk", () => {
       assertTriple(fixture.port("bare", "trunk").out, [0, 0, 1], "breast height");
       assertTriple(fixture.port("bare", "bole").along, [0, 1, 0], "bole");
       assertTriple(fixture.port("bare", "crownTop").at, [0, 20, 0], "crown top");
-      // Three branches of 0.005 pi m³ at 1020 kg/m³, which the compiler takes as prisms inside
-      // the round ones.
-      const wood: number =
-        (fixture.weigh("oak").mass - fixture.weigh("bare").mass) /
-        (3 * 1020 * 0.005 * Math.PI);
-      assert.ok(wood > 0.98 && wood <= 1, `branches: ${wood} of their round wood`);
+      // Three branches of 0.005 pi m³ at 1020 kg/m³.
+      near(
+        fixture.weigh("oak").mass - fixture.weigh("bare").mass,
+        3 * 1020 * 0.005 * Math.PI,
+        "branches",
+      );
 
       const at = (port: string, values?: Readonly<Record<string, number>>) =>
         fixture.port("oak", port, values).at;

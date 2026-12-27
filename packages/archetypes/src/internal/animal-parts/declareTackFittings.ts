@@ -1,12 +1,12 @@
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { frontEdgeSeat } from "../part-templates/frontEdgeSeat";
 import type { ITackBearer } from "../tack-parts/ITackBearer";
 import { declareHarnessFitting } from "../tack-parts/declareHarnessFitting";
 import { declareLeadFitting } from "../tack-parts/declareLeadFitting";
 import { declareManeFitting } from "../tack-parts/declareManeFitting";
 import { declarePackSaddleFitting } from "../tack-parts/declarePackSaddleFitting";
 import { declareReinsFitting } from "../tack-parts/declareReinsFitting";
-import { declareRidingSeat } from "../tack-parts/declareRidingSeat";
 import { declareSaddleFittings } from "../tack-parts/declareSaddleFittings";
 import { declareSideSaddleFittings } from "../tack-parts/declareSideSaddleFittings";
 import { declareSurcingleFitting } from "../tack-parts/declareSurcingleFitting";
@@ -33,7 +33,7 @@ export function declareTackFittings(
             on: {
               trunk: {
                 sites: {
-                  seat: declareRidingSeat(
+                  seat: frontEdgeSeat(
                     placeOnBack(figure, 0, 0, bareback.seatSize / 2),
                     bareback.seatWidth,
                     bareback.seatSize,

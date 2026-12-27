@@ -1,11 +1,12 @@
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
+import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { aheadFrame } from "../part-templates/aheadFrame";
+import { frontEdgeSeat } from "../part-templates/frontEdgeSeat";
 import { jointedRods } from "../part-templates/jointedRods";
 import type { ITackBearer } from "./ITackBearer";
-import { declareRidingSeat } from "./declareRidingSeat";
 import { declareStirrupFitting } from "./declareStirrupFitting";
 import { placeOnBack } from "./placeOnBack";
 
@@ -50,7 +51,7 @@ export function declareSideSaddleFittings(
             ...jointedRods("leapingHead", [low, high], own.leaping, "leather"),
           },
           sites: {
-            seat: declareRidingSeat(
+            seat: frontEdgeSeat(
               place(seatWidth / 2, 0, own.fixedFrom - seatSize / 2),
               seatSize / 2,
               seatWidth / 2 + own.spine,
@@ -67,7 +68,9 @@ export function declareSideSaddleFittings(
               turn: aheadFrame(low, high, "down"),
               surface: {
                 type: "span",
-                length: Math.sqrt(run.x * run.x + run.y * run.y + run.z * run.z),
+                length: M.root(
+                  M.plus(...[run.x, run.y, run.z].map((side) => M.times(side, side))),
+                ),
                 radius: own.leaping,
               },
             },

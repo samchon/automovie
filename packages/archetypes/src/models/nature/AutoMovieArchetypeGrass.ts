@@ -151,7 +151,7 @@ export namespace AutoMovieArchetypeGrass {
     readonly form?: Readonly<Partial<IForm>>;
 
     /** Kilograms; the middle of its band when absent. */
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
 
     /** Material of the blades and the culms. */
     readonly material?: string;

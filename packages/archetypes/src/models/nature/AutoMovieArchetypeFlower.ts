@@ -174,7 +174,7 @@ export namespace AutoMovieArchetypeFlower {
     readonly form?: Readonly<Partial<IForm>>;
 
     /** Mass of the live shoot, kilograms; that of {@link REFERENCE} when absent. */
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
 
     /** Material of the stem and the leaves. */
     readonly material?: string;

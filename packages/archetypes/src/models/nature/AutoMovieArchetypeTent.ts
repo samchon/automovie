@@ -202,7 +202,7 @@ export namespace AutoMovieArchetypeTent {
     readonly build?: Readonly<Partial<IBuild>>;
 
     /** Kilograms; the middle of its band when absent. */
-    readonly massKg?: number;
+    readonly massKg?: PartMeasure;
 
     /** Material of the outer and the inner tent. */
     readonly material?: string;

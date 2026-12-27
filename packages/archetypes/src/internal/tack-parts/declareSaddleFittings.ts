@@ -4,10 +4,10 @@ import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
+import { frontEdgeSeat } from "../part-templates/frontEdgeSeat";
 import { jointedRods } from "../part-templates/jointedRods";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import type { ITackBearer } from "./ITackBearer";
-import { declareRidingSeat } from "./declareRidingSeat";
 import { declareStirrupFitting } from "./declareStirrupFitting";
 import { placeOnBack } from "./placeOnBack";
 
@@ -96,7 +96,7 @@ export function declareSaddleFittings(
             ...roll("cantleRoll", -front),
           },
           sites: {
-            seat: declareRidingSeat(placeOnBack(figure, 0, deck, panFront), broad, pan),
+            seat: frontEdgeSeat(placeOnBack(figure, 0, deck, panFront), broad, pan),
             pommel: held(front),
             cantle: held(-front),
           },
@@ -130,7 +130,7 @@ function declarePillion(
           },
         },
         sites: {
-          pillion: declareRidingSeat(placeOnBack(figure, 0, thick, front), width, depth),
+          pillion: frontEdgeSeat(placeOnBack(figure, 0, thick, front), width, depth),
         },
       },
     },
