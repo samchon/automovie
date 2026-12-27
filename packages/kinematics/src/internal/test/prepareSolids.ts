@@ -1,5 +1,6 @@
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
+import assert from "node:assert/strict";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { acceptStaged } from "./acceptStaged";
@@ -20,7 +21,10 @@ export function prepareSolids(
   });
   const find = ([body, link]: readonly [body: string, link: string]): number => {
     const number: number = bodies.findIndex(({ id }) => id === body);
-    return first[number]! + bodies[number]!.rig.links.findIndex(({ id }) => id === link);
+    assert.ok(number >= 0, `Unknown body "${body}".`);
+    const local = bodies[number]!.rig.links.findIndex(({ id }) => id === link);
+    assert.ok(local >= 0, `Unknown link "${link}" on "${body}".`);
+    return first[number]! + local;
   };
   return {
     bodies: acceptStaged(AutoMoviePhysicsClearancePreparing.prepare({ links })), first: Int32Array.from(first), slack,

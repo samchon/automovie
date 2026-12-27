@@ -29,5 +29,8 @@ export function coordinateTolerance(
   if (unit === "m") return distance;
   if (unit === "deg") return angle;
   if (unit === "s") return time;
-  return most - least < Infinity ? (most - least) * DEFAULT_CHANNEL_SHARE : 0;
+  const width = most - least;
+  if (width < Infinity) return width * DEFAULT_CHANNEL_SHARE;
+  if (most === Infinity || least === -Infinity) return 0;
+  return most * DEFAULT_CHANNEL_SHARE - least * DEFAULT_CHANNEL_SHARE;
 }

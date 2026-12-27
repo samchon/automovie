@@ -17,6 +17,35 @@ function report(played: playStated.IPlayed) {
   return result.statements[played.numberOf("poses")]!.answers;
 }
 
+test("two held slides at three instants retain all six explicit zero rate findings", () => {
+  const chain = drawChain("rails", [1, 2].map(() => ({
+    length: 0.1,
+    motion: { type: "axes" as const, axes: [{
+      id: "along", motion: "slide" as const, direction: { x: 0, y: 1, z: 0 },
+      range: { least: -1, most: 1 }, rest: 0,
+    }] },
+  })));
+  const names = ["lower", "upper"];
+  const rig = { ...chain, joints: chain.joints.map((joint, i) => ({ ...joint, id: names[i]! })) };
+  const played = playStated({
+    end: 2, instants: { middle: 1 },
+    bodies: [{ id: "rails", rig, values: { lower: 0.1, upper: -0.1 } }],
+    statements: [{
+      type: "keys", id: "poses", body: "rails", pace: { type: "keyed" },
+      keys: ["start", "middle", "last"].map((id) => ({
+        at: atMoment(id), values: names.map((of, i) => ({ of, value: i === 0 ? 0.1 : -0.1, rate: 0 })),
+      })),
+    }],
+  });
+  const answers = report(played);
+  assert.deepEqual(answers.map(({ interval, part, outcome }) => [interval.start, part, outcome.type]),
+    [0, 1, 2].flatMap((second) => names.flatMap((name) => [
+      [second, name, "met"], [second, name + ".rate", "untested"],
+    ])));
+  for (const answer of answers.filter(({ part }) => part?.endsWith(".rate")))
+    assert.deepEqual(answer.outcome, { type: "untested", missing: "tolerance of the coordinate rate" });
+});
+
 test("a coincident key replaces only its own value and rate in the report", () => {
   for (const pace of [{ type: "keyed" }, { type: "eased", peak: 0.5 }] as const)
     for (const reverse of [false, true]) {
