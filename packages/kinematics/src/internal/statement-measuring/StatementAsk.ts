@@ -100,6 +100,9 @@ export namespace StatementAsk {
   export interface IValue {
     readonly use: IAutoMovieResolvedCoordinateUse;
     readonly asked: IAskedRange;
+
+    /** The key asks for the position alone. The surrounding movement supplies its rate. */
+    readonly placeOnly?: true;
   }
 
   /** A direction between two frames that a tie reads. */

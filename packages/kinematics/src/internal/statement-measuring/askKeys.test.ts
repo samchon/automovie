@@ -6,6 +6,45 @@ import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
 import { askKeys } from "./askKeys";
 
+test("only the last value of each coordinate at a moment can ask for its rate", () => {
+  for (const rate of [0, 0.5])
+    for (const reversed of [false, true]) {
+      const rowValues = [{ of: "h0", value: 3, rate }, { of: "h1", value: 4 }];
+      if (reversed) rowValues.reverse();
+      const { staging, seconds, numbers } = stateBodies({
+        bodies: [{ rig: createReachRig("arm", ["x", "y"], 1, 0), fixed: true }],
+        instants: { start: 0, middle: 1, last: 2 },
+        statements: [{
+          type: "keys", id: "row", body: "arm", rank: 0, pace: { type: "eased", peak: 0.5 },
+          keys: [
+            { at: atMoment("start"), values: [{ of: "h1", value: 2, rate: 1 }] },
+            { at: atMoment("middle"), values: rowValues },
+            { at: atMoment("last"), values: [{ of: "h1", value: 5 }] },
+          ],
+        }],
+      });
+      const row = staging.statements[numbers.get("row")!]!;
+      assert.ok(row.statement.type === "keys");
+      seconds[row.moments[0]!] = 1;
+      let visits = 0;
+      const keys = row.statement.keys.map(({ at, values }) => ({
+        at, get values() {
+          ++visits;
+          return values;
+        },
+      }));
+      for (const side of ["left", "right"] as const) {
+        const asked = askKeys(row, { ...row.statement, keys }, seconds, 1, side);
+        assert.deepEqual(asked.map(({ use, placeOnly, asked }) =>
+          [use.coordinates[0], asked.least, placeOnly === true, asked.leastRate]),
+        [[1, 4, true, 0], [0, 3, false, rate]]);
+        const keyed = askKeys(row, { ...row.statement, keys, pace: { type: "keyed" } }, seconds, 1, side);
+        assert.deepEqual(keyed.map(({ placeOnly }) => placeOnly), [undefined, undefined]);
+      }
+      assert.equal(visits, 4 * keys.length);
+    }
+});
+
 test("an absent middle key neither sets a value nor ends a keyed span", () => {
   const { staging, seconds, numbers } = stateBodies({
     bodies: [{ rig: createReachRig("arm", ["x", "x"], 1, 0), fixed: true }],

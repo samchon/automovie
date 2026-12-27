@@ -65,6 +65,7 @@ export function askKeys(
       return [
         {
           use,
+          ...(key.rate === null && { placeOnly: true as const }),
           asked: {
             least: key.value,
             most: key.value,
