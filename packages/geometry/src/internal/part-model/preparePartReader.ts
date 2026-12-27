@@ -95,6 +95,7 @@ export function preparePartReader(
   const reader: IAutoMovieGeometryPartPoseReader = {
     pose(
       values: Readonly<Record<string, number>>,
+      from?: Readonly<Record<string, number>>,
     ): IAutoMovieResult<
       IAutoMoviePartPose,
       IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
@@ -105,6 +106,7 @@ export function preparePartReader(
           values,
           requestedControlSet,
           told,
+          from && resolveCoordinates(from, requestedControlSet, new ModelIssues()),
         );
         const linkCache: Map<string, IAutoMovieTransform> = new Map();
         const outPorts: Record<string, IAutoMoviePartFrame> = {};
@@ -321,6 +323,7 @@ export function preparePartReader(
     supplied: Readonly<Record<string, number>>,
     allowedControls: ReadonlySet<string> | null,
     told: ModelIssues,
+    before?: ReadonlyMap<string, number>,
   ): Map<string, number> {
     const coords: Map<string, number> = new Map();
     for (const joint of compiled.joints) {
@@ -405,28 +408,66 @@ export function preparePartReader(
       commanded.add(ctrl.target);
     }
 
-    // Evaluate latch/brake locks: a locked joint keeps its coordinate identity but refuses motion while locked.
-    for (const latch of compiled.latches) {
-      const gateValue: number = coords.get(latch.by) ?? 0;
-      const isFree: boolean =
-        gateValue >= latch.free[0] && gateValue <= latch.free[1];
-      if (!isFree && commanded.has(latch.locked)) {
-        const home: number = compiled.jointHomes[latch.locked] ?? 0;
-        const asked: number = coords.get(latch.locked) ?? home;
-        if (asked !== home) {
-          told.tell(
-            "model.reader",
-            "conflict",
-            ["values", latch.locked],
-            `Coordinate "${latch.locked}" is locked by latch "${latch.id}" while "${latch.by}" is ${gateValue} (free range [${latch.free[0]}, ${latch.free[1]}]).`,
-            asked,
-          );
-          coords.set(latch.locked, home);
-        }
-      }
+    const locks: readonly ILock[] = before
+      ? listLocks(coords, commanded, before)
+      : [];
+    for (const { latch, present } of locks) {
+      const asked: number = coords.get(latch.locked)!;
+      coords.set(latch.locked, present);
+      if (commanded.has(latch.locked) && !isRounding(asked, present))
+        tellLocked(latch, writtenTargets.get(latch.locked)!, asked, present);
     }
+    followLaws(coords, commanded, writtenTargets, told);
+    for (const { latch, present } of locks) {
+      const value: number = coords.get(latch.locked)!;
+      if (!isRounding(value, present))
+        tellLocked(latch, latch.locked, value, present);
+    }
+    return coords;
 
-    // Evaluate follower coupling laws in topological order.
+    function tellLocked(
+      latch: IAutoMovieGeometryPartCompiled.ILatch,
+      name: string,
+      value: number,
+      present: number,
+    ): void {
+      told.tell(
+        "model.reader",
+        "conflict",
+        ["values", name],
+        `Latch "${latch.id}" keeps "${latch.locked}" at ${present} and not at ${value} while "${latch.by}" is outside [${latch.free[0]}, ${latch.free[1]}].`,
+        value,
+      );
+    }
+  }
+
+  /** The latches that are shut before and after a move, with the values that they keep. */
+  function listLocks(
+    asked: ReadonlyMap<string, number>,
+    commanded: ReadonlySet<string>,
+    before: ReadonlyMap<string, number>,
+  ): readonly ILock[] {
+    if (compiled.latches.length === 0) return [];
+    // Another coordinate may move what frees a latch.
+    const after: Map<string, number> = new Map(asked);
+    followLaws(after, commanded, new Map(), new ModelIssues());
+    return compiled.latches.flatMap((latch) =>
+      [before, after].some((coords) => {
+        const gate: number = coords.get(latch.by)!;
+        return gate >= latch.free[0] && gate <= latch.free[1];
+      })
+        ? []
+        : [{ latch, present: before.get(latch.locked)! }],
+    );
+  }
+
+  /** Lay the couplings over the coordinates, each leader before its followers. */
+  function followLaws(
+    coords: Map<string, number>,
+    commanded: ReadonlySet<string>,
+    writtenTargets: ReadonlyMap<string, string>,
+    told: ModelIssues,
+  ): void {
     /** The coordinates that a law has set, and leaves no room. */
     const held: Set<string> = new Set();
     for (const law of preparedLaws) {
@@ -435,7 +476,7 @@ export function preparePartReader(
       const value: number = Math.max(least, Math.min(most, asked));
       if (
         (held.has(law.id) || commanded.has(law.id)) &&
-        Math.abs(value - asked) > ROUNDING * Math.max(1, Math.abs(value))
+        !isRounding(asked, value)
       )
         told.tell(
           "model.reader",
@@ -465,8 +506,6 @@ export function preparePartReader(
       }
       coords.set(law.id, value);
     }
-
-    return coords;
   }
 
   function evalLink(
@@ -518,7 +557,17 @@ interface IPreparedLaw {
   ) => readonly [least: number, most: number];
 }
 
-/** The share of a value, or of 1, by which a coordinate may miss its bounds as rounding. */
+/** A latch that is shut, and the value that it keeps. */
+interface ILock {
+  readonly latch: IAutoMovieGeometryPartCompiled.ILatch;
+  readonly present: number;
+}
+
+/** Whether a coordinate misses its value by no more than rounding, a share of that value or of 1. */
+function isRounding(asked: number, value: number): boolean {
+  return Math.abs(value - asked) <= ROUNDING * Math.max(1, Math.abs(value));
+}
+
 const ROUNDING: number = 1e-12;
 
 function prepareLaw(law: IAutoMovieGeometryPartCompiled.ILaw): IPreparedLaw {

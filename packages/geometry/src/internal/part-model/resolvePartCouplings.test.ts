@@ -50,13 +50,14 @@ const make = (part: IAutoMoviePartAssembly) =>
 const pose = (
   part: IAutoMoviePartAssembly,
   values: Readonly<Record<string, number>>,
+  from?: Readonly<Record<string, number>>,
 ): readonly [Readonly<Record<string, number>>, readonly string[]] => {
   const made = make(part);
   assert.ok(made.success, JSON.stringify(made));
   assert.equal(made.warnings, undefined);
   const reader = AutoMovieGeometryModel.preparePart(made.value, { ports: [], controls: ["left", "right", "wheel", "key"] });
   assert.ok(reader.success);
-  const posed = reader.value.pose(values);
+  const posed = reader.value.pose(values, from);
   assert.ok(posed.value !== null);
   return [posed.value.values, posed.success ? [] : posed.errors.map(({ kind }) => kind)];
 };
@@ -212,6 +213,38 @@ test("tells a coupling that does not hold, and publishes none of it", (): void =
   // A pickup joins two slides, and these are hinges.
   assert.deepEqual(told({ type: "pickup", id: "a", leader: left, follower: right, point: { part: "left" }, against: { part: "right" } }), [["range", 0]]);
   assert.deepEqual(told({ type: "line", id: "a", leader: left, follower: right, line: "rope" }), [["unsupported", 0]]);
+});
+
+/**
+ * The right leaf is locked while the key is off 0.
+ *
+ * 1. A pose alone holds the leaf wherever it is, and so does a move that leaves it there.
+ * 2. A move with the lock shut all the way keeps the leaf where it was, whether it is asked for or not.
+ * 3. A lock that is open at one end lets it go.
+ * 4. A leaf whose leader turns against a shut lock is told, and so is one whose key follows another leaf.
+ */
+test("a latch keeps its coordinate where the move finds it", (): void => {
+  const latch: IAutoMovieModelCoupling = { type: "latch", id: "lock", locked: right, by: key, free: zero };
+  const door = doors([latch]);
+  const drawn = { right: 60, key: 1 };
+  const cases: readonly (readonly [Readonly<Record<string, number>>, Readonly<Record<string, number>> | undefined, number, readonly string[]])[] = [
+    [drawn, undefined, 60, []],
+    [drawn, drawn, 60, []],
+    [{ ...drawn, right: 20 }, drawn, 60, ["conflict"]],
+    [{ ...drawn, right: 0 }, drawn, 60, ["conflict"]],
+    [{ key: 1, left: 5 }, drawn, 60, []],
+    [{ right: 20, key: 0 }, drawn, 20, []],
+    [drawn, { right: 20 }, 60, []],
+  ];
+  for (const [values, from, expected, kinds] of cases) {
+    const [read, told] = pose(door, values, from);
+    assert.deepEqual([read.right, told], [expected, kinds], JSON.stringify([values, from]));
+  }
+  const geared = doors([latch, { type: "table", id: "gear", leader: left, follower: right, rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 90 }] }], "follower");
+  assert.deepEqual(pose(geared, { left: 10, key: 1 }, { left: 10, key: 1 })[1], []);
+  assert.deepEqual(pose(geared, { left: 30, key: 1 }, { left: 10, key: 1 })[1], ["conflict"]);
+  const gauge = doors([latch, { type: "table", id: "gauge", leader: left, follower: key, rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 1 }] }]);
+  assert.deepEqual(pose(gauge, { left: 90, right: 7 }, { left: 45, right: 6 }), [{ left: 90, right: 6, wheel: 0, key: 1 }, ["conflict"]]);
 });
 
 test("a channel that a coupling sets takes no value of its own", (): void => {

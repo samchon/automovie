@@ -19,10 +19,15 @@ export interface IAutoMovieGeometryPartPoseReader {
    * Evaluate requested public ports and controls at the supplied absolute control values.
    *
    * Rejects unknown, unrequested, non-writable or conflicting control writes, and reports
-   * range or engaged-latch findings while returning the evaluated pose.
+   * range findings while returning the evaluated pose.
+   *
+   * @param from The values from which the model moves here. A latch that is shut at both
+   *   keeps its coordinate where it is there, and another value is told. Absent, the pose
+   *   stands alone and every latch holds what it finds.
    */
   pose(
     values: Readonly<Record<string, number>>,
+    from?: Readonly<Record<string, number>>,
   ): IAutoMovieResult<
     IAutoMoviePartPose,
     IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
