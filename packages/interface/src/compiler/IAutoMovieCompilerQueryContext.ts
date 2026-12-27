@@ -1,4 +1,4 @@
-import type { IChild, IChildren, IKey, IName } from "../internal/projection";
+import type { IAutoMovieCompilerLocation } from "./IAutoMovieCompilerLocation";
 import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
 import type { IAutoMovieCompilerRequest } from "./IAutoMovieCompilerRequest";
 import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
@@ -43,6 +43,44 @@ export interface IAutoMovieCompilerQueryContext {
 }
 
 export namespace IAutoMovieCompilerQueryContext {
+  /** Only source positions are metadata. Keep ordinary location fields. */
+  export type IName<Value, Name extends keyof Value> = Name extends "location"
+    ? Value extends Partial<Record<"location", IAutoMovieCompilerLocation>>
+      ? never
+      : Name
+    : Name;
+
+  /** Observe branch-specific keys without reading a whole union. */
+  export type IKey<Value> = Value extends readonly unknown[]
+    ? number | "length"
+    : Value extends object
+      ? IAutoMovieCompilerQueryContext.IName<Value, keyof Value>
+      : never;
+
+  /** Preserve the value of a present key across nullable branches. */
+  export type IChild<Value, Name> = Value extends object
+    ? Name extends keyof Value
+      ? Value[Name]
+      : never
+    : never;
+
+  /** Observe one key or its absence, including on a null parent. */
+  export interface IChildren<Value> {
+    /**
+     * Read only the requested branch.
+     *
+     * A present null or undefined retains its projection. An absent field
+     * returns undefined and remains a dependency.
+     */
+    child<Name extends IAutoMovieCompilerQueryContext.IKey<Value>>(
+      name: Name,
+    ):
+      | IAutoMovieCompilerQueryContext.IProjection<
+          IAutoMovieCompilerQueryContext.IChild<Value, Name>
+        >
+      | undefined;
+  }
+
   /**
    * Project data without authored source positions, including inline nodes.
    *
@@ -56,25 +94,32 @@ export namespace IAutoMovieCompilerQueryContext {
       ? { readonly [Index in keyof Value]: IAutoMovieCompilerQueryContext.IData<Value[Index]> }
       : Value extends object
         ? {
-            readonly [Name in keyof Value as IName<Value, Name>]: IAutoMovieCompilerQueryContext.IData<Value[Name]>;
+            readonly [Name in keyof Value as IAutoMovieCompilerQueryContext.IName<Value, Name>]: IAutoMovieCompilerQueryContext.IData<Value[Name]>;
           }
         : Value;
 
   /** A projection bound to a declaration and the revision of this request. */
   export interface IMember<
     Node extends IAutoMovieDeclaration,
-  > extends IChildren<Node> {
+  > extends IAutoMovieCompilerQueryContext.IChildren<Node> {
     readonly id: string;
     /** Absent fields return undefined. A present undefined retains its wrapper. */
-    field<Name extends IKey<Node>>(
-      name: Name
-    ): IAutoMovieCompilerQueryContext.IField<IChild<Node, Name>> | undefined;
+    field<Name extends IAutoMovieCompilerQueryContext.IKey<Node>>(
+      name: Name,
+    ):
+      | IAutoMovieCompilerQueryContext.IField<
+          IAutoMovieCompilerQueryContext.IChild<Node, Name>
+        >
+      | undefined;
     /** Canonical SHA-256 digest over all declared fields of this member. */
     digest?(): string;
   }
 
   /** Only reading value observes the full subtree. A numeric key observes one slot, and `length` observes the list extent including holes. */
-  export interface IProjection<Value> extends IAutoMovieCompilerQueryContext.IField<Value>, IChildren<Value> {
+  export interface IProjection<Value>
+    extends
+      IAutoMovieCompilerQueryContext.IField<Value>,
+      IAutoMovieCompilerQueryContext.IChildren<Value> {
     /** The first row with the id owns it. A missing id remains a tracked negative dependency. */
     named(id: Value extends readonly Readonly<Record<"id", string>>[] ? string : never):
       Value extends readonly (infer Element)[] ? IAutoMovieCompilerQueryContext.IProjection<Element> | undefined : never;

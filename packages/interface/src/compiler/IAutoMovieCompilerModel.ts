@@ -14,6 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "..";
 import type { IAutoMovieGeneratorInputs } from "./IAutoMovieGeneratorInputs";
+import type { IAutoMovieModelProductSubjects } from "./IAutoMovieModelProductSubjects";
 
 /**
  * Demand independent projections of a declared or supplied model.
@@ -196,21 +197,13 @@ export declare namespace IAutoMovieCompilerModel {
     readonly force: number;
   }
 
-  /** Only products with distinct source requirements narrow the common input. */
+  /** Only products registered in `IAutoMovieModelProductSubjects` narrow the common model input. */
   export type ISubject<Name extends keyof IAutoMovieModelProducts> =
-    Name extends "tailorMeasurements" | "bodySections" | "anthropometry" | "measure" | "bodyMeasure" | "skeleton" | "humanoid" | "site" | "polygon" | "polygonBind" | "polygonModules"
-      ? IAutoMovieCompilerModel.IInput<"human">
-      : Name extends "skin" | "skinPreparation" | "appearance"
-        ? IAutoMovieCompilerModel.IInput<"skin">
-        : Name extends "rig"
-          ? IAutoMovieCompilerModel.IInput<Exclude<keyof IAutoMovieGeneratorInputs, "garment" | "dressing">>
-          : Name extends "cut"
-            ? IAutoMovieCompilerModel.IInput<"garment">
-            : Name extends "wearer"
-              ? IAutoMovieCompilerModel.IInput<"model" | "supplied-model" | Exclude<keyof IAutoMovieGeneratorInputs, "garment">>
-              : Name extends "wearerSkin" | "garmentMeasurements" | "section" | "layers" | "fit" | "dressed"
-                ? IAutoMovieCompilerModel.IInput<"dressing">
-                : IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication;
+    Name extends keyof IAutoMovieModelProductSubjects
+      ? IAutoMovieCompilerModel.IInput<
+          IAutoMovieModelProductSubjects[Name] & IAutoMovieModelProductSubjects.Tag
+        >
+      : IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication;
 
   /** One product discriminator, independent of the source's spelling. */
   export interface ISelection<Name extends keyof IAutoMovieModelProducts> {

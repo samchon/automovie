@@ -34,9 +34,20 @@ import type { IAutoMovieModelRig } from "./declaration/IAutoMovieModelRig";
 import type { IAutoMovieModelSubstance } from "./declaration/IAutoMovieModelSubstance";
 
 /**
- * Result types indexed by independent product query.
+ * Open registry of result types indexed by independent product query.
  *
- * Requesting one product never implies computing the others.
+ * A generator package adds its own products here by module augmentation alongside
+ * `IAutoMovieGeneratorInputs` and `IAutoMovieModelProductSubjects`, without editing
+ * `@automovie/interface`. Requesting one product never implies computing the others.
+ *
+ *     declare module "@automovie/interface" {
+ *       interface IAutoMovieModelProducts {
+ *         readonly gaitProfile: IGaitProfile;
+ *       }
+ *       interface IAutoMovieModelProductSubjects {
+ *         readonly gaitProfile: "horse";
+ *       }
+ *     }
  */
 export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
   /** Lossless mapping from authored features to published part and cell ids. */
