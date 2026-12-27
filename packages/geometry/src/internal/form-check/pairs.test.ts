@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
 
 import { pairs } from "./pairs";
+import { placeForm } from "./placeForm";
 
 const part = (id: string, x: number): IAutoMovieModelPart => ({
   id,
@@ -26,8 +27,9 @@ const TWO: IAutoMovieModel = model([part("left", -2), part("right", 2)]);
 
 describe("pairs", (): void => {
   test("reports only the pairs whose relation or gap departs from the expectation", (): void => {
-    assert.deepEqual(pairs(TWO, [{ part: "left", other: "right", relation: "apart", gap: { min: 2.9, max: 3.1 } }], 0.01), []);
-    const findings = pairs(TWO, [
+    const placed = placeForm(TWO);
+    assert.deepEqual(pairs(placed, [{ part: "left", other: "right", relation: "apart", gap: { min: 2.9, max: 3.1 } }], 0.01), []);
+    const findings = pairs(placed, [
       { part: "right", other: "left", relation: "touching" },
       { part: "left", other: "right", relation: "apart", gap: { min: 0, max: 1 } },
     ], 0.01);

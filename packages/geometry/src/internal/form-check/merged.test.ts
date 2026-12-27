@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
 
 import { merged } from "./merged";
+import { placeForm } from "./placeForm";
 
 const part = (id: string, x: number): IAutoMovieModelPart => ({
   id,
@@ -26,7 +27,7 @@ const TWO: IAutoMovieModel = model([part("left", -2), part("right", 2)]);
 
 describe("merged", (): void => {
   test("places every part and joins their triangles into one unwelded form", (): void => {
-    const form = merged(TWO);
+    const form = merged(placeForm(TWO));
     // Each flat-shaded cube carries 24 corners and 12 triangles.
     assert.equal(form.positions.length, 48 * 3);
     assert.equal(form.indices!.length, 72);

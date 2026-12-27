@@ -3,6 +3,8 @@ import { describe, test } from "vitest";
 import { nclose, ulps } from "@automovie/config";
 import type { IAutoMovieMesh, IAutoMovieModel, IAutoMovieModelContact, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieGeometryMeshCrossingQuery } from "../../geometry/intersection/AutoMovieGeometryMeshCrossingQuery";
+import { checkFormExpectation } from "../form-check/checkFormExpectation";
 import { measureModelContacts } from "./measureModelContacts";
 
 const QUADS: readonly (readonly number[])[] = [
@@ -42,6 +44,111 @@ const pair = (b: IAutoMovieModelPart): IAutoMovieModelContact => measureModelCon
 const close = (x: number, y: number): boolean => nclose(x, y, ulps(4, 8));
 
 describe("measureModelContacts", () => {
+  test("places a hundred parts once and surveys only the requested pair", () => {
+    let realizations: number = 0;
+    const reads: number[] = new Array<number>(100).fill(0);
+    const row: IAutoMovieModel = model(reads.map((_, i): IAutoMovieModelPart => {
+      const x: number = 4 * i;
+      const mesh: IAutoMovieMesh = box({ x, y: 0, z: 0 }, { x: x + 1, y: 1, z: 1 });
+      Object.defineProperty(mesh.positions, 0, {
+        get(): number {
+          ++reads[i]!;
+          return x;
+        },
+      });
+      return part(String(i), {
+        type: "mesh",
+        get mesh(): IAutoMovieMesh {
+          ++realizations;
+          return mesh;
+        },
+      });
+    }));
+    const forward = { part: "2", other: "99", relation: "touching" } as const;
+    const reversed = { ...forward, part: "99", other: "2" };
+    const requests = [reversed, forward, reversed];
+    const check = checkFormExpectation(row, { contact: 0, pairs: requests });
+    assert.deepEqual(check.loose, ["box", "hull"]);
+    const first = check.findings[0]!.measured;
+    assert.deepEqual(first, { ...forward, relation: "apart", gap: 387, inside: 0, otherInside: 0 });
+    assert.deepEqual(check.findings, requests.map((expected) => ({
+      field: "pairs", subject: "form", expected, measured: first,
+    })));
+    assert.ok(check.findings.every((f) => f.measured === first));
+    // Corner zero starts six triangles. Two bounds reads, three per
+    // triangle for centroid and edges, one for the gap, none for winding.
+    const work: number[] = [realizations, reads.filter(Boolean).length, reads[2]!, reads[99]!];
+    reads.fill(0);
+    realizations = 0;
+    assert.deepEqual(checkFormExpectation(row, { contact: 0, pairs: [] }), {
+      findings: [], loose: ["box", "hull"],
+    });
+    work.push(realizations, reads.filter(Boolean).length);
+    const full = measureModelContacts(row, { contact: 3 });
+    assert.equal(full.length, 4950);
+    for (const record of full) {
+      const gap: number = (Number(record.other) - Number(record.part)) * 4 - 1;
+      assert.deepEqual(record, {
+        part: record.part, other: record.other, gap, inside: 0, otherInside: 0,
+        relation: gap === 3 ? "touching" : "apart",
+      });
+    }
+    assert.deepEqual(work, [100, 2, 26, 26, 100, 0]);
+  });
+
+  test("prepares ten nested shells once in both crossing directions", () => {
+    let reads: number = 0;
+    const shells: IAutoMovieModelPart[] = [];
+    for (let r: number = 1; r <= 10; ++r) {
+      const mesh = box({ x: -r, y: -r, z: -r }, { x: r, y: r, z: r });
+      Object.defineProperty(mesh.positions, 0, {
+        get(): number {
+          ++reads;
+          return -r;
+        },
+      });
+      shells.push(part(String(r), { type: "mesh", mesh }));
+    }
+    const report = measureModelContacts(model(shells), { contact: 0 });
+    assert.equal(report.length, 45);
+    for (const record of report)
+      assert.deepEqual(record, {
+        part: record.part, other: record.other, relation: "contained",
+        inside: 1, otherInside: 0, gap: Number(record.other) - Number(record.part),
+      });
+    // Survey and gap take 26 reads. Winding adds one for rounding and six
+    // for triangle corners. A single crossing snapshot reads six more.
+    assert.equal(reads, 10 * (26 + 7 + 6));
+  });
+
+  test("agrees with both directed crossing lists at faces, edges and piercings", () => {
+    for (const shift of [0, 0.5, 1]) {
+      const other = box({ x: shift, y: shift, z: 0 }, { x: 1 + shift, y: 1 + shift, z: 1 });
+      const there = AutoMovieGeometryMeshCrossingQuery.measure(unit, other);
+      const back = AutoMovieGeometryMeshCrossingQuery.measure(other, unit);
+      assert.equal(there.length + back.length > 0, shift !== 1);
+      const b = part("b", { type: "mesh", mesh: other });
+      for (const parts of [[a, b], [b, a]])
+        assert.equal(measureModelContacts(model(parts), { contact: 0 })[0]!.relation,
+          there.length + back.length ? "crossing" : "touching");
+    }
+  });
+
+  test("admits all form parts before an empty or partial contact request", () => {
+    const empty = part("unused", { type: "mesh", mesh: { ...unit, indices: [] } });
+    const partial = model([a, moved(3), empty]);
+    assert.throws(() => checkFormExpectation(partial, { pairs: [], contact: -1 }),
+      /nonnegative contact distance/);
+    assert.throws(() => checkFormExpectation(partial, { pairs: [], contact: 0 }),
+      /model contact part "unused" has no triangle/);
+    assert.throws(() => checkFormExpectation(partial, {
+      pairs: [{ part: "a", other: "b", relation: "apart" }], contact: 0,
+    }), /model contact part "unused" has no triangle/);
+    const broken = part("broken", { type: "mesh", mesh: { ...unit, indices: [0, 1] } });
+    assert.throws(() => checkFormExpectation(model([empty, broken]), { pairs: [], contact: -1 }),
+      /form part "broken"/);
+  });
+
   test("classifies cube pairs as apart, touching, crossing or contained with face gaps", () => {
     const apart: IAutoMovieModelContact = pair(moved(1.5));
     assert.ok(apart.relation === "apart" && close(apart.gap, 0.5) && apart.inside === 0 && apart.otherInside === 0, JSON.stringify(apart));

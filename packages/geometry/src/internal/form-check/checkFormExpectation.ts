@@ -8,12 +8,14 @@ import type {
 } from "@automovie/interface";
 
 import { buildConvexHull } from "../mesh-building/buildConvexHull";
+import type { IFormPart } from "./IFormPart";
 import { MUTANTS } from "./MUTANTS";
 import { SHAPE_FIELDS } from "./SHAPE_FIELDS";
 import { boxOf } from "./boxOf";
 import { checkFormExpectationShape } from "./checkFormExpectationShape";
 import { merged } from "./merged";
 import { pairs } from "./pairs";
+import { placeForm } from "./placeForm";
 import { pointsOf } from "./pointsOf";
 
 /**
@@ -22,11 +24,11 @@ import { pointsOf } from "./pointsOf";
  * reject.
  *
  * Every part is realized and placed in the model frame as
- * `measureModelContacts` places it, and the placed parts are merged into one
- * mesh by concatenation. Each given field is then measured: `size` from the
+ * `measureModelContacts` places it. Shape fields share one concatenated
+ * mesh. Each given field is then measured: `size` from the
  * merged positions' axis-aligned extents, `pieces` and `genera` from
  * `measureMeshPieces`, `solid` and `empty` from `createMeshWindingQuery`, and
- * `pairs` from `measureModelContacts` with the expectation's `contact`. Each
+ * `pairs` by the same pair measurement as `measureModelContacts`. Each
  * failure becomes one finding naming its field, its subject and the measured
  * value against the expected one.
  *
@@ -67,21 +69,19 @@ export function checkFormExpectation(
       throw new Error(`A form expectation pair names "${pair.part}" twice.`);
   }
 
-  const form: IAutoMovieMesh = merged(model);
-  const findings: IAutoMovieFormCheck.IFinding[] = checkFormExpectationShape(
-    "form",
-    form,
-    expectation,
-  );
-  if (expectation.pairs !== undefined)
-    findings.push(...pairs(model, expectation.pairs, expectation.contact!));
-
+  const parts: IFormPart[] = placeForm(model);
   const loose: IAutoMovieFormExpectation.Mutant[] = [];
   const shaped: boolean = SHAPE_FIELDS.some(
     (field: keyof IAutoMovieFormExpectation): boolean =>
       expectation[field] !== undefined,
   );
-  const points: IAutoMovieVector3[] = shaped ? pointsOf(form) : [];
+  const form: IAutoMovieMesh | null = shaped ? merged(parts) : null;
+  const findings: IAutoMovieFormCheck.IFinding[] = form
+    ? checkFormExpectationShape("form", form, expectation)
+    : [];
+  if (expectation.pairs !== undefined)
+    findings.push(...pairs(parts, expectation.pairs, expectation.contact!));
+  const points: IAutoMovieVector3[] = form ? pointsOf(form) : [];
   for (const mutant of MUTANTS) {
     const own: IAutoMovieFormCheck.IFinding[] = shaped
       ? checkFormExpectationShape(
