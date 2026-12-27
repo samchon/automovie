@@ -380,6 +380,29 @@ describe("renderDrawnVideo", (): void => {
     }
   });
 
+  test("aborts once if the observer refuses either initial frame request", async () => {
+    for (const frame of [0, 1]) {
+      const { events, props }: IHost = host(SUBJECT, {
+        observe: (activity): void => {
+          if (activity.stage === "draw-frame" && activity.type === "requested" && activity.frame === frame)
+            throw new Error("Observer unavailable");
+        },
+        streamEncode: {
+          begin: async () => ({
+            writeFrame: async (): Promise<void> => void events.push("stream-frame"),
+            end: async (): Promise<void> => void events.push("stream-end"),
+            abort: async (): Promise<void> => void events.push("stream-abort"),
+          }),
+        },
+      });
+      const result = await renderDrawnVideo(props);
+      assert.ok(!result.success);
+      assert.equal(result.errors[0]?.reason, "Observer unavailable");
+      assert.equal(events.filter((event) => event.startsWith("frame ")).length, frame);
+      assert.deepEqual(events.filter((event) => event.startsWith("stream")), ["stream-abort"]);
+    }
+  });
+
   test("aborts the encoder when the session throws instead of refusing its first frame", async (): Promise<void> => {
     for (const part of ["frame", "flow"] as const) {
       const { events, props }: IHost = host(SUBJECT, {

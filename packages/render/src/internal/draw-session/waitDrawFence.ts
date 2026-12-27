@@ -7,9 +7,8 @@ import type { IDrawPixelPackContext } from "./IDrawPixelPackContext";
  * returns to the event loop, so each probe runs in a later task, as MDN's
  * WebGL best practices poll a flushed fence on a timer. No core spins while
  * waiting: each delay is {@link WAIT_OVERSHOOT} of the time already waited, at
- * least one millisecond, so a probe lands at most that share after the fence
- * completes and a wait of `T` ms takes `O(log T)` probes. three's `probeAsync`
- * probes every 4 ms, whatever the wait.
+ * least one millisecond. The event loop may defer the task further. Three's
+ * `probeAsync` requests a fixed 4 ms interval.
  *
  * @param context The WebGL2 context that created `sync`.
  * @param sync The fence placed and flushed after the commands to wait on.

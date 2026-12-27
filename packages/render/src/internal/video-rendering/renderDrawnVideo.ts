@@ -476,10 +476,10 @@ export async function renderDrawnVideo(
     while (!refused && asked < times.length && drawing.length < ahead.depth)
       drawing.push(draw(asked++));
   }
-  fill();
   let filmTime: number | undefined;
   let path: string = "$input.session.frame";
   try {
+    fill();
     for (const [index, seconds] of times.entries()) {
       filmTime = seconds;
       path = "$input.session.frame";

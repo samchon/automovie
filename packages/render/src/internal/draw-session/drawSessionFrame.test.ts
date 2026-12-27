@@ -7,10 +7,43 @@ import type {
   IAutoMovieDrawnSurfacePoint,
 } from "@automovie/interface";
 
+import { closeDrawSession } from "./closeDrawSession";
 import { drawSessionFrame } from "./drawSessionFrame";
 import type { IDrawSession } from "./IDrawSession";
 
 describe("drawSessionFrame", (): void => {
+  test("reports the first refused pass before draining the last one at close", async () => {
+    let release!: () => void;
+    const gate: Promise<void> = new Promise((resolve) => {
+      release = resolve;
+    });
+    const events: string[] = [];
+    const base = session();
+    const current: IDrawSession = {
+      ...base,
+      page: {
+        ...base.page,
+        evaluate: async (): Promise<never> => {
+          events.push("ask");
+          if (events.length === 1) throw new Error("First refusal");
+          await gate;
+          events.push("last");
+          throw new Error("Second refusal");
+        },
+        close: async (): Promise<void> => {
+          events.push("close");
+        },
+      },
+    };
+    await assert.rejects(drawSessionFrame(current, 0, ["beauty", "depth"]), /First refusal/);
+    const closing = closeDrawSession(current);
+    await Promise.resolve();
+    assert.deepEqual(events, ["ask", "ask"]);
+    release();
+    await closing;
+    assert.deepEqual(events, ["ask", "ask", "last", "close"]);
+  });
+
   test("draws each pass of one second as a plain film request at the subject's size", async (): Promise<void> => {
     const calls: IAutoMovieDrawCall[] = [];
     const passes: IAutoMovieDrawnPass[] = await withDraw(
