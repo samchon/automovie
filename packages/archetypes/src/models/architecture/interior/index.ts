@@ -4,6 +4,7 @@ export * from "./AutoMovieArchetypeControl";
 export * from "./AutoMovieArchetypeKitchenSink";
 export * from "./AutoMovieArchetypeMicrowave";
 export * from "./AutoMovieArchetypeMirror";
+export * from "./AutoMovieArchetypeMixer";
 export * from "./AutoMovieArchetypeRange";
 export * from "./AutoMovieArchetypeRefrigerator";
 export * from "./AutoMovieArchetypeShower";

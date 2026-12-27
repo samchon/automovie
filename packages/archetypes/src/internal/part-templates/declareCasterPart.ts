@@ -1,0 +1,137 @@
+import type {
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
+
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { PART_FRAMES } from "./PART_FRAMES";
+import { asPartUse } from "./asPartUse";
+import { declareTyrePart } from "./declareTyrePart";
+import { partPort } from "./partPort";
+
+/**
+ * Declare an independent swivel-and-roll caster preserving both coordinates through optional braking.
+ */
+export function declareCasterPart(
+  params: AutoMovieArchetypeWheelModule.ICasterParams = {},
+): IAutoMoviePartAssembly {
+  const wheelRadius = params.wheelRadius ?? 0.06;
+  const wheelWidth = params.wheelWidth ?? 0.03;
+  const trail = params.trail ?? 0.03;
+  const forkDrop = params.forkDrop ?? 0.08;
+  const braked: boolean = params.braked ?? true;
+  const material: string = params.material ?? "rubber";
+
+  const wheelUse =
+    params.wheel !== undefined
+      ? asPartUse(params.wheel)
+      : A.use(
+          declareTyrePart({
+            radius: wheelRadius,
+            width: wheelWidth,
+            boreRadius: 0.008,
+            material,
+            weight: { type: "measured", kg: 0.35 },
+          }),
+        );
+
+  const mountPlate: IAutoMoviePartLeaf = A.leaf({
+    element: {
+      shape: { type: "box", width: 0.08, height: 0.01, depth: 0.08 },
+      material: "steel",
+      weight: { type: "density", kgPerM3: 7850 },
+    },
+    ports: {
+      top: partPort([0, 0.005, 0], "base"),
+      kingpin: partPort([0, -0.005, 0], "support"),
+    },
+  });
+
+  const fork = A.frame({
+    kingpin: partPort([0, 0, 0], "base"),
+    axle: partPort(
+      [scaled(-0.5, wheelWidth), scaled(-1, forkDrop), scaled(-1, trail)],
+      "support",
+      PART_FRAMES.Y_TO_POS_X_ROLL,
+    ),
+  });
+
+  const shoulder = scaled(0.1, wheelWidth);
+  const controls: Readonly<Record<string, IAutoMoviePartAssembly.Control>> =
+    braked
+      ? {
+          swivel: { joint: "swivel" },
+          roll: { joint: "roll" },
+          brake: { channel: "brake" },
+        }
+      : {
+          swivel: { joint: "swivel" },
+          roll: { joint: "roll" },
+        };
+
+  return A.assemble({
+    base: "plate",
+    uses: {
+      plate: A.use(mountPlate),
+      fork: A.use(fork),
+      wheel: wheelUse,
+    },
+    joins: {
+      swivel: A.hinge(
+        A.ref("plate", "kingpin"),
+        A.ref("fork", "kingpin"),
+        "endless",
+      ),
+      roll: A.hinge(A.ref("fork", "axle"), A.ref("wheel", "seat"), "endless"),
+    },
+    ports: {
+      base: A.ref("plate", "top"),
+      mark: A.ref("wheel", "mark"),
+    },
+    controls,
+    bands: {
+      road: {
+        at: A.ref("wheel", "tread"),
+        axis: { joint: "roll" },
+        coaxialGap: 0,
+        coaxialAngle: 0,
+        radius: wheelRadius,
+        interval: [shoulder, difference(wheelWidth, shoulder)],
+        material,
+      },
+    },
+    ...(braked
+      ? {
+          rig: {
+            channels: [
+              {
+                id: "brake",
+                unit: "share",
+                range: { least: 0, most: 1 },
+                rest: 0,
+              },
+            ],
+            couplings: [
+              {
+                type: "latch",
+                id: "brakeSwivel",
+                locked: { of: "swivel" },
+                by: { of: "brake" },
+                free: { least: 0, most: 0.5 },
+              },
+              {
+                type: "latch",
+                id: "brakeRoll",
+                locked: { of: "roll" },
+                by: { of: "brake" },
+                free: { least: 0, most: 0.5 },
+              },
+            ],
+          },
+        }
+      : {}),
+  });
+}
