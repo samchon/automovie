@@ -106,7 +106,7 @@ export function boundContactRates(
       let repaired = false;
       for (let i = first - 1; i <= last; ++i) {
         const left = poses[i]!;
-        const right = knots[i + 1]!.before?.bodies.find((one) => one.body === body) ?? poses[i + 1]!;
+        const right = (knots[i + 1]!.before?.bodies.find((one) => one.body === body) ?? poses[i + 1])!;
         const h = knots[i + 1]!.second - knots[i]!.second;
         const a = left.values[axis]!;
         const b = right.values[axis]!;

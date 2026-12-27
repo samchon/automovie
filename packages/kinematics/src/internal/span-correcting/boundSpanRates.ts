@@ -20,7 +20,8 @@ export function boundSpanRates(
     return null;
   const low = new Float64Array(n);
   const high = new Float64Array(n);
-  low[n - 1] = high[n - 1] = guide[n - 1]!;
+  low[n - 1] = guide[n - 1]!;
+  high[n - 1] = guide[n - 1]!;
   for (let i = n - 2; i >= 0; --i) {
     const h = times[i + 1]! - times[i]!;
     const m = (values[i + 1]! - values[i]!) / h;

@@ -1271,17 +1271,19 @@ for (const boundary of ["resumed", "locked"] as const)
           coordinates: [{ body: "spindle", of: "pin", axis: "turn" }],
         }] : []),
         goalOnValue({ id: "arrive", body: "spindle", of: "pin", axis: "turn", at: atMoment("end"),
-          value: locked ? 11 / 256 : 1, spread: 0 }),
+          value: locked ? 11 / 256 : 255 / 256, spread: 0 }),
       ],
     }, (whole) => {
       const base = acceptStaged(layBase(whole));
       const begin = whole.schedule.seconds.indexOf(7 / 8);
       assert.ok(begin >= 0);
       const timed = locked ? whole : { ...whole, begin };
+      // Resumed prefix ends at (245/256, 21/32) at 7/8 s. Reaching 255/256 at 1 s
+      // with a free terminal rate still needs 2 * |10/256 - 21/256| / (1/8)^2 = 5.5.
       const curve: IAutoMovieStagedCurve = {
         kind: "scalar", width: 1, times: Float64Array.of(0, 7 / 8, 1),
         coefficients: locked ? Float64Array.of(0, 0, 0, 0, 0, 0, 3, -2)
-          : Float64Array.of(0, 0, 3, -2, 245 / 256, 21 / 32, -9 / 4, -2),
+          : Float64Array.of(0, 0, 3, -2, 245 / 256, 21 / 32, -3, 2),
       };
       const piece = { ...base.pieces[0]!, coordinates: [curve] };
       const movement: IMovement = {
@@ -1296,6 +1298,14 @@ for (const boundary of ["resumed", "locked"] as const)
       assert.equal(last.certain, 0.5);
       assert.ok(last.interval.start >= 7 / 8);
       assert.equal(timing.violations.filter(({ of }) => of.type === "limit" && of.field === "acceleration").at(-1)!.certain, 0.5);
+      if (!locked) {
+        // Without a finished prefix at 7/8 s, that interior correction knot is free.
+        const unresumed = acceptStaged(checkMovement(whole, movement, null, null));
+        const unresumedLast = unresumed.checked.violations
+          .filter(({ of }) => of.type === "limit" && of.field === "acceleration")
+          .at(-1)!;
+        assert.equal(unresumedLast.certain, 0);
+      }
     });
   });
 
