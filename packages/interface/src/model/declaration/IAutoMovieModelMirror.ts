@@ -5,8 +5,8 @@
  * The author states one side. The compiler makes each solid once, stands its image across
  * the plane, and turns, slides and touches there as the stated side does: the same value of
  * both joints gives the mirrored motion. The rest of the model names the images like any
- * other part, joint or site. An image is stated nowhere else, and it is held by nothing but
- * its source, so no connection places it.
+ * other part, joint or site. A generated image takes its placement from its source, so no
+ * connection places it. A pair of already stated names only joins the symmetry.
  *
  * What is not named in `pairs` lies in the middle and maps onto itself. The mirror becomes a
  * symmetry of the rig under its `id`, so a motion of one side can be mapped to the other.
