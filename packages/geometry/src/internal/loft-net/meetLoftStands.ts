@@ -26,7 +26,8 @@ const FAR: number = 2;
  * Each step goes to where the tangent planes of the skins meet. Two skins meet along a
  * line, and the step then has no share along it. The closest place on every part is
  * walked to from the last one. On the way the skins can run along each other, so the steps
- * are damped and bounded there, and only the place that is found decides.
+ * are damped and bounded there, and only the place that is found decides. A step that comes
+ * no closer, as over an edge or a hollow, is halved until it does.
  *
  * @param cells A cell of every part near the place.
  * @returns The place with the closest place of every part, or null where the skins run along
@@ -47,10 +48,18 @@ export function meetLoftStands({ stands, cells, from }: {
 } | null {
   const near: number = MET * Math.min(...stands.map(({ part }) => part.solid.detail));
   let at: Vector = from;
-  let last: readonly number[] = cells;
+  /** The closest place yet, the step from there, and what is left there. */
+  let last: { readonly at: Vector; readonly cells: readonly number[]; readonly step: Vector; readonly left: number } | null = null;
+  let share: number = 1;
   for (let round: number = 0; round < STEPS; ++round) {
-    const places: ILoftPlace[] = stands.map((stand, i) => walkOnStand(stand, last[i]!, at[0], at[1], at[2]));
-    last = places.map(({ cell }) => cell);
+    const known: readonly number[] = last?.cells ?? cells;
+    const places: ILoftPlace[] = stands.map((stand, i) => walkOnStand(stand, known[i]!, at[0], at[1], at[2]));
+    const left: number = places.reduce((sum, { distance }) => sum + distance * distance, 0);
+    if (last && left >= last.left) {
+      share /= 2;
+      at = [last.at[0] + share * last.step[0], last.at[1] + share * last.step[1], last.at[2] + share * last.step[2]];
+      continue;
+    }
     const [one, two, three] = places as [ILoftPlace, ILoftPlace, ILoftPlace | undefined];
     if (places.every(({ distance }) => Math.abs(distance) <= near)) {
       const along: Vector = cross(one.normal, two.normal);
@@ -73,7 +82,8 @@ export function meetLoftStands({ stands, cells, from }: {
     ];
     const way = (i: 0 | 1 | 2): number => -(a * one.normal[i] + b * two.normal[i] + (three ? c * three.normal[i] : 0));
     const step: Vector = [way(0), way(1), way(2)];
-    const share: number = Math.min(1, FAR * Math.max(Math.abs(d), Math.abs(e), Math.abs(f)) / (hypotBinary64(...step) || 1));
+    last = { at, cells: places.map(({ cell }) => cell), step, left };
+    share = Math.min(1, FAR * Math.max(Math.abs(d), Math.abs(e), Math.abs(f)) / (hypotBinary64(...step) || 1));
     at = [at[0] + share * step[0], at[1] + share * step[1], at[2] + share * step[2]];
   }
   return null;
