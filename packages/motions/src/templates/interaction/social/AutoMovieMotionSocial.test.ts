@@ -144,7 +144,8 @@ const attends = (id: string, target: string) => ({ frame: tip(id), axis: { x: 0,
 
 function flightSides(played: Required<IPlayedActs>, group: string) {
   const seconds = played.motion.instants.filter(({ statement }) => statement.path[0] === group &&
-    ["leave", "contact", "parts", "land", "end"].includes(String(statement.path.at(-1)))).map(({ second }) => second);
+    ["leave", "contact", "parts", "land", "end"].includes(String(statement.path.at(-1))))
+    .flatMap(({ second }) => second === null ? [] : [second]);
   const feet = ["foot0", "foot1", "foot2", "foot3"];
   return traceContact(played, seconds, { one: ["flank0", ...feet], two: ["flank1", ...feet] });
 }
