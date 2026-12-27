@@ -51,9 +51,14 @@ export function readState(
   const scene: IMeasuringScene = sweepScene(ground, pose, part.unknowns);
   const findings: StagedFinding[] = [];
   const rows: IPoseRow[][] = ranks.map((): IPoseRow[] => []);
-  const rankOf = (phase: number, rank: number): IPoseRow[] => rows[ranks.findIndex(
-    (one) => one.phase === phase && one.rank === rank,
-  )]!;
+  // The same rank can receive many statements, pairs and masses. Keep
+  // the first occurrence, just as a scan from the first row would.
+  const byPhase: Map<number, IPoseRow[]>[] = [];
+  ranks.forEach(({ phase, rank }, i) => {
+    const group = byPhase[phase] ??= new Map<number, IPoseRow[]>();
+    if (!group.has(rank)) group.set(rank, rows[i]!);
+  });
+  const rankOf = (phase: number, rank: number): IPoseRow[] => byPhase[phase]!.get(rank)!;
 
   rankOf(0, 0).push(...rigRows(problem, scene, pose, findings));
   for (const number of ties)

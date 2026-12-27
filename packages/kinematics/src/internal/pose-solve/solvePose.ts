@@ -66,7 +66,7 @@ function reuse(
 ): IPoseProblem | null {
   const before = problem.props;
   if (props.staging !== before.staging || props.side !== before.side ||
-      !Object.is(props.second, before.second) || props.solids !== before.solids ||
+      !Object.is(props.second, before.second) ||
       props.boundReach !== before.boundReach) return null;
   const inputs = ({ guess: _guess, former: _former, rounds: _rounds, passing: _passing, rates: _rates, ...rest }: Props) => rest;
   if (!sameValue(inputs(props), inputs(before))) return null;
