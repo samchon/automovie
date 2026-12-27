@@ -158,7 +158,7 @@ function solveBiacromialFromBackWidth(
     const fixed: number | undefined = known[name];
     if (fixed !== undefined) return [fixed, 0];
     const { mean, spread, loadings } = byName[name];
-    return [mean + spread * dot(loadings, traits0), spread * dot(loadings, traits1)];
+    return [mean + shiftHumanMeasure(name, sex, known.stature) + spread * dot(loadings, traits0), spread * dot(loadings, traits1)];
   };
   const [cervicale0, cervicale1] = affine("cervicaleHeight");
   const [acromial0, acromial1] = affine("acromialHeight");
