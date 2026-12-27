@@ -380,6 +380,7 @@ describe("chooseSpans coordinate and attachment-chain target seeding", (): void 
         const statement: number = staging.statements.findIndex((one) => one.statement.id === "aim");
         const choose = (misses: number) => {
           let readings: number = 0;
+          let others: number = 0;
           let named: number = 0;
           const watched = {
             ...staging,
@@ -395,8 +396,12 @@ describe("chooseSpans coordinate and attachment-chain target seeding", (): void 
             ...reads,
             statements: reads.statements.map((one, number) => (number !== statement ? one : {
               ...one,
-              get may() {
+              get moves() {
                 ++readings;
+                return one.moves;
+              },
+              get may() {
+                ++others;
                 return one.may;
               },
             })),
@@ -415,12 +420,15 @@ describe("chooseSpans coordinate and attachment-chain target seeding", (): void 
           assert.equal(result.value.length, 1);
           // Its targets and its edges are the same for every miss, so each of them reads its moments once.
           assert.equal(named, 2);
+          // The missed statement is already open. Only its moves seed the correction.
+          assert.equal(others, 0);
           const [span] = result.value;
           assert.deepEqual([[...span!.violations], span!.worst], [Array.from({ length: misses }, (_, index) => index), misses - 0.5]);
           return readings;
         };
         const some: number = choose(count / 2);
-        assert.ok(some > 0 && choose(count) <= 2 * some, `${some} readings of ${count / 2} misses, ${choose(count)} of ${count}`);
+        const all: number = choose(count);
+        assert.ok(some > 0 && all > 0 && all <= 2 * some, `${some} readings of ${count / 2} misses, ${all} of ${count}`);
       },
     );
   });
