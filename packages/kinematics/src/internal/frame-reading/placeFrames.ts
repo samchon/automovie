@@ -14,27 +14,36 @@ import { placeFrame } from "./placeFrame";
 export function placeFrames(
   props: AutoMovieKinematicsFrameReading.IProps,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> {
-  const known: Map<IAutoMovieResolvedFrame, AutoMovieKinematicsFrameReading.IPlaced> = new Map();
+  const known = new Map<IAutoMovieResolvedFrame, {
+    readonly value: AutoMovieKinematicsFrameReading.IPlaced;
+    readonly warnings: readonly StagedFinding[];
+  }>();
   const placed: AutoMovieKinematicsFrameReading.IPlaced[] = [];
   const warnings: StagedFinding[] = [];
   for (const [index, frame] of props.frames.entries()) {
-    const before: AutoMovieKinematicsFrameReading.IPlaced | undefined = known.get(
-      frame,
-    );
+    // The calculation belongs to a frame, the finding to every use of it.
+    const within = (one: StagedFinding): StagedFinding => ({
+      ...one,
+      segments: ["frames", index, ...one.segments],
+    });
+    const before = known.get(frame);
     if (before) {
-      placed.push(before);
+      placed.push(before.value);
+      for (const warning of before.warnings) warnings.push(within(warning));
       continue;
     }
     const found: IAutoMovieStagingResult<Rule.IFramePlace> = placeFrame(
       props,
       frame,
+      true,
     );
-    const within = (one: StagedFinding): StagedFinding => ({
-      ...one,
-      segments: ["frames", index, ...one.segments],
-    });
-    if (!found.success) return { ...found, errors: found.errors.map(within) };
-    warnings.push(...(found.warnings ?? []).map(within));
+    for (const warning of found.warnings ?? []) warnings.push(within(warning));
+    if (!found.success) return {
+      success: false,
+      value: null,
+      errors: found.errors.map(within),
+      ...(warnings.length > 0 ? { warnings } : {}),
+    };
     const { position, rotation: { x, y, z, w } } = found.value.at;
     // One attitude has two quaternions. The one whose last component that is not 0 is positive is taken, so equal frames have equal bits.
     const turned: boolean = (w || x || y || z) < 0;
@@ -45,7 +54,7 @@ export function placeFrames(
       at: { position, rotation },
       velocity: moveFrame(props.links, found.value),
     };
-    known.set(frame, one);
+    known.set(frame, { value: one, warnings: found.warnings ?? [] });
     placed.push(one);
   }
   return {

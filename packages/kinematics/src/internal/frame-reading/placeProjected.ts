@@ -22,6 +22,7 @@ export function placeProjected(
   of: Rule.IFramePlace,
   bodies: Int32Array,
   along: IAutoMovieVector3,
+  velocityOnly: boolean = false,
 ): IAutoMovieStagingResult<Rule.IFramePlace> {
   const surfaces: Rule.IFrameSurface[] = [];
   const passed: StagedFinding[] = [];
@@ -33,7 +34,7 @@ export function placeProjected(
       continue;
     }
     for (const { link, body: solid, inWorld } of lines?.() ?? listLines(rig))
-      surfaces.push({ link: placeLink(scene, body, link)!, solid, inWorld });
+      surfaces.push({ link: placeLink(scene, body, link, velocityOnly)!, solid, inWorld });
   }
   return addWarnings(
     tellRuled(Rule.placeProjected(of, surfaces, along, scene.tolerance)),

@@ -19,6 +19,8 @@ import { EXCAVATOR_RIG } from "../test/EXCAVATOR_RIG";
 import { FOUR_LEGGED_RIG } from "../test/FOUR_LEGGED_RIG";
 import { acceptStaged } from "../test/acceptStaged";
 import { refuseStaged } from "../test/refuseStaged";
+import { moveFrame } from "./moveFrame";
+import { placeFrame } from "./placeFrame";
 import { placeFrames } from "./placeFrames";
 
 const STILL: IAutoMovieRigidTransform["rotation"] = { x: 0, y: 0, z: 0, w: 1 };
@@ -234,6 +236,21 @@ describe("Frames of every kind", (): void => {
       }
   });
 
+  test("each use of an ambiguous frame has a finding, also before a failed placement", () => {
+    const frame = aim(HAND, HAND, Z);
+    const missing = derive({ type: "base", frame: { type: "body", body: "a", frame: "b" } }, [HAND]);
+    const reused = place([frame, POST, frame]);
+    const separate = place([frame, POST, structuredClone(frame)]);
+    assert.ok(reused.success && separate.success);
+    assert.equal(reused.value[0], reused.value[2]);
+    assert.deepEqual(reused, separate);
+    assert.deepEqual(reused.warnings?.map(({ segments }) => segments), [["frames", 0], ["frames", 2]]);
+    const failed = place([frame, POST, frame, missing, frame]);
+    assert.ok(!failed.success);
+    assert.deepEqual(failed.warnings, reused.warnings);
+    assert.deepEqual(failed.errors.map(({ segments }) => segments), [["frames", 3]]);
+  });
+
   test("a frame without a place is told by its number", (): void => {
     const cases: readonly (readonly [frame: IAutoMovieResolvedFrame, change: Partial<AutoMovieKinematicsFrameReading.IProps>])[] = [
       [HAND, { links: [null, null, null] }],
@@ -247,4 +264,28 @@ describe("Frames of every kind", (): void => {
       assert.deepEqual([finding?.kind, finding?.segments], ["missing", ["frames", 1]], JSON.stringify(frame));
     }
   });
+});
+
+test("a nested frame carries just one twist without losing a source or its warnings", () => {
+  for (const depth of [2, 8, 16]) {
+    let frame = KINDS.carried!;
+    for (let index = 0; index < depth; ++index)
+      frame = derive({ type: "offset", from: NAME, by: {
+        position: { x: 0.01, y: -0.02, z: 0.03 }, rotation: STILL,
+      } }, [frame]);
+    const links = sweepAt(0);
+    const props = { bodies, relations: [], loose: [], links, bases: null, kept: [], tolerance: 1e-3 };
+    const matrix = acceptStaged(placeFrame(props, frame));
+    const moved = acceptStaged(placeFrame(props, frame, true));
+    assert.deepEqual(moved.at, matrix.at);
+    assert.equal(matrix.sources.length, 3);
+    assert.equal(moved.sources.length, 0);
+    assert.equal(moved.given?.length, 6);
+    const expected = moveFrame(links, matrix)!;
+    const actual = acceptStaged(placeFrames({ ...props, frames: [frame] }))[0]!.velocity!;
+    assert.ok(length(subtract(actual.linear, expected.linear)) <= 1e-12);
+    assert.ok(length(subtract(actual.angular, expected.angular)) <= 1e-12);
+    const without = links.map((one, i) => i === 1 ? { ...one, velocities: null } : one);
+    assert.equal(acceptStaged(placeFrames({ ...props, links: without, frames: [frame] }))[0]!.velocity, null);
+  }
 });

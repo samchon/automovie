@@ -24,10 +24,17 @@ import { tellRuled } from "./tellRuled";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-/** Place one frame and tell what moves it. Frames that it names are placed first, and what was assumed for them is told with it. */
+/**
+ * Place one frame and tell what moves it. Frames that it names are placed first,
+ * and what was assumed for them is told with it.
+ *
+ * @param velocityOnly Carry one twist from each leaf when no caller needs the
+ *   individual columns. The same frame rules then act on six values per input.
+ */
 export function placeFrame(
   scene: IFrameScene,
   frame: IAutoMovieResolvedFrame,
+  velocityOnly: boolean = false,
 ): IAutoMovieStagingResult<Rule.IFramePlace> {
   const give = (
     velocity: Required<IAutoMovieStagingVelocity> | null,
@@ -90,7 +97,7 @@ export function placeFrame(
   if (frame.type === "fixed") {
     if (frame.body < 0)
       return { success: true, value: { at: frame.transform, sources: [], given: new Float64Array(6) } };
-    const link: Rule.IFramePlace | null = placeLink(scene, frame.body, frame.link);
+    const link: Rule.IFramePlace | null = placeLink(scene, frame.body, frame.link, velocityOnly);
     return link !== null
       ? { success: true, value: Rule.fixFrame(link, frame.transform) }
       : refuseFrame(
@@ -118,6 +125,7 @@ export function placeFrame(
     const based: IAutoMovieStagingResult<Rule.IFramePlace> = placeFrame(
       { ...scene, links: scene.bases },
       frame.of[0]!,
+      velocityOnly,
     );
     if (!based.success) return based;
     return {
@@ -129,7 +137,7 @@ export function placeFrame(
       },
     };
   }
-  if (rule.type === "mass") return placeMass(scene, frame.bodies);
+  if (rule.type === "mass") return placeMass(scene, frame.bodies, velocityOnly);
 
   const of: Rule.IFramePlace[] = [];
   const named: IAutoMovieStagingResult<Rule.IFramePlace>[] = [];
@@ -137,6 +145,7 @@ export function placeFrame(
     const placed: IAutoMovieStagingResult<Rule.IFramePlace> = placeFrame(
       scene,
       inner,
+      velocityOnly,
     );
     if (!placed.success) return placed;
     of.push(placed.value);
@@ -170,7 +179,7 @@ export function placeFrame(
       named,
     );
   if (rule.type === "projected")
-    return addWarnings(placeProjected(scene, of[0]!, frame.bodies, rule.direction ?? { x: 0, y: -1, z: 0 }), named);
+    return addWarnings(placeProjected(scene, of[0]!, frame.bodies, rule.direction ?? { x: 0, y: -1, z: 0 }, velocityOnly), named);
   const shift: IAutoMovieVector3 = {
     x: rule.shift?.x ?? 0,
     y: rule.shift?.y ?? 0,
