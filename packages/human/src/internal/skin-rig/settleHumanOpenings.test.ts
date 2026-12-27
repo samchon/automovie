@@ -31,6 +31,21 @@ function rows(labels: Int32Array): Float64Array {
 }
 
 describe("openings of a closed skin", (): void => {
+  test("a lost pocket takes the projected sketch row and carries the missing opening finding", () => {
+    const indices = [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0];
+    const coordinates = Float64Array.of(0, 2, 0, 0, 3, 0.25, 0, 4, 0, 1, 0, 0);
+    for (const [x, station, phase] of [[0.5, 3, 0.125], [0.25, 2.5, 0.0625]] as const) {
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      const positions = [0, 0, 0, 1, 0, 0, 0, 1, 0, x, x / 2, 1];
+      const result = settleHumanOpenings({
+        positions, indices, coordinates, owners: ["head.mass", "eye.pocket"],
+      }, [["eye.pocket"]], notes);
+      assert.deepEqual([...result], [0, 2, 0, 0, 3, 0.25, 0, 4, 0, 0, station, phase]);
+      assert.deepEqual([...coordinates.slice(9)], [1, 0, 0]);
+      assert.deepEqual(notes.map(({ node }) => node), ["eye.pocket"]);
+    }
+  });
+
   test("a patch of skin inside an opening joins it and a stray patch joins the skin", (): void => {
     const labels: Int32Array = paint((row, column) =>
       (block(row, column) && !(row === 9 && column === 9)) || (row === 20 && column === 20));

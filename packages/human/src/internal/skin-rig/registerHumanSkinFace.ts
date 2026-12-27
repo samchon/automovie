@@ -22,7 +22,9 @@ import type { prepareHumanFeatures } from "../profile-loft/face/prepareHumanFeat
  * @param notes Takes an entry for each piece of the mouth that does not fit.
  */
 export function registerHumanSkinFace(
-  { landmarks, right, vermilion }: Pick<IHumanFace, "landmarks" | "right" | "vermilion">,
+  { landmarks, right, vermilion, mouth: lips }: Pick<IHumanFace, "landmarks" | "right" | "vermilion"> & {
+    readonly mouth: Pick<IHumanFace["mouth"], "middle">;
+  },
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
   sex: "female" | "male",
   accuracy: number,
@@ -76,7 +78,7 @@ export function registerHumanSkinFace(
     ...(dentition && { dentition }),
     gonion: place("gonion")[0],
     jaw: [jaw[0], jaw[1]],
-    contact: () => stomion[1],
+    contact: (share) => lips.middle(share),
     // The mouth reads the lips' front at their contact and at the labrale only.
     front: (y) => (y === stomion[1] ? stomion[0] : upper[0]),
   }, notes, features);

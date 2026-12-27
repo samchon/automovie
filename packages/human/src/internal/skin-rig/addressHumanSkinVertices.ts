@@ -12,14 +12,19 @@
  * its chart's error on. Without such a triangle the vertex takes the row of the
  * first unchanged vertex of its surface that is met, or keeps its own.
  *
- * @param mesh Positions and closed triangles of the skin.
+ * @param mesh Positions and closed triangles. Stations are normalized shares
+ *   unless the surface still carries its original sketch row numbers.
  * @param labels Surface of each vertex. A vertex takes an address of its own surface.
  * @param changed Vertices whose rows are replaced.
  * @param coordinates The `[owner, station, phase]` rows, changed in place.
  * @returns The changed vertices that have no address of their own.
  */
 export function addressHumanSkinVertices(
-  mesh: { readonly positions: ArrayLike<number>; readonly indices: ArrayLike<number> },
+  mesh: {
+    readonly positions: ArrayLike<number>;
+    readonly indices: ArrayLike<number>;
+    readonly stations?: "rows" | "shares";
+  },
   labels: ArrayLike<number>,
   changed: ReadonlySet<number>,
   coordinates: Float64Array,
@@ -29,7 +34,22 @@ export function addressHumanSkinVertices(
   const { positions, indices } = mesh;
   const starts: Int32Array = new Int32Array(labels.length + 1);
   for (let i = 0; i < indices.length; ++i) ++starts[indices[i]! + 1]!;
-  for (let v = 0; v < labels.length; ++v) starts[v + 1]! += starts[v]!;
+  // A vertex that will be dropped or assigned to another part cannot
+  // define either end of the remaining chart.
+  const spans = mesh.stations === "rows" ? new Map<number, [number, number]>() : undefined;
+  for (let v = 0; v < labels.length; ++v) {
+    if (spans && starts[v + 1] && !changed.has(v)) {
+      const owner: number = coordinates[3 * v]!;
+      const row: number = coordinates[3 * v + 1]!;
+      const span = spans.get(owner);
+      if (!span) spans.set(owner, [row, row]);
+      else {
+        if (row < span[0]) span[0] = row;
+        if (row > span[1]) span[1] = row;
+      }
+    }
+    starts[v + 1]! += starts[v]!;
+  }
   const ends: Int32Array = starts.slice(0, -1);
   const incident: Int32Array = new Int32Array(indices.length);
   for (let i = 0; i < indices.length; ++i)
@@ -37,6 +57,7 @@ export function addressHumanSkinVertices(
 
   for (const v of changed) {
     const seen: Set<number> = new Set([v]);
+    const faces: Set<number> = new Set();
     let ring: number[] = [v];
     let least: number = Infinity;
     let beside: number | undefined;
@@ -45,6 +66,9 @@ export function addressHumanSkinVertices(
       for (const from of ring)
         for (let k = starts[from]!; k < starts[from + 1]!; ++k) {
           const t: number = incident[k]!;
+          // The first visit already enqueues every eligible corner.
+          if (faces.has(t)) continue;
+          faces.add(t);
           const corners: ICorners = [
             indices[t]!,
             indices[t + 1]!,
@@ -73,7 +97,7 @@ export function addressHumanSkinVertices(
             Math.abs(weights[2]);
           if (reach >= least) continue;
           least = reach;
-          continueChart(coordinates, v, corners, weights);
+          continueChart(coordinates, v, corners, weights, spans?.get(owner));
         }
       if (least === Infinity && !next.length) {
         alone.push(v);
@@ -122,11 +146,12 @@ function weigh(
 /**
  * Write the row at which a triangle's chart continues to a vertex.
  *
- * A station lies between 0 and 1. A vertex past an end of the chart stays halfway
+ * A vertex past an end of the chart stays halfway
  * between the triangle's middle and that end, on the same line.
  */
 function continueChart(
   coordinates: Float64Array, v: number, corners: ICorners, weights: readonly [number, number, number],
+  [low, high]: readonly [number, number] = [0, 1],
 ): void {
   const start: number = coordinates[3 * corners[0] + 2]!;
   const stations: number[] = corners.map(
@@ -141,15 +166,13 @@ function continueChart(
     values[0]! * shares[0]! + values[1]! * shares[1]! + values[2]! * shares[2]!;
   let station: number = mix(stations, weights);
   let phase: number = mix(phases, weights);
-  if (station < 0 || station > 1) {
+  if (low === high) station = low;
+  else if (station < low || station > high) {
     const [middle, centre] = [mix(stations, THIRDS), mix(phases, THIRDS)];
-    const share: number = ((station < 0 ? 0 : 1) -
-      middle) /
-      (station -
-      middle) /
-      2;
-    station = middle + share * (station - middle);
-    phase = centre + share * (phase - centre);
+    const end: number = station < low ? low : high;
+    const step: number = station - middle;
+    if (step !== 0) phase = centre + (end - middle) / step / 2 * (phase - centre);
+    station = middle + (end - middle) / 2;
   }
   coordinates[3 * v] = coordinates[3 * corners[0]]!;
   coordinates[3 * v + 1] = station;
