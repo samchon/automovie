@@ -3,16 +3,16 @@ import type {
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
-import { numberUnknowns } from "./numberUnknowns";
+import { findReads } from "./findReads";
+import { prepareWishes } from "./prepareWishes";
 import { prepareWays } from "./prepareWays";
 import { readStatementUnknowns } from "./readStatementUnknowns";
 
 /**
  * List what a staging reads whose first statements were read before.
  *
- * What a statement reads hangs on the rigs and on the statements that it names, and none names one that
- * stands behind it here. So only the statements behind the known ones are read, and the answer is that of
- * `findReads`.
+ * An appended wish can change the direction of an earlier coupling. In that case, rebuild both
+ * directions of the index. Other statements read only earlier declarations.
  *
  * @param staging The staging with the statements at its end that are new.
  * @param known The reads of all statements before them, over the same bodies.
@@ -21,30 +21,47 @@ export function appendReads(
   staging: IAutoMovieResolvedStaging,
   known: IAutoMovieResolvedReads,
 ): IAutoMovieResolvedReads {
-  const roots: Int32Array = numberUnknowns(staging);
+  const { roots, ties } = known;
+  const extra = staging.statements.slice(known.statements.length);
+  if (extra.length === 0) return known;
+  if (extra.some(({ statement: { type } }) => type === "keys" || type === "path" || type === "goal") &&
+    staging.statements.some(({ statement }, index) => index < known.statements.length && statement.type === "coupling"))
+    return findReads(staging);
+  const wished = prepareWishes(staging);
   const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
   const first: number = known.statements.length;
-  const added: readonly IAutoMovieResolvedReads.IStatement[] = staging.statements.slice(first).map(
-    (_, index) => readStatementUnknowns(staging, roots, ways, first + index),
+  const added: readonly IAutoMovieResolvedReads.IStatement[] = extra.map(
+    (_, index) => readStatementUnknowns(staging, roots, ways, first + index, wished),
   );
-  /** The added statements that read something of a body, by number. */
-  const reading = (
-    reads: (unknown: IAutoMovieResolvedReads.IStatement["unknowns"][number]) => boolean,
-  ): readonly number[] => added.flatMap(({ unknowns }, index) => (unknowns.some(reads) ? [first + index] : []));
-  return {
-    statements: [...known.statements, ...added],
-    bodies: known.bodies.map((own, body): IAutoMovieResolvedReads.IBody => {
-      if (!added.some(({ unknowns }) => unknowns.some((one) => one.body === body))) return own;
-      return {
-        root: join(own.root, reading((one) => one.body === body && one.root)),
-        coordinates: own.coordinates.map((readers, coordinate) =>
-          join(readers, reading((one) => one.body === body && one.coordinates.includes(coordinate))),
-        ),
+  // Invert just the new incidences. A root uses slot zero, its coordinates follow.
+  const changed = new Map<number, Map<number, number[]>>();
+  for (const [index, { unknowns }] of added.entries())
+    for (const { body, root, coordinates } of unknowns) {
+      let slots = changed.get(body);
+      if (slots === undefined) changed.set(body, slots = new Map());
+      const add = (slot: number): void => {
+        const row = slots.get(slot);
+        if (row === undefined) slots.set(slot, [first + index]);
+        else if (row.at(-1) !== first + index) row.push(first + index);
       };
-    }),
-  };
+      if (root) add(0);
+      for (const coordinate of coordinates) add(1 + coordinate);
+    }
+  const bodies = known.bodies.slice();
+  for (const [body, slots] of changed) {
+    const own = bodies[body]!;
+    const coordinates = own.coordinates.slice();
+    for (const [slot, more] of slots)
+      if (slot !== 0) coordinates[slot - 1] = join(coordinates[slot - 1]!, more);
+    bodies[body] = { root: join(own.root, slots.get(0) ?? []), coordinates };
+  }
+  return { roots, ties, statements: [...known.statements, ...added], bodies };
 }
 
 function join(readers: Int32Array, more: readonly number[]): Int32Array {
-  return more.length === 0 ? readers : Int32Array.of(...readers, ...more);
+  if (more.length === 0) return readers;
+  const all = new Int32Array(readers.length + more.length);
+  all.set(readers);
+  all.set(more, readers.length);
+  return all;
 }

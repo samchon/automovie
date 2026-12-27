@@ -13,6 +13,7 @@ import type { PlainStatement } from "./PlainStatement";
 import { approachKeys } from "./approachKeys";
 import { listAtoms } from "./listAtoms";
 import { numberUnknowns } from "./numberUnknowns";
+import { prepareWishes } from "./prepareWishes";
 import { prepareWays } from "./prepareWays";
 import { readStatementUnknowns } from "./readStatementUnknowns";
 
@@ -42,8 +43,10 @@ export function checkWishes(
   );
   const together: Map<number, number[]> = new Map<number, number[]>();
   staging.statements.forEach(({ from, rank }, statement: number): void => {
-    if (rank !== null)
-      together.set(from, [...together.get(from) ?? [], statement]);
+    if (rank === null) return;
+    const list = together.get(from);
+    if (list === undefined) together.set(from, [statement]);
+    else list.push(statement);
   });
   /** What a wish lets move. Only two that state an approach for one moment are asked. */
   let read: ((wish: number) => IAutoMovieResolvedReads.IStatement) | undefined;
@@ -52,9 +55,19 @@ export function checkWishes(
       (a: number, b: number): number => staging.statements[a]!.rank! - staging.statements[b]!.rank! || a - b,
     );
     compareApproaches(wishes);
-    wishes.forEach((wish: number, index: number): void =>
-      findUnopened(wish, wishes.slice(0, index)),
-    );
+    const first = new Map<number, number>();
+    for (const wish of wishes) {
+      const { statement, frames } = staging.statements[wish]!;
+      if (statement.type !== "goal" || statement.aim.type !== "frame") continue;
+      const body = bodyOf(frames[1]!);
+      if (body < 0) continue;
+      const stronger = first.get(body);
+      if (stronger !== undefined) findUnopened(wish, body, stronger);
+      else {
+        const { hold } = statement.aim;
+        if (PLACES.some((name) => hold?.[name]?.type !== "open")) first.set(body, wish);
+      }
+    }
   }
 
   function compareApproaches(wishes: readonly number[]): void {
@@ -65,7 +78,8 @@ export function checkWishes(
     if (read === undefined) {
       const roots: Int32Array = numberUnknowns(staging);
       const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
-      read = (wish) => readStatementUnknowns(staging, roots, ways, wish);
+      const wished = prepareWishes(staging);
+      read = (wish) => readStatementUnknowns(staging, roots, ways, wish, wished);
     }
     /** The first wish that states an approach for each coordinate, and what it states. */
     const first: Map<string, { readonly wish: number; readonly key: string }> = new Map<string, { readonly wish: number; readonly key: string }>();
@@ -114,8 +128,8 @@ export function checkWishes(
     }
   }
 
-  function findUnopened(wish: number, stronger: readonly number[]): void {
-    const { statement, frames } = staging.statements[wish]!;
+  function findUnopened(wish: number, body: number, other: number): void {
+    const { statement } = staging.statements[wish]!;
     if (statement.type !== "goal" || statement.aim.type !== "frame") return;
     const { hold } = statement.aim;
     if (
@@ -125,17 +139,6 @@ export function checkWishes(
       return;
     if (TURNS.every((name): boolean => (hold[name]?.type ?? "open") === "open"))
       return;
-    const body: number = bodyOf(frames[1]!);
-    const other: number | undefined = stronger.find((one: number): boolean => {
-      const { statement: before, frames: found } = staging.statements[one]!;
-      if (
-        before.type !== "goal" || before.aim.type !== "frame" || body < 0 || bodyOf(found[1]!) !== body
-      )
-        return false;
-      const { hold: places = {} } = before.aim;
-      return PLACES.some((name): boolean => places[name]?.type !== "open");
-    });
-    if (other === undefined) return;
     Reading.addFinding(report, {
       warning: true,
       kind: "conflict",

@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
+import { couplingCoordinates } from "../least-work/couplingCoordinates";
 import { coordinateUnknowns } from "../staging-reading/coordinateUnknowns";
 import { prepareWays } from "../staging-reading/prepareWays";
 import type { IRigTie } from "./IRigTie";
@@ -22,9 +23,10 @@ export function rigTies(
   staging: IAutoMovieResolvedStaging,
   roots: Int32Array,
   body: number,
+  ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []),
+  includeConstants: boolean = false,
 ): readonly IRigTie[] {
   const { rig }: { readonly rig: IAutoMovieResolvedRig } = staging.bodies[body]!;
-  const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
   const ties: IRigTie[] = [];
   for (const coupling of rig.couplings) {
     if (coupling.type === "sum") add(Room.coordinatesOf(coupling), true);
@@ -32,26 +34,34 @@ export function rigTies(
     else if (coupling.type === "latch")
       add([coupling.locked, coupling.by], false);
     else if (coupling.type === "loop")
-      ties.push({ unknowns: wayBetween([coupling.a.link, coupling.b.link]), moves: true });
+      ties.push({
+        by: "coupling",
+        unknowns: wayBetween([coupling.a.link, coupling.b.link]),
+        reads: couplingCoordinates(rig, coupling).map((one) => roots[body]! + 1 + one),
+        moves: true,
+      });
     else add([...Room.leadersOf(coupling, coupling.follower), coupling.follower], true);
   }
   rig.coordinates.forEach(({ by }, coordinate: number): void => {
-    if (by !== null) add([coordinate, by.coordinate], false);
+    if (by !== null) add([coordinate, by.coordinate], false, "range");
   });
   for (const { first, count } of rig.links)
     if (count === 3 && rig.coordinates[first]!.motion === "swing-x")
-      add([first, first + 1, first + 2], false);
+      add([first, first + 1, first + 2], false, "ball");
   for (const relation of rig.rig.relations ?? []) {
     if (relation.type !== "covered") continue;
     const links: readonly number[] = rig.sites.filter(
       ({ id, link }): boolean => link >= 0 && (id === relation.of || id === relation.on),
     ).map(({ link }): number => link);
-    ties.push({ unknowns: wayBetween(links), moves: false });
+    const unknowns = wayBetween(links);
+    ties.push({ by: "surface", reads: unknowns, unknowns, moves: false });
   }
-  return ties.filter(({ unknowns }): boolean => unknowns.length > 1);
+  return ties.filter(({ unknowns, reads }): boolean => unknowns.length > 1 || (includeConstants && reads.length > 1));
 
-  function add(coordinates: ArrayLike<number>, moves: boolean): void {
+  function add(coordinates: ArrayLike<number>, moves: boolean, by: IRigTie["by"] = "coupling"): void {
     ties.push({
+      by,
+      reads: Array.from(coordinates, (one) => roots[body]! + 1 + one),
       unknowns: coordinateUnknowns(staging, roots, {
         body,
         coordinates: Int32Array.from(coordinates),

@@ -3,6 +3,8 @@ import type {
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
+import { listTies } from "../solve-order/listTies";
+import { prepareWishes } from "./prepareWishes";
 import { numberUnknowns } from "./numberUnknowns";
 import { prepareWays } from "./prepareWays";
 import { readStatementUnknowns } from "./readStatementUnknowns";
@@ -13,9 +15,10 @@ export function findReads(
 ): IAutoMovieResolvedReads {
   const roots: Int32Array = numberUnknowns(staging);
   const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
+  const wished = prepareWishes(staging);
   const statements: readonly IAutoMovieResolvedReads.IStatement[] = Array.from(
     staging.statements.keys(),
-    (one: number) => readStatementUnknowns(staging, roots, ways, one),
+    (one: number) => readStatementUnknowns(staging, roots, ways, one, wished),
   );
   const rows = staging.bodies.map(
     (
@@ -33,6 +36,8 @@ export function findReads(
     }),
   );
   return {
+    roots,
+    ties: listTies(staging, roots, ways),
     statements,
     bodies: rows.map(
       ({ root, coordinates }): IAutoMovieResolvedReads.IBody => ({

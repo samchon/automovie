@@ -82,6 +82,8 @@ export function prepareRing(
     target,
   });
   const read: IAutoMovieResolvedReads.IStatement = {
+    reads: Int32Array.from({ length: reads.roots[body + 1]! - reads.roots[body]! }, (_, index) => reads.roots[body]! + index),
+    moves: new Int32Array(0),
     ends: [end(a.link, true), end(b.link, false)],
     world: false,
     unknowns: [wholeBody(staging, body)],

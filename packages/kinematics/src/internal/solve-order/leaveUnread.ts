@@ -8,13 +8,29 @@ import type { AutoMovieKinematicsSolveOrder } from "../../services/AutoMovieKine
  */
 export function leaveUnread(
   { staging, reads, active, demand }: Pick<AutoMovieKinematicsSolveOrder.IProps, "staging" | "reads" | "active" | "demand">,
+  tied: ReadonlySet<number>,
 ): Int32Array {
   if (demand === undefined) return active;
+  const unread = new Set(demand.unread);
+  const needed = new Set(demand.unknowns.map(({ unknown }) => unknown.body));
+  const used = new Set<number>();
+  for (const { unknown: { body, coordinates } } of demand.unknowns)
+    for (const coordinate of coordinates) used.add(reads.roots[body]! + 1 + coordinate);
   return active.filter((number: number): boolean => {
     const { statement } = staging.statements[number]!;
-    if (statement.type !== "goal" || statement.required === true || !demand.unread.includes(number)) return true;
-    const { may } = reads.statements[number]!;
+    if (statement.type !== "goal" || statement.required === true || !unread.has(number)) return true;
+    const { may, reads: inputs, moves } = reads.statements[number]!;
+    // A scalar channel moves no link. Its only writer can be left out when no other
+    // statement, tie, decision or requested output reads the channel.
+    if (statement.aim.type === "measure" && statement.aim.measure.type === "coordinate" &&
+      inputs.length === 1 && moves.length === 1 && inputs[0] === moves[0] && may.length === 1 &&
+      !tied.has(moves[0]!) && !used.has(moves[0]!)) {
+      const { body, coordinates } = may[0]!;
+      const coordinate = coordinates[0]!;
+      if (staging.bodies[body]!.rig.coordinates[coordinate]?.motion === "channel" &&
+        reads.bodies[body]!.coordinates[coordinate]!.length === 1) return false;
+    }
     return may.length === 0 ||
-      may.some(({ body }): boolean => demand.unknowns.some(({ unknown }): boolean => unknown.body === body));
+      may.some(({ body }): boolean => needed.has(body));
   });
 }

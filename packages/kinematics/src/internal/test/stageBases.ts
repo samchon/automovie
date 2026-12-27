@@ -14,6 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { listTies } from "../solve-order/listTies";
+import { unknownNumbers } from "../solve-order/unknownNumbers";
+import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { acceptStaged } from "./acceptStaged";
 
 /**
@@ -87,20 +90,6 @@ export function stageBases(
     } as unknown as IAutoMovieResolvedStatement;
   });
   const statements: readonly IAutoMovieResolvedStatement[] = [...based, ...wished];
-  const nothing = {
-    ends: [], world: false, unknowns: [], may: [], changes: new Int32Array(0), values: [], statements: new Int32Array(0),
-    loose: new Int32Array(0), masses: new Int32Array(0), carried: new Int32Array(0),
-  };
-  const reads: IAutoMovieResolvedReads = {
-    // Nothing here asks who reads a joint, so the lists by body stay empty.
-    bodies: [],
-    statements: [...bases.map(() => nothing), ...wishes.map((one) => {
-      const { body = 0, may = [], root = false } = one;
-      const own: readonly number[] = [one, ...may].flatMap((name) => Array.from(use(body, name).coordinates));
-      const unknowns = [{ body, root, coordinates: Int32Array.from(new Set(own)).sort((a, b) => a - b) }];
-      return { ...nothing, unknowns, may: unknowns, changes: Int32Array.of(body) };
-    })],
-  };
   const staging: IAutoMovieResolvedStaging = {
     staging: {
       type: "staging", id: "plain", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
@@ -127,6 +116,22 @@ export function stageBases(
       };
     }),
     durations: [], statements, choices: [], cycles: [],
+  };
+  const roots = numberUnknowns(staging);
+  const nothing = {
+    reads: new Int32Array(0), moves: new Int32Array(0), ends: [], world: false, unknowns: [], may: [], changes: new Int32Array(0), values: [], statements: new Int32Array(0),
+    loose: new Int32Array(0), masses: new Int32Array(0), carried: new Int32Array(0),
+  };
+  const reads: IAutoMovieResolvedReads = {
+    // Nothing here asks who reads a joint, so the lists by body stay empty.
+    roots, ties: listTies(staging, roots), bodies: [],
+    statements: [...bases.map(() => nothing), ...wishes.map((one) => {
+      const { body = 0, may = [], root = false } = one;
+      const own: readonly number[] = [one, ...may].flatMap((name) => Array.from(use(body, name).coordinates));
+      const unknowns = [{ body, root, coordinates: Int32Array.from(new Set(own)).sort((a, b) => a - b) }];
+      const numbers = Int32Array.from(unknownNumbers(roots, unknowns[0]!));
+      return { ...nothing, reads: numbers, moves: numbers, unknowns, may: unknowns, changes: Int32Array.of(body) };
+    })],
   };
   return { staging, schedule: { seconds: Float64Array.from(seconds), phases: [], missed: [] }, reads };
 }

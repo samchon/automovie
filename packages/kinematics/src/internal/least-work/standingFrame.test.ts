@@ -111,7 +111,7 @@ describe("standingFrame and writeFrameContent for carried and aligned", (): void
       props: {
         staging,
         schedule: { seconds: Float64Array.of(0, 1), phases: [], missed: [] },
-        reads: { statements: [], bodies: [] },
+        reads: { roots: Int32Array.of(0), ties: [], statements: [], bodies: [] },
         pieces: [],
         violations: [],
         spans: [],

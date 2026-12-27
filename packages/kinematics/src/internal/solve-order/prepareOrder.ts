@@ -9,10 +9,9 @@ import type { IReadWays } from "../staging-reading/IReadWays";
 import type { ResolvedAtom } from "../staging-reading/ResolvedAtom";
 import { limitUnknowns } from "../staging-reading/limitUnknowns";
 import { listAtoms } from "../staging-reading/listAtoms";
-import { numberUnknowns } from "../staging-reading/numberUnknowns";
+import { prepareWishes } from "../staging-reading/prepareWishes";
 import { prepareWays } from "../staging-reading/prepareWays";
 import { readSources } from "../staging-reading/readSources";
-import type { IRigTie } from "./IRigTie";
 import type { IStatementRow } from "./IStatementRow";
 import { findCarried } from "./findCarried";
 import { findParts } from "./findParts";
@@ -21,7 +20,6 @@ import { frameBodies } from "./frameBodies";
 import { groupMasses } from "./groupMasses";
 import { leaveUnread } from "./leaveUnread";
 import { prepareLeaders } from "./prepareLeaders";
-import { rigTies } from "./rigTies";
 import { unknownNumbers } from "./unknownNumbers";
 
 /** What is asked of one staging. */
@@ -39,12 +37,22 @@ export function prepareOrder(
   staging: IAutoMovieResolvedStaging,
   reads: IAutoMovieResolvedReads,
 ): (asked: IAsked) => IAutoMovieResolvedOrder {
-  const roots: Int32Array = numberUnknowns(staging);
+  const { roots, ties: bonds } = reads;
+  const incident = new Map<number, number[]>();
+  const tied = new Set<number>();
+  for (const [index, { reads: inputs, unknowns }] of bonds.entries()) {
+    for (const member of inputs) tied.add(member);
+    if (unknowns.length < 2) continue;
+    for (const unknown of unknowns) {
+      const rows = incident.get(unknown);
+      if (rows === undefined) incident.set(unknown, [index]);
+      else rows.push(index);
+    }
+  }
+  const wished = prepareWishes(staging);
   const still: ReadonlySet<number> = new Set(
     staging.bodies.flatMap(({ fixed }, body: number): readonly number[] => (fixed ? [roots[body]!] : [])),
   );
-  const rows: (IReadWays | undefined)[] = [];
-  let ties: readonly IRigTie[] | undefined;
   const leaders: Map<string, ReturnType<typeof prepareLeaders>> = new Map();
   const answers: Map<IAsked["demand"], Map<string, IAutoMovieResolvedOrder>> = new Map();
 
@@ -61,16 +69,13 @@ export function prepareOrder(
   };
 
   function order({ active, demand, open: stated, rows: kept }: IAsked): IAutoMovieResolvedOrder {
-    const counted: Int32Array = leaveUnread({ staging, reads, active, demand });
+    const counted: Int32Array = leaveUnread({ staging, reads, active, demand }, tied);
     const names: string = counted.join();
     let led: ReturnType<typeof prepareLeaders> | undefined = leaders.get(names);
     if (led === undefined) leaders.set(names, led = prepareLeaders(staging, counted));
     const { statements, based, ways, leads, shares } = led;
-    const bonds: readonly IRigTie[] = ties ??= staging.bodies.flatMap(
-      (_, body: number): readonly IRigTie[] => rigTies(staging, roots, body),
-    );
     const open: ReadonlySet<number> = stated === null
-      ? movable(statements, bonds)
+      ? movable(statements)
       : new Set<number>(stated.flatMap((one) => unknownNumbers(roots, one)));
     const { carried, holders } = findCarried(staging, roots, led.leaders, open, {
       rows: kept,
@@ -89,15 +94,7 @@ export function prepareOrder(
       ({ own }): boolean => own.length > 0,
     );
     return {
-      parts: findParts(
-        roots,
-        moving,
-        bonds.map(({ unknowns }): readonly number[] => unknowns.filter((
-          one: number,
-        ): boolean => open.has(one))).filter(
-          ({ length }): boolean => length > 1,
-        ),
-      ),
+      parts: findParts(roots, moving, openTies(open)),
       carried,
       shared: findShared(staging, roots, shares, open),
       given: Int32Array.from(
@@ -116,30 +113,34 @@ export function prepareOrder(
     };
   }
 
-  /** The unknowns of one statement by their numbers, while nothing is carried. */
-  function rowOf(statement: number): IReadWays {
-    const known: IReadWays | undefined = rows[statement];
-    if (known !== undefined) return known;
-    const { unknowns, may } = reads.statements[statement]!;
-    const row: IReadWays = {
-      reads: new Set<number>(unknowns.flatMap((one) => unknownNumbers(roots, one))),
-      may: new Set<number>(may.flatMap((one) => unknownNumbers(roots, one))),
-    };
-    rows[statement] = row;
-    return row;
+  /** Even a passive tie joins its open ends. Keep the declaration order of the rig. */
+  function openTies(open: ReadonlySet<number>): readonly (readonly number[])[] {
+    const found = new Set<number>();
+    for (const unknown of open)
+      for (const index of incident.get(unknown) ?? []) found.add(index);
+    const ties: number[][] = [];
+    for (const index of Array.from(found).sort((a, b) => a - b)) {
+      const row: number[] = [];
+      for (const member of bonds[index]!.unknowns)
+        if (open.has(member)) row.push(member);
+      if (row.length > 1) ties.push(row);
+    }
+    return ties;
   }
 
   /** All that the statements let move, with what a rig moves along. A fixed root stays. */
-  function movable(statements: readonly number[], bonds: readonly IRigTie[]): ReadonlySet<number> {
+  function movable(statements: readonly number[]): ReadonlySet<number> {
     const all: Set<number> = new Set<number>();
     for (const one of statements)
-      for (const unknown of rowOf(one).may) if (!still.has(unknown)) all.add(unknown);
-    for (let size: number = -1; size !== all.size;) {
-      size = all.size;
-      for (const { unknowns, moves } of bonds)
-        if (moves && unknowns.some((one: number): boolean => all.has(one)))
-          for (const one of unknowns) all.add(one);
-    }
+      for (const unknown of reads.statements[one]!.moves) if (!still.has(unknown)) all.add(unknown);
+    const visited = new Set<number>();
+    for (const unknown of all)
+      for (const index of incident.get(unknown) ?? []) {
+        if (visited.has(index)) continue;
+        visited.add(index);
+        const row = bonds[index]!;
+        if (row.moves) for (const member of row.unknowns) all.add(member);
+      }
     return all;
   }
 
@@ -152,15 +153,16 @@ export function prepareOrder(
     leading: Int32Array,
   ): IStatementRow {
     const { unknowns, masses } = reads.statements[statement]!;
-    let found: IReadWays = rowOf(statement);
+    let read: Iterable<number> = reads.statements[statement]!.reads;
+    let may: Iterable<number> = reads.statements[statement]!.moves;
     if (
       unknowns.some(({ body, root }): boolean => root && holders[body] !== null)
     ) {
       const resolved: IAutoMovieResolvedStaging["statements"][number] = staging.statements[statement]!;
       const atoms: readonly ResolvedAtom[] = listAtoms(resolved);
-      const walked: IReadWays = walks(readSources(staging, roots, resolved, atoms));
-      found =
-        { reads: walked.reads, may: limitUnknowns(staging, roots, resolved, atoms, walked.may) };
+      const walked: IReadWays = walks(readSources(staging, roots, resolved, atoms, wished));
+      read = walked.reads;
+      may = limitUnknowns(staging, roots, resolved, atoms, walked.may);
     }
     // What a body carries weighs with it, so a common mass reads the joints of both.
     const loads: readonly number[] = masses.length === 0
@@ -173,14 +175,15 @@ export function prepareOrder(
           );
           return holders[body] === null ? own : own.slice(1);
         });
-    const own: readonly number[] = [...found.may, ...(found.may.size > 0 ? loads : [])].filter(
+    const moving = Array.from(may);
+    const own: readonly number[] = (moving.length > 0 ? moving.concat(loads) : moving).filter(
       (one: number): boolean => open.has(one),
     );
     const moved: ReadonlySet<number> = new Set<number>(own);
     return {
       statement,
       own: Array.from(moved),
-      uses: Array.from(new Set<number>([...found.reads, ...loads])).filter(
+      uses: Array.from(new Set<number>([...read, ...loads])).filter(
         (one: number): boolean => open.has(one) && moved.has(one) === false,
       ),
     };

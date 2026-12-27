@@ -4,7 +4,6 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import type { IReadSource } from "./IReadSource";
 import type { IStatementSources } from "./IStatementSources";
 import type { ResolvedAtom } from "./ResolvedAtom";
@@ -32,6 +31,7 @@ export function readSources(
   roots: Int32Array,
   resolved: IAutoMovieResolvedStatement,
   atoms: readonly ResolvedAtom[],
+  wished: (body: number) => boolean,
 ): IStatementSources {
   const { statement, frames, sets, bodies } = resolved;
   const sources: IStatementSources = {
@@ -83,7 +83,7 @@ export function readSources(
       }
       sources.lets = "all";
       // A leader that has a way of its own keeps it. Without one, what moves the follower moves the leader.
-      if (isWished(staging, bodiesOf(staging, roots, leader)) && !isWished(staging, bodiesOf(staging, roots, follower))) {
+      if (bodiesOf(roots, leader).some(wished) && !bodiesOf(roots, follower).some(wished)) {
         sources.moved = follower;
         sources.lets = "moved";
       }
@@ -254,26 +254,20 @@ export function readSources(
 }
 
 /** Numbers of the bodies that own what a source reads. */
-function bodiesOf(
-  { bodies }: IAutoMovieResolvedStaging,
-  roots: Int32Array,
-  { ends, unknowns }: IReadSource,
-): ReadonlySet<number> {
-  return new Set([
+function bodiesOf(roots: Int32Array, { ends, unknowns }: IReadSource): readonly number[] {
+  return [
     ...ends.map(({ body }) => body),
-    ...unknowns.map((unknown) => bodies.findIndex((_, body) => roots[body]! <= unknown && unknown <= roots[body]! + bodies[body]!.rig.coordinates.length)),
-  ]);
-}
-
-/** Whether a goal, a path or keys ask something of one of these bodies. */
-function isWished({ statements }: IAutoMovieResolvedStaging, bodies: ReadonlySet<number>): boolean {
-  return statements.some(({ statement, frames, coordinates }): boolean => {
-    if (statement.type !== "goal" && statement.type !== "path" && statement.type !== "keys") return false;
-    // The frame to which another one goes is asked for nothing.
-    const target: number = statement.type === "path" ? 1 : statement.type === "goal" && statement.aim.type === "frame" ? 0 : -1;
-    return coordinates.some(({ body }) => bodies.has(body)) ||
-      frames.some((frame, index) => index !== target && bodiesOfFrame(frame).some((body) => bodies.has(body)));
-  });
+    ...unknowns.map((unknown) => {
+      let low: number = 0;
+      let high: number = roots.length - 1;
+      while (high - low > 1) {
+        const middle: number = (high + low) >>> 1;
+        if (roots[middle]! > unknown) high = middle;
+        else low = middle;
+      }
+      return low;
+    }),
+  ];
 }
 
 const FRAME_DIRECTIONS = ["x", "y", "z", "turnX", "turnY", "turnZ"] as const;

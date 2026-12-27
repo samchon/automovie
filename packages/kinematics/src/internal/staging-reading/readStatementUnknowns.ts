@@ -28,6 +28,7 @@ export function readStatementUnknowns(
   roots: Int32Array,
   ways: ReturnType<typeof prepareWays>,
   statement: number,
+  wished: (body: number) => boolean,
 ): IAutoMovieResolvedReads.IStatement {
   const resolved: IAutoMovieResolvedStatement = staging.statements[statement]!;
   const atoms: readonly ResolvedAtom[] = listAtoms(resolved);
@@ -36,6 +37,7 @@ export function readStatementUnknowns(
     roots,
     resolved,
     atoms,
+    wished,
   );
   const { reads, may }: IReadWays = ways(sources);
   const all: readonly IReadSource[] = [...sources.compared, ...sources.named];
@@ -49,16 +51,17 @@ export function readStatementUnknowns(
       ),
     ),
   );
+  const numbers: Int32Array = Int32Array.from(reads).sort();
+  const moves: Int32Array = Int32Array.from(limitUnknowns(staging, roots, resolved, atoms, may)).sort();
   const found: Pick<IAutoMovieResolvedReads.IStatement, "ends" | "may" | "unknowns"> = {
     ends: Array.from(ends.values()),
-    unknowns: listUnknowns(roots, reads),
-    may: listUnknowns(
-      roots,
-      limitUnknowns(staging, roots, resolved, atoms, may),
-    ),
+    unknowns: listUnknowns(roots, numbers),
+    may: listUnknowns(roots, moves),
   };
   return {
     ...found,
+    reads: numbers,
+    moves,
     world: all.some(({ world }): boolean => world),
     changes: listChanged(staging, statement, found, sources.loose),
     values: keptValues(atoms),

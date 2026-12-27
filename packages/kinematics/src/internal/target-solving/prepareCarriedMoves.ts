@@ -8,6 +8,7 @@ import type { IBodyHolder } from "../staging-reading/IBodyHolder";
 import { limitUnknowns } from "../staging-reading/limitUnknowns";
 import { listAtoms } from "../staging-reading/listAtoms";
 import { numberUnknowns } from "../staging-reading/numberUnknowns";
+import { prepareWishes } from "../staging-reading/prepareWishes";
 import { prepareWays } from "../staging-reading/prepareWays";
 import { readSources } from "../staging-reading/readSources";
 import { walkUp } from "../staging-reading/walkUp";
@@ -29,6 +30,7 @@ export function prepareCarriedMoves(
 ): (statement: number, body: number) => boolean {
   const roots: Int32Array = numberUnknowns(staging);
   const holders: readonly (IBodyHolder | null)[] = staging.bodies.map((_, body) => carried.get(body)?.holder ?? null);
+  const wished = prepareWishes(staging);
   const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, holders);
   const free: ReadonlySet<number> = new Set(open.flatMap((one) => unknownNumbers(roots, one)));
   const chains: Map<number, readonly number[]> = new Map();
@@ -44,7 +46,7 @@ export function prepareCarriedMoves(
     if (may === undefined) {
       const resolved = staging.statements[statement]!;
       const atoms = listAtoms(resolved);
-      moves.set(statement, may = limitUnknowns(staging, roots, resolved, atoms, ways(readSources(staging, roots, resolved, atoms)).may));
+      moves.set(statement, may = limitUnknowns(staging, roots, resolved, atoms, ways(readSources(staging, roots, resolved, atoms, wished)).may));
     }
     return may;
   };
