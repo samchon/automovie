@@ -57,15 +57,19 @@ test.each([0, 0.4])("the palm strike keeps its windup and the support intervals 
     b: sole("person", end),
   })));
   assert.deepEqual(goals, [
-    ...([["rightUpperArm", "x", -0.3, -20, 65], ["rightLowerArm", "flexion", -0.2, 110, 40]] as const)
-      .map(([of, axis, offset, turn, value], i) => ({
-        type: "base", id: `joint${i}`, body: "person", during: { type: "interval", from: at("../begin"), to: at("../end") },
-        ramp: at("../contact", offset), pace: { type: "eased", passes: 0.7 },
-        keys: [
-          { at: at("../contact", offset), values: [{ of, axis, value: turn }] },
-          { at: CONTACT, values: [{ of, axis, value }] },
-        ],
-      })),
+    ...([["rightUpperArm", "x", 0.3, -20, 65], ["rightLowerArm", "flexion", 0.2, 110, 40]] as const)
+      .map(([of, axis, begins, turn, value], i) => {
+        // The seconds before the contact stay the author's, and their sign is a declared factor.
+        const start = at("../contact", { type: "sum", terms: [{ value: begins, factor: -1 }] });
+        return {
+          type: "base", id: `joint${i}`, body: "person", during: { type: "interval", from: at("../begin"), to: at("../end") },
+          ramp: start, pace: { type: "eased", passes: 0.7 },
+          keys: [
+            { at: start, values: [{ of, axis, value: turn }] },
+            { at: CONTACT, values: [{ of, axis, value }] },
+          ],
+        };
+      }),
     {
       type: "goal", id: "arrives", when: { type: "moment", at: CONTACT }, approach: { from: at("../begin") },
       aim: { type: "frame", frame: onPart("person", "rightPalm"), in: worldAt(target), hold: HOLD },
