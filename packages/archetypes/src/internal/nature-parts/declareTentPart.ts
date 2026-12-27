@@ -303,6 +303,15 @@ export function declareTentPart(
                 : SITE_FRAMES.OUT_POS_X_ALONG_POS_Y,
             surface: { type: "span", length: door },
           },
+          // Where the cloth is sewn to its jamb, facing out of the tent.
+          [`${flap}Seam`]: {
+            at: [hem, half(door), seam],
+            turn:
+              z === 1
+                ? SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y
+                : SITE_FRAMES.OUT_NEG_Z_ALONG_POS_Y,
+            surface: { type: "span", length: door },
+          },
         },
       };
       joints[flap] = {
@@ -335,6 +344,8 @@ export function declareTentPart(
           ["backLeftFlap", "backRightFlap"],
           ["frontLeftFlapEdge", "frontRightFlapEdge"],
           ["backLeftFlapEdge", "backRightFlapEdge"],
+          ["frontLeftFlapSeam", "frontRightFlapSeam"],
+          ["backLeftFlapSeam", "backRightFlapSeam"],
         ]),
       ],
     },

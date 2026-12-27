@@ -1,17 +1,17 @@
 import type {
-  IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
   IAutoMoviePartFixed,
   IAutoMoviePartPort,
   IAutoMoviePartRef,
-  IAutoMoviePartSurface,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { IStandingBodies } from "./IStandingBodies";
 import { asPartUse } from "./asPartUse";
+import { layBody } from "./layBody";
+import { placedPort } from "./placedPort";
 
 /**
  * Join bodies that are stated where they stand into one assembly.
@@ -33,49 +33,20 @@ export function declareStandingBodies(
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
 
   for (const [name, body] of Object.entries(input.bodies)) {
-    const framePorts: Record<string, IAutoMoviePartPort> = {};
-    const frameSites: Record<
-      string,
-      IAutoMovieModelDeclaration.IBind<IAutoMoviePartSurface, string>
-    > = {};
-    if (name === input.base) framePorts["base"] = port({ accepts: "both" });
-    for (const [key, solid] of Object.entries(body.solids ?? {})) {
-      const use: string = `${name}/${key}`;
-      framePorts[`solid/${key}`] = port(solid);
-      uses[use] = A.use(
-        A.leaf({
-          element: {
-            shape: solid.shape,
-            ...(solid.material !== undefined ? { material: solid.material } : {}),
-            weight:
-              "share" in solid
-                ? { type: "allocated", share: solid.share }
-                : solid.weight,
-          },
-          ports: { origin: port({ at: solid.origin, accepts: "base" }) },
-          ...(solid.drawing !== undefined ? { drawing: solid.drawing } : {}),
-        }),
-      );
-      joins[use] = A.fixed(A.ref(name, `solid/${key}`), A.ref(use, "origin"));
-    }
-    for (const [key, { at, turn, ...site }] of Object.entries(body.sites ?? {})) {
-      framePorts[key] = port({ at, turn });
-      frameSites[key] = { frame: frame({ at, turn }), ...site };
-      ports[key] = A.ref(name, key);
-      sites[key] = A.ref(name, key);
-    }
-    for (const [key, stated] of Object.entries(body.ports ?? {})) {
-      framePorts[key] = port(stated);
-      ports[key] = A.ref(name, key);
-    }
-    for (const [key, joint] of Object.entries(input.joints ?? {})) {
-      if (joint.parent === name) framePorts[`joint/${key}`] = port(joint);
-      if (joint.child === name)
-        framePorts[`joint/${key}`] = port({ ...joint, accepts: "base" });
+    const own: Record<string, IAutoMoviePartPort> = {};
+    if (name === input.base) own["base"] = placedPort({ accepts: "both" });
+    for (const [key, { at, turn, parent, child }] of Object.entries(input.joints ?? {})) {
+      if (parent === name) own[`joint/${key}`] = placedPort({ at, turn });
+      if (child === name)
+        own[`joint/${key}`] = placedPort({ at, turn, accepts: "base" });
     }
     for (const [key, mount] of Object.entries(input.mounts ?? {}))
-      if (mount.body === name) framePorts[`mount/${key}`] = port(mount);
-    uses[name] = A.use(A.frame(framePorts, frameSites));
+      if (mount.body === name) own[`mount/${key}`] = placedPort(mount);
+    const laid = layBody(name, body, own);
+    Object.assign(uses, laid.uses);
+    Object.assign(joins, laid.joins);
+    Object.assign(ports, laid.ports);
+    Object.assign(sites, laid.sites);
   }
 
   for (const [key, joint] of Object.entries(input.joints ?? {})) {
@@ -108,23 +79,4 @@ export function declareStandingBodies(
     ...(input.totalKg !== undefined ? { totalKg: input.totalKg } : {}),
     ...(input.rig !== undefined ? { rig: input.rig } : {}),
   });
-}
-
-function port({
-  accepts,
-  fit,
-  ...place
-}: IStandingBodies.IPort): IAutoMoviePartPort {
-  return {
-    frame: frame(place),
-    accepts: accepts ?? "support",
-    ...(fit !== undefined ? { fit } : {}),
-  };
-}
-
-function frame({
-  at,
-  turn,
-}: IStandingBodies.IPlace): IAutoMoviePartPort["frame"] {
-  return { xyz: at ?? [0, 0, 0], xyzw: turn ?? [0, 0, 0, 1] };
 }

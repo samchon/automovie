@@ -257,6 +257,14 @@ test("draws each flap of a tent across its half of the door", () => {
         // Open along the way in, half a door deep; shut, the free edge is in the middle.
         assertTriple(edge(0), [0.6505 * x, 0.7, (3.299 - 0.65) * z], `${flap} open`);
         assertTriple(edge(90), [0, 0.7, (3.299 - 0.0005) * z], `${flap} shut`);
+        // The seam stays at the jamb, but for half the cloth, and turns to face its side.
+        const seam = (angle: number) =>
+          fixture.port("tent", `${flap}Seam`, { [flap]: angle });
+        assertTriple(seam(0).at, [0.6505 * x, 0.7, 3.299 * z], `${flap} seam open`);
+        assertTriple(seam(0).out, [0, 0, z], `${flap} seam open`);
+        assertTriple(seam(0).along, [0, 1, 0], `${flap} seam open`);
+        assertTriple(seam(90).at, [0.65 * x, 0.7, (3.299 - 0.0005) * z], `${flap} seam shut`);
+        assertTriple(seam(90).out, [x, 0, 0], `${flap} seam shut`);
       }
     }
   });

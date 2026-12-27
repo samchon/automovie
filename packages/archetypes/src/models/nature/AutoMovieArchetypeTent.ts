@@ -214,7 +214,8 @@ export namespace AutoMovieArchetypeTent {
    * A size without a figure is the middle of its band. Each flap lies open along the way in at
    * 0 degrees and shuts its half of the outer door at 90. The doors are passages, each with its
    * clear `width` and `height` from the middle of its sill, and `inside` is the cabin's floor.
-   * The flaps are rigid; {@link create} makes limp ones of a measured `cloth`.
+   * The flaps are rigid; {@link create} makes limp ones of a measured `cloth`. Each has its
+   * `Edge` to take and the `Seam` it turns about, facing out of the tent.
    *
    * @param params The kind, the build and the sizes.
    */
