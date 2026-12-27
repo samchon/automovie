@@ -1,0 +1,30 @@
+import type {
+  IAutoMovieModelBow,
+  IAutoMovieModelShapePath,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { bowPlaces } from "./bowPlaces";
+import { ellipsePoints } from "./ellipsePoints";
+import { resolvedEnd } from "./resolvedEnd";
+
+/** Ends of the bars of a path, along its arcs and bowed ways as well. */
+export function pathPoints(
+  { points, closed }: Pick<IAutoMovieModelShapePath, "points" | "closed">,
+): IAutoMovieVector3[] {
+  const ways: (IAutoMovieVector3[] | IAutoMovieModelBow)[] = points.map((item) => {
+    if ("center" in item) return ellipsePoints(item).map(({ x, y }) => ({ x, y, z: 0 }));
+    if ("bow" in item) return item;
+    return ["part" in item ? resolvedEnd(item) : item];
+  });
+  return ways.flatMap((way, i) => {
+    if (Array.isArray(way)) return way;
+    const before = i > 0 || closed ? ways.at(i - 1)! : null;
+    const after = i + 1 < ways.length ? ways[i + 1]! : closed ? ways[0]! : null;
+    if (!Array.isArray(before) || !Array.isArray(after))
+      throw new RangeError("A bow needs a point before it and a point after it");
+    const [from, to] = [before.at(-1)!, after[0]!];
+    return bowPlaces(from, to, way)
+      .map(({ x, y, share }) => ({ x, y, z: from.z + (to.z - from.z) * share }));
+  });
+}

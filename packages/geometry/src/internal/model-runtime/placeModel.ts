@@ -858,7 +858,7 @@ export function placeModel(
       case "path":
         return {
           ...shape,
-          points: shape.points.map((p) => "center" in p ? p : point(p)),
+          points: shape.points.map((p) => "center" in p || "bow" in p ? p : point(p)),
         };
       case "extrusion":
       case "sheet": {

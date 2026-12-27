@@ -7,6 +7,7 @@ import type {
 
 import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
 import { MODEL_ARC_FIELD } from "./MODEL_ARC_FIELD";
+import { MODEL_BOW_FIELD } from "./MODEL_BOW_FIELD";
 import { MODEL_CLEAR_FIELD } from "./MODEL_CLEAR_FIELD";
 import { MODEL_ELLIPTIC_ARC_FIELD } from "./MODEL_ELLIPTIC_ARC_FIELD";
 import { MODEL_LENGTH_FIELD } from "./MODEL_LENGTH_FIELD";
@@ -146,6 +147,7 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
         list: {
           fields: {
             ...MODEL_ELLIPTIC_ARC_FIELD.fields,
+            ...MODEL_BOW_FIELD.fields,
             ...MODEL_POINT_FIELD.fields,
           },
         },

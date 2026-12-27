@@ -10,6 +10,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { arcSegments } from "../model-form/arcSegments";
 import { ellipseAxes } from "../model-form/ellipseAxes";
+import { outlineWays } from "../model-form/outlineWays";
 import { roundSegments } from "../model-form/roundSegments";
 import { torusPlan } from "../model-form/torusPlan";
 
@@ -184,6 +185,7 @@ function matchOutlineArcs(
 ): readonly IAutoMovieModelOutlinePoint[] {
   if (target.length !== own.length) return target;
   let changed: boolean = false;
+  let ways: readonly (readonly IAutoMovieVector2[])[] | undefined;
   const matched: IAutoMovieModelOutlinePoint[] = target.map(
     (item: IAutoMovieModelOutlinePoint, i: number): IAutoMovieModelOutlinePoint => {
       const reference: IAutoMovieModelOutlinePoint = own[i]!;
@@ -197,6 +199,11 @@ function matchOutlineArcs(
           ...item,
           segments: arcSegments(reference, ellipseAxes(reference)),
         };
+      }
+      if ("bow" in item && item.segments === undefined && "bow" in reference) {
+        changed = true;
+        ways ??= outlineWays(own);
+        return { ...item, segments: ways[i]!.length + 1 };
       }
       return item;
     },

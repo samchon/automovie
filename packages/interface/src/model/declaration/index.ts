@@ -4,6 +4,7 @@ export type * from "./AutoMovieModelUnit";
 export type * from "./IAutoMovieModelAnchor";
 export type * from "./IAutoMovieModelBand";
 export type * from "./IAutoMovieModelBend";
+export type * from "./IAutoMovieModelBow";
 export type * from "./IAutoMovieModelChoice";
 export type * from "./IAutoMovieModelConnection";
 export type * from "./IAutoMovieModelConstraint";
