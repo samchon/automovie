@@ -269,7 +269,7 @@ export function stepLoose(
   /** Roots of the rigid bodies at their present places, just before the end. */
   let roots: readonly Float64Array[] = begun;
   function follow(): void {
-    writeRigidSpeeds(states, from, near, far, reach, trapezoidal);
+    writeRigidSpeeds(states, from, near, far, reach, length, trapezoidal);
     roots = writeRoots(rigids, states, stop);
     for (let solid: number = 0; solid < solids.length; ++solid) {
       const { rigid, shift } = solids[solid]!;

@@ -40,6 +40,7 @@ import { changesOfLoose } from "./changesOfLoose";
 import { contactsOfLoose } from "./contactsOfLoose";
 import { drivesOfLoose } from "./drivesOfLoose";
 import { endsOfLoose } from "./endsOfLoose";
+import { expressRunRoots } from "./expressRunRoots";
 import { holdsOfLoose } from "./holdsOfLoose";
 import { ledOfLoose } from "./ledOfLoose";
 import { locksOfLoose } from "./locksOfLoose";
@@ -451,6 +452,7 @@ export function simulateLoose(
   return answerWith(
     {
       ...run,
+      pieces: expressRunRoots({ ...timed, passes }, pieces, moved),
       ...(simulated.length === 0 ? {} : { simulated }),
       loose: [...stored].sort(([a], [b]) => a - b).map(([body, parts]) => ({
         body,
