@@ -33,8 +33,8 @@ import { writeGltf } from "./writeGltf";
  *
  * Preparing and writing tell what they go on without in their warnings. They fail
  * where no file can come of them: a limit of the request, a cancellation, another
- * revision or nothing to write. The film compiler has measured every loss on the rounded
- * values before a file is written, so that no file is read back.
+ * revision or nothing to write. Every loss is measured on the rounded values before a
+ * file is written, so that no file is read back.
  *
  * @param told Findings of the admission, which are not told again.
  */
@@ -409,20 +409,10 @@ export function createExportAdmission(
       outcomes: [...outcomes],
       localTracks: true,
     });
-    const losses: readonly IAutoMovieExportError[] = [
+    errors.push(
       ...(checked.success ? [] : checked.errors),
       ...(checked.warnings ?? []),
-    ];
-    // The plan has judged the same losses of a track before its file was laid out.
-    const judged: Set<string> = new Set(
-      losses.filter(({ kind }): boolean => kind === "loss").map(
-        ({ path }): string => path,
-      ),
     );
-    for (let i: number = errors.length - 1; i >= 0; --i)
-      if (errors[i]!.kind === "loss" && judged.has(errors[i]!.path))
-        errors.splice(i, 1);
-    errors.push(...losses);
   }
 
   function dispose(): void {

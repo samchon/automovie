@@ -235,6 +235,51 @@ describe("joint hierarchy and inverse binds", (): void => {
       assert.equal(spatial.bound, null);
     }
   });
+  test("measures a reduction beside vertices that name no joint, and of more slots than the skin states", async (): Promise<void> => {
+    const model: IAutoMovieModel = createExportModel();
+    const mesh: IAutoMovieMesh = triangle(model);
+    const names: string[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
+    model.rig = createSkinRig(names.map((name) => [name, name === "hips" ? null : "hips", 0]));
+    const row: number[] = [3 / 16, 3 / 32, 3 / 32, 1 / 16, 3 / 8, 1 / 16, 1 / 16, 1 / 16];
+    mesh.skin = {
+      joints: names,
+      boneIndices: [0, 1, 2].flatMap((): number[] => [0, 1, 2, 3, 4, 5, 6, 7]),
+      // The second vertex has no weight at all and follows the first joint.
+      weights: [...row, ...row.map((): number => 0), ...row],
+    };
+    const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+      request: {
+        type: "model", model: model.id, revision: "r",
+        evaluation: { type: "clips", clips: [{ id: "move", start: 0, end: 1 }] },
+        target: { format: "glb", extensions: [], influences: 4, recipient: "four slots" },
+        limits: { outputBytes: 65536, captureBytes: 4096, samples: 5 }, required: ["skin"],
+        allow: [{ source: null, feature: "influences", loss: "approximated" }],
+        budgets: [{ feature: "influences", metric: "position-m", maximum: 0.125, coverage: "sampled" }],
+      },
+      source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
+        revision: "r", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
+        models: [model], scenes: [], production: null, resources: [], outcomes: [], release(): void {},
+        clips: [{
+          id: "move", duration: 1, channels: [{
+            source: ["model", model.id, "joint", "head"], path: "translation", interpolation: "LINEAR", times: [0, 1],
+          }],
+          sample: (t: number): number[][] => [[t, 0, 0]],
+        }],
+      }) },
+    });
+    assert.ok(admitted.success, JSON.stringify(admitted));
+    const plan: Awaited<ReturnType<typeof admitted.value.prepare>> = await admitted.value.prepare();
+    assert.ok(plan.success, JSON.stringify(plan));
+    plan.value.dispose();
+    // The empty vertex is told, and so is its way beyond the budget. The others move by an eighth of a metre.
+    assert.deepEqual(plan.warnings?.map(({ kind, value }: IAutoMovieExportError): unknown[] => [kind, value]), [["binding", 1], ["loss", 4]]);
+    const spatial = plan.value.report.outcomes.find(({ feature }): boolean => feature === "influences")!
+      .evidence.find(({ metric }): boolean => metric === "position-m");
+    // Weights of zero blend to the origin. The file gives the vertex to the hips, at 1 m in a part 3 m along X.
+    assert.ok(spatial?.type === "measured");
+    assert.equal(spatial.maximum, 4);
+    assert.deepEqual(spatial.witness.slice(-2), ["vertex", "1"]);
+  });
   test("leaves out a scale on a joint, which would stretch what hangs from it", async (): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);

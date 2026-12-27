@@ -61,6 +61,7 @@ async function prepare(
   options: Partial<IAutoMovieExportScene>,
   read: NonNullable<IAutoMovieExportSource.IClip["sample"]>,
   tracks: readonly IAutoMovieExportSource.IChannel[] = channels,
+  stage: (scene: IAutoMovieSceneDisplay) => IAutoMovieSceneDisplay = (scene) => scene,
 ): ReturnType<IAutoMovieExportAdmission["prepare"]> {
   const transform: IAutoMovieTransform = {
     translation: { x: 0, y: 1, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
@@ -80,7 +81,7 @@ async function prepare(
     request: { ...request, ...options },
     source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
       revision: "pin", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
-      models: [], scenes: [scene], resources: [], production: null, outcomes: [],
+      models: [], scenes: [stage(scene)], resources: [], production: null, outcomes: [],
       clips: [{ id: "take", duration: 1, channels: tracks, sample: read }], release(): void {},
     }) },
   });
@@ -206,6 +207,38 @@ describe("glTF camera and photometric channels", (): void => {
       for (const [i, value] of values.entries())
         assert.equal(reader.getFloat32(start + 4 * i, true), Math.fround(value));
     }
+  });
+
+  test.each(["gltf", "glb"] as const)("animates the panel of an area light, and tells the angle of a parallel camera in %s", async (format): Promise<void> => {
+    const window: string[] = ["scene", "studio", "light", "window"];
+    const plan: Awaited<ReturnType<typeof prepare>> = await prepare({
+      target: { ...request.target, format, extensions: ["KHR_animation_pointer", "KHR_materials_emissive_strength"] },
+      required: ["animation"],
+    }, (t): number[][] => [[1, t, 0.5], [100 + 300 * t], [1]], [
+      { source: window, path: "color", interpolation: "LINEAR", times: [0, 1] },
+      { source: window, path: "intensity", interpolation: "LINEAR", times: [0, 1] },
+      channels[0]!,
+    ], (scene) => ({
+      ...scene,
+      cameras: scene.cameras.map((item) => ({ ...item, projection: { type: "orthographic", height: 4 } })),
+      lights: [{ id: "window", type: "area", width: 2, height: 1, intensity: 100,
+        color: { r: 1, g: 0, b: 0.5, a: null, hex: null }, transform: scene.cameras[0]!.transform }],
+    }));
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.deepEqual(plan.warnings?.filter(({ kind }) => kind === "binding").map(({ value }) => value),
+      [JSON.stringify(["take", ...camera, "yfov"])]);
+    const written: ReturnType<typeof plan.value.write> = plan.value.write();
+    assert.ok(written.success);
+    await checkGltfFiles(written.value.files);
+    const { json }: JSONDocument = format === "glb"
+      ? await new WebIO().binaryToJSON(written.value.files[0]!.bytes)
+      : { json: JSON.parse(new TextDecoder().decode(written.value.files[0]!.bytes)), resources: {} };
+    const targets: unknown[] = (json.animations ?? []).flatMap((item: GLTF.IAnimation) =>
+      item.channels.map(({ target }) => target.extensions?.["KHR_animation_pointer"]));
+    assert.deepEqual(targets, [
+      { pointer: "/materials/0/emissiveFactor" },
+      { pointer: "/materials/0/extensions/KHR_materials_emissive_strength/emissiveStrength" },
+    ]);
   });
 
   test("bakes all optical siblings without a pointer extension and reports the display crop", async (): Promise<void> => {

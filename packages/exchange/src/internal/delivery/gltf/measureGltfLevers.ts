@@ -1,5 +1,6 @@
 import type { IAutoMovieNodeChannel } from "@automovie/interface";
 
+import { farthestPoint } from "../reduction/farthestPoint";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfDrawn } from "./IGltfDrawn";
 import type { IGltfGeometry } from "./IGltfGeometry";
@@ -55,7 +56,7 @@ export function measureGltfLevers(
 
   for (const { node, geometry, skin } of drawn) {
     let scale: number = frames[node]!.scale;
-    if (skin === undefined) carry(frames[node]!, farthest(geometry.positions));
+    if (skin === undefined) carry(frames[node]!, farthestPoint(geometry.positions));
     else {
       const radii: Float64Array = palette(
         geometry,
@@ -143,15 +144,6 @@ function place(
     sizes: parent.sizes + size,
     sized: parent.sized + size * depth,
   };
-}
-
-/** Distance from the origin of a mesh to its farthest vertex. */
-function farthest(positions: Float32Array): number {
-  let radius: number = 0;
-  for (let i: number = 0; i < positions.length; i += 3)
-    radius =
-      Math.max(radius, measureLength3(positions[i]!, positions[i + 1]!, positions[i + 2]!));
-  return radius;
 }
 
 /** Distance from each joint to the farthest vertex it moves, or -1 where it moves none. */

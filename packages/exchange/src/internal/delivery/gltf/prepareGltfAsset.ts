@@ -213,7 +213,11 @@ export function prepareGltfAsset(
             indices,
             weights,
             positions: geometry.positions,
-            targets: geometry.source.targets,
+            // A target that the file could not take stays in its place and moves nothing.
+            targets: geometry.source.targets?.map((target, slot): typeof target =>
+              geometry.morphs?.lost.has(slot)
+                ? { ...target, indices: [], positions: [] }
+                : target),
           },
           evidence,
         });
