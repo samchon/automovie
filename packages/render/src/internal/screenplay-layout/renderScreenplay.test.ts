@@ -27,10 +27,9 @@ describe("renderScreenplay", (): void => {
     assert.equal(renderScreenplay(script()), renderScreenplay(script(null)));
   });
 
-  test("walks the tree depth-first in declared child order", (): void => {
+  test("walks the tree depth-first in declared child order, and skips a node without its parent", (): void => {
+    // A parent may be declared after its children, and siblings apart.
     const tree: IAutoMovieScriptNode[] = [
-      { ...base, id: "i", parent: null, kind: "intent", payload: { logline: "Tree logline", theme: "Tree theme" } },
-      { ...base, id: "a", parent: "i", kind: "act", payload: { purpose: "Setup" } },
       {
         ...base,
         id: "s",
@@ -38,7 +37,7 @@ describe("renderScreenplay", (): void => {
         kind: "scene",
         payload: { interiorExterior: "INT", location: "Kitchen", timeOfDay: "night", description: "Steam." },
       },
-      { ...base, id: "g", parent: "s", kind: "group", payload: { rationale: "The search" } },
+      { ...base, id: "o", parent: "missing", kind: "act", payload: { purpose: "Lost" } },
       {
         ...base,
         id: "x",
@@ -54,6 +53,9 @@ describe("renderScreenplay", (): void => {
           caption: "Wide",
         },
       },
+      { ...base, id: "i", parent: null, kind: "intent", payload: { logline: "Tree logline", theme: "Tree theme" } },
+      { ...base, id: "a", parent: "i", kind: "act", payload: { purpose: "Setup" } },
+      { ...base, id: "g", parent: "s", kind: "group", payload: { rationale: "The search" } },
       {
         ...base,
         id: "y",
