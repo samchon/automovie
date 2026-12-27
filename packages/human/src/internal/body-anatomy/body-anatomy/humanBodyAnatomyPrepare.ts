@@ -13,6 +13,7 @@ import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE"
 import { HUMAN_PART_MEASURES } from "../../measure-estimate/HUMAN_PART_MEASURES";
 import type { HumanMeasureName } from "../../measure-estimate/HumanMeasureName";
 import { estimateHumanMeasures } from "../../measure-estimate/estimateHumanMeasures";
+import { prepareHumanMeasureSystem } from "../../measure-estimate/prepareHumanMeasureSystem";
 import { readHumanMeasures } from "../../measure-estimate/readHumanMeasures";
 import type { IHumanBodyBox } from "../IHumanBodyBox";
 import type { IHumanFootFrame } from "../IHumanFootFrame";
@@ -54,11 +55,13 @@ export function humanBodyAnatomyPrepare(
       detail: `Stated body fat ${given.bodyFatPercentage}% at age ${fat.age} implies non-positive mass (${fat.mass.toFixed(1)} kg); preserving body estimate from other measures.`,
     });
   }
+  const system = prepareHumanMeasureSystem();
   const known: ReturnType<typeof readHumanMeasures> = readHumanMeasures(params, {
+    system,
     ...(fat !== null && fat.mass > 0 ? { extra: { mass: fat.mass } } : {}),
     ...(notes ? { notes } : {}),
   });
-  const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(known, sex, params.body.ageYears);
+  const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(known, sex, params.body.ageYears, system);
   function likely(name: HumanMeasureName): number {
     return estimate[name].value;
   }

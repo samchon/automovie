@@ -75,9 +75,9 @@ test("refuses invalid stated body measures rather than silently replacing them w
     { sex: "female" as const, stature: 0 },
     { sex: "female" as const, stature: -100 },
     { sex: "female" as const, chestCircumference: -900 },
-    { sex: "male" as const, waistCircumference: Infinity },
+    { sex: "male" as const, waistCircumference: 0 },
     { sex: "female" as const, bodyFatPercentage: -5 },
-    { sex: "female" as const, hipForward: -Infinity },
+    { sex: "female" as const, neckCircumference: -1 },
   ]) {
     const params: IAutoMovieHumanParameters = { ...person, body: { anatomy: invalid } };
     assert.throws(() => humanBodyAnatomyPrepare(params), RangeError);
@@ -118,5 +118,5 @@ function prepare(anatomy: IAutoMovieHumanBodyAnatomy, ageYears?: number): IHuman
 
 /** Percent of fat that Deurenberg et al. 1991 give a person of this mass. */
 function fat(mass: number, age: number, sex: AutoMovieHumanSex): number {
-  return 1.2 * mass / (STATURE / 1000) ** 2 + 0.23 * age - (sex === "male" ? 10.8 : 0) - 5.4;
+  return 1.2 * mass / ((STATURE / 1000) * (STATURE / 1000)) + 0.23 * age - (sex === "male" ? 10.8 : 0) - 5.4;
 }

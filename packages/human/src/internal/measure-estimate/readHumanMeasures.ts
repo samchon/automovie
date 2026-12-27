@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryDenseLinearAlgebraOperations,
-  AutoMovieGeometryMath,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieHumanSex,
   IAutoMovieConstructionDiagnostic,
@@ -11,9 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { humanAcromionForward } from "../arm/shoulder-datum/humanAcromionForward";
+import { HUMAN_MEASURE_ROWS } from "./HUMAN_MEASURE_ROWS";
 import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "./HumanMeasureName";
 import { holdHumanMeasure } from "./holdHumanMeasure";
+import { prepareHumanMeasureSystem } from "./prepareHumanMeasureSystem";
 import { shiftHumanMeasure } from "./shiftHumanMeasure";
 
 /**
@@ -37,6 +36,7 @@ export function readHumanMeasures(
   options?: {
     readonly extra?: Readonly<Partial<Record<HumanMeasureName, number>>>;
     readonly notes?: IAutoMovieConstructionDiagnostic[];
+    readonly system?: ReturnType<typeof prepareHumanMeasureSystem>;
   },
 ): Partial<Record<HumanMeasureName, number>> {
   const anatomy: IAutoMovieHumanBodyAnatomy = params.body.anatomy;
@@ -45,7 +45,7 @@ export function readHumanMeasures(
   const known: Partial<Record<HumanMeasureName, number>> = {};
   function state(name: HumanMeasureName, ...values: readonly unknown[]): void {
     const measures: readonly number[] = values.filter((value): value is number =>
-      typeof value === "number" && Number.isFinite(value) && value > 0);
+      typeof value === "number" && value > 0 && value < Infinity);
     if (measures.length > 0)
       known[name] = measures.reduce((sum, value): number => sum + value, 0) / measures.length;
   }
@@ -73,7 +73,7 @@ export function readHumanMeasures(
   if (
     known.biacromialBreadth === undefined
     && typeof anatomy.acrossBackShoulderWidth === "number"
-    && Number.isFinite(anatomy.acrossBackShoulderWidth)
+    && anatomy.acrossBackShoulderWidth < Infinity
     && anatomy.acrossBackShoulderWidth > 0
   ) {
     const solved: number | null = solveBiacromialFromBackWidth(
@@ -82,14 +82,12 @@ export function readHumanMeasures(
       anatomy.acrossBackShoulderWidth,
       params.body.ageYears,
       options?.notes,
+      options?.system,
     );
     if (solved !== null) state("biacromialBreadth", solved);
   }
   return known;
 }
-
-/** Least part of a variance that is a measure's own, matching `estimateHumanMeasures`. */
-const LEAST: number = 0.005;
 
 function dot(a: readonly number[], b: readonly number[]): number {
   let sum: number = 0;
@@ -114,46 +112,32 @@ function solveBiacromialFromBackWidth(
   askedBackWidth: number,
   ageYears: number | undefined,
   notes?: IAutoMovieConstructionDiagnostic[],
+  system: ReturnType<typeof prepareHumanMeasureSystem> = prepareHumanMeasureSystem(),
 ): number | null {
-  const table = HUMAN_MEASURE_TABLE[sex];
-  const entries: readonly [HumanMeasureName, { readonly mean: number; readonly spread: number; readonly loadings: readonly number[]; readonly own: number }][] =
-    Object.entries(table).map(([name, [mean, spread, ...loadings]]) => [
-      name as HumanMeasureName,
-      { mean: mean!, spread: spread!, loadings, own: Math.max(LEAST, 1 - dot(loadings, loadings)) },
-    ]);
-  const byName = Object.fromEntries(entries) as Record<
-    HumanMeasureName,
-    { readonly mean: number; readonly spread: number; readonly loadings: readonly number[]; readonly own: number }
-  >;
-  const size: number = entries[0]![1].loadings.length;
-  const rows: number[][] = Array.from({ length: size }, (_, i): number[] =>
-    Array.from({ length: size }, (__, j): number => (i === j ? 1 : 0)));
+  const { rows: entries, byName } = HUMAN_MEASURE_ROWS[sex];
+  const sites: HumanMeasureName[] = [];
+  const size: number = entries[0]!.loadings.length;
   const right0: number[] = new Array<number>(size).fill(0);
   const right1: number[] = new Array<number>(size).fill(0);
-  for (const [name, { mean, spread, loadings, own }] of entries) {
+  for (const { name, mean, spread, loadings, own } of entries) {
     if (name === "biacromialBreadth") {
+      sites.push(name);
       loadings.forEach((loading, i): void => {
         right0[i]! += (-loading * mean) / spread / own;
         right1[i]! += loading / spread / own;
-        loadings.forEach((other, j): void => {
-          rows[i]![j]! += (loading * other) / own;
-        });
       });
       continue;
     }
     const stated: number | undefined = known[name];
     if (stated === undefined) continue;
+    sites.push(name);
     // The breadth and the three heights are bones, which learn of flesh only as far as the survey reaches.
     const value: number = holdHumanMeasure(name, stated - shiftHumanMeasure(name, sex, known.stature, ageYears), sex, known.stature);
     loadings.forEach((loading, i): void => {
       right0[i]! += (loading * (value - mean)) / spread / own;
-      loadings.forEach((other, j): void => {
-        rows[i]![j]! += (loading * other) / own;
-      });
     });
   }
-  const solve: (right: readonly number[]) => number[] =
-    AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(rows)!;
+  const solve: (right: readonly number[]) => number[] = system(sex, sites);
   const traits0: readonly number[] = solve(right0);
   const traits1: readonly number[] = solve(right1);
   const affine = (name: HumanMeasureName): readonly [intercept: number, slope: number] => {
@@ -182,7 +166,7 @@ function solveBiacromialFromBackWidth(
 
   if (disc >= 0) {
     const root: number = (-bq + Math.sqrt(disc)) / (2 * aq);
-    if (root > 0 && Number.isFinite(root) && Math.abs(chordAt(root) - askedBackWidth) <= 1e-4)
+    if (root > 0 && Math.abs(chordAt(root) - askedBackWidth) <= 1e-4)
       return root;
   }
   notes?.push({
