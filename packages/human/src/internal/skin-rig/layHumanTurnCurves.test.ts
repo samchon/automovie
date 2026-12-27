@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import type { IAutoMovieDrivenCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { expect, test } from "vitest";
@@ -14,7 +14,7 @@ test.each([[[12, 24]], [[10, 20, 30]]])("shapes read at the angles %j hold a poi
   /** What a point 0.1 m from the axis moves before the turn, and a corrective that grows with the angle. */
   const moved = (angle: number): [number, number] => {
     const turn: number = (angle * Math.PI) / 180;
-    return [0.1 * (Math.cos(turn) - 1) + (angles.length > 2 ? 0.0002 * angle : 0), -0.1 * Math.sin(turn)];
+    return [0.1 * (AutoMovieGeometryMath.cos(turn) - 1) + (angles.length > 2 ? 0.0002 * angle : 0), -0.1 * AutoMovieGeometryMath.sin(turn)];
   };
   for (let angle: number = 0; angle <= angles.at(-1)!; angle += 0.25)
     for (const axis of [0, 1] as const) {

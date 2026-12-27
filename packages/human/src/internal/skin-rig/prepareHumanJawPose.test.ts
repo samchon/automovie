@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieQuaternion } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -46,7 +46,7 @@ test("a shift read in the opened pose turns back to what moves the skin by it", 
   const still: ReturnType<typeof pose> = pose(30, []);
   const { skin }: ReturnType<typeof pose> = pose(30, [[target, 0.5]]);
   // The jaw's own vertex, 80 mm before the hinge and 30 mm under it, falls by the turn of 30 degrees.
-  const fallen: number = -0.02 - 0.08 * Math.sin(Math.PI / 6) - 0.03 * Math.cos(Math.PI / 6);
+  const fallen: number = -0.02 - 0.08 * AutoMovieGeometryMath.sin(Math.PI / 6) - 0.03 * AutoMovieGeometryMath.cos(Math.PI / 6);
   assert.ok(Math.abs(still.skin[4]! - fallen) < 1e-12);
   const back: number[] = [0, 0, 0];
   for (const v of [0, 1, 2]) {

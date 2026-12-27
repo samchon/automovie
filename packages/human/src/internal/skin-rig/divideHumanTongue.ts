@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IHumanTongueLaw } from "./IHumanTongueLaw";
 
 /**
@@ -25,7 +26,7 @@ export function divideHumanTongue(
       const end: Pick<IHumanTongueLaw.IJoint, "station" | "vertical"> = chain[i + 1] ?? { station: 0, vertical: 0 };
       const turn: number = Math.max(0, ...law.motions
         .filter(({ helper }) => helper === joint.helper)
-        .map(({ values: [flexion, abduction] }): number => Math.hypot(flexion, abduction)));
+        .map(({ values: [flexion, abduction] }): number => AutoMovieGeometryMath.hypot(flexion, abduction)));
       const off: number = ((joint.station - end.station) * length * turn * Math.PI) / 180 / 8;
       const count: number = Math.max(1, Math.ceil(Math.sqrt(off / law.sag)));
       return [joint.helper, Array.from({ length: count }, (_, k): IHumanTongueLaw.IJoint => ({

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanToothPlacement,
@@ -135,7 +135,7 @@ function bedDistance(
       y;
     least = Math.min(
       least,
-      Math.hypot(Math.max(0, along), Math.max(0, out), Math.max(0, down)),
+      AutoMovieGeometryMath.hypot(Math.max(0, along), Math.max(0, out), Math.max(0, down)),
     );
   }
   return least;

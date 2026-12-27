@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
@@ -121,7 +122,7 @@ export function prepareHumanMandibularClearance(
     const dx: number = carried[0]! - rigid[0]! + soft[i]!;
     const dy: number = carried[1]! - rigid[1]! + soft[i + 1]!;
     const dz: number = carried[2]! - rigid[2]! + soft[i + 2]!;
-    const travel: number = Math.hypot(dx, dy, dz);
+    const travel: number = AutoMovieGeometryMath.hypot(dx, dy, dz);
     if (travel === 0) return;
     const reach: number = 2 * travel;
     let gap: number;
@@ -153,7 +154,7 @@ export function prepareHumanMandibularClearance(
     const relief: number =
       support *
       AutoMovieGeometryUnitStepOperations.smootherstepClamped(2 - gap / travel) *
-      (1 - gap / Math.hypot(gap, travel));
+      (1 - gap / AutoMovieGeometryMath.hypot(gap, travel));
     soft[i]! -= relief * dx;
     soft[i + 1]! -= relief * dy;
     soft[i + 2]! -= relief * dz;

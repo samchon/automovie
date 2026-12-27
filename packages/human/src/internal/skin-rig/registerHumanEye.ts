@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshBuildingOperations as Mesh } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshBuildingOperations as Mesh } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -33,10 +33,10 @@ export function registerHumanEye(
   const { axial, cornealCentre, apex } = humanEyeGlobeDerive(globe);
   const sag: number = accuracy / 4;
   const step = (radius: number): number => 4 *
-    Math.asin(Math.sqrt(1000 * sag / (2 * radius)));
+    AutoMovieGeometryMath.asin(Math.sqrt(1000 * sag / (2 * radius)));
   const segments: number = 4 * Math.ceil(Math.PI / (2 * step(radial)));
-  const sclera: number = Math.PI - Math.asin(limbusRadius / radial);
-  const cornea: number = Math.asin(limbusRadius / cornealRadius);
+  const sclera: number = Math.PI - AutoMovieGeometryMath.asin(limbusRadius / radial);
+  const cornea: number = AutoMovieGeometryMath.asin(limbusRadius / cornealRadius);
   // An ellipse contracts the circle on its longer semi-axis, which bounds its sag.
   const back: number = Math.ceil(sclera / step(Math.max(axial, radial)));
   const front: number = Math.ceil(cornea / step(cornealRadius));
@@ -45,15 +45,15 @@ export function registerHumanEye(
   for (let i = 0; i <= back; ++i) {
     const angle: number = sclera * i / back;
     profile.push({
-      x: i ? radial * Math.sin(angle) / 1000 : 0,
-      y: -axial * Math.cos(angle) / 1000,
+      x: i ? radial * AutoMovieGeometryMath.sin(angle) / 1000 : 0,
+      y: -axial * AutoMovieGeometryMath.cos(angle) / 1000,
     });
   }
   for (let i = 1; i < front; ++i) {
     const angle: number = cornea * (front - i) / front;
     profile.push({
-      x: cornealRadius * Math.sin(angle) / 1000,
-      y: (cornealCentre + cornealRadius * Math.cos(angle)) / 1000,
+      x: cornealRadius * AutoMovieGeometryMath.sin(angle) / 1000,
+      y: (cornealCentre + cornealRadius * AutoMovieGeometryMath.cos(angle)) / 1000,
     });
   }
   profile.push({ x: 0, y: apex / 1000 });
@@ -99,7 +99,7 @@ export function registerHumanEye(
   let room: number = Infinity;
   for (const p of pocket) {
     const [x, y, z] = [p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]];
-    room = Math.min(room, Math.hypot(x, y, z) - radius(x, y, z));
+    room = Math.min(room, AutoMovieGeometryMath.hypot(x, y, z) - radius(x, y, z));
   }
   if (room < -sag)
     notes.push({
