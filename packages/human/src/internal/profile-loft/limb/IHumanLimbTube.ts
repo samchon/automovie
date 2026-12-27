@@ -14,6 +14,8 @@ export interface IHumanLimbTube {
   frame(place: number): IHumanRigFrame;
   /** Skin at a place, in a direction in degrees. */
   at(place: number, direction: number): AutoMovieVector3Tuple;
+  /** Breadth of a trunk over its ribs at a place, without the breasts and the muscles beside them. */
+  readonly ribs?: (place: number) => number;
   /** Place whose section holds a point, or null beyond the ends. */
   placeOf(point: AutoMovieVector3Tuple): number | null;
   /** Direction of a point round the bones at its place, in degrees, and its unit way out from them. */

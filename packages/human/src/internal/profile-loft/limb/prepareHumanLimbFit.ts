@@ -97,6 +97,7 @@ export function prepareHumanLimbFit(
     return {
       reach, frame, girdle: measures.girths[nearest]! / (2 * Math.PI),
       ...(tipNearest !== null && { tipGirdle: measures.girths[tipNearest]! / (2 * Math.PI) }),
+      ...(skin.ribs && { ribs: skin.ribs }),
       at: (place: number, direction: number): AutoMovieVector3Tuple => {
         const { origin, side, front: before }: IHumanRigFrame = frame(place);
         const [x, y]: readonly [number, number] = skin.middle(place);

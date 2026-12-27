@@ -5,8 +5,9 @@
  * `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts src/internal/test/skin-rig/tellHumanBust.ts averageWoman`
  * from packages/human. All three are read on one section, that of the law, so no difference of level enters.
  */
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanParameters } from "@automovie/interface";
 
+import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { layHumanTrunk } from "../../profile-loft/limb/layHumanTrunk";
@@ -15,10 +16,13 @@ import { readHumanBustPointWidth } from "./readHumanBustPointWidth";
 
 const COUNT: number = 720;
 
-function tell(name: keyof typeof HUMAN_TEST_PEOPLE): void {
-  const { params } = HUMAN_TEST_PEOPLE[name];
+function tell(name: string): void {
+  const params: IAutoMovieHumanParameters | undefined =
+    HUMAN_TEST_PEOPLE[name as keyof typeof HUMAN_TEST_PEOPLE]?.params ?? HUMAN_CAST[name]?.parameters;
+  if (!params) throw new RangeError(`Nobody is called ${name}.`);
   const body = humanBodyAnatomyResolve(params);
-  const { form, tube } = layHumanTrunk(humanCanonicalJointsOf(params), body);
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const { form, tube } = layHumanTrunk(humanCanonicalJointsOf(params), body, notes);
   const { place } = form.breast!;
   const points: AutoMovieVector3Tuple[] = Array.from({ length: COUNT }, (_, i) => tube.at(place, 360 * i / COUNT));
   const read: number | string = readHumanBustPointWidth(
@@ -33,7 +37,9 @@ function tell(name: keyof typeof HUMAN_TEST_PEOPLE): void {
     `  the law's point lies at ${(360 * law / COUNT).toFixed(1)} degrees round the bones and ${(foremost[2] - front[law]![2]).toFixed(1)} behind the foremost skin`,
     `  middle of the law ${tube.frame(place).origin[2].toFixed(1)}, middle of the reader ${((behind + sternum) / 2).toFixed(1)}, breastbone ${sternum.toFixed(1)}, back ${behind.toFixed(1)}`,
     `  skin, left/forward: ${front.filter((_, i) => i % 8 === 0).map(([x, , z]) => `${x.toFixed(0)}/${z.toFixed(0)}`).join(" ")}`,
+    `  ribs ${tube.ribs?.(place).toFixed(1)} for ${body.chestBreadth}, skin ${(2 * Math.max(...front.map(([x]) => x))).toFixed(1)}`,
+    ...notes.map(({ detail }) => `  ${detail}`),
   ].join("\n"));
 }
 
-for (const name of process.argv.slice(2)) tell(name as keyof typeof HUMAN_TEST_PEOPLE);
+for (const name of process.argv.slice(2)) tell(name);

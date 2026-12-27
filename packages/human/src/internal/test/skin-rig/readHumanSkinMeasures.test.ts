@@ -6,7 +6,13 @@ import { compareHumanSketchMeasures } from "./compareHumanSketchMeasures";
 import { readHumanSkinMeasures } from "./readHumanSkinMeasures";
 import { triangulateHumanSketches } from "./triangulateHumanSketches";
 
-test("a missing wrist and waist preserve the independently reached chest on both diagonals", (): void => {
+test.each([
+  [undefined, ["chestBreadth 5 / 5 mm"]],
+  // What stands beyond the ribs is left out. Ribs that are off by more than the limit of 2 mm still fail, whatever stands beside them.
+  [5, []],
+  [2.5, ["chestBreadth 2.5 / 2.5 mm"]],
+  [8, ["chestBreadth -3 / -3 mm"]],
+] as const)("a missing wrist and waist preserve the independently reached chest on both diagonals, with %s beyond the ribs", (beyond, chest): void => {
   // A 120 mm prism with 40 mm breadth and 32 mm depth. The chest tape
   // reaches (8,52,16) from (20,100,0). The wrist is above the prism
   // and the first section of the waist search lies below it.
@@ -31,7 +37,7 @@ test("a missing wrist and waist preserve the independently reached chest on both
       ...triangulateHumanSketches([{ owner: "trunk", sketch: {
         detail: 1, rows: [ring(0), ring(120)], start: [0, 0, 0], end: [0, 120, 0],
       } }], flip),
-      joints, stated, separateTrunk: true,
+      joints, stated, separateTrunk: true, ...(beyond !== undefined && { flanks: () => beyond }),
     });
   });
   assert.deepEqual(calls, [false, true]);
@@ -39,5 +45,5 @@ test("a missing wrist and waist preserve the independently reached chest on both
     assert.match(message, /wristCircumference/u);
     assert.match(message, /waist/u);
   }
-  assert.deepEqual(errors.slice(2), ["chestBreadth 5 / 5 mm", "wristDepth missing / missing mm"]);
+  assert.deepEqual(errors.slice(2), [...chest, "wristDepth missing / missing mm"]);
 });

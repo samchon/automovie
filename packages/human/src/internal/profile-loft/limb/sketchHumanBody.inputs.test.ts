@@ -11,6 +11,7 @@ import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatom
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { createHumanParameterExample } from "../../test/people/createHumanParameterExample";
 import { HUMAN_SKETCH_MEASURES } from "../../test/skin-rig/HUMAN_SKETCH_MEASURES";
+import { flankHumanRibs } from "../../test/skin-rig/flankHumanRibs";
 import { readHumanOutlineSupport } from "../../test/skin-rig/readHumanOutlineSupport";
 import { readHumanSkinMeasures } from "../../test/skin-rig/readHumanSkinMeasures";
 import { stackHumanSketches } from "../../test/skin-rig/stackHumanSketches";
@@ -60,8 +61,9 @@ test.each(INPUTS.filter(([name]) => !MEASURED.has(name)))("the sections of %s ha
   const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(params, stated);
   const { sketches, notes } = sketchHumanSkin(joints, stated, head);
   const sections = new Map<string, string>();
+  const chin = floorHumanChin(joints.leftEye!, stated, head);
   const read = readHumanSkinMeasures({
-    ...stackHumanSketches(sketches), joints, stated, sections, chin: floorHumanChin(joints.leftEye!, stated, head),
+    ...stackHumanSketches(sketches), joints, stated, sections, chin, flanks: flankHumanRibs(joints, stated, chin),
     onBust: (height) => {
       // Keep the original columns beside the cut on the rounded surface.
       // A nearer column need not be the point reached by the neck tape.

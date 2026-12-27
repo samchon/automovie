@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
@@ -265,6 +265,13 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
     shoulder = { way, tube: prepareHumanLimbTube(form, way, [0, 0, 1], body, undefined, undefined, true) };
     return shoulder;
   };
+
+  // Tapes a calliper apart are told. The girth under the breasts was off by some millimetres when its rib swung.
+  test("has the tape under the breasts", (): void => {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    layHumanTrunk(joints, body, notes);
+    assert.deepEqual(notes.filter(({ detail }) => detail.includes("underbust")), []);
+  });
 
   test("gives the head the same neck as the trunk", (): void => {
     const { trunk: { neck, way }, whole } = lay();

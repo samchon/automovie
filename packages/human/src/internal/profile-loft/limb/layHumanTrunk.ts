@@ -55,7 +55,8 @@ export function layHumanTrunk(
   const joint: number = way.length - 2;
   let busted: IHumanLimbForm = hip;
   let earlier: IHumanLimbForm | undefined;
-  let read: ReturnType<typeof layHumanBust>;
+  const reads: NonNullable<ReturnType<typeof layHumanBust>>[] = [];
+  let nearest: IRound | undefined;
   for (let round: number = 1;; ++round) {
     const told: IAutoMovieConstructionDiagnostic[] = [];
     const miss: HumanGirthMiss = noteHumanGirths(told, "trunk");
@@ -83,14 +84,22 @@ export function layHumanTrunk(
       way,
       { form: laid, tube },
       body,
-      read,
+      reads,
       miss.missing,
     );
+    // A search that ends at its last round has not come nearest in it by itself.
+    const off: number = bust ? Math.abs(bust.drawn - body.sideNeckToBustPoint!) : 0;
+    if (!nearest || off < nearest.off) nearest = { off, laid, tube, bust, told, miss };
     if (bust?.next && round < ROUNDS) {
-      [busted, earlier, read] = [bust.next, laid, bust];
+      reads.push(bust);
+      [busted, earlier] = [bust.next, laid];
       continue;
     }
-    if (bust && Math.abs(bust.drawn - body.sideNeckToBustPoint!) > BUST)
+    return finish(nearest);
+  }
+
+  function finish({ off, laid, tube, bust, told, miss }: IRound): IHumanTrunk {
+    if (bust && off > BUST)
       miss("sideNeckToBustPoint", bust.place, body.sideNeckToBustPoint!, bust.drawn);
     notes.push(...told);
     return {
@@ -101,6 +110,16 @@ export function layHumanTrunk(
       ...(bust && { bust: { turn: bust.turn, side: { place: bust.side.place, turn: bust.side.turn } } }),
     };
   }
+}
+
+/** One laid trunk, and how far its tape down to the bust is off, in millimetres. */
+interface IRound {
+  readonly off: number;
+  readonly laid: IHumanLimbForm;
+  readonly tube: IHumanLimbTube;
+  readonly bust: ReturnType<typeof layHumanBust>;
+  readonly told: readonly IAutoMovieConstructionDiagnostic[];
+  readonly miss: HumanGirthMiss;
 }
 /** A tape down to the bust that is farther off than this, in millimetres, is told. */
 const BUST: number = 1;

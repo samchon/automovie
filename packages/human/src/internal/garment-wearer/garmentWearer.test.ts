@@ -8,6 +8,7 @@ import { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/mea
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
+import { flankHumanRibs } from "../test/skin-rig/flankHumanRibs";
 import { prepareHumanMasterSkin } from "../test/skin-rig/prepareHumanMasterSkin";
 import { readHumanSkinMeasures } from "../test/skin-rig/readHumanSkinMeasures";
 import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStore";
@@ -75,9 +76,10 @@ describe("the finished survey skin", (): void => {
     onTestFinished((): void => instance.dispose());
     const update = instance.applyPose({ root: null, values });
     assert.ok(update.success && !update.warnings?.length, JSON.stringify(update));
+    const joints = humanCanonicalJointsOf(params);
     const read = readHumanSkinMeasures({
       positions: instance.positions(), indices: skin.bodyMesh.indices!, stated,
-      joints: humanCanonicalJointsOf(params), surface: skin,
+      joints, surface: skin, flanks: flankHumanRibs(joints, stated),
     });
     const wrong: string[] = ([
       "chestCircumference", "chestBreadth", "chestDepth", "waistCircumference", "waistBreadth", "waistDepth",

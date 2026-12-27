@@ -48,6 +48,11 @@ export function measureHumanLimb(
       100;
     return radius * (1 - Math.sqrt(1 - Math.min(1, share)));
   };
+  const rectusPeak: number = Object.values(swellings).reduce(
+    (peak, { abdomen, tissue, height }) =>
+      abdomen && tissue === "muscle" ? Math.max(peak, height) : peak,
+    0,
+  );
   return {
     girths,
     owns: Object.fromEntries(stations.flatMap((
@@ -72,10 +77,14 @@ export function measureHumanLimb(
         const layer = abdomen ? body.abdominalSubcutaneousFatThickness ?? estimated : estimated;
         if (abdomen && tissue === "muscle") {
           // ESTIMATE: absent a local reading, retain the form's share of
-          // the lean radius. The stated muscle thickness and its cover
-          // are independent. One reading describes both sides and all
-          // bellies (measurement sites: https://pmc.ncbi.nlm.nih.gov/articles/PMC3474411/).
-          const thickness = body.rectusAbdominisThickness ?? height * Math.max(0, radius - estimated);
+          // the lean radius. When `rectusAbdominisThickness` is supplied,
+          // scale each belly proportionally to its form share (`height / rectusPeak`)
+          // so the inferior taper below the arcuate line stays preserved.
+          // (measurement sites: https://pmc.ncbi.nlm.nih.gov/articles/PMC3474411/).
+          const share: number = rectusPeak > 0 ? height / rectusPeak : 1;
+          const thickness = body.rectusAbdominisThickness !== undefined
+            ? body.rectusAbdominisThickness * share
+            : height * Math.max(0, radius - estimated);
           // The narrower feature is the seam between the muscles. Its
           // half width ends at the inner inflection of a Gaussian belly.
           const seam = Math.max(0, (90 - direction) * Math.PI / 180 * radius - half / Math.SQRT2);
