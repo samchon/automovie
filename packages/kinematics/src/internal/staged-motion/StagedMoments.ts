@@ -3,63 +3,22 @@ import type {
   AutoMovieResolvedNumbers,
   IAutoMovieInstantReference,
   IAutoMovieStagedMotion,
-  IAutoMovieStagingAddress,
 } from "@automovie/interface";
 
-import { addressKey } from "../staging-reading/addressKey";
 import { readMoment } from "../staging-reading/readMoment";
-
-/** A moment that the motion states. */
-interface IStated {
-  readonly statement: IAutoMovieStagingAddress;
-  readonly second: number | null;
-}
+import { indexMoments } from "./indexMoments";
 
 /** The seconds of the moments that a reader of a written motion names. */
 export class StagedMoments {
   /** The second of each named moment, by its number. */
   public readonly seconds: number[] = [];
 
-  private readonly stated: Readonly<Record<"instant" | "begin" | "end", readonly IStated[]>>;
-
-  /** The last pass of each cycle that the motion tells of, by the id of the cycle. */
-  private readonly passes: Map<string, number> = new Map();
+  private index?: ReturnType<typeof indexMoments>;
 
   public constructor(
     private readonly motion: IAutoMovieStagedMotion,
     private readonly report: Reading.IReadingReport,
-  ) {
-    const instants: ReadonlySet<string> = new Set(
-      motion.instants.map(({ statement }) => addressKey(statement)),
-    );
-    const [begins, ends]: readonly [Map<string, IStated>, Map<string, IStated>] = [
-      new Map(),
-      new Map(),
-    ];
-    for (const { kind, statement, second } of motion.events) {
-      const key: string = addressKey(statement);
-      if (
-        kind === "impact" ||
-        kind === "instant" ||
-        statement.path.length === 0 ||
-        instants.has(key)
-      )
-        continue;
-      // A statement that changes a body has two events of one kind, the first at its begin.
-      const edges: Map<string, IStated> = kind === "end" || (kind === "change" && begins.has(key))
-        ? ends
-        : begins;
-      if (!edges.has(key)) edges.set(key, { statement, second });
-    }
-    this.stated =
-      { instant: motion.instants, begin: [...begins.values()], end: [...ends.values()] };
-    for (
-      const { statement: { path, passes } } of
-      [...motion.instants, ...motion.events, ...motion.relations]
-    )
-      if (passes.length > 0)
-        this.passes.set(path[0]!, Math.max(this.passes.get(path[0]!) ?? 0, passes[0]!));
-  }
+  ) {}
 
   /**
    * Give a moment its number, or -1 with the fault in the report. One outside the motion is
@@ -112,13 +71,26 @@ export class StagedMoments {
     const [field, name, kind] = reference.type === "instant"
       ? (["id", reference.id, "instant"] as const)
       : (["statement", reference.statement, reference.side] as const);
-    const known: readonly IStated[] = this.stated[kind];
-    const find = (pass: number | undefined): IStated | undefined => known.find(
-      ({ statement }) => this.names(statement, name.split("/"), pass),
-    );
-    const found: IStated | undefined = find(reference.pass ?? later) ??
-      (later === undefined ? undefined : find(undefined));
-    if (!found) {
+    const index = this.index ??= indexMoments(this.motion);
+    const known = index[kind];
+    const pass = reference.pass ?? later;
+    const owner = pass === undefined ? undefined : index.owners.get(name.split("/", 1)[0]!);
+    if (owner === null) {
+      Reading.addFinding(this.report, {
+        kind: "ambiguous", segments: [...segments, field], value: name,
+        expected: "A name in a single cycle",
+        reason: `More than one cycle has the first part of "${name}".`,
+        fix: "Give the statements in different cycles distinct names.",
+      });
+      return null;
+    }
+    const number = pass !== undefined && pass < 0 && owner !== undefined
+      ? index.last.get(owner)! + 1 + pass
+      : pass;
+    const times = known.get(name);
+    let found = times?.get(number);
+    if (found === undefined && later !== undefined) found = times?.get(undefined);
+    if (found === undefined) {
       const what: string = kind === "instant"
         ? "an instant of the motion"
         : `a statement of which the motion tells the ${kind}`;
@@ -127,15 +99,11 @@ export class StagedMoments {
         [...segments, field],
         name,
         what,
-        new Set(
-          known.map(({ statement: { path, passes } }) =>
-            path.slice(Math.min(passes.length, 1)).join("/"),
-          ),
-        ),
+        new Set(known.keys()),
       );
       return null;
     }
-    if (found.second !== null) return found.second + (reference.offset ?? 0);
+    if (found !== null) return found + (reference.offset ?? 0);
     this.refuse(
       [...segments, field],
       name,
@@ -144,23 +112,6 @@ export class StagedMoments {
       "Name a moment of the motion.",
     );
     return null;
-  }
-
-  /** Whether a name with a pass means a statement, as seen from outside of all cycles. */
-  private names(
-    { path, passes }: IAutoMovieStagingAddress,
-    steps: readonly string[],
-    pass: number | undefined,
-  ): boolean {
-    const own: readonly string[] = pass === undefined ? path : path.slice(1);
-    if (
-      own.length !== steps.length ||
-      !own.every((id, index) => id === steps[index])
-    )
-      return false;
-    if (pass === undefined) return passes.length === 0;
-    return passes.length === 1 &&
-      passes[0] === (pass < 0 ? this.passes.get(path[0]!)! + 1 + pass : pass);
   }
 
   private refuse(
