@@ -1,4 +1,5 @@
 import type { IAutoMovieSuppliedModel } from "../model/IAutoMovieSuppliedModel";
+import type { IAutoMoviePartBoundary } from "./IAutoMoviePartBoundary";
 import type { IAutoMoviePartPort } from "./IAutoMoviePartPort";
 import type { IAutoMoviePartSurface } from "./IAutoMoviePartSurface";
 
@@ -22,6 +23,9 @@ export interface IAutoMoviePartImport {
 
   /** Optional exposed controls bound to named joints and axes of `source`. */
   readonly controls?: Readonly<Record<string, IAutoMoviePartImport.IControl>>;
+
+  /** Optional exportable visual boundaries bound to named links and features of `source`. */
+  readonly boundaries?: Readonly<Record<string, IAutoMoviePartImport.IBoundary>>;
 }
 
 export namespace IAutoMoviePartImport {
@@ -44,5 +48,11 @@ export namespace IAutoMoviePartImport {
 
     /** Optional axis identifier on multi-axis joints. */
     readonly axis?: string;
+  }
+
+  /** Visual boundary bound to a named link and source feature on an imported asset. */
+  export interface IBoundary extends IAutoMoviePartBoundary {
+    /** Link identifier in the supplied asset carrying this visual boundary. */
+    readonly link: string;
   }
 }

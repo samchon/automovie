@@ -6,6 +6,7 @@ import type { IAutoMoviePartBand } from "./IAutoMoviePartBand";
 import type { IAutoMoviePartFixed } from "./IAutoMoviePartFixed";
 import type { IAutoMoviePartGuide } from "./IAutoMoviePartGuide";
 import type { IAutoMoviePartRef } from "./IAutoMoviePartRef";
+import type { IAutoMoviePartSeam } from "./IAutoMoviePartSeam";
 import type { IAutoMoviePartUse } from "./IAutoMoviePartUse";
 
 /**
@@ -34,6 +35,12 @@ export interface IAutoMoviePartAssembly {
 
   /** Public usable sites forwarded from child occurrences. Absent exposes no sites. */
   readonly sites?: Readonly<Record<string, IAutoMoviePartRef>>;
+
+  /** Public visual boundaries forwarded from child occurrences. Absent exposes no boundaries. */
+  readonly boundaries?: Readonly<Record<string, IAutoMoviePartRef>>;
+
+  /** Visual surface-join requests between child occurrence boundaries. Absent keeps surfaces separate. */
+  readonly seams?: readonly IAutoMoviePartSeam[];
 
   /**
    * Surfaces that can roll, by public name: a forwarded band of a direct child, which keeps

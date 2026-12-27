@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelDrawing } from "../model/declaration/IAutoMovieModelDrawing";
 import type { IAutoMovieModelElement } from "../model/declaration/IAutoMovieModelElement";
+import type { IAutoMoviePartBoundary } from "./IAutoMoviePartBoundary";
 import type { IAutoMoviePartPort } from "./IAutoMoviePartPort";
 import type { IAutoMoviePartSurface } from "./IAutoMoviePartSurface";
 
@@ -25,6 +26,9 @@ export interface IAutoMoviePartLeaf {
 
   /** Optional usable contact or passage sites in this leaf's local frame. */
   readonly sites?: Readonly<Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartSurface, string>>>;
+
+  /** Optional exportable visual boundaries on this leaf's support loft. Absent exposes no boundaries. */
+  readonly boundaries?: Readonly<Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartBoundary, string>>>;
 }
 
 export namespace IAutoMoviePartLeaf {
