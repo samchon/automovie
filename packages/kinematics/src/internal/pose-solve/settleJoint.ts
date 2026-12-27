@@ -6,21 +6,25 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
-import { isCoupled } from "../joint-keeping/isCoupled";
+import { statedBy } from "../joint-keeping/statedBy";
+import { couplingCoordinates } from "../least-work/couplingCoordinates";
 import type { IComfortPart } from "../motion-measuring/IComfortPart";
-import { ballOfSwing } from "../motion-measuring/ballOfSwing";
 import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
 import { nameCoordinate } from "../motion-measuring/nameCoordinate";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { askStatement } from "../statement-measuring/askStatement";
+import { measureStatement } from "../statement-measuring/measureStatement";
+import { AT_LIMIT } from "./AT_LIMIT";
 import { prepareComfort } from "./prepareComfort";
 
 /**
- * Set one joint to the values that are stated for itself, without a search.
+ * Set one independent joint without a search.
  *
  * The borders of all statements and the range leave one stretch of values, and the cost of a single unknown is a
  * row of squares. So its least there is known in closed form, and it is the answer of the whole solve.
  *
+ * @param bases Bases of an independent target with no other start, carrying relation or rate request.
+ *   A slide on its base already costs zero, so an exact frame wish there needs only a measurement.
  * @returns `null` where a search has to decide: when anything else is asked, when no value serves all of it, when
  *   other joints or the border of a ball hang on it, or when rates are wanted.
  */
@@ -29,6 +33,7 @@ export function settleJoint(
     AutoMovieKinematicsPoseSolve.IProps,
     "staging" | "part" | "second" | "side" | "seconds" | "near" | "costs" | "habits"
   >,
+  bases: readonly number[] = [],
 ): AutoMovieKinematicsPoseSolve.ISolved | null {
   const { staging, part, near } = props;
   const [unknown, ...others] = part.unknowns;
@@ -40,6 +45,39 @@ export function settleJoint(
   if (start === undefined || (start.velocity !== null && start.rates !== null) || isTied(rig, coordinate)) return null;
 
   const room: Room.IRigRoom = Room.roomOf(rig, coordinate, start.values);
+  const target = part.statements[0];
+  if (bases.length && part.statements.length === 1 && target !== undefined) {
+    const { statement, frames, rank } = staging.statements[target]!;
+    if (statement.type === "goal" && statement.aim.type === "frame") {
+      // With a fixed root, a single slide has no turn branch to choose. Only
+      // the world and this body may supply frames before the loads are placed.
+      const value = start.values[coordinate]!;
+      const margin = AT_LIMIT * (room.most - room.least);
+      if (!staging.bodies[body]!.fixed || rig.coordinates[coordinate]!.motion !== "slide" ||
+        rank === null || statement.aim.velocity !== undefined || props.habits.length ||
+        !(props.costs[0]! > 0 && Number.isFinite(props.costs[0])) ||
+        !(value - room.least > margin && room.most - value > margin) ||
+        !frames.every((frame) => frame.type === "fixed" && (frame.body === body || frame.body < 0)) ||
+        !statedBy(staging, bases)(body, coordinate)) return null;
+      const measured = measureStatement({
+        staging, statement: target, pose: { bodies: [start] }, second: props.second, seconds: props.seconds,
+        side: props.side, unknowns: [], kept: [], ways: [], moved: [], solids: null, bases: null,
+      });
+      if (!measured.success || measured.warnings?.length || !measured.value.rows.length) return null;
+      // A tolerance is enough to pass a check, but even a smaller departure
+      // might still change the best pose. Leave all active bounds to the solve.
+      const { rows } = measured.value;
+      if (!rows.every((row) => row.unit === "m" && row.least === row.value && row.most === row.value &&
+        Number.isFinite(row.value) && row.tolerance > 0)) return null;
+      return {
+        pose: { bodies: [{ ...start, velocity: null, rates: null }] },
+        answers: rows.map(({ part, pair, unit }) => ({
+          statement: target, pair, part, outcome: { type: "met", remains: { value: 0, unit }, by: "samples" },
+        })),
+        limits: [], rounds: 0, stopped: "settled", eased: true,
+      };
+    }
+  }
   let [low, high]: readonly [number, number] = [room.least, room.most];
   const statements: readonly number[] = [...part.statements].sort(
     (a, b) => (staging.statements[a]!.rank ?? 0) - (staging.statements[b]!.rank ?? 0) || a - b,
@@ -52,6 +90,7 @@ export function settleJoint(
     if (asks.length !== 1 || ask?.type !== "measure" || ask.reader.type !== "coordinate") return null;
     const { use } = ask.reader;
     if (use.body !== body || use.coordinates.length !== 1 || use.coordinates[0] !== coordinate) return null;
+    if (use.shares !== null && use.shares[0] !== 1) return null;
     low = Math.max(low, ask.asked.least);
     high = Math.min(high, ask.asked.most);
   }
@@ -67,7 +106,6 @@ export function settleJoint(
   const value: number = easiest(parts, cost, from, low, high);
   const values: Float64Array = start.values.slice();
   values[coordinate] = value;
-  if (isBeyond(rig, coordinate, values)) return null;
 
   const limits: IAutoMovieStagingOpponentLimit[] = [];
   const slope: number = slopeAt(parts, value) + 2 * cost * (value - from);
@@ -87,17 +125,12 @@ export function settleJoint(
 
 /** Whether another joint takes its value from this one, or gives it one. */
 function isTied(rig: IAutoMovieResolvedRig, coordinate: number): boolean {
-  return isCoupled(rig, coordinate) ||
-    rig.couplings.some(({ type }) => type !== "sum" && type !== "table");
-}
-
-/** Whether a joint stands beyond the border that both directions of a swing share. */
-function isBeyond(rig: IAutoMovieResolvedRig, coordinate: number, values: Float64Array): boolean {
-  const { motion } = rig.coordinates[coordinate]!;
-  if (motion !== "swing-x" && motion !== "swing-y") return false;
-  const first: number = motion === "swing-x" ? coordinate : coordinate - 1;
-  const bounds: Room.ISwingBounds = { x: Room.roomOf(rig, first, values), y: Room.roomOf(rig, first + 1, values) };
-  return Room.swingOf(ballOfSwing(rig, first), bounds, values[first]!, values[first + 1]!).share > 1;
+  // A law elsewhere in the rig cannot couple this value. A moving bound in either direction
+  // or a shared swing changes the feasible set, even if only one direction is requested.
+  const { motion, by } = rig.coordinates[coordinate]!;
+  return by !== null || motion === "swing-x" || motion === "swing-y" ||
+    rig.coordinates.some((one) => one.by?.coordinate === coordinate) ||
+    rig.couplings.some((law) => couplingCoordinates(rig, law).includes(coordinate));
 }
 
 /** The value between two others at which the comfort and the departure cost least together. */
