@@ -5,8 +5,9 @@ import type {
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
-import type { AutoMovieFilmSound } from "../../sound/AutoMovieFilmSound";
+import type { ISoundFrameClock } from "../sound-mixing/ISoundFrameClock";
 import { speechEndFrame } from "../sound-mixing/speechEndFrame";
+import type { IFilmRecordings } from "./IFilmRecordings";
 import { bindDialogueSpeakers } from "./bindDialogueSpeakers";
 import { filmSoundFinding } from "./filmSoundFinding";
 import { spokenLineSpan } from "./spokenLineSpan";
@@ -22,8 +23,8 @@ import { spokenLineSpan } from "./spokenLineSpan";
  */
 export function placeFilmDialogue(
   { sound, totalFrames }: Pick<IAutoMovieMixFilmSound.IProps, "sound" | "totalFrames">,
-  clock: AutoMovieFilmSound.IFrameClock,
-  recordings: AutoMovieFilmSound.IRecordings["lines"],
+  clock: ISoundFrameClock,
+  recordings: IFilmRecordings["lines"],
 ): IAutoMovieResult<IAutoMovieMixFilmSound.ILine[], IAutoMovieVideoEncodingError> {
   const lines: IAutoMovieMixFilmSound.ILine[] = [];
   const errors: IAutoMovieVideoEncodingError[] = [];
@@ -76,7 +77,7 @@ export function placeFilmDialogue(
         );
       return;
     }
-    let { samples }: AutoMovieFilmSound.IRecordings.ILine = read.value;
+    let { samples }: IFilmRecordings.ILine = read.value;
     let endFrame: number = speechEndFrame(
       clock,
       line.startFrame,

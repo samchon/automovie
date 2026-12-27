@@ -13,10 +13,12 @@ import type {
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
-import type { AutoMovieFilmSound } from "../../sound/AutoMovieFilmSound";
 import { masterProductionSound } from "../sound-limiting/masterProductionSound";
 import { renderProductionSound } from "../sound-rendering/renderProductionSound";
 import { FILM_SOUND_RATE } from "./FILM_SOUND_RATE";
+import type { IFilmRecordings } from "./IFilmRecordings";
+import type { IMixFilmProps } from "./IMixFilmProps";
+import type { IMixedFilm } from "./IMixedFilm";
 import { filmSoundFinding } from "./filmSoundFinding";
 import { listFilmRecordings } from "./listFilmRecordings";
 import { listSingleCues } from "./listSingleCues";
@@ -32,12 +34,12 @@ import { readFilmSoundEvents } from "./readFilmSoundEvents";
  * fingerprint and its id.
  */
 export function mixFilm(
-  props: AutoMovieFilmSound.IMixFilmProps,
+  props: IMixFilmProps,
 ): IAutoMovieResult<
-  AutoMovieFilmSound.IMixedFilm,
+  IMixedFilm,
   IAutoMovieVideoEncodingError | IAutoMovieConstraintError
 > {
-  const { sound, eventPreparation: prepared, recordings }: AutoMovieFilmSound.IMixFilmProps = props;
+  const { sound, eventPreparation: prepared, recordings }: IMixFilmProps = props;
   const events: IAutoMovieMixFilmSound.IEvents | undefined = readFilmSoundEvents(
     props,
   );
@@ -96,7 +98,7 @@ export function mixFilm(
       ));
       continue;
     }
-    const recording: AutoMovieFilmSound.IRecordings.IAsset | null = take(read);
+    const recording: IFilmRecordings.IAsset | null = take(read);
     if (recording === null) continue;
     digests[asset] = recording.digest;
     if (recording.samples !== null) assets.set(asset, recording.samples);
@@ -172,7 +174,7 @@ export function mixFilm(
   const adopted: ReadonlySet<string> = new Set(
     loudness.lines.map(({ id }): string => id),
   );
-  const value: AutoMovieFilmSound.IMixedFilm = {
+  const value: IMixedFilm = {
     plan,
     pcm,
     analysis,

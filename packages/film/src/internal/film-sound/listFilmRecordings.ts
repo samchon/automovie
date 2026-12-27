@@ -1,7 +1,7 @@
 import type { IAutoMovieMixFilmSound } from "@automovie/interface";
 
-import type { AutoMovieFilmSound } from "../../sound/AutoMovieFilmSound";
 import { FILM_SOUND_RATE } from "./FILM_SOUND_RATE";
+import type { IFilmRecordingList } from "./IFilmRecordingList";
 import { listSingleCues } from "./listSingleCues";
 import { readFilmSoundEvents } from "./readFilmSoundEvents";
 
@@ -13,12 +13,12 @@ import { readFilmSoundEvents } from "./readFilmSoundEvents";
  */
 export function listFilmRecordings(
   props: Pick<IAutoMovieMixFilmSound.IProps, "sound" | "events" | "eventPreparation">,
-): AutoMovieFilmSound.IRecordingList {
-  const lines: Map<string, AutoMovieFilmSound.IRecordingList.ILine> = new Map();
+): IFilmRecordingList {
+  const lines: Map<string, IFilmRecordingList.ILine> = new Map();
   for (const [index, line] of props.sound.lines.entries())
     if (!lines.has(line.id))
       lines.set(line.id, { line, path: `$input.sound.lines[${index}]` });
-  const assets: Map<string, AutoMovieFilmSound.IRecordingList.IAsset> = new Map();
+  const assets: Map<string, IFilmRecordingList.IAsset> = new Map();
   function name(asset: string, path: string): void {
     if (!assets.has(asset)) assets.set(asset, { asset, path });
   }

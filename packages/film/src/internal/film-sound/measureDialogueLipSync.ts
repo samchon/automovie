@@ -3,12 +3,13 @@ import type {
   IAutoMovieMixFilmSound,
 } from "@automovie/interface";
 
-import { AutoMovieFilmLipSync } from "../../sound/AutoMovieFilmLipSync";
-import type { AutoMovieFilmSound } from "../../sound/AutoMovieFilmSound";
+import { LIP_SYNC_MINIMUM_CORRELATION } from "../lip-sync/LIP_SYNC_MINIMUM_CORRELATION";
+import { LIP_SYNC_WINDOW_SECONDS } from "../lip-sync/LIP_SYNC_WINDOW_SECONDS";
 import { lipSyncWindowFrames } from "../lip-sync/lipSyncWindowFrames";
 import { measureLipSyncLag } from "../lip-sync/measureLipSyncLag";
 import { dialogueFrameLevels } from "../sound-mixing/dialogueFrameLevels";
 import type { IBoundSpeaker } from "./IBoundSpeaker";
+import type { IMeasureDialogueLipSyncProps } from "./IMeasureDialogueLipSyncProps";
 import { bindDialogueSpeakers } from "./bindDialogueSpeakers";
 
 /**
@@ -17,19 +18,19 @@ import { bindDialogueSpeakers } from "./bindDialogueSpeakers";
  *
  * The loudness of the line is compared with how far the body stands in its open sound. A
  * frame without the body is not read, and the entry counts such frames. The span of the
- * speech is widened by the frames `AutoMovieFilmLipSync` searches on each side and clipped
- * to the film.
+ * speech is widened by the frames of `LIP_SYNC_WINDOW_SECONDS` on each side and clipped to
+ * the film.
  *
  * @param props The adopted lines, bindings, film plan and what was drawn.
  * @returns One entry per line and actor, in list order; one without an actor for a line
  *   nobody is bound to.
  */
 export function measureDialogueLipSync(
-  { lines, speakers, plan, drawn }: AutoMovieFilmSound.IMeasureDialogueLipSyncProps,
+  { lines, speakers, plan, drawn }: IMeasureDialogueLipSyncProps,
 ): IAutoMovieDialogueLipSync[] {
   const reach: number = lipSyncWindowFrames(
     plan.fps,
-    AutoMovieFilmLipSync.windowSeconds,
+    LIP_SYNC_WINDOW_SECONDS,
   );
   return lines.flatMap(
     (
@@ -67,8 +68,8 @@ export function measureDialogueLipSync(
                 channel,
                 level,
                 fps: plan.fps,
-                windowSeconds: AutoMovieFilmLipSync.windowSeconds,
-                minimumCorrelation: AutoMovieFilmLipSync.minimumCorrelation,
+                windowSeconds: LIP_SYNC_WINDOW_SECONDS,
+                minimumCorrelation: LIP_SYNC_MINIMUM_CORRELATION,
               }),
             }
           : { line: line.id, actor, status: "unmeasured", reason: "voice-not-staged" };

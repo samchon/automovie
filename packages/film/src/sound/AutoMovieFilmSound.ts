@@ -6,16 +6,13 @@ import {
   type IAutoMovieDeriveSoundPropagation,
   type IAutoMovieDialogueActivityRange,
   type IAutoMovieDialogueLipSync,
-  type IAutoMovieDialogueSpeakerBinding,
   type IAutoMovieDialogueVisemeCompilation,
-  type IAutoMovieFilmSound,
   type IAutoMovieJoinDialogueVisemes,
   type IAutoMovieLoudnessMeter,
   type IAutoMovieMasterProductionSound,
   type IAutoMovieMeasureLipSyncLag,
   type IAutoMovieMixFilmSound,
   type IAutoMovieProductionPhonemesToVisemes,
-  type IAutoMovieProductionSoundPlan,
   type IAutoMovieProductionSoundRaster,
   type IAutoMovieProductionViseme,
   type IAutoMovieRenderProductionSound,
@@ -28,6 +25,11 @@ import {
 
 import { joinDialogueVisemes as joinDialogueVisemesInternal } from "../internal/dialogue-visemes/joinDialogueVisemes";
 import { phonemesToVisemes as phonemesToVisemesInternal } from "../internal/dialogue-visemes/phonemesToVisemes";
+import type { IFilmRecordingList } from "../internal/film-sound/IFilmRecordingList";
+import type { IFilmRecordings } from "../internal/film-sound/IFilmRecordings";
+import type { IMeasureDialogueLipSyncProps as IMeasureDialogueLipSyncPropsInternal } from "../internal/film-sound/IMeasureDialogueLipSyncProps";
+import type { IMixFilmProps as IMixFilmPropsInternal } from "../internal/film-sound/IMixFilmProps";
+import type { IMixedFilm as IMixedFilmInternal } from "../internal/film-sound/IMixedFilm";
 import { listFilmRecordings as listFilmRecordingsInternal } from "../internal/film-sound/listFilmRecordings";
 import { measureDialogueLipSync as measureDialogueLipSyncInternal } from "../internal/film-sound/measureDialogueLipSync";
 import { mixFilm as mixFilmInternal } from "../internal/film-sound/mixFilm";
@@ -256,36 +258,15 @@ export namespace AutoMovieFilmSound {
   }
 
   /** The recordings that a film's soundtrack needs. */
-  export interface IRecordingList {
-    /** Samples per second to which every recording is decoded. */
-    readonly sampleRate: IAutoMovieProductionSoundPlan["sampleRate"];
-
-    /** The lines that need a recording and its receipt, in list order. */
-    readonly lines: readonly IRecordingList.ILine[];
-
-    /** Each asset of a cue or event once: those of cues first, then those of events. */
-    readonly assets: readonly IRecordingList.IAsset[];
-  }
+  export type IRecordingList = IFilmRecordingList;
 
   /** The entries of a list of recordings. */
   export namespace IRecordingList {
     /** A line that needs its recording. */
-    export interface ILine {
-      /** The line with the names of its two files. */
-      readonly line: IAutoMovieFilmSound.ILine;
-
-      /** Place of the line in the input, for findings. */
-      readonly path: string;
-    }
+    export type ILine = IFilmRecordingList.ILine;
 
     /** An asset that a cue or event plays. */
-    export interface IAsset {
-      /** Name of the asset. */
-      readonly asset: string;
-
-      /** Place in the input that names the asset first, for findings. */
-      readonly path: string;
-    }
+    export type IAsset = IFilmRecordingList.IAsset;
   }
 
   /**
@@ -309,68 +290,22 @@ export namespace AutoMovieFilmSound {
   }
 
   /** A film's sound list on its clock, with the recordings it names. */
-  export interface IMixFilmProps extends Pick<
-    IAutoMovieMixFilmSound.IProps,
-    | "sound"
-    | "frameRate"
-    | "totalFrames"
-    | "loudness"
-    | "events"
-    | "eventPreparation"
-  > {
-    /** What was read of each recording that {@link listRecordings} names. */
-    readonly recordings: IRecordings;
-  }
+  export type IMixFilmProps = IMixFilmPropsInternal;
 
   /** Decoded recordings, each with the findings of its reader. */
-  export interface IRecordings {
-    /** The recording of each line by the id of the line; null when it cannot be read. */
-    readonly lines: ReadonlyMap<
-      string,
-      IAutoMovieResult<
-        IRecordings.ILine,
-        IAutoMovieVideoEncodingError,
-        IRecordings.ILine | null
-      >
-    >;
-
-    /** The recording of each asset by its name; null when it cannot be read. */
-    readonly assets: ReadonlyMap<
-      string,
-      IAutoMovieResult<
-        IRecordings.IAsset,
-        IAutoMovieVideoEncodingError,
-        IRecordings.IAsset | null
-      >
-    >;
-  }
+  export type IRecordings = IFilmRecordings;
 
   /** The recordings of lines and assets. */
   export namespace IRecordings {
     /** The recording of a line. */
-    export interface ILine {
-      /** The admitted receipt. */
-      readonly receipt: IAutoMovieMixFilmSound.ILine["receipt"];
-
-      /** Mono samples at the rate of the list. */
-      readonly samples: Float32Array;
-    }
+    export type ILine = IFilmRecordings.ILine;
 
     /** The recording of a cue or an event. */
-    export interface IAsset {
-      /** Digest of the file, which is part of the plan's fingerprint. */
-      readonly digest: string;
-
-      /** Mono samples at the rate of the list; null when the file has no readable sound. */
-      readonly samples: Float32Array | null;
-    }
+    export type IAsset = IFilmRecordings.IAsset;
   }
 
   /** The mastered soundtrack before it is stored in a file. */
-  export interface IMixedFilm
-    extends
-      Pick<IAutoMovieMixFilmSound.IResult, "plan" | "analysis" | "loudness" | "lines">,
-      Pick<IAutoMovieRenderedProductionSound, "pcm"> {}
+  export type IMixedFilm = IMixedFilmInternal;
 
   /**
    * Measures the lip-sync of adopted dialogue against the bodies as they were drawn.
@@ -391,23 +326,5 @@ export namespace AutoMovieFilmSound {
   }
 
   /** What measuring the lip-sync of adopted dialogue reads. */
-  export interface IMeasureDialogueLipSyncProps {
-    /** The adopted lines with their receipts and samples at the clock's rate. */
-    readonly lines: readonly IAutoMovieMixFilmSound.ILine[];
-
-    /** The film's speaker-to-actor bindings. */
-    readonly speakers: readonly IAutoMovieDialogueSpeakerBinding[];
-
-    /** The film clock and its frame count. */
-    readonly plan: Pick<
-      IAutoMovieProductionSoundPlan,
-      "fps" | "frameRate" | "sampleRate" | "totalFrames"
-    >;
-
-    /**
-     * How far the actor of each binding stood in its open sound at each output frame, by
-     * frame index, as `IAutoMovieDrawnPass.voices`.
-     */
-    readonly drawn: readonly (readonly (number | null)[] | undefined)[];
-  }
+  export type IMeasureDialogueLipSyncProps = IMeasureDialogueLipSyncPropsInternal;
 }
