@@ -105,8 +105,15 @@ interface ISize {
 }
 
 function sizeAt(sizes: readonly ISize[], way: number): IAutoMovieVector2 {
-  const next: number = sizes.findIndex((size) => size.way >= way);
-  if (next < 0) return sizes.at(-1)!.by;
+  // The ways rise with the stations. Of several at one way the first counts.
+  let next: number = 0;
+  let end: number = sizes.length;
+  while (next < end) {
+    const middle: number = (next + end) >>> 1;
+    if (sizes[middle]!.way < way) next = middle + 1;
+    else end = middle;
+  }
+  if (next === sizes.length) return sizes[next - 1]!.by;
   const b: ISize = sizes[next]!;
   if (next === 0 || b.way === way) return b.by;
   const a: ISize = sizes[next - 1]!;

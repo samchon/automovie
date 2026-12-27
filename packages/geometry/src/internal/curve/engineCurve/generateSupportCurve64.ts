@@ -6,10 +6,9 @@ import {
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import {
-  cosBinary64,
   hypotBinary64,
   powBinary64,
-  sinBinary64,
+  writeSineCosine,
 } from "../../binary64/binary64Operations";
 import type { ISectionPlace } from "../../loft/ISectionPlace";
 import { placeSectionPoint } from "../../loft/placeSectionPoint";
@@ -58,11 +57,13 @@ export function generateSupportCurve64(
     );
     // In complex coordinates X=(h+i*h')*exp(i*theta), the two frequencies
     // contributed by harmonic n are n+1 and 1-n. Translation (n=1) vanishes.
+    // Whole numbers keep every bit of their fourth powers up to n of 9740.
+    const over: number = n + 1;
+    const under: number = n - 1;
+    const over2: number = over * over;
+    const under2: number = under * under;
     const majorantFactor: number =
-      (Math.abs(1 - n) * powBinary64(n + 1, 4) +
-        (n +
-        1) * powBinary64(Math.abs(1 - n), 4)) /
-        2;
+      (under * (over2 * over2) + over * (under2 * under2)) / 2;
     fourth += amplitude * majorantFactor;
   }
   const spanCount: number =
@@ -92,19 +93,25 @@ export function generateSupportCurve64(
   };
   const points: Readonly<AutoMovieVector3Tuple>[] = [];
   const tangents: Readonly<AutoMovieVector3Tuple>[] = [];
+  const turned: Float64Array = new Float64Array(2);
   for (let i: number = 0; i < spanCount; ++i) {
     const angle: number = width * i;
+    writeSineCosine(angle, turned, 0);
+    const s: number = turned[0]!;
+    const c: number = turned[1]!;
     let h: number = coefficients[0]!.cosine;
     let derivative: number = 0;
     let radius: number = h;
     for (let n: number = 1; n < coefficients.length; ++n) {
-      const c: number = cosBinary64(n * angle);
-      const s: number = sinBinary64(n * angle);
+      // The first harmonic turns with the normal itself.
+      if (n > 1) writeSineCosine(n * angle, turned, 0);
+      const sine: number = turned[0]!;
+      const cosine: number = turned[1]!;
       const value: number =
-        coefficients[n]!.cosine * c + coefficients[n]!.sine * s;
+        coefficients[n]!.cosine * cosine + coefficients[n]!.sine * sine;
       h += value;
       derivative +=
-        n * (-coefficients[n]!.cosine * s + coefficients[n]!.sine * c);
+        n * (-coefficients[n]!.cosine * sine + coefficients[n]!.sine * cosine);
       radius += (1 - n * n) * value;
       // Detects overflow of this code's own Fourier sums, not an invalid
       // input, before opposite infinities can meet.
@@ -115,8 +122,6 @@ export function generateSupportCurve64(
       )
         throw new Error("Support curve controls must remain finite");
     }
-    const c: number = cosBinary64(angle);
-    const s: number = sinBinary64(angle);
     points.push(
       placeSectionPoint(place, h * c - derivative * s, h * s + derivative * c),
     );

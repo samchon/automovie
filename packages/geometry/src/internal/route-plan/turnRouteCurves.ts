@@ -3,7 +3,7 @@ import {
   atan2Binary64,
   cosBinary64,
   hypotBinary64,
-  sinBinary64,
+  writeSineCosine,
 } from "../binary64/binary64Operations";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IRoutePiece } from "./IRoutePiece";
@@ -39,8 +39,11 @@ export function turnRouteCurves(
   const d: number = hypotBinary64(dx, dz) / radius;
   const along: number = d > 0 ? atan2Binary64(dx, dz) : 0;
   const alpha: number = wrap(from.heading + course - along), beta: number = wrap(to.heading + course - along);
-  const sa: number = sinBinary64(alpha), sb: number = sinBinary64(beta);
-  const ca: number = cosBinary64(alpha), cb: number = cosBinary64(beta), both: number = cosBinary64(alpha - beta);
+  const facing: Float64Array = new Float64Array(4);
+  writeSineCosine(alpha, facing, 0);
+  writeSineCosine(beta, facing, 2);
+  const sa: number = facing[0]!, sb: number = facing[2]!;
+  const ca: number = facing[1]!, cb: number = facing[3]!, both: number = cosBinary64(alpha - beta);
   const words: IRoutePiece[][] = [];
 
   // Two circles on one side always have a common line. On one circle it has no

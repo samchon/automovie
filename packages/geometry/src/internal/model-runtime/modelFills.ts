@@ -149,6 +149,9 @@ export function modelFills(
     const { translation, rotation } = transform ?? identity();
     const place = preparePoint({ position: translation, rotation });
     const up: IAutoMovieVector3 = rotateVector(inverse(rotation), { x: 0, y: 1, z: 0 });
+    const surfaceOf: ReturnType<typeof room.surfaces> = room.surfaces(
+      repose === undefined ? { up } : { up, repose },
+    );
     return [{
       part: id,
       share,
@@ -159,7 +162,7 @@ export function modelFills(
           share: full,
           mass: weigh(full * fullMass, step === 0
             ? []
-            : closed(room.cut(room.surface({ up, share: full, ...(repose === undefined ? {} : { repose }) }))), rotation, place),
+            : closed(room.cut(surfaceOf(full))), rotation, place),
         };
       }),
     }];

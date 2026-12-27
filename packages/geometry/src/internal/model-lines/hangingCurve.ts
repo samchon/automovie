@@ -19,7 +19,7 @@ export function hangingCurve(ratio: number): number {
     : log + logBinary64(log);
   for (let step: number = 0; step < STEPS; ++step) {
     const pos: number = expBinary64(x);
-    const neg: number = expBinary64(-x);
+    const neg: number = 1 / pos;
     const sinh: number = Math.abs(x) < 1e-4
       ? x * (1 + (x * x) / 6 * (1 + (x * x) / 20))
       : (pos - neg) / 2;

@@ -3,9 +3,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../binary64/binary64Operations";
-import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
-import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { hypotBinary64, writeSineCosine } from "../binary64/binary64Operations";
 import { measure } from "../curve/engineCurveLengthQuadrature64/measure";
 import { secondKind } from "../special-functions/ellipticIntegrals/secondKind";
 
@@ -37,10 +35,14 @@ function arcRun({ center, radii, from, to }: IAutoMovieModelSolve.IArc): IRun {
   const turn: number = Math.abs(to - from);
   if (turn > 360)
     throw new RangeError("An arc of an outline turns at most once round");
-  const at = (angle: number): IAutoMovieVector2 => ({
-    x: center.x + radii.x * cosBinary64(angle * RADIAN),
-    y: center.y + radii.y * sinBinary64(angle * RADIAN),
-  });
+  const direction: Float64Array = new Float64Array(2);
+  const at = (angle: number): IAutoMovieVector2 => {
+    writeSineCosine(angle * RADIAN, direction, 0);
+    return {
+      x: center.x + radii.x * direction[1]!,
+      y: center.y + radii.y * direction[0]!,
+    };
+  };
   const start: IAutoMovieVector2 = at(from);
   const major: number = Math.max(radii.x, radii.y);
   if (major === 0 || turn === 0) return { start, end: start, length: 0 };
@@ -53,6 +55,8 @@ function arcRun({ center, radii, from, to }: IAutoMovieModelSolve.IArc): IRun {
       length: 4 * major * secondKind(1 - ratio * ratio),
     };
   }
+  if (radii.x === radii.y)
+    return { start, end: at(to), length: major * turn * RADIAN };
   // The quadrature keeps whatever unit it is given, here metres.
   const { lengthMm: length } = measure(
     [
@@ -61,11 +65,10 @@ function arcRun({ center, radii, from, to }: IAutoMovieModelSolve.IArc): IRun {
           start: Math.min(from, to) * RADIAN,
           end: Math.max(from, to) * RADIAN,
         },
-        derivative: (t: number) => [
-          -radii.x * sinBinary64(t),
-          radii.y * cosBinary64(t),
-          0,
-        ],
+        derivative: (t: number) => {
+          writeSineCosine(t, direction, 0);
+          return [-radii.x * direction[0]!, radii.y * direction[1]!, 0];
+        },
       },
     ],
     major * ARC_ACCURACY,

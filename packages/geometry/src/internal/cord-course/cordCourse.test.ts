@@ -192,9 +192,30 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
     assert.ok(Math.abs(openWay.bend - 2) < 1e-12);
     assert.equal(openWay.side(0.5), 0);
     assert.equal(openWay.side(1.5), 1);
+    assert.equal(openWay.side(-1), 0);
+    assert.equal(openWay.side(0), 0);
+    assert.equal(openWay.side(1), 1);
+    assert.equal(openWay.side(2), 1);
+    assert.equal(openWay.side(5), 1);
     const mid = openWay.at(1.5);
     assert.ok(Math.abs(mid.x - 1) < 1e-12 && Math.abs(mid.y - 0.5) < 1e-12);
     assert.ok(Math.abs(openWay.nearest({ x: 1.4, y: 0.75, z: 0 }) - 1.75) < 1e-12);
+    // Exact hit on segment 0 (distance 0) and tie at the corner both resolve to the first segment.
+    assert.equal(openWay.nearest({ x: 0.5, y: 0, z: 0 }), 0.5);
+    assert.equal(openWay.nearest({ x: 1, y: 0, z: 0 }), 1);
+
+    // Extreme tiny and huge displacements exercise scaled hypotBinary64 without underflow or overflow.
+    assert.ok(Math.abs(openWay.nearest({ x: 0.25, y: 1e-200, z: 0 }) - 0.25) <= 1e-12);
+    assert.ok(Math.abs(openWay.nearest({ x: 1, y: 0.75, z: 1e-200 }) - 1.75) <= 1e-12);
+    const hugeWay = Cord.cordWay({
+      corners: [
+        { x: 0, y: 0, z: 0 },
+        { x: 1e150, y: 0, z: 0 },
+        { x: 1e150, y: 1e150, z: 0 },
+      ],
+      closed: false,
+    });
+    assert.ok(Math.abs(hugeWay.nearest({ x: 1e150, y: 0.5e150, z: 1e155 }) - 1.5e150) <= 1e138);
 
     // Closed unit square has perimeter 4 and curvature 2 at all four corners.
     const closedWay = Cord.cordWay({

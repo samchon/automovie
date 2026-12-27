@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+
+import { powBinary64 } from "../../binary64/binary64Operations";
+import { linearColorToSrgbHex } from "./linearColorToSrgbHex";
 import { srgbHexToLinearColor } from "./srgbHexToLinearColor";
 
 describe("srgbHexToLinearColor", (): void => {
@@ -12,6 +15,23 @@ describe("srgbHexToLinearColor", (): void => {
     assert.ok(Math.abs(decoded.r - 10 / 255 / 12.92) <= 1e-15);
     assert.ok(Math.abs(decoded.g - Math.pow((128 / 255 + 0.055) / 1.055, 2.4)) <= 1e-15);
     assert.ok(Math.abs(decoded.b - 1) <= 1e-15);
+  });
+
+  test("matches IEC 61966-2-1 bit-for-bit and round-trips through linearColorToSrgbHex for all 256 byte values", (): void => {
+    for (let byte: number = 0; byte < 256; ++byte) {
+      const pair: string = byte.toString(16).padStart(2, "0");
+      const upper: string = `#${pair.toUpperCase()}${pair.toUpperCase()}${pair.toUpperCase()}`;
+      const decoded = srgbHexToLinearColor(upper);
+      const component: number = byte / 255;
+      const expected: number = component <= 0.04045
+        ? component / 12.92
+        : powBinary64((component + 0.055) / 1.055, 2.4);
+      assert.ok(Object.is(decoded.r, expected), `r mismatch at byte ${byte}`);
+      assert.ok(Object.is(decoded.g, expected), `g mismatch at byte ${byte}`);
+      assert.ok(Object.is(decoded.b, expected), `b mismatch at byte ${byte}`);
+      assert.equal(decoded.hex, `#${pair}${pair}${pair}`);
+      assert.equal(linearColorToSrgbHex(decoded), decoded.hex);
+    }
   });
 
   test("refuses malformed, shorthand, alpha-carrying, non-hexadecimal or empty strings", (): void => {

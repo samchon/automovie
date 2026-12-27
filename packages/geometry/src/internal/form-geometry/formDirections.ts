@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
-import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IFormArc } from "./IFormArc";
 
@@ -34,13 +34,13 @@ export function formDirections(
     : 1;
   const count: number = span === 360 ? segments : segments + 1;
   const points: IAutoMovieVector2[] = [];
+  const direction: Float64Array = new Float64Array(2);
   for (let k: number = 0; k < count; ++k) {
     const angle: number = (from % 360) + span * k / segments;
-    const radians: number = angle * (Math.PI / 180);
-    const x: number = Math.abs(angle % 180) === 90
-      ? 0
-      : cosBinary64(radians) * scale;
-    const y: number = angle % 180 === 0 ? 0 : sinBinary64(radians) * scale;
+    const half: number = angle % 180;
+    writeSineCosine(angle * (Math.PI / 180), direction, 0);
+    const x: number = Math.abs(half) === 90 ? 0 : direction[1]! * scale;
+    const y: number = half === 0 ? 0 : direction[0]! * scale;
     const previous: IAutoMovieVector2 | undefined = points[k - 1];
     if (previous && previous.x * y <= previous.y * x)
       return refuseGeometry("construction", "Sector directions collapse or reverse at this angular resolution.", {

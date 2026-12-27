@@ -1,6 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
+import { hypotBinary64 } from "../binary64/binary64Operations";
+import { searchSorted } from "../sorted-search/searchSorted";
 import type { ICordCourse } from "./ICordCourse";
 import type { ICordWay } from "./ICordWay";
 
@@ -54,12 +56,11 @@ export function cordWay(
       AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.add(other, one));
     bend = Math.max(bend, (4 * half) / (side.length + next.length));
   }
-  const on = (way: number): number => {
-    const next: number = starts.findIndex(
-      (start: number): boolean => start > way,
+  const on = (way: number): number =>
+    Math.min(
+      sides.length - 1,
+      Math.max(0, searchSorted(starts, way, "right") - 1),
     );
-    return next === -1 ? sides.length - 1 : Math.max(0, next - 1);
-  };
   return {
     length: whole,
     bend,
@@ -76,34 +77,48 @@ export function cordWay(
     nearest: (place: IAutoMovieVector3): number => {
       let best: number = 0;
       let least: number = Infinity;
-      for (const [index, { from, to, length }] of sides.entries()) {
-        const along: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
-          to,
-          from,
-        );
+      // Square of `least`, or infinite where that square leaves the range.
+      let leastSquare: number = Infinity;
+      for (let index: number = 0; index < sides.length; ++index) {
+        const { from, to, length }: ISide = sides[index]!;
+        const alongX: number = to.x - from.x;
+        const alongY: number = to.y - from.y;
+        const alongZ: number = to.z - from.z;
         const share: number = Math.min(
           1,
           Math.max(
             0,
-            AutoMovieGeometryVector3.dot(
-              AutoMovieGeometryVector3.subtract(place, from),
-              along,
-            ) /
+            ((place.x - from.x) * alongX +
+              (place.y - from.y) * alongY +
+              (place.z - from.z) * alongZ) /
               (length * length),
           ),
         );
-        const far: number = AutoMovieGeometryVector3.distance(
-          place,
-          AutoMovieGeometryVector3.addScaled(from, along, share),
-        );
+        const x: number = place.x - (from.x + alongX * share);
+        const y: number = place.y - (from.y + alongY * share);
+        const z: number = place.z - (from.z + alongZ * share);
+        const square: number = x * x + y * y + z * z;
+        const kept: boolean = square > LEAST_SQUARE && square < MOST_SQUARE;
+        if (kept && square >= leastSquare) continue;
+        // Two squares can round to one distance, of which the first side keeps the place.
+        const far: number = kept ? Math.sqrt(square) : hypotBinary64(x, y, z);
         if (far >= least) continue;
         least = far;
+        leastSquare = far === 0 ? 0 : kept ? square : Infinity;
         best = starts[index]! + share * length;
+        if (far === 0) break;
       }
       return best;
     },
   };
 }
+
+/**
+ * Range in which a sum of three squares, square metres, has lost no part to underflow or overflow, so
+ * that its root has the bits of `hypotBinary64`. Beyond it that function scales the parts.
+ */
+const LEAST_SQUARE: number = 1e-260;
+const MOST_SQUARE: number = 1e300;
 
 interface ISide {
   readonly index: number;

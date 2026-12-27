@@ -1,9 +1,8 @@
 import type { IAutoMovieModelBend } from "@automovie/interface";
 
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
-import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine";
 
 /**
  * Turning angle in degrees for each hinge of a part that wraps round a closed oval contour.
@@ -12,7 +11,8 @@ import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
  * parallel to that course and `across` perpendicular to both the course and the bend axis.
  * Round `r` (counted from 0) lies `(r + 0.5) * thickness` outside the inner oval by
  * Steiner's parallel-curve formula, so each piece's offset arc length is
- * `length + (r + 0.5) * thickness * turn`.
+ * `length + (r + 0.5) * thickness * turn`. The four quarters of the oval mirror one another, so one of
+ * them is measured.
  */
 export function wrapAngles(
   wrap: IAutoMovieModelBend.IWrap,
@@ -35,21 +35,29 @@ export function wrapAngles(
   const semiAlong: number = 0.5 * along;
   const semiAcross: number = 0.5 * across;
   const dPhi: number = TWO_PI / PIECES;
-  const pieces: IPiece[] = new Array<IPiece>(PIECES);
-  const headingAtStep = (step: number, phi: number): number => {
-    if (step === QUARTER_PIECES) return HALF_PI;
-    if (step === HALF_PIECES) return Math.PI;
-    if (step === THREE_QUARTER_PIECES) return THREE_HALF_PI;
-    if (step === PIECES) return TWO_PI;
-    const raw: number = atan2Binary64(
-      semiAcross * sinBinary64(phi),
-      semiAlong * cosBinary64(phi),
+
+  // The first quarter: how fast the contour runs at each half step, and its heading at each step.
+  const speeds: Float64Array = new Float64Array(HALF_STEPS + 1);
+  for (let j: number = 0; j <= HALF_STEPS; ++j)
+    speeds[j] = hypotBinary64(
+      semiAlong * QUARTER_SINES[HALF_STEPS - j]!,
+      semiAcross * QUARTER_SINES[j]!,
     );
-    if (step < HALF_PIECES) return raw < 0 ? 0 : raw;
-    if (step < THREE_QUARTER_PIECES)
-      return raw < 0 ? raw + TWO_PI : Math.max(Math.PI, raw);
-    return raw <= 0 ? raw + TWO_PI : TWO_PI;
-  };
+  const headings: Float64Array = new Float64Array(QUARTER_PIECES + 1);
+  const sines: Float64Array = new Float64Array(QUARTER_PIECES + 1);
+  const cosines: Float64Array = new Float64Array(QUARTER_PIECES + 1);
+  cosines[0] = 1;
+  for (let k: number = 1; k < QUARTER_PIECES; ++k) {
+    const x: number = semiAlong * QUARTER_SINES[HALF_STEPS - 2 * k]!;
+    const y: number = semiAcross * QUARTER_SINES[2 * k]!;
+    headings[k] = Math.max(headings[k - 1]!, atan2Binary64(y, x));
+    sines[k] = y / speeds[2 * k]!;
+    cosines[k] = x / speeds[2 * k]!;
+  }
+  headings[QUARTER_PIECES] = HALF_PI;
+  sines[QUARTER_PIECES] = 1;
+
+  const pieces: IPiece[] = new Array<IPiece>(PIECES);
   let basePerimeter: number = 0;
   let startX: number = 0;
   let startY: number = 0;
@@ -57,47 +65,30 @@ export function wrapAngles(
   let prevSin: number = 0;
   let prevCos: number = 1;
   for (let i: number = 0; i < PIECES; ++i) {
-    const phi0: number = i * dPhi;
-    const phiMid: number = (i + 0.5) * dPhi;
-    const phi1: number = (i + 1) * dPhi;
-    const speed0: number = hypotBinary64(
-      semiAlong * cosBinary64(phi0),
-      semiAcross * sinBinary64(phi0),
-    );
-    const speedMid: number = hypotBinary64(
-      semiAlong * cosBinary64(phiMid),
-      semiAcross * sinBinary64(phiMid),
-    );
-    const speed1: number = hypotBinary64(
-      semiAlong * cosBinary64(phi1),
-      semiAcross * sinBinary64(phi1),
-    );
-    const pieceLength: number = (dPhi / 6) * (speed0 + 4 * speedMid + speed1);
+    // Every other quarter runs through the first one backward.
+    const inside: number = i % QUARTER_PIECES;
+    const like: number = Math.floor(i / QUARTER_PIECES) % 2 === 0
+      ? inside
+      : QUARTER_PIECES - 1 - inside;
+    const pieceLength: number = (dPhi / 6) *
+      (speeds[2 * like]! + 4 * speeds[2 * like + 1]! + speeds[2 * like + 2]!);
+    const quarters: number = Math.floor((i + 1) / QUARTER_PIECES);
+    const beyond: number = (i + 1) % QUARTER_PIECES;
+    const back: boolean = quarters % 2 === 1;
+    const step: number = back ? QUARTER_PIECES - beyond : beyond;
     const nextHeading: number = Math.max(
       prevHeading,
-      headingAtStep(i + 1, phi1),
+      back
+        ? (quarters + 1) * HALF_PI - headings[step]!
+        : quarters * HALF_PI + headings[step]!,
     );
     const turn: number = nextHeading - prevHeading;
-    const nextSin: number =
-      i + 1 === PIECES
-        ? 0
-        : i + 1 === QUARTER_PIECES
-          ? 1
-          : i + 1 === HALF_PIECES
-            ? 0
-            : i + 1 === THREE_QUARTER_PIECES
-              ? -1
-              : sinBinary64(nextHeading);
-    const nextCos: number =
-      i + 1 === PIECES
-        ? 1
-        : i + 1 === QUARTER_PIECES
-          ? 0
-          : i + 1 === HALF_PIECES
-            ? -1
-            : i + 1 === THREE_QUARTER_PIECES
-              ? 0
-              : cosBinary64(nextHeading);
+    const nextSin: number = quarters === 2 || quarters === 3
+      ? -sines[step]!
+      : sines[step]!;
+    const nextCos: number = quarters === 1 || quarters === 2
+      ? -cosines[step]!
+      : cosines[step]!;
     pieces[i] = {
       length: pieceLength,
       way: basePerimeter,
@@ -124,24 +115,18 @@ export function wrapAngles(
   const roundsLength = (rounds: number): number =>
     rounds * basePerimeter + rounds * rounds * Math.PI * thickness;
 
-  /**
-   * 2D contour station `(x, y)` and cumulative tangent heading `turn` (radians) after
-   * wrapping `way` metres from the held end.
-   */
-  const contourAt = (way: number): IContourPoint => {
-    if (way <= 0) return { x: 0, y: 0, turn: 0 };
+  const halfBase: number = 0.5 * basePerimeter;
+  const swell: number = Math.sqrt(Math.PI) * Math.sqrt(thickness);
+  const ending: Float64Array = new Float64Array(2);
+
+  /** The piece on which `way` metres from the held end lie, above 0, and how far along it. */
+  const placeAt = (way: number): IContourPlace => {
     if (way === Infinity) throw new RangeError("Unrepresentable hinge travel");
-    const halfBase: number = 0.5 * basePerimeter;
     const estimate: number =
       thickness === 0
         ? Math.floor(way / basePerimeter)
         : Math.floor(
-            way /
-              (halfBase +
-                hypotBinary64(
-                  halfBase,
-                  Math.sqrt(Math.PI) * Math.sqrt(thickness) * Math.sqrt(way),
-                )),
+            way / (halfBase + hypotBinary64(halfBase, swell * Math.sqrt(way))),
           );
     if (
       !Number.isSafeInteger(estimate) ||
@@ -207,24 +192,34 @@ export function wrapAngles(
       remaining - piece.way - offset * piece.h0,
     );
     const partial: number = whole > 0 ? (rest / whole) * piece.turn : 0;
+    const turn: number = turned + piece.h0 + partial;
+    // Accumulated turning can overflow.
+    if (Math.abs(turn) === Infinity)
+      throw new RangeError("Unrepresentable hinge travel");
+    return { piece, offset, whole, rest, partial, turn };
+  };
+
+  /** Cumulative tangent heading in radians after wrapping `way` metres from the held end. */
+  const turnAt = (way: number): number => way <= 0 ? 0 : placeAt(way).turn;
+
+  /** 2D contour station and cumulative tangent heading at the same place. */
+  const contourAt = (way: number): IContourPoint => {
+    if (way <= 0) return { x: 0, y: 0, turn: 0 };
+    const { piece, offset, whole, rest, partial, turn }: IContourPlace =
+      placeAt(way);
     let x: number = piece.x + offset * piece.sin0;
     let y: number = piece.y + offset * (1 - piece.cos0);
     if (partial > 0) {
-      const hEnd: number = piece.h0 + partial;
       const radius: number = whole / piece.turn;
-      x += radius * (sinBinary64(hEnd) - piece.sin0);
-      y += radius * (piece.cos0 - cosBinary64(hEnd));
+      writeSineCosine(piece.h0 + partial, ending, 0);
+      x += radius * (ending[0]! - piece.sin0);
+      y += radius * (piece.cos0 - ending[1]!);
     } else if (rest > 0) {
       x += rest * piece.cos0;
       y += rest * piece.sin0;
     }
-    const turn: number = turned + piece.h0 + partial;
-    // Detect overflow of the endpoint translation and rotation.
-    if (
-      Math.abs(x) === Infinity ||
-      Math.abs(y) === Infinity ||
-      Math.abs(turn) === Infinity
-    )
+    // The endpoint translation can overflow.
+    if (Math.abs(x) === Infinity || Math.abs(y) === Infinity)
       throw new RangeError("Unrepresentable hinge travel");
     return { x, y, turn };
   };
@@ -239,19 +234,24 @@ export function wrapAngles(
     linkRange: (k: number) => readonly [number, number],
   ): void => {
     if (!indices.length || branchLength <= 0) return;
-    const totalTurn: number = contourAt(branchLength).turn;
+    const totalTurn: number = turnAt(branchLength);
     if (totalTurn <= 0 || totalTurn === Infinity)
       throw new RangeError("Unrepresentable hinge travel");
     let prev: number = 0;
+    // Where one link ends the next one usually begins.
+    let reached: number = 0;
+    let reachedPt: IContourPoint = contourAt(reached);
     for (let k: number = 0; k < indices.length; ++k) {
       let next: number;
       if (k === indices.length - 1) {
         next = totalTurn;
       } else {
         const [lo, hi] = linkRange(k);
-        const startPt: IContourPoint = contourAt(lo);
+        const startPt: IContourPoint = lo === reached ? reachedPt : contourAt(lo);
         const endPt: IContourPoint = contourAt(hi);
-        const midTurn: number = contourAt(0.5 * (lo + hi)).turn;
+        reached = hi;
+        reachedPt = endPt;
+        const midTurn: number = turnAt(0.5 * (lo + hi));
         const dx: number = endPt.x - startPt.x;
         const dy: number = endPt.y - startPt.y;
         if (endPt.turn - startPt.turn < Math.PI && hypotBinary64(dx, dy) > 0) {
@@ -337,8 +337,20 @@ interface IContourPoint {
   readonly turn: number;
 }
 
+/** A place on the wrapped contour before its coordinates are worked out. */
+interface IContourPlace {
+  readonly piece: IPiece;
+  /** How far outside the inner oval the round lies. */
+  readonly offset: number;
+  /** Length of the piece on that round, and the way along it. */
+  readonly whole: number;
+  readonly rest: number;
+  /** Turning along that way, and from the held end, radians. */
+  readonly partial: number;
+  readonly turn: number;
+}
+
 const HALF_PI: number = 0.5 * Math.PI;
-const THREE_HALF_PI: number = 1.5 * Math.PI;
 const TWO_PI: number = 2 * Math.PI;
 const DEGREES_PER_RADIAN: number = 180 / Math.PI;
 
@@ -349,8 +361,26 @@ const DEGREES_PER_RADIAN: number = 180 / Math.PI;
  */
 const PIECES: number = 360;
 const QUARTER_PIECES: number = PIECES / 4;
-const HALF_PIECES: number = PIECES / 2;
-const THREE_QUARTER_PIECES: number = (3 * PIECES) / 4;
+const HALF_STEPS: number = 2 * QUARTER_PIECES;
+
+/**
+ * Sine at each half step of the first quarter. The cosine of a half step is the sine of the one that
+ * lies as far from the other end, so half of the angles give both halves.
+ */
+const QUARTER_SINES: ArrayLike<number> = quarterSines();
+
+function quarterSines(): Float64Array {
+  const table: Float64Array = new Float64Array(HALF_STEPS + 1);
+  const pair: Float64Array = new Float64Array(2);
+  for (let j: number = 1; 2 * j < HALF_STEPS; ++j) {
+    writeSineCosine((j * HALF_PI) / HALF_STEPS, pair, 0);
+    table[j] = pair[0]!;
+    table[HALF_STEPS - j] = pair[1]!;
+  }
+  table[HALF_STEPS / 2] = Math.SQRT1_2;
+  table[HALF_STEPS] = 1;
+  return table;
+}
 
 /** Maximum complete wraps whose total turning angle stays exact in safe-integer degrees. */
 const MAX_REPRESENTABLE_ROUNDS: number = Math.floor(

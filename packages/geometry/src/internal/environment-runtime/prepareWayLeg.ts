@@ -1,7 +1,6 @@
 import type { IAutoMovieEnvironmentPlanPoint } from "@automovie/interface";
 
-import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
-import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { roundSegments } from "../model-form/roundSegments";
 import type { IPassageLine } from "./IPassageLine";
@@ -42,6 +41,7 @@ export function prepareWayLeg(run: number, start: IWayTurn, end: IWayTurn): {
   const bend: number = opening + straight;
   const length: number = bend + closing;
   const [first, last]: [number, number] = [start.level, length - end.level];
+  const facing: Float64Array = new Float64Array(2);
   return { length, climb: last - first, pieces };
 
   /** Place and direction of the middle of the way. */
@@ -49,19 +49,23 @@ export function prepareWayLeg(run: number, start: IWayTurn, end: IWayTurn): {
     s: number,
   ): { x: number; z: number; to: IAutoMovieEnvironmentPlanPoint } {
     if (s < opening) {
-      const angle: number = (opening - s) / start.radius;
+      writeSineCosine((opening - s) / start.radius, facing, 0);
+      const sine: number = facing[0]!;
+      const cosine: number = facing[1]!;
       return {
-        x: start.side * start.radius * (1 - cosBinary64(angle)),
-        z: start.tangent - start.radius * sinBinary64(angle),
-        to: { x: -start.side * sinBinary64(angle), z: cosBinary64(angle) },
+        x: start.side * start.radius * (1 - cosine),
+        z: start.tangent - start.radius * sine,
+        to: { x: -start.side * sine, z: cosine },
       };
     }
     if (s > bend) {
-      const angle: number = (s - bend) / end.radius;
+      writeSineCosine((s - bend) / end.radius, facing, 0);
+      const sine: number = facing[0]!;
+      const cosine: number = facing[1]!;
       return {
-        x: end.side * end.radius * (1 - cosBinary64(angle)),
-        z: run - end.tangent + end.radius * sinBinary64(angle),
-        to: { x: end.side * sinBinary64(angle), z: cosBinary64(angle) },
+        x: end.side * end.radius * (1 - cosine),
+        z: run - end.tangent + end.radius * sine,
+        to: { x: end.side * sine, z: cosine },
       };
     }
     return { x: 0, z: start.tangent + (s - opening), to: { x: 0, z: 1 } };
@@ -95,9 +99,12 @@ export function prepareWayLeg(run: number, start: IWayTurn, end: IWayTurn): {
       height: (s: number) => number,
     ): void => {
       const marks: number[] = joints(from, to, Math.max(near, far));
-      for (let i: number = 1; i < marks.length; ++i)
-        rows.push({ part, index: i, count: marks.length - 1,
-          near: line(marks[i - 1]!, height(marks[i - 1]!)), far: line(marks[i]!, height(marks[i]!)) });
+      let behind: IPassageLine = line(from, height(from));
+      for (let i: number = 1; i < marks.length; ++i) {
+        const ahead: IPassageLine = line(marks[i]!, height(marks[i]!));
+        rows.push({ part, index: i, count: marks.length - 1, near: behind, far: ahead });
+        behind = ahead;
+      }
     };
     if (first > 0) lay("start", 0, first, () => low);
     if (steps) {
@@ -105,17 +112,21 @@ export function prepareWayLeg(run: number, start: IWayTurn, end: IWayTurn): {
       const mark = (k: number): number => k === count
         ? last
         : first + (last - first) * k / count;
+      let behind: IPassageLine | undefined;
       for (let k: number = 0; k < count; ++k) {
         const tread: [number, number] = [steps[k]!, steps[k + 1]!];
         const y: number = Math.max(...tread);
+        const ahead: IPassageLine = line(mark(k + 1), y);
         rows.push({
           part: "climb",
           index: k + 1,
           count,
           tread,
-          near: line(mark(k), y),
-          far: line(mark(k + 1), y),
+          // Two steps meet on one line at two heights.
+          near: behind === undefined ? line(mark(k), y) : { ...behind, y },
+          far: ahead,
         });
+        behind = ahead;
       }
     } else
       lay("climb", first, last, (s) => s >= last ? high : low + (high - low) * share(s));

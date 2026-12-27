@@ -29,3 +29,36 @@ test("one link needs no contour travel and invalid dimensions still fail", (): v
   assert.throws(() => wrapAngles({ ...wrap, thickness: -1 }, [link], 0, 0), /dimensions/u);
   assert.throws(() => wrapAngles(wrap, [link, link], 0, 0), /travel/u);
 });
+
+test("eccentric oval wraps preserve full-turn total, symmetry across held centre, and non-contiguous link ranges", (): void => {
+  for (const [along, across, thickness] of [
+    [4, 1, 0],
+    [1, 5, 0.2],
+  ] as const) {
+    const wrap = { along, across, thickness };
+    const length: number = 14;
+    const contiguous = Array.from({ length: 15 }, (_, i: number) => ({
+      start: (i * length) / 15,
+      bends: length / 15,
+    }));
+    const fromStart = wrapAngles(wrap, contiguous, length, 0);
+    const fromEnd = wrapAngles(wrap, contiguous, length, 14);
+    const fromMid = wrapAngles(wrap, contiguous, length, 7);
+    assert.ok(fromStart.every((a: number) => Number.isFinite(a) && a >= 0));
+    assert.ok(fromEnd.every((a: number) => Number.isFinite(a) && a >= 0));
+    const sumStart: number = fromStart.reduce((s: number, a: number) => s + a, 0);
+    const sumEnd: number = fromEnd.reduce((s: number, a: number) => s + a, 0);
+    assert.ok(Math.abs(sumStart - sumEnd) < 1e-7, `${sumStart} vs ${sumEnd}`);
+    for (let i: number = 1; i <= 7; ++i)
+      assert.ok(Math.abs(fromMid[i]! - fromMid[15 - i]!) < 1e-7);
+
+    // Non-contiguous link intervals exercise the uncached contourAt(lo) branch.
+    const gapped = Array.from({ length: 7 }, (_, i: number) => ({
+      start: i * 2,
+      bends: 1.5,
+    }));
+    const gappedTurns = wrapAngles(wrap, gapped, length, 0);
+    assert.equal(gappedTurns[0], 0);
+    assert.ok(gappedTurns.every((a: number) => Number.isFinite(a) && a >= 0));
+  }
+});
