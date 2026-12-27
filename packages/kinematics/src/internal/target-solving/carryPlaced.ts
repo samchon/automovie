@@ -59,7 +59,12 @@ export function carryPlaced(
     // One hold may take over from another on the way.
     const until: number = rootSections(timed, true).reduce((reached, { body: other, by, interval: { start, end } }) =>
       (other === body && by === "rest" && start <= reached ? Math.max(reached, end) : reached), then);
-    const isHeld: boolean = second <= until;
+    // What was let go in between has gone where its flight took it.
+    const touches: ReadonlySet<boolean> = new Set(timed.holders.flatMap(({ body: other, phase, holder, relations }) => {
+      const { start, end } = timed.schedule.phases[phase]!.interval;
+      return other === body && start < second && then < end ? [holder !== -1 || relations.length > 0] : [];
+    }));
+    const isHeld: boolean = second <= until && touches.size === 1;
     const next: number = Math.min(...Array.from(changed, ([at, bodies]) => (then < at && bodies.includes(body) ? at : Infinity)));
     if (!isHeld || next <= second) continue;
     const moved: IAutoMovieRigidTransform[] = [];
