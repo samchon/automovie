@@ -83,15 +83,12 @@ export function followLoose(
     );
     // What overlaps before anything has moved was laid so.
     if (number === 0 && !begun.goesOn)
-      state = { ...state, sunk: keepOut(one, pairs, state.places.slice(), start, null).sunk };
+      state = { ...state, marks: keepOut(one, pairs, state.places.slice(), start, null).marks };
     else if (number === 0 && begun.freshMatters.size > 0) {
       const freshPairs: readonly ILoosePair[] = pairs.filter(({ cord }) => begun.freshMatters.has(cord));
-      if (freshPairs.length > 0) {
-        const kept: Float64Array = keepOut(one, freshPairs, state.places.slice(), start, null).sunk;
-        const sunk: Float64Array = state.sunk.slice();
-        for (const { slot } of freshPairs) sunk[slot] = kept[slot];
-        state = { ...state, sunk };
-      }
+      // A part that was just laid keeps nothing yet.
+      if (freshPairs.length > 0)
+        state = { ...state, marks: new Map([...state.marks, ...keepOut(one, freshPairs, state.places.slice(), start, null).marks]) };
     }
     const frames: ILooseFrame[] = [];
     if (isStationaryLagSpan(one, span, lag, state, start, end)) {

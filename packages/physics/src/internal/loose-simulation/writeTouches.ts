@@ -4,6 +4,7 @@ import { readPoint } from "../influence/readPoint";
 import { turnInto } from "../influence/turnInto";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseGrip } from "./ILooseGrip";
+import type { ILooseMark } from "./ILooseMark";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRule } from "./ILooseRule";
 import type { ILooseState } from "./ILooseState";
@@ -80,7 +81,7 @@ export function writeTouches(
   length: number,
   old: Float64Array,
   reach: number,
-  held: Map<number, [number, number, number]>,
+  held: Map<number, readonly [number, number, number]>,
   sunk: Map<number, number>,
   second: number = Infinity,
 ): readonly ILooseTouch[] {
@@ -103,7 +104,8 @@ export function writeTouches(
   const touches: ILooseTouch[] = [];
   for (const [index, pair] of pairs.entries()) {
     const { item, points, solid, cord, slot, rule } = pair;
-    const mark: number = from.marks[slot];
+    const had: ILooseMark | undefined = from.marks.get(slot);
+    const mark: number = had?.mark ?? 0;
     if (mark === 2) continue;
     const { distance, normal, pointB } = readings[index];
     const [before, after] = frames[solid];
@@ -146,8 +148,8 @@ export function writeTouches(
       const share: number = Math.min(1, Math.max(0, along / whole));
       shares = [1 - share, share];
     }
-    const free: number = Math.max(0, Math.min(from.sunk[slot], depth));
-    if (from.sunk[slot] > 0) sunk.set(slot, free);
+    const free: number = Math.max(0, Math.min(had?.sunk ?? 0, depth));
+    if (had && had.sunk > 0) sunk.set(slot, free);
     depth -= free;
     const sticks: boolean = mark === 3 || (rule.kind === "sticks" && depth > 0);
     if (depth <= 0 && !sticks) continue;
@@ -181,13 +183,7 @@ export function writeTouches(
     let eased: readonly number[] = [0, 0, 0];
     if (sticks) {
       // The place of the touch turns with the solid, and the point with nothing.
-      const stuck: [number, number, number] | undefined = mark === 3
-        ? [
-            from.anchors[3 * slot],
-            from.anchors[3 * slot + 1],
-            from.anchors[3 * slot + 2],
-          ]
-        : held.get(slot);
+      const stuck: readonly [number, number, number] | undefined = had && mark === 3 ? had.anchor : held.get(slot);
       const spot: [number, number, number] = [
         places[3 * item],
         places[3 * item + 1],
@@ -197,7 +193,7 @@ export function writeTouches(
       const [ox, oy, oz]: readonly number[] = spot.map(
         (value, axis) => value + Math.max(0, depth) * up[axis] - after[axis],
       );
-      const kept: [number, number, number] = stuck ??
+      const kept: readonly [number, number, number] = stuck ??
         turnInto(after, 0, ox, oy, oz);
       held.set(slot, kept);
       const [x, y, z] = readPoint(after, 0, {
@@ -273,12 +269,8 @@ export function writeTouches(
         blendAxis(from.places, points, shares, 1, -radius * up[1]) - before[1],
         blendAxis(from.places, points, shares, 2, -radius * up[2]) - before[2],
       );
-      const drawn: [number, number, number] = [
-        from.anchors[3 * slot],
-        from.anchors[3 * slot + 1],
-        from.anchors[3 * slot + 2],
-      ];
-      const kept: [number, number, number] = mark !== 1 && mark !== 5
+      const drawn: readonly [number, number, number] | null = had && (mark === 1 || mark === 5) ? had.anchor : null;
+      const kept: readonly [number, number, number] = drawn === null
         ? begun
         : points.length > 1
           ? [begun[0] - drawn[0], begun[1] - drawn[1], begun[2] - drawn[2]]

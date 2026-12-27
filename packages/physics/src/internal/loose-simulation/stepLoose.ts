@@ -5,6 +5,7 @@ import { HELD } from "./HELD";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseHit } from "./ILooseHit";
 import type { ILooseLoad } from "./ILooseLoad";
+import type { ILooseMark } from "./ILooseMark";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseNear } from "./ILooseNear";
 import type { ILooseRoll } from "./ILooseRoll";
@@ -224,7 +225,7 @@ export function stepLoose(
       push.read(begun[rigid]!, own);
       for (const [k, value] of own.entries()) kicks[6 * rigid + k] += value;
     }
-  const held: Map<number, [number, number, number]> = new Map();
+  const held: Map<number, readonly [number, number, number]> = new Map();
   const stuck: Map<string, readonly ILooseSpot[]> = new Map();
   let touches: readonly ILooseTouch[] = [];
   const glued: Parameters<typeof writeLaps>[9] = new Map();
@@ -491,27 +492,13 @@ export function stepLoose(
   function sinks({ kind, give, layers }: ILooseRule, own: number): number {
     return kind !== "passes" && (layers.length > 0 || give === null) ? own : 0;
   }
-  const marks: Uint8Array = new Uint8Array(from.marks.length);
-  const anchors: Float64Array = new Float64Array(from.anchors.length);
-  const sunk: Float64Array = new Float64Array(from.sunk.length);
-  for (const [slot, own] of left) sunk[slot] = own;
-  const last = readPairs(
-    one,
-    pairs.filter(({ slot }) => from.marks[slot] === 2),
-    places,
-    states,
-    end,
-  );
-  let waiting: number = 0;
-  for (const { slot } of pairs)
-    if (
-    from.marks[slot] === 2 &&
-    last[waiting++].distance <= 0
-  )
-    marks[slot] = 2;
+  const marks: Map<number, ILooseMark> = new Map();
+  for (const [slot, own] of left) if (own > 0) marks.set(slot, { mark: 0, anchor: [0, 0, 0], sunk: own });
+  const waiting = pairs.filter(({ slot }) => from.marks.get(slot)?.mark === 2);
+  for (const [index, { distance: gap }] of readPairs(one, waiting, places, states, end).entries())
+    if (gap <= 0) marks.set(waiting[index]!.slot, { mark: 2, anchor: [0, 0, 0], sunk: 0 });
   for (const { pair, depth: own, anchor, slides } of touches) {
-    marks[pair.slot] = pair.rule.kind === "sticks" ? 3 : slides ? 5 : 1;
-    anchors.set(anchor, 3 * pair.slot);
+    marks.set(pair.slot, { mark: pair.rule.kind === "sticks" ? 3 : slides ? 5 : 1, anchor, sunk: left.get(pair.slot) ?? 0 });
     depth = Math.max(depth, sinks(pair.rule, own));
   }
   for (const { meet: { rule }, depth: own } of hits)
@@ -577,7 +564,7 @@ export function stepLoose(
     if (
     rule.kind === "sticks" &&
     rule.breaks !== null &&
-    from.marks[slot] === 3 &&
+    from.marks.get(slot)?.mark === 3 &&
     !from.jumped
   )
     gather(cord * solids.length + solid, force);
@@ -595,7 +582,7 @@ export function stepLoose(
     if (
     loosened.some(({ cord, solid }) => cord === pair.cord && solid === pair.solid)
   )
-    marks[pair.slot] = 2;
+    marks.set(pair.slot, { mark: 2, anchor: [0, 0, 0], sunk: 0 });
 
   sums.clear();
   for (const { meet: { a, b, rule }, force } of hits)
@@ -636,10 +623,7 @@ export function stepLoose(
     turned ||
     tied ||
     from.jumped ||
-    marks.some((
-    mark,
-    slot,
-  ) => mark === 3 && from.marks[slot] !== 3);
+    [...marks].some(([slot, { mark }]) => mark === 3 && from.marks.get(slot)?.mark !== 3);
 
   const loads: readonly ILooseLoad[] = [
     ...holding, ...touches.map(({ load }) => load),
@@ -695,8 +679,6 @@ export function stepLoose(
       attitudesBefore: from.attitudes,
       pulls,
       marks,
-      anchors,
-      sunk,
       laps: woven.laps,
       jumped,
       step: caught ? 0 : length,

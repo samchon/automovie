@@ -24,8 +24,8 @@ export interface ILooseRun {
   /** The state at its begin. */
   readonly from: ILooseState;
 
-  /** The marks, anchors and overlaps at its end, which are written. */
-  readonly kept: Pick<ILooseState, "marks" | "anchors" | "sunk">;
+  /** What points keep of the solids at its end, which is written. */
+  readonly kept: Pick<ILooseState, "marks">;
 
   /** Second of its end. */
   readonly end: number;

@@ -558,10 +558,7 @@ export function stepFrame(
     fault ??= { value: sinks, reason: `something still lay ${sinks} metres in what is firm`, passes: false };
   known.span = span;
   known.watch = watch;
-  const lies: number = state.sunk.reduce(
-    (deepest, own) => Math.max(deepest, own),
-    Math.max(0, ...state.spots.map(({ sunk }) => sunk)),
-  );
+  const lies: number = [...state.marks.values(), ...state.spots].reduce((deepest, { sunk }) => Math.max(deepest, sunk), 0);
   return {
     start,
     end,

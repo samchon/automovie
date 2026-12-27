@@ -358,10 +358,8 @@ function readMemory(
           all.set(take(4 * pieces), 4 * start);
       }
       for (const [slot, mark, x, y, z, sunk] of rows(MARK)) {
-        if (!(slot >= 0 && slot < state.marks.length)) return null;
-        state.marks[slot] = mark;
-        state.anchors.set([x, y, z], 3 * slot);
-        state.sunk[slot] = sunk;
+        if (!(slot >= 0 && slot < (masses.length + gives.length) * solids.length)) return null;
+        state.marks.set(slot, { mark, anchor: [x, y, z], sunk });
       }
     } else {
       const { first, count, joint, joints: hinges, coordinate, coordinates: own } = groups[number -

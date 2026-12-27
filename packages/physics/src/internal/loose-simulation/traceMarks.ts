@@ -1,5 +1,6 @@
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseGrowth } from "./ILooseGrowth";
+import type { ILooseMark } from "./ILooseMark";
 import type { ILooseState } from "./ILooseState";
 
 /**
@@ -10,51 +11,38 @@ import type { ILooseState } from "./ILooseState";
  */
 export function traceMarks(
   { masses, solids: { length: solids } }: Pick<ILooseCase, "masses" | "solids">,
-  { marks, anchors, sunk }: Pick<ILooseState, "marks" | "anchors" | "sunk">,
+  { marks }: Pick<ILooseState, "marks">,
   { points, weights, pieces }: ILooseGrowth,
-): Pick<ILooseState, "marks" | "anchors" | "sunk"> {
+): Pick<ILooseState, "marks"> {
+  const out: Map<number, ILooseMark> = new Map();
+  if (marks.size === 0) return { marks: out };
   const count: number = points.length / 3;
-  const slots: number = (count + pieces.length) * solids;
-  const out = {
-    marks: new Uint8Array(slots),
-    anchors: new Float64Array(3 * slots),
-    sunk: new Float64Array(slots),
-  };
   for (let point: number = 0; point < count; ++point) {
     const own: readonly number[] = [3 * point, 3 * point + 1, 3 * point + 2].filter(
-      (at) => weights[at] > 0,
+      (at) => weights[at]! > 0,
     );
     for (let solid: number = 0; solid < solids; ++solid) {
-      const slot: number = point * solids + solid;
-      const found: readonly number[] = own.map(
-        (at) => marks[points[at] * solids + solid],
-      );
-      const alike: boolean = found.every((mark) => mark === found[0]);
-      out.marks[slot] =
-        alike ? found[0] : found.every((mark) => mark % 2 > 0) ? 1 : 0;
-      for (const at of own) {
-        const from: number = points[at] * solids + solid;
-        out.sunk[slot] += weights[at] * sunk[from];
-        if (out.marks[slot] % 2 > 0)
-          for (
-          let axis: number = 0;
-          axis < 3;
-          ++axis
-        )
-          out.anchors[3 * slot +
-          axis] += weights[at] * anchors[3 * from +
-          axis];
+      const found: readonly (ILooseMark | undefined)[] = own.map((at) => marks.get(points[at]! * solids + solid));
+      if (found.every((one) => !one)) continue;
+      const kinds: readonly number[] = found.map((one) => one?.mark ?? 0);
+      const mark: number = kinds.every((kind) => kind === kinds[0])
+        ? kinds[0]!
+        : kinds.every((kind) => kind % 2 > 0) ? 1 : 0;
+      const anchor: [number, number, number] = [0, 0, 0];
+      let sunk: number = 0;
+      for (const [index, one] of found.entries()) {
+        if (!one) continue;
+        const weight: number = weights[own[index]!]!;
+        sunk += weight * one.sunk;
+        if (mark % 2 > 0) for (let axis: number = 0; axis < 3; ++axis) anchor[axis]! += weight * one.anchor[axis]!;
       }
+      if (mark !== 0 || sunk > 0) out.set(point * solids + solid, { mark, anchor, sunk });
     }
   }
-  for (const [piece, from] of pieces.entries()) {
-    const [to, own]: [number, number] = [
-      (count + piece) * solids,
-      (masses.length + from) * solids,
-    ];
-    out.marks.set(marks.subarray(own, own + solids), to);
-    out.anchors.set(anchors.subarray(3 * own, 3 * (own + solids)), 3 * to);
-    out.sunk.set(sunk.subarray(own, own + solids), to);
-  }
-  return out;
+  for (const [piece, from] of pieces.entries())
+    for (let solid: number = 0; solid < solids; ++solid) {
+      const one: ILooseMark | undefined = marks.get((masses.length + from) * solids + solid);
+      if (one) out.set((count + piece) * solids + solid, one);
+    }
+  return { marks: out };
 }

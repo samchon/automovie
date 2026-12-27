@@ -205,11 +205,7 @@ describe("A sheet at the begin", (): void => {
     // Give known part 0 custom saved bases and a saved mark on its first point against solid 0.
     const savedBases: Float64Array = baseState.bases.slice();
     savedBases[0] = 0.25;
-    const savedMarks: Uint8Array = baseState.marks.slice();
-    savedMarks[0] = 1;
-    const savedSunk: Float64Array = baseState.sunk.slice();
-    savedSunk[0] = 0.05;
-    const saved: ILooseState = { ...baseState, bases: savedBases, marks: savedMarks, sunk: savedSunk };
+    const saved: ILooseState = { ...baseState, bases: savedBases, marks: new Map([[0, { mark: 1, anchor: [0, 0, 0], sunk: 0.05 }]]) };
     const [knownPacked, addedPacked] = packMemory(one, saved, 0.5);
     // Newly laid part 1 enters with shifted places and empty memory.
     const shiftedAddedPlaces: Float64Array = addedPacked.places.slice();
@@ -227,11 +223,11 @@ describe("A sheet at the begin", (): void => {
     const unpacked = unpackMemory(one, mixedStart);
     const span = prepareSpan(one, 0.5, 1, unpacked.state);
     const turned = turnMarks(one, span, unpacked.state, 0.5, unpacked.begins, unpacked.fresh);
-    assert.equal(turned.marks[0], 1);
-    assert.equal(turned.sunk[0], 0.05);
+    assert.deepEqual(turned.marks.get(0), { mark: 1, anchor: [0, 0, 0], sunk: 0.05 });
     // Point 6 (first point of newly laid part 1, at x=0.12, y=3, z=0) lies deep inside the box centred at (0, 3, 0).
-    assert.ok(turned.sunk[6] > 0.3, `expected fresh part initial overlap sunk > 0.3, got ${turned.sunk[6]}`);
-    assert.equal(turned.marks[6], 0);
+    const fresh = turned.marks.get(6);
+    assert.ok(fresh && fresh.sunk > 0.3, `expected fresh part initial overlap sunk > 0.3, got ${fresh?.sunk}`);
+    assert.equal(fresh.mark, 0);
   });
 
   test("directional level hold constrains only its declared directions and preserves unconstrained axes", (): void => {

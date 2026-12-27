@@ -489,18 +489,10 @@ export function sweepMeshes(
           readRigidFrame(one, states, rigid, end, shift, "left"),
         ]),
   );
-  // Reuse freshly owned step.state buffers when distinct from before, avoiding dense P*S slice churn.
-  const kept: ILooseRun["kept"] =
-    state.marks !== before.marks
-      ? { marks: state.marks, anchors: state.anchors, sunk: state.sunk }
-      : {
-          marks: state.marks.slice(),
-          anchors: state.anchors.slice(),
-          sunk: state.sunk.slice(),
-        };
   // What cords have there stays, and what sheets and volumes have is found anew.
-  kept.marks.fill(0, strung * solids.length, masses.length * solids.length);
-  kept.sunk.fill(0, strung * solids.length, masses.length * solids.length);
+  const kept: ILooseRun["kept"] = { marks: new Map() };
+  for (const [slot, mark] of state.marks)
+    if (slot < strung * solids.length || slot >= masses.length * solids.length) kept.marks.set(slot, mark);
   const room: ILooseRoom = known?.room ?? {
     gaps: EMPTY_F64,
     spots: EMPTY_F64,

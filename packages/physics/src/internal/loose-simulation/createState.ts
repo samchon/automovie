@@ -27,7 +27,7 @@ export function createState(
   second: number,
   bases: Float64Array,
 ): ILooseState {
-  const { masses, pieces, holds, joints, relations, rigids, solids, distance } = one;
+  const { masses, pieces, holds, joints, relations, rigids, distance } = one;
   const base: Float64Array = readBase(one, bases, second);
   const lengths: Float64Array = measurePieces(pieces, base);
   const attitudes: Float64Array = layAttitudes(
@@ -36,7 +36,6 @@ export function createState(
     laid.places,
     readClamps(one, laid.rigids, second, "right"),
   );
-  const slots: number = (masses.length + lengths.length) * solids.length;
   const mass: number = masses.reduce((sum, one) => sum + one, 0) +
     rigids.reduce((
     sum,
@@ -68,9 +67,7 @@ export function createState(
     step: 0,
     jumped: false,
     give: (SINKS * distance) / (mass * Gravity.STANDARD),
-    marks: new Uint8Array(slots),
-    anchors: new Float64Array(3 * slots),
-    sunk: new Float64Array(slots),
+    marks: new Map(),
     laps: [],
     parted: new Uint8Array(holds.length),
     gone: [],

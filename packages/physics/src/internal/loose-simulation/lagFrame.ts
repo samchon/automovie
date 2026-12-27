@@ -108,12 +108,12 @@ export function lagFrame(
   }
   const free: Float64Array = places.slice();
   keepWays(lag, places, span.base(end));
-  const { sunk, depth } = keepOut(one, pairs, places, end, from.sunk);
+  const { marks, depth } = keepOut(one, pairs, places, end, from.marks);
   for (const { point } of lag.points)
     for (let at: number = 3 * point; at < 3 * point + 3; ++at)
       speeds[at] += (places[at] - free[at]) / length;
   const state: ILooseState = {
-    ...from, places, speeds, sunk, before: places, past: speeds, rest: places, step: 0, since: end,
+    ...from, places, speeds, marks, before: places, past: speeds, rest: places, step: 0, since: end,
   };
   return {
     start,

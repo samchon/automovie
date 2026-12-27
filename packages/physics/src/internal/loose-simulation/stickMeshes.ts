@@ -50,7 +50,7 @@ export function stickMeshes(
       rule.kind !== "sticks" ||
       distance >= 0 ||
       known.has(slot) ||
-      from.marks[slot] === 2
+      from.marks.get(slot)?.mark === 2
     )
       continue;
     const [, after] = frames[solid];

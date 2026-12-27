@@ -177,7 +177,7 @@ export function pressFacets(run: ILooseRun): void {
       for (let corner: number = 0; corner < 3; ++corner) {
         const point: number = points[corner];
         const slot: number = point * solids.length + solid;
-        free &&= (stuck === null || !stuck.has(slot)) && from.marks[slot] !== 2;
+        free &&= (stuck === null || !stuck.has(slot)) && from.marks.get(slot)?.mark !== 2;
         // What is known is told of the ball around the point.
         const ball: number = declared!.balls[4 * (solids.length + point) + 3];
         apart = Math.min(apart, readRoom(room, slot, links, solid, places, point, here) + Math.max(ball, clearance));
