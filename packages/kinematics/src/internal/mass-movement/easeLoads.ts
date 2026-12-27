@@ -230,7 +230,8 @@ export function easeLoads(
       // knot. Solve (a + D) × (b + f D) = 0 with its vertical component already set.
       const fraction: number = 1 + (ADDED[1]![2] - 1) * PIECES * step / length;
       const over: number = b.y - fraction * a.y;
-      if (!(over > 0 && b.y + fraction * y > 0)) return plain;
+      if (!(over > 0 && b.y + fraction * y > 0))
+        return landing ? { x: -a.x, y, z: -a.z } : plain;
       const along = (axis: "x" | "z"): number =>
         ((a.y + y) * b[axis] - (b.y + fraction * y) * a[axis]) / over;
       return { x: along("x"), y, z: along("z") };
