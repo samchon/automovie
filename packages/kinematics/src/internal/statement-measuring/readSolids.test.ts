@@ -19,6 +19,7 @@ import { timeStaging } from "../test/trial/timeStaging";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import { prepareGround } from "./prepareGround";
 import { prepareSolidReader } from "./prepareSolidReader";
+import { projectGap } from "./projectGap";
 import { readSolids } from "./readSolids";
 import { sweepScene } from "./sweepScene";
 
@@ -92,6 +93,86 @@ function makeSolidLinksRig(id: string, xs: readonly number[]): IAutoMovieRig {
 }
 
 describe("readSolids zero-alloc and upper-only nearest-pair deferral", (): void => {
+  test("two witnesses read only their selected columns at the full row stride", (): void => {
+    for (const stride of [40, 80]) {
+      const columns = new Float64Array(6 * stride);
+      const active = [1, stride - 1];
+      for (let row = 0; row < 6; ++row)
+        for (const i of active) columns[row * stride + i] = row + i;
+      let reads = 0;
+      const counted = new Proxy(columns, {
+        get(values, key) {
+          ++reads;
+          return Reflect.get(values, key, values);
+        },
+      });
+      const normal = { x: 0.6, y: 0.8, z: 0 };
+      const project = (indices: readonly number[] | null): Float64Array => {
+        reads = 0;
+        const result = new Float64Array(stride);
+        projectGap(result, counted, indices, TRIAL_ORIGIN.position, { x: 2, y: 3, z: 1 }, normal, 1);
+        projectGap(result, counted, indices, TRIAL_ORIGIN.position, { x: 1, y: 3, z: 1 }, normal, -1);
+        return result;
+      };
+      const dense = project(null);
+      assert.equal(reads, 12 * stride);
+      assert.ok(active.every((i) => dense[i]! > 0));
+      assert.deepEqual(project(active), dense);
+      assert.equal(reads, 12 * active.length);
+      assert.deepEqual(project([]), new Float64Array(stride));
+      assert.equal(reads, 0);
+    }
+  });
+
+  test("a turn of the shared root changes neither the distance nor its drift between two slides", (): void => {
+    const base = makeSolidLinksRig("slides", [0, 1, 4]);
+    const rig: IAutoMovieRig = {
+      ...base,
+      links: base.links.map((link, i) => ({
+        ...link,
+        solids: [{
+          kind: "sphere", id: `ball-${i}`, material: "surface", radius: 0.1,
+          transform: { ...TRIAL_ORIGIN, position: i === 2 ? { x: 4, y: 6, z: 3 } : { x: 1, y: 2, z: 3 } },
+        }],
+      })),
+    };
+    const { staging, schedule } = timeStaging({
+      ...TRIAL_SETTING, id: "shared-root", end: atMoment("end"),
+      bodies: [placeBody("slides", rig, { place: TRIAL_ORIGIN }, false)],
+      statements: [momentAt("begin", 0), momentAt("end", 1)],
+    });
+    const { bodies, first } = AutoMovieKinematicsClearanceMeasuring.prepare({
+      rigs: staging.bodies.map(({ rig }) => rig),
+    }).value;
+    const solids: AutoMovieKinematicsStatementMeasuring.ISolids = {
+      bodies, first, slack: 0.01,
+      pairs: [{ pair: { type: "apart", a: 1, b: 2, gap: 0 }, statement: null, rank: 0 }],
+    };
+    const ground = prepareGround({
+      staging, second: 0, side: "right", seconds: schedule.seconds,
+      kept: [], ways: [], moved: [], solids, bases: null,
+    }, []);
+    const read = (root: boolean, coordinates: Int32Array) => {
+      const scene = sweepScene(ground, { bodies: [{
+        body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0, 0),
+        velocity: { linear: { x: 2, y: 1, z: 0 }, angular: { x: 0, y: 0, z: 37 } },
+        rates: Float64Array.of(0, 2),
+      }] }, [{ body: 0, root, coordinates }]);
+      const findings: StagedFinding[] = [];
+      const [gap] = readSolids(scene, solids, [0], null, findings);
+      assert.deepEqual(findings, []);
+      assert.ok(gap?.drifts);
+      return gap;
+    };
+    const free = read(true, Int32Array.of(0, 1));
+    const held = read(false, Int32Array.of(0));
+    assert.equal(held.distance, free.distance);
+    const along: number = free.change[7]!;
+    assert.ok(along > 0);
+    assert.deepEqual(free.change, Float64Array.of(0, 0, 0, 0, 0, 0, -along, along, 0));
+    assert.deepEqual(held.change, Float64Array.of(-along, 2 * along));
+  });
+
   test("computes Jacobians only for the single declaration-order nearest pair of an upper-only goal while preserving all distances and ties", (): void => {
     // 2 links on body A (x = 0, -1) x 4 links on body B (x = 1.0, 0.5, 0.5, 2.0) = 8 directed pairs.
     // Nearest distance is 0.3 m (0.5 - 0.1 - 0.1), tied between pair (A0, B1) [index 1] and (A0, B2) [index 2].

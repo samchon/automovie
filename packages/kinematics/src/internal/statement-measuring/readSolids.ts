@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieResolvedFrameFixed,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedFrameFixed } from "@automovie/interface";
 import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
@@ -14,6 +11,8 @@ import type { ISolidGap } from "./ISolidGap";
 import { bodyOfSolid } from "./bodyOfSolid";
 import { moveFrameColumns } from "./moveFrameColumns";
 import { prepareSolidReader } from "./prepareSolidReader";
+import { projectGap } from "./projectGap";
+import { relativeColumns } from "./relativeColumns";
 
 /**
  * Read some pairs of solids at one pose with the change of each distance.
@@ -157,7 +156,7 @@ export function readSolids(
   // too, so they count in the original indices even though Physics skipped them.
   if (original !== undefined)
     for (let i = start; i < findings.length; ++i) {
-        const finding: StagedFinding = findings[i]!;
+      const finding: StagedFinding = findings[i]!;
       const [name, index] = finding.segments;
       if (name === "pairs" && typeof index === "number")
         findings[i] = remapPairFinding(finding, index, original[index]!);
@@ -239,45 +238,11 @@ export function readSolids(
     return entry;
   };
   const count: number = scene.width + 1;
-  const r1: number = count;
-  const r2: number = 2 * count;
-  const r3: number = 3 * count;
-  const r4: number = 4 * count;
-  const r5: number = 5 * count;
   let sharedZeroChange: Float64Array | null = null;
   const uniqueGaps: {
     readonly gap: Omit<ISolidGap, "pair"> | null;
     readonly findings: readonly StagedFinding[];
   }[] = new Array(uniquePairs.length);
-  const add = (
-    change: Float64Array,
-    { at, columns }: IMovedFrame,
-    point: IAutoMovieVector3,
-    nx: number,
-    ny: number,
-    nz: number,
-    sign: 1 | -1,
-  ): void => {
-    const x: number = point.x - at.position.x;
-    const y: number = point.y - at.position.y;
-    const z: number = point.z - at.position.z;
-    const p0: number = sign * nx;
-    const p1: number = sign * ny;
-    const p2: number = sign * nz;
-    const p3: number = sign * (y * nz - z * ny);
-    const p4: number = sign * (z * nx - x * nz);
-    const p5: number = sign * (x * ny - y * nx);
-    for (let column: number = 0; column < count; ++column) {
-      let acc: number = change[column]!;
-      acc += p0 * columns[column]!;
-      acc += p1 * columns[r1 + column]!;
-      acc += p2 * columns[r2 + column]!;
-      acc += p3 * columns[r3 + column]!;
-      acc += p4 * columns[r4 + column]!;
-      acc += p5 * columns[r5 + column]!;
-      change[column] = acc;
-    }
-  };
   for (let u: number = 0; u < uniquePairs.length; ++u) {
     const reading = readUnique[u];
     if (reading === null || reading === undefined) {
@@ -317,8 +282,12 @@ export function readSolids(
       continue;
     }
     const change: Float64Array = new Float64Array(count);
-    add(change, bEntry.value, pointB, normal.x, normal.y, normal.z, 1);
-    add(change, aEntry.value, pointA, normal.x, normal.y, normal.z, -1);
+    const a: IMovedFrame = aEntry.value;
+    const b: IMovedFrame = bEntry.value;
+    const relative = relativeColumns(a, b);
+    const indices: readonly number[] | null = relative?.indices ?? null;
+    projectGap(change, relative?.b ?? b.columns, indices, b.at.position, pointB, normal, 1);
+    projectGap(change, relative?.a ?? a.columns, indices, a.at.position, pointA, normal, -1);
     uniqueGaps[u] = {
       gap: {
         distance,
