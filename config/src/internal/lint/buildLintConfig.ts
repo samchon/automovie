@@ -127,7 +127,7 @@ export function buildLintConfig(
                 ]
               : []),
             {
-              regex: "^(\\.\\./)+[^/]+/(src|lib)(/|$)",
+              regex: "^(\\.\\./)+(?:[^./][^/]*|\\.[^./][^/]*|\\.\\.[^/]+)/(src|lib)(/|$)",
               message: "Import the package by its name instead.",
             },
             {

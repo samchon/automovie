@@ -25,6 +25,7 @@ test("import restrictions distinguish private paths from public or similarly nam
     "../../../test/src/internal/skin/farthestOnGpu",
     "../../website/src",
     "../geometry/lib/index",
+    "../../geometry/src/index",
     "@automovie/geometry/src",
     "automovie/lib/internal",
   ])
@@ -35,6 +36,8 @@ test("import restrictions distinguish private paths from public or similarly nam
     "../geometry/library",
     "./src/local",
     "../src/internal/photo-training/trainFaceFit",
+    "../../src/internal/photo-runtime/face-fit/FACE_FIT_PIN",
+    "../../../src/internal/foo",
     "@automovie/website",
     "@automovie/website/checks",
     "@automovie/website/compute",
