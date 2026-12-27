@@ -14,6 +14,8 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovieMotionVariation";
+import { AutoMovieMotionStriking } from "../../../templates/activity/striking/AutoMovieMotionStriking";
+import { AutoMovieMotionJump } from "../../../templates/locomotion/airborne/AutoMovieMotionJump";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
@@ -35,7 +37,13 @@ import { standingCase } from "./standingCase";
  */
 export function variationCases(): readonly IStagedCase[] {
   return [
-    ...LEVELS.map(shownAgain), ...(["novice", "elite"] as const).map(rapped), waved(), ...[1, 2, 3].map(thrown), ...(["novice", "elite"] as const).map(stood),
+    ...LEVELS.map(shownAgain),
+    ...(["novice", "elite"] as const).map(rapped),
+    waved(),
+    ...[1, 2, 3].map(thrown),
+    ...(["novice", "elite"] as const).map(stood),
+    ...(["novice", "elite"] as const).map(struck),
+    ...(["novice", "elite"] as const).map(jumped),
   ];
 }
 
@@ -155,6 +163,66 @@ function stood(level: keyof typeof SWAYS): IStagedCase {
     })),
     seen.moved(onPart("a"), STAGE_START.id, [STAGE_START.id, null], { most: SWAYS[level] * Math.SQRT2 + 0.001 }),
   ]);
+}
+
+/** Skill values fed to per-act timing tables in combat and locomotion variation cases (chosen scale). */
+const SKILL_VALUES = { novice: 0, elite: 1 } as const;
+
+/** A straight blow whose delivery speed reads a skill table and whose impact point spreads by seed. */
+function struck(level: keyof typeof SKILL_VALUES): IStagedCase {
+  const { place, farthest } = SKILLS[level];
+  const flat = { x: place, z: place };
+  const { start: _, ...plate } = placeBox({ id: "pad", half: { x: 0.12, y: 0.04, z: 0.12 }, mass: null, at: ORIGIN });
+  const pad: IAutoMovieStagingBody = { ...plate, start: { in: { type: "world" }, place: { position: { x: 0, y: 1.35, z: 0.72 }, rotation: rotatedBy("x", -90) } } };
+  const knuckles = shifted(onPart("a", "rightPalm"), { y: -0.01, z: 0.05 }, turnedBy("x", 90));
+  const face = onPart("pad", "top");
+  return companyCase(`variation-strike-${level}`, {
+    seconds: 2.2, boxes: [pad],
+    does: () => [
+      propAct.shapes("fist", STAGE_START, "right", FINGERS.fist, 0.3, null),
+      AutoMovieMotionStriking.blow({
+        id: "strike", location: here(), from: BEGIN, end: knuckles,
+        target: AutoMovieMotionVariation.offPlace({ target: face, habit: flat, chance: flat, key: "strike" }),
+        speed: { along: AXES.ahead, value: 4, tolerance: 0.5 },
+        windup: { type: "place", turn: { x: 0, y: -0.05, z: -0.3 } },
+        between: { a: { bodies: ["a"] }, b: { bodies: ["pad"] } },
+        law: { type: "solid" },
+        preparation: { type: "table", by: "skill", rows: [{ at: 0, value: 0.42 }, { at: 1, value: 0.28 }] },
+        delivery: { type: "table", by: "skill", rows: [{ at: 0, value: 0.26 }, { at: 1, value: 0.14 }] },
+        finish: 0.25,
+        grips: [], holds: null, goes: null, raises: [], returns: [], bearings: [], balanced: [], root: null, named: [], free: [],
+      }),
+      AutoMovieMotionVariation.manner({
+        id: "manner of a", location: here(), body: "a", during: during(STAGE_START, null),
+        of: ["strike"], values: [{ name: "skill", value: SKILL_VALUES[level] }], seed: 13,
+      }),
+      seen.apart(knuckles, face, "strike/contact", { most: farthest + 0.02 }),
+    ],
+  });
+}
+
+/** A standing jump whose crouch, push and recovery read a per-act skill table through a manner. */
+function jumped(level: keyof typeof SKILL_VALUES): IStagedCase {
+  return companyCase(`variation-jump-${level}`, {
+    seconds: 2.8, persons: [{ id: "a", moves: true }],
+    does: () => [
+      AutoMovieMotionJump.jump({
+        id: "hop", location: here(), from: STAGE_START, body: "a", still: 0.25,
+        sinks: { type: "table", by: "skill", rows: [{ at: 0, value: 0.48 }, { at: 1, value: 0.32 }] },
+        pushes: { type: "table", by: "skill", rows: [{ at: 0, value: 0.32 }, { at: 1, value: 0.22 }] },
+        low: { hips: { y: -0.2, z: -0.1 }, chest: { z: 0.04 } },
+        absorbed: { hips: { y: -0.18, z: -0.12 }, chest: { z: 0.03 } },
+        absorbs: { type: "table", by: "skill", rows: [{ at: 0, value: 0.36 }, { at: 1, value: 0.26 }] },
+        stands: { type: "table", by: "skill", rows: [{ at: 0, value: 0.56 }, { at: 1, value: 0.42 }] },
+        flight: 0.36, ahead: 0.3,
+      }),
+      AutoMovieMotionVariation.manner({
+        id: "manner of a", location: here(), body: "a", during: during(STAGE_START, null),
+        of: ["hop"], values: [{ name: "skill", value: SKILL_VALUES[level] }], seed: 17,
+      }),
+      seen.moved(onPart("a"), "hop/takeoff", "hop/air", { least: 0.05 }, AXES.up),
+    ],
+  });
 }
 
 /** The planned moment of a repeat, and the one that it has by habit and by chance. */
