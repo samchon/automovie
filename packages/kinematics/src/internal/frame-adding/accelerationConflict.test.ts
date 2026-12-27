@@ -81,6 +81,40 @@ test("fixed endpoint acceleration leaves a feasible nonzero-rate duration and a 
   assert.equal(accelerationConflict(from, key(0, 0, -1), 0), null);
 });
 
+/** The bend in degrees of two links of one metre whose ends are `reach` apart. */
+function bend(reach: number): number {
+  return 360 / Math.PI * Math.acos(reach / 2);
+}
+
+test("fixed endpoint acceleration refuses a folded chain only where its bend cannot turn in time", () => {
+  for (const [from, to] of [[1.8, 1.2], [1.2, 1.8], [2, 1.9], [0.4, 0.2]] as const) {
+    const [left, right] = [key(0, bend(from), 0), key(0.5, bend(to), 0)];
+    // Half of the time to speed up and half of it to slow down is the least peak.
+    const least: number = 4 * Math.abs(right.value - left.value) / 0.25;
+    assert.equal(accelerationConflict(left, right, least * (1 + 1e-9)), null, `${from} to ${to}`);
+    assert.equal(accelerationConflict(left, right, least * (1 - 1e-9))?.bound, "displacement", `${from} to ${to}`);
+  }
+
+  // A hip that swings above its foot plays a bend whose own acceleration is known at every second.
+  const swing = (second: number) => {
+    const reach: number = 1.5 + 0.4 * Math.cos(3 * second);
+    const speed: number = -1.2 * Math.sin(3 * second);
+    const across: number = Math.sqrt(4 - reach * reach);
+    return {
+      bend: bend(reach),
+      rate: -360 / Math.PI * speed / across,
+      acceleration: -360 / Math.PI * (-3.6 * Math.cos(3 * second) / across + reach * speed * speed / across ** 3),
+    };
+  };
+  for (const [start, end] of [[0, 0.3], [0.2, 0.9], [0.8, 1.3], [0, 2]] as const) {
+    let most: number = 0;
+    for (let k: number = 0; k <= 4000; ++k)
+      most = Math.max(most, Math.abs(swing(start + (end - start) * k / 4000).acceleration));
+    const [left, right] = [start, end].map((second) => key(second, swing(second).bend, swing(second).rate));
+    assert.equal(accelerationConflict(left!, right!, most * 1.001), null, `${start} to ${end}`);
+  }
+});
+
 test("fixed endpoint acceleration bounds three adjacent positions without prescribing the rates", () => {
   const epoch = 9007199254740992;
   const from = key(epoch, 0, null);
