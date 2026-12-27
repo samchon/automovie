@@ -99,12 +99,11 @@ async function loadSources(
   const stored: Map<string, string> | undefined = tree === undefined
     ? undefined
     : await readTree(root, tree, entries);
-  for (const file of overlay) {
-    if (file.includes(":")) {
-      const { overlayRevision } = await import("./internal/overlayRevision.ts");
-      await overlayRevision(stored!, root, file, (source, name) => readTree(root, source, [], [name]));
-      continue;
-    }
+  if (overlay.length) {
+    const { applyOverlays } = await import("./internal/applyOverlays.ts");
+    await applyOverlays(stored!, root, overlay, (source, names) => readTree(root, source, [], names), fromDisk);
+  }
+  async function fromDisk(file: string): Promise<void> {
     const place: string = path.join(root, file);
     if (file.endsWith("/")) {
       assert(isWithin(path.join(root, "packages"), place), "A source overlay must be in packages");
@@ -113,7 +112,7 @@ async function loadSources(
         stored!, place, fs.readdirSync(place, { recursive: true, encoding: "utf8" }),
         (source) => fs.readFileSync(source, "utf8"),
       );
-      continue;
+      return;
     }
     // A file that is gone from disk is gone from this version as well.
     if (fs.existsSync(place)) stored!.set(place, fs.readFileSync(place, "utf8"));
