@@ -174,6 +174,32 @@ test("a mass gets to each place where it is wanted, though its way slows down th
     assert.ok(Math.abs(lean.read(second, "left").place.z - place) <= world.tolerance, `it is at ${lean.read(second, "left").place.z} m at ${second} s`);
 });
 
+test("a mass that falls behind its supports still gets as far aside as is wanted", (): void => {
+  const course: IMassCourse = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
+  });
+  const world: IMassWorld = makeWorld();
+  const at = (x: number): IMassPoint => ({ place: { x, y: 0.84, z: -0.2 }, rate: ZERO });
+  const [lean]: readonly (IMassLean | null)[] = leanMass({
+    ...course,
+    stretches: course.stretches.map((stretch) => ({
+      ...stretch, end: 1,
+      source: {
+        ...stretch.source, interval: { start: 0, end: 1 }, inner: null,
+        contacts: stretch.source.contacts.map((contact) => ({
+          ...contact, at: { ...contact.at, corners: [[-0.175, -0.125], [0.175, -0.125], [0.175, 0.2], [-0.175, 0.2]].map(([x, z]) => ({ x: x!, y: 0, z: z! })) },
+        })),
+      },
+    })),
+    start: at(0), end: at(0.05),
+    wants: [{ second: 0.5, rank: 1, weight: 1, along: [{ direction: { ...ZERO, x: 1 }, place: 0.04 }, { direction: { ...ZERO, z: 1 }, place: -0.2 }] }],
+  }, world, (): [] => []);
+  assert.ok(lean);
+  // Its heels end 0.075 m ahead of it, so it cannot be so far behind, but nothing keeps it from going aside.
+  const { x }: IAutoMovieVector3 = lean.read(0.5, "left").place;
+  assert.ok(Math.abs(x - 0.04) <= world.tolerance, `it is at ${x} m`);
+});
+
 describe("leanMass analytical load parabola", (): void => {
   test("a terminal rate leaves the other axis and a known successor alone", (): void => {
     const source: IMassCourse = makeCourse({

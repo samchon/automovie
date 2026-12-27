@@ -449,9 +449,12 @@ export function leanMass(
       // Along one direction alone the supports may bear it anywhere aside of its way.
       const borne: Vector = nearestOf(pulled, regions.map((region) =>
         along.length > 1 ? clampBy(pulled, [region], "wished") : clampAlong(pulled, along[0]!, region)));
-      // A wish that nothing bears asks for no more than its supports give.
-      if (V.distance(there, pulled) > V.distance(borne, pulled))
-        ask(V.subtract(borne, there), second, along, V.distance(borne, pulled) <= world.tolerance);
+      const out: Vector = V.subtract(pulled, borne);
+      const short: Vector = V.subtract(borne, there);
+      const isBorne: boolean = V.length(out) <= world.tolerance;
+      // A wish that nothing bears asks for no more than its supports give. A mass that is farther out already goes along their border alone.
+      if (isBorne || V.dot(short, out) >= 0) ask(short, second, along, isBorne);
+      else if (along.length > 1) ask(short, second, [V.scale({ x: -out.z, y: 0, z: out.x }, 1 / V.length(out))], true);
     }
     if (wished.every(({ miss }) => Math.abs(miss) <= world.tolerance)) return null;
     for (const { miss, second } of wished)
