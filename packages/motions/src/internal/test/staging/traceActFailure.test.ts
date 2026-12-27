@@ -40,4 +40,20 @@ test("a failure tells the two sides of the first bad knot even on the second pas
     { side: "left", start: "2", end: "3", outside: false, values: [{ from: "3", to: "4", value: "4", rate: "2", acceleration: "2" }] },
     { side: "right", start: "3", end: "4", outside: false, values: [{ from: "4", to: "6", value: "4", rate: "-1", acceleration: "6" }] },
   ]);
+  const support: IAutoMovieStagingReportLimit = {
+    limit: { type: "limit", body: body.id, part: "trunk", field: "support", limit: { unit: "m", value: 0 } },
+    answer: { worst: 1, part: null, interval: { start: 1, end: 2 },
+      outcome: { type: "nearest", remains: { unit: "m", value: -0.01 }, against: [] } },
+  };
+  const [record] = JSON.parse(traceActFailure({ ...played, report: { ...report, limits: [support] } }));
+  assert.equal(record.limit.field, "support");
+  assert.equal(record.supports.length, 2);
+  for (const [index, side] of (["left", "right"] as const).entries()) {
+    const sample = played.reader.read({ second: 1, side, rates: true }).bodies[0];
+    assert.ok(sample?.type === "present" && sample.velocities);
+    assert.deepEqual(record.supports[index], {
+      side, root: Array.from(sample.frames.subarray(0, 7), String),
+      velocity: Array.from(sample.velocities.subarray(0, 6), String), points: [],
+    });
+  }
 });

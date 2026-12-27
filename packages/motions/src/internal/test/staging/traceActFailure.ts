@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieStagedCurve, IAutoMovieStagingReportLimit } from "@automovie/interface";
 
 import type { IPlayedActs } from "./IPlayedActs";
@@ -7,7 +7,7 @@ import type { IPlayedActs } from "./IPlayedActs";
  * Show the first reported breach of each kind beside the pieces that were actually played.
  * The interval of a breach need not be the interval between the knots of its curve.
  */
-export function traceActFailure({ motion, report }: IPlayedActs): string {
+export function traceActFailure({ motion, report, reader }: IPlayedActs): string {
   const first = new Map<string, IAutoMovieStagingReportLimit>();
   for (const entry of report.limits) {
     const { limit: { field }, answer } = entry;
@@ -28,7 +28,31 @@ export function traceActFailure({ motion, report }: IPlayedActs): string {
         ? [{ interval: one.interval, pieces: sides(motion.curves[one.place]!, second) }] : []);
     const contacts = motion.relations.flatMap(({ interval, statement }) =>
       interval.start <= second && second <= interval.end ? [{ path: statement.path, interval }] : []);
-    return { limit, answer, axes, roots, contacts };
+    // A boundary can have two different sets of bearers. Read the actual
+    // frame of each fixed contact on this body from the corresponding side.
+    const supports = body && reader && limit.field === "support" ? (["left", "right"] as const).map((side) => {
+      const sample = reader.read({ second, side, rates: true });
+      const index = motion.bodies.indexOf(body);
+      const own = sample.bodies[index];
+      if (own?.type !== "present") return { side, absent: true };
+      const points = Array.from(sample.relations).flatMap((number) => {
+        const { a, b, statement } = motion.relations[number]!;
+        return [a, b].flatMap((frame) => {
+          if (frame.type !== "fixed" || frame.body !== index) return [];
+          const offset = 7 * frame.link;
+          const data = own.frames;
+          const link = {
+            position: { x: data[offset]!, y: data[offset + 1]!, z: data[offset + 2]! },
+            rotation: { x: data[offset + 3]!, y: data[offset + 4]!, z: data[offset + 5]!, w: data[offset + 6]! },
+          };
+          const at = AutoMovieGeometryRigidTransform.prepareCompose(link)(frame.transform);
+          return [{ path: statement.path, link: frame.link, site: frame.site, position: at.position }];
+        });
+      });
+      return { side, root: Array.from(own.frames.subarray(0, 7)),
+        velocity: own.velocities && Array.from(own.velocities.subarray(0, 6)), points };
+    }) : undefined;
+    return { limit, answer, axes, roots, contacts, supports };
   });
   // Every number is printed as text so open bounds cannot become JSON null.
   return JSON.stringify(seen, (_, value: unknown) => typeof value === "number" ? String(value) : value);

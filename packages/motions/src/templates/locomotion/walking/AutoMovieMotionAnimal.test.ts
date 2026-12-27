@@ -248,6 +248,7 @@ test("a rhythm of joints is one wave from the begin of the act to its end, which
 });
 
 test("a spin begins and ends at rest, so its first and last turns are the smallest", (): void => {
+  assert.deepEqual(AutoMovieMotionAnimal.ACTS.spin.over, ["leftHind", "rightHind"]);
   const act = AutoMovieMotionAnimal.does({
     id: "spin", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND,
     size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "spin",
@@ -287,7 +288,14 @@ test.each([[1, undefined], [-1, "mirror"]] as const)("a spin steps round by a qu
       id: "spins", from: STAGE_START, body: "horse", trunk: onPart("horse"), ground: GROUND, size: 0.52, feet: AutoMovieMotionAnimal.FEET, what: "spin",
       ...(symmetry === undefined ? {} : { symmetry }),
     })],
-  });
+  }, (failed) => JSON.stringify(AutoMovieMotionAnimal.ACTS.spin.beats.map(({ name }) => {
+    const second = failed.second(`spins/${name}`);
+    const pose = failed.pose("horse", second, "left");
+    const [left, right] = ["leftHind", "rightHind"].map((id) => pose(id).position);
+    return { name, second, trunk: pose(null), hindMidpoint: {
+      x: (left!.x + right!.x) / 2, z: (left!.z + right!.z) / 2,
+    }, feet: AutoMovieMotionAnimal.FEET.map((site) => pose(site).position) };
+  })));
   const beats = AutoMovieMotionAnimal.ACTS.spin.beats.map(({ name }) => played.second(`spins/${name}`));
   const end = played.second("spins/end");
   assert.ok(end > 0.5, "the turn lasts through its beats");
