@@ -12,7 +12,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { smoothstep } from "../unit-step/smoothstep";
 import type { ISkinFoldTopology } from "./ISkinFoldTopology";
-import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
+import { prepareSkinBlend } from "./prepareSkinBlend";
 import { restoreSkinOffset } from "./restoreSkinOffset";
 import { skinFoldIndices } from "./skinFoldIndices";
 
@@ -287,7 +287,7 @@ export function prepareSkinFolds(
       subWeights[toOff + k] = skin.weights[fromOff + k]!;
     }
   }
-  const evaluate: ReturnType<typeof prepareSkinEvaluation> = prepareSkinEvaluation(
+  const evaluate: ReturnType<typeof prepareSkinBlend> = prepareSkinBlend(
     {
       positions: subPositions,
       normals: null,
@@ -301,6 +301,7 @@ export function prepareSkinFolds(
       },
     },
     rest,
+    undefined,
   );
   const blended: Float64Array = new Float64Array(3 * sourceCount);
   const points: Float64Array = new Float64Array(blended.length);

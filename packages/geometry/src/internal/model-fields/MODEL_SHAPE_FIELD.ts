@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelEdge,
   IAutoMovieModelShape,
   IAutoMovieModelShapeLoft,
-  IAutoMovieModelShapePattern,
 } from "@automovie/interface";
 
 import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
@@ -14,13 +13,13 @@ import { MODEL_ELLIPTIC_ARC_FIELD } from "./MODEL_ELLIPTIC_ARC_FIELD";
 import { MODEL_LENGTH_FIELD } from "./MODEL_LENGTH_FIELD";
 import { MODEL_OUTLINE_POINT_FIELD } from "./MODEL_OUTLINE_POINT_FIELD";
 import { MODEL_OVAL_SECTION_FIELD } from "./MODEL_OVAL_SECTION_FIELD";
-import { MODEL_PATTERN_RULE_FIELD } from "./MODEL_PATTERN_RULE_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import { MODEL_POINT_FIELD } from "./MODEL_POINT_FIELD";
 import { MODEL_ROUND_SECTION_FIELD } from "./MODEL_ROUND_SECTION_FIELD";
 import { MODEL_SKIN_FIELD } from "./MODEL_SKIN_FIELD";
 import type { ModelField } from "./ModelField";
 import { modelAxesField } from "./modelAxesField";
+import { modelPatternRuleField } from "./modelPatternRuleField";
 import { modelPlaneField } from "./modelPlaneField";
 
 /** A cylinder, a capsule and a cone are declared alike. */
@@ -49,6 +48,9 @@ const LOFT_SECTION: ModelField.ISlots<IAutoMovieModelShapeLoft.Section> = {
   list: MODEL_POINT_FIELD,
   fields: MODEL_ROUND_SECTION_FIELD.fields,
 };
+
+// The element and the boundary of a growth rule both refer to this same table.
+const shape = (): ModelField.IUnion<IAutoMovieModelShape> => MODEL_SHAPE_FIELD;
 
 /** The shape of a part. */
 export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
@@ -327,8 +329,8 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
     },
     pattern: {
       type: MODEL_PLACE.fixed,
-      element: (): ModelField.IUnion<IAutoMovieModelShape> => MODEL_SHAPE_FIELD,
-      rule: (): ModelField.IUnion<IAutoMovieModelShapePattern["rule"]> => MODEL_PATTERN_RULE_FIELD,
+      element: shape,
+      rule: modelPatternRuleField(shape),
     },
     skin: MODEL_SKIN_FIELD.fields,
     assembly: { type: MODEL_PLACE.fixed, model: { record: "whole" } },

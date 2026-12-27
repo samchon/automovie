@@ -9,6 +9,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieGeometrySkinning } from "../../skinning/AutoMovieGeometrySkinning";
 import { multiply } from "../rotation/quaternion";
+import { prepareSkinBlend } from "./prepareSkinBlend";
 import { prepareSkinFoldTopology } from "./prepareSkinFoldTopology";
 import { prepareSkinMesh } from "./prepareSkinMesh";
 import { prepareSkinOffsets } from "./prepareSkinOffsets";
@@ -86,6 +87,40 @@ function fan(
 }
 
 const REST: IAutoMovieResolvedBone[] = bones("z", 0);
+
+for (const method of ["linear", "dual-quaternion"] as const)
+  test(`${method} prepares folds once and evaluates only poses needing displacements`, () => {
+    const source = fan();
+    const mesh = { ...source, skin: { ...source.skin!, method } };
+    const posed = bones("z", 1.5);
+    const work = { builds: 0, poses: 0 };
+    const evaluate = prepareSkinBlend(mesh, REST, (skin, rest) => {
+      ++work.builds;
+      const offsets = prepareSkinOffsets(skin, rest);
+      return (bones) => {
+        ++work.poses;
+        return offsets(bones);
+      };
+    });
+    const out = new Float64Array(mesh.positions.length);
+    const expected = prepareSkinOffsets(mesh, REST)(posed);
+    evaluate(posed)([0], new Float64Array(9));
+    evaluate(posed, undefined, expected)(undefined, undefined, out);
+    const full = out.slice();
+    assert.deepEqual(work, { builds: 0, poses: 0 });
+    const read = evaluate(posed);
+    out.fill(0);
+    read([0], undefined, out);
+    read([1, 2, 3, 4, 5, 6, 7], undefined, out);
+    assert.deepEqual(out, full);
+    assert.deepEqual(out.slice(0, 3), out.slice(3, 6));
+    assert.deepEqual(work, { builds: 1, poses: 1 });
+    evaluate(REST)(undefined, undefined, out);
+    assert.notDeepEqual(out, full);
+    evaluate(posed)(undefined, undefined, out);
+    assert.deepEqual(out, full);
+    assert.deepEqual(work, { builds: 1, poses: 3 });
+  });
 
 /** The posed skin without its folds. */
 function bare(posed: IAutoMovieResolvedBone[]): number[] {
