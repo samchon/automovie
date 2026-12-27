@@ -8,7 +8,8 @@ import type { INumberedRig } from "./INumberedRig";
  * It is the first one that moves a link, is open and follows no coupling before. What a pose
  * states is not open, and a channel gives and never takes in a sum.
  *
- * @param stated Coordinates that a pose states.
+ * @param stated Coordinate indices supplied directly by a pose. An empty set leaves all open.
+ * @returns One coordinate index per coupling in declaration order, or -1 when none is open.
  */
 export function listRigFollowers(
   { coordinates, couplings }: INumberedRig,

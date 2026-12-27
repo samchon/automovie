@@ -20,6 +20,7 @@ export { linkBones } from "../internal/rig-pose/linkBones";
 export { linkPlace } from "../internal/rig-pose/linkPlace";
 export { linkTurn } from "../internal/rig-pose/linkTurn";
 export { listPureFollowers } from "../internal/rig-pose/listPureFollowers";
+export { listRigFollowers } from "../internal/rig-pose/listRigFollowers";
 export { matchRigs } from "../internal/rig-pose/matchRigs";
 export { numberRig } from "../internal/rig-pose/numberRig";
 export { pickRows } from "../internal/rig-pose/pickRows";
