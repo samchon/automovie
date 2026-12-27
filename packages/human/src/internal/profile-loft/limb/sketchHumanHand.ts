@@ -15,7 +15,7 @@ import { HUMAN_DIGIT_DETAIL } from "./HUMAN_DIGIT_DETAIL";
 import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
 import { HUMAN_PALM_FORM } from "./HUMAN_PALM_FORM";
 import type { HumanGirthMiss } from "./HumanGirthMiss";
-import type { HumanLimbTape } from "./HumanLimbTape";
+import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { drawHumanDigit } from "./drawHumanDigit";
@@ -38,7 +38,7 @@ import { sizeHumanDigit } from "./sizeHumanDigit";
  */
 export function sketchHumanHand(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
-  body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape> & Partial<Pick<IAutoMovieHumanBodyMeasures, "wristSkinBreadth" | "wristDepth" | "thumbBreadth">>,
+  body: Pick<IAutoMovieHumanBodyMeasures, "handCircumference" | "wristCircumference"> & Partial<IHumanGirths>,
   notes: IAutoMovieConstructionDiagnostic[], girths: IAutoMovieHumanFingerGirths = {},
   forms?: Pick<IHumanSkinForms, "palm" | "fingers">, arm?: IHumanLimbTube,
 ): { readonly palm: IHumanLimbTube; readonly digits: Readonly<Record<string, IHumanSkinSketch>> } {

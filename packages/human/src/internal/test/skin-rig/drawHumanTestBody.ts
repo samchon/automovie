@@ -32,7 +32,7 @@ export function drawHumanTestBody(params: IAutoMovieHumanParameters, forms?: For
     const leg = trunk && (part === "leg" || part === "limbs") ? draw.leg(trunk, joints, lower, forms) : undefined;
     const upper: IAutoMovieConstructionDiagnostic[] = [];
     const arm = part === "leg" ? undefined : draw.arm(joints, upper, forms);
-    if (trunk && arm) draw.shoulders(trunk, [arm], notes);
+    if (trunk && arm && body.acrossBackShoulderWidth !== undefined) draw.shoulders(trunk, [draw.shoulder(arm)], notes);
     const hand = arm && draw.hand(arm, joints, {}, forms);
     const foot = leg && draw.foot(leg, joints, forms);
     const mirror = trunk ? reflectHumanJoints(joints) : null;

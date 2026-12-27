@@ -19,7 +19,7 @@ import { tapeHumanAcross } from "./tapeHumanAcross";
  */
 export function prepareHumanLimbTube(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple,
-  body: IHumanGirths, miss?: HumanGirthMiss, line?: AutoMovieVector3Tuple, guard: boolean = false, first: number = 0,
+  body: Partial<IHumanGirths>, miss?: HumanGirthMiss, line?: AutoMovieVector3Tuple, guard: boolean = false, first: number = 0,
 ): IHumanLimbTube {
   const lay = (stations: IHumanLimbForm["stations"], told?: HumanGirthMiss): IHumanLimbTube =>
     prepareHumanLimbFit({ ...form, stations }, body, told, first)(joints, front, line, guard);

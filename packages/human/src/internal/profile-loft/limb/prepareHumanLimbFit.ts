@@ -11,6 +11,7 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { fitHumanLimb } from "./fitHumanLimb";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { guardHumanLimbFrame } from "./guardHumanLimbFrame";
+import { guideHumanTrunk } from "./guideHumanTrunk";
 import { levelHumanSections } from "./levelHumanSections";
 import { measureHumanLimb } from "./measureHumanLimb";
 import { turnHumanLimbSections } from "./turnHumanLimbSections";
@@ -28,7 +29,7 @@ const LORDOTIC_REF: number = 44;
 const KYPHOTIC_REF: number = 50.1;
 
 /** Scale sagittal midline offsets of a trunk form smoothly from the person's lumbar lordosis and thoracic kyphosis angles. */
-function poseTrunkSpine(form: IHumanLimbForm, body: IHumanGirths): IHumanLimbForm {
+function poseTrunkSpine(form: IHumanLimbForm, body: Partial<IHumanGirths>): IHumanLimbForm {
   if (!form.breast || (body.lordoticAngle === undefined && body.kyphoticAngle === undefined)) return form;
   const lumbar: number = body.lordoticAngle !== undefined ? Math.min(1.35, Math.max(0.55, body.lordoticAngle / LORDOTIC_REF)) : 1;
   const thoracic: number = body.kyphoticAngle !== undefined ? Math.min(1.45, Math.max(0.65, body.kyphoticAngle / KYPHOTIC_REF)) : 1;
@@ -84,13 +85,13 @@ function fitFrom(
  *   stations it comes near that of the whole limb without being the same.
  */
 export function prepareHumanLimbFit(
-  form: IHumanLimbForm, body: IHumanGirths, miss?: HumanGirthMiss, first: number = 0,
+  form: IHumanLimbForm, body: Partial<IHumanGirths>, miss?: HumanGirthMiss, first: number = 0,
 ): (
   joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple, line?: AutoMovieVector3Tuple, guard?: boolean,
 ) => IHumanLimbTube {
   const posed: IHumanLimbForm = poseTrunkSpine(form, body);
   const measures: IHumanLimbMeasures = measureHumanLimb(posed, body);
-  const skin: IHumanLimbSkin = first ? fitFrom(posed, measures, first, miss) : fitHumanLimb(posed, measures, miss);
+  const fitted: IHumanLimbSkin = first ? fitFrom(posed, measures, first, miss) : fitHumanLimb(posed, measures, miss);
   const { reach, stations }: IHumanLimbForm = posed;
   const seat: number = reach.seat ?? reach.band?.to ?? reach.root;
   const nearest: number = stations.reduce((best: number, { place }: IHumanLimbForm.IStation, i: number): number =>
@@ -101,13 +102,16 @@ export function prepareHumanLimbFit(
     const raw: ReturnType<typeof frameHumanLimb> = frameHumanLimb(joints, front);
     // Level sections never meet in a bend.
     const across: (place: number) => IHumanRigFrame = posed.reach.upright ? standSections(joints, front, raw)
-      : guard ? guardHumanLimbFrame(joints, front, raw, skin, posed.reach) : raw;
+      : guard ? guardHumanLimbFrame(joints, front, raw, fitted, posed.reach) : raw;
     const straight: (place: number) => IHumanRigFrame = posed.reach.level ? levelHumanSections(across, posed.reach.level) : across;
     const frame: (place: number) => IHumanRigFrame = posed.reach.lean && line ? turnHumanLimbSections(straight, posed.reach.lean, line) : straight;
     const ahead: typeof raw.ahead = frame === raw ? raw.ahead : (point: AutoMovieVector3Tuple, place: number): number => {
       const { origin, along }: IHumanRigFrame = frame(place);
       return V.dot(along, V.sub(point, origin));
     };
+    const skin = posed.hip && reach.tip !== undefined
+      ? guideHumanTrunk(fitted, posed, Object.assign((place: number) => frame(place), { ahead }), first, !!measures.breast)
+      : fitted;
     // The false-position bracket always starts at the two end planes.
     // Tubes drawn without any inverse lookup need neither plane.
     let first: IHumanRigFrame | undefined;

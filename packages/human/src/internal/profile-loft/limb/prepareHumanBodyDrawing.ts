@@ -92,7 +92,8 @@ type Notes = IAutoMovieConstructionDiagnostic[];
 interface IDrawing {
   arm(joints: Joints, notes: Notes, drawing?: Drawing): IHumanLimbTube;
   leg(trunk: IHumanTrunk, joints: Joints, notes: Notes, drawing?: Drawing): IFitted;
-  shoulders(trunk: IHumanTrunk, arms: readonly IHumanLimbTube[], notes: Notes): void;
+  shoulder(arm: IHumanLimbTube): ISketch["rows"];
+  shoulders(trunk: IHumanTrunk, arms: readonly ISketch["rows"][], notes: Notes): void;
   hand(arm: IHumanLimbTube, joints: Joints, fingers: IAutoMovieHumanFingerGirths, drawing?: Drawing): {
     readonly told: Notes;
     readonly digits: Readonly<Record<string, IHumanSkinSketch>>;
@@ -114,10 +115,7 @@ interface IDrawing {
 
 /** Draw the parts of a body at one scale. Each join uses the tube that carries the adjoining part. */
 export function prepareHumanBodyDrawing(body: Body): IDrawing {
-  const bodyScale: number = Math.min(1.15, Math.max(0.65, body.stature / BODY_SCALE_REF));
-  const detail: number = DETAIL * bodyScale;
-  const step: number = STEP * Math.min(1, bodyScale);
-  const palmStep: number = PALM_STEP * Math.min(1, bodyScale);
+  const { detail, step } = scaleOf(body.stature);
   const at = (names: readonly string[], own: Joints): AutoMovieVector3Tuple[] => names.map((name) => readHumanJoint(own, name));
   const leg: IDrawing["leg"] = ({ tube: trunk, form: trunkForm }, own, notes, drawing) => {
     const legJoints: AutoMovieVector3Tuple[] = at(["leftUpperLeg", "leftLowerLeg", "leftFoot"], own);
@@ -145,27 +143,16 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
       legJoints, AHEAD, body, noteHumanGirths(notes, "leg"), undefined, true);
     return { tube: layHumanThigh(thigh, trunk, fold, [root, tape!.place, free!.place], plane), tapes: stations.map(({ place }) => place), clear: fold.clear };
   };
-  const arm: IDrawing["arm"] = (own, notes, drawing) => {
-    const armJoints: AutoMovieVector3Tuple[] = at(["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"], own);
-    return prepareHumanLimbTube(layHumanShoulder(drawing?.arm ?? HUMAN_ARM_FORM, armJoints, body),
-      armJoints, AHEAD, { ...body, elbowSkinBreadth: broadenHumanElbow(body.elbowCircumference, body.elbowBreadth) },
-      noteHumanGirths(notes, "arm"), undefined, true);
-  };
   const shoulders: IDrawing["shoulders"] = ({ tube: trunk, form: trunkForm }, arms, notes) => {
     const { acrossBackShoulderWidth: across } = body;
     // The bones hold the shoulder points apart, so the skin of the back can only tell of another width.
     if (across !== undefined) {
       const { rows } = drawTrunk(trunk, detail, step, SHOULDERS.trunk);
-      const drawn: number = arms.reduce((sum, arm) => sum + tapeHumanShoulders(rows, drawLimb(arm, ROUND, detail, step, [arm.reach.from, SHOULDERS.arm]).rows,
+      const drawn: number = arms.reduce((sum, arm) => sum + tapeHumanShoulders(rows, arm,
         [body.biacromialBreadth / 2, humanAcromionForward(body)], body.cervicaleHeight) / arms.length, 0);
       if (Math.abs(drawn - across) > BACK_TAPE)
         noteHumanGirths(notes, "trunk")("acrossBackShoulderWidth", trunkForm.stations.find(({ level }) => level === "suprasternale")!.place, across, drawn);
     }
-  };
-  const hand: IDrawing["hand"] = (arm, own, fingers, drawing) => {
-    const told: IAutoMovieConstructionDiagnostic[] = [];
-    const { palm, digits } = sketchHumanHand(own, body, told, fingers, drawing, arm);
-    return { told, digits, arm: { ...drawArm(arm, palm, detail, step, palmStep, told), half: arm.girdle } };
   };
   const foot: IDrawing["foot"] = (fitted, own, drawing) => {
     const told: Notes = [];
@@ -222,7 +209,35 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
     const neck: number = body.neckCircumference / (2 * Math.PI);
     return { ...seatHumanHead(head, trunk, neck, NECK * body.stature), half: NECK * body.stature };
   };
-  return { leg, thigh, arm, shoulders, hand, foot, torso, back, head };
+  return { leg, thigh, ...prepareHumanBodyDrawing.upper(body), shoulders, foot, torso, back, head };
+}
+
+function scaleOf(stature: number) {
+  const bodyScale: number = Math.min(1.15, Math.max(0.65, stature / BODY_SCALE_REF));
+  const detail: number = DETAIL * bodyScale;
+  const step: number = STEP * Math.min(1, bodyScale);
+  const palmStep: number = PALM_STEP * Math.min(1, bodyScale);
+  return { detail, step, palmStep };
+}
+
+export namespace prepareHumanBodyDrawing {
+  /** Only the measures and bones of an arm and hand enter their drawing. */
+  export function upper(body: Pick<Body, "stature" | "elbowBreadth" | "elbowCircumference" | "handCircumference" | "wristCircumference">
+    & Partial<IAutoMovieHumanBodyMeasures>): Pick<IDrawing, "arm" | "hand" | "shoulder"> {
+    const { detail, step, palmStep } = scaleOf(body.stature);
+    const arm: IDrawing["arm"] = (own, notes, drawing) => {
+      const armJoints: AutoMovieVector3Tuple[] = ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"].map((name) => readHumanJoint(own, name));
+      return prepareHumanLimbTube(layHumanShoulder(drawing?.arm ?? HUMAN_ARM_FORM, armJoints, body),
+        armJoints, AHEAD, { ...body, elbowSkinBreadth: broadenHumanElbow(body.elbowCircumference, body.elbowBreadth) },
+        noteHumanGirths(notes, "arm"), undefined, true);
+    };
+    const hand: IDrawing["hand"] = (arm, own, fingers, drawing) => {
+      const told: IAutoMovieConstructionDiagnostic[] = [];
+      const { palm, digits } = sketchHumanHand(own, body, told, fingers, drawing, arm);
+      return { told, digits, arm: { ...drawArm(arm, palm, detail, step, palmStep, told), half: arm.girdle } };
+    };
+    return { arm, hand, shoulder: (tube) => drawLimb(tube, ROUND, detail, step, [tube.reach.from, SHOULDERS.arm]).rows };
+  }
 }
 
 /** A limb with the places of its tapes, on each of which a sketch lies. */

@@ -17,6 +17,7 @@ import { drawHumanFace } from "./face/drawHumanFace";
 import { floorHumanChin } from "./face/floorHumanChin";
 import { prepareHumanFeatures } from "./face/prepareHumanFeatures";
 import type { IHumanTrunk } from "./limb/IHumanTrunk";
+import { drawHumanArms } from "./limb/drawHumanArms";
 import { layHumanTrunk } from "./limb/layHumanTrunk";
 import { prepareHumanSections } from "./limb/prepareHumanSections";
 import { sketchHumanBody } from "./limb/sketchHumanBody";
@@ -37,6 +38,7 @@ export function sketchHumanSkin(
   parts?: IAutoMovieHumanParts,
   factories?: IAutoMovieHumanPartFactories,
   accuracy?: number,
+  readArms: drawHumanArms.Read = drawHumanArms,
 ): {
   readonly sketches: Readonly<Record<string, IHumanSkinSketch>>;
   readonly face: IHumanFace;
@@ -59,7 +61,7 @@ export function sketchHumanSkin(
     notes,
     sketches: {
       ...face.sketches,
-      ...sketchHumanBody(joints, measures, trunk, face.sketches.head!, notes, fingers, body?.left ?? forms, body?.right),
+      ...sketchHumanBody(joints, measures, trunk, face.sketches.head!, notes, fingers, body?.left ?? forms, body?.right, readArms),
     },
   };
 }

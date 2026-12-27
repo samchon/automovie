@@ -10,6 +10,7 @@ import { nameHumanRightParts } from "../nameHumanRightParts";
 import { reflectHumanJoints } from "../reflectHumanJoints";
 import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanTrunk } from "./IHumanTrunk";
+import { drawHumanArms } from "./drawHumanArms";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
 import { selectHumanLimbs } from "./selectHumanLimbs";
 
@@ -41,6 +42,7 @@ export function sketchHumanBody(
   trunk: IHumanTrunk, head: ISketch, notes: IAutoMovieConstructionDiagnostic[] = [], fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths> = { left: {}, right: {} },
   forms?: Omit<IHumanSkinForms, "head" | "ear">,
   rightForms?: Omit<IHumanSkinForms, "head" | "ear">,
+  readArms: drawHumanArms.Read = drawHumanArms,
 ): Readonly<Record<string, IHumanSkinSketch>> {
   const draw: ReturnType<typeof prepareHumanBodyDrawing> = prepareHumanBodyDrawing(body);
   // Joints that match their reflection serve both sides.
@@ -57,16 +59,12 @@ export function sketchHumanBody(
   const separate = selectHumanLimbs(joints, reflected, independentFingers, forms, rightForms);
   const first = [sides[0]!];
   const lower = separate.leg ? sides : first;
-  const upper = separate.arm ? sides : first;
   const legNotes: IAutoMovieConstructionDiagnostic[][] = lower.map(() => []);
   const legs = lower.map(({ own, drawing }, side) => draw.leg(trunk, own, legNotes[side]!, drawing));
-  const armNotes: IAutoMovieConstructionDiagnostic[][] = upper.map(() => []);
-  const arms = upper.map(({ own, drawing }, side) => draw.arm(own, armNotes[side]!, drawing));
-  draw.shoulders(trunk, arms, notes);
+  const { hands, shoulders, armNotes } = readArms(drawHumanArms.input(body, sides, separate, fingers));
+  draw.shoulders(trunk, shoulders, notes);
   // A single drawing serves both sides, even when the part it carries has two.
   const onSide = <T>(parts: readonly T[], side: number): T => parts[parts.length === 1 ? 0 : side]!;
-  const hands = (separate.hand ? sides : first).map(({ own, drawing }, side) =>
-    draw.hand(onSide(arms, side), own, side ? fingers.right : fingers.left, drawing));
   const feet = (separate.foot ? sides : first).map(({ own, drawing }, side) =>
     draw.foot(onSide(legs, side), own, drawing));
   const torso: ISketch = draw.torso(trunk, legs[0], legs[1]);

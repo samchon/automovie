@@ -8,7 +8,7 @@ import { raiseHumanMark } from "./raiseHumanMark";
 
 /** Sizes of one person's trunk or limb: every share of the form times the person's own measures. */
 export function measureHumanLimb(
-  { stations, swellings, layer, breast }: IHumanLimbForm, body: IHumanGirths,
+  { stations, swellings, layer, breast }: IHumanLimbForm, body: Partial<IHumanGirths>,
 ): IHumanLimbMeasures {
   const read = <Key extends keyof IHumanGirths>(name: Key): NonNullable<IHumanGirths[Key]> => {
     const value: IHumanGirths[Key] = body[name];
@@ -54,7 +54,7 @@ export function measureHumanLimb(
       return size.some((span) => span !== undefined) ? [[i, size] as const] : [];
     })),
     ...(femaleBreast && body.chestBreadth !== undefined && body.chestDepth !== undefined && { chest: [body.chestBreadth, body.chestDepth] as const }),
-    ...(femaleBreast && { breast: { width: read("bustPointWidth"), girth: body.chestCircumference } }),
+    ...(femaleBreast && { breast: { width: read("bustPointWidth"), girth: read("chestCircumference") } }),
   };
 }
 

@@ -11,7 +11,7 @@ import { measureHumanLimb } from "./measureHumanLimb";
  *
  * @param own Millimetres, absent where it was not taken.
  */
-export function sizeHumanDigit(form: IHumanDigitForm, body: IHumanGirths, own: number | undefined): IHumanDigitForm {
+export function sizeHumanDigit(form: IHumanDigitForm, body: Partial<IHumanGirths>, own: number | undefined): IHumanDigitForm {
   if (own === undefined || form.ring === undefined) return form;
   return formHumanDigit(form.skin, { ...form, girth: own / measureHumanLimb(form.skin, body).girths[form.ring]! });
 }
