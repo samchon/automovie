@@ -74,7 +74,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
     if (body.joint === undefined && body.rides !== undefined)
       for (const { prefix } of jointedCopies(body)) {
         const joint = carrier(body, prefix);
-        if (joint == null) continue;
+        if (joint === null || joint === undefined) continue;
         const names = riders.get(joint);
         const id = `${prefix}${body.id}`;
         if (names === undefined) riders.set(joint, [id]);

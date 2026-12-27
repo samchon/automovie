@@ -99,7 +99,8 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
       if (!showsPart(high, target, name, base.model.dimensions) && !names.some((alias) =>
         images.get(alias) === target && showsPart(high, alias, name, base.model.dimensions))) return false;
       if (typeof part === "string" || part.feature === undefined) return true;
-      return typeof part.feature === "number" ? part.feature === ordinal :
+      if (typeof part.feature === "number") return part.feature === ordinal;
+      return typeof part.feature === "string" &&
         high.parts.find(({ id }) => id === target)?.features?.[part.feature] === ordinal;
     });
     assertDetailSurface(geometry.mesh, id, grouped);

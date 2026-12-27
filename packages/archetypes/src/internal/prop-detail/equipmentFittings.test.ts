@@ -1,4 +1,3 @@
-import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { JACKET_INPUTS } from "../../executable/cases/internal/JACKET_INPUTS";
