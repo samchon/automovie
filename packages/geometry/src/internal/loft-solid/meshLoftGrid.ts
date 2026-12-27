@@ -14,6 +14,9 @@ const FLAT: number = 4;
 /** Cosine of the turn along an edge beyond which it is no longer than one detail, as in a contour. */
 const BENT: number = cosBinary64(10 * DEG2RAD);
 
+/** Even a short chord of a smooth section must respect the drawn twenty-degree limit. */
+const SHORT: number = cosBinary64(20 * DEG2RAD);
+
 /**
  * Mesh a part that joins nothing from its own samples, which lie on the loft and
  * know their normals and charts already.
@@ -27,6 +30,9 @@ const BENT: number = cosBinary64(10 * DEG2RAD);
  */
 export function meshLoftGrid({ name, solid, frame }: ILoftComposition.IPart): ILoftMesh | null {
   const { positions: samples, normals: directions, charts: places, detail } = solid;
+  // Within a single cell a grid has no resolved interior. Leave it to the contour.
+  const { bounds } = solid;
+  if (hypotBinary64(bounds[3]! - bounds[0]!, bounds[4]! - bounds[1]!, bounds[5]! - bounds[2]!) <= detail) return null;
   const open: boolean = solid.period === 0;
   const last: number = samples.length / 3 - 1;
   // The samples of a ring share their place along the part.
@@ -43,9 +49,24 @@ export function meshLoftGrid({ name, solid, frame }: ILoftComposition.IPart): IL
     const [i, j]: [number, number] = [3 * a, 3 * b];
     const length: number = hypotBinary64(
       samples[i]! - samples[j]!, samples[i + 1]! - samples[j + 1]!, samples[i + 2]! - samples[j + 2]!);
-    if (length <= detail) return true;
-    return length <= FLAT * detail && BENT <= directions[i]! * directions[j]!
+    if (length === 0) return true;
+    return length <= FLAT * detail && (length <= detail ? SHORT : BENT) <= directions[i]! * directions[j]!
       + directions[i + 1]! * directions[j + 1]! + directions[i + 2]! * directions[j + 2]!;
+  };
+  // A wall can bow both ways and have parallel normals at its ends.
+  const follows = (from: number, to: number, sample: (k: number) => number): boolean => {
+    const a = sample(from), b = sample(to);
+    if (!holds(a, b)) return false;
+    const i = 3 * a, j = 3 * b;
+    const dx = samples[j]! - samples[i]!, dy = samples[j + 1]! - samples[i + 1]!, dz = samples[j + 2]! - samples[i + 2]!;
+    const square = dx * dx + dy * dy + dz * dz;
+    for (let k = from + 1; k < to; ++k) {
+      const o = 3 * sample(k);
+      const x = samples[o]! - samples[i]!, y = samples[o + 1]! - samples[i + 1]!, z = samples[o + 2]! - samples[i + 2]!;
+      const t = square === 0 ? 0 : Math.min(1, Math.max(0, (dx * x + dy * y + dz * z) / square));
+      if (hypotBinary64(x - t * dx, y - t * dy, z - t * dz) > detail) return false;
+    }
+    return true;
   };
   const alike = (a: number, b: number): boolean =>
     [0, 1, 2].every((k) => samples[3 * a + k] === samples[3 * b + k]);
@@ -53,14 +74,14 @@ export function meshLoftGrid({ name, solid, frame }: ILoftComposition.IPart): IL
     for (let k: number = 0; k < count; ++k) if (!test(k)) return false;
     return true;
   };
-  const rows: number[] = pick(open ? -1 : 0, rings, (r, next) => every(wide, (c) => holds(at(r, c), at(next, c))));
+  const rows: number[] = pick(open ? -1 : 0, rings, (r, next) => every(wide, (c) => follows(r, next, (k) => at(k, c))));
   if (open) rows.shift();
   // No edge runs past a corner, where two columns meet, or past a point that all rings share.
   const sharp: boolean[] = Array.from({ length: wide }, (_, c) =>
     every(rings, (r) => alike(at(r, c), at(r, c + 1))) || every(rings, (r) => alike(at(r, c), at(r, c + wide - 1)))
     || every(rings, (r) => alike(at(0, c), at(r, c))));
   const columns: number[] = pick(0, wide, (c, next) =>
-    !sharp[next - 1] && every(rings, (r) => holds(at(r, c), at(r, next))));
+    !sharp[next - 1] && every(rings, (r) => follows(c, next, (k) => at(r, k))));
 
   // A part no larger than one detail keeps too little to bound a body.
   if (rows.length === 0 || columns.length < 3) return null;

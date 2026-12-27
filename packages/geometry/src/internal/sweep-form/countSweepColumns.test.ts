@@ -20,6 +20,10 @@ describe("countSweepColumns", () => {
   });
 
   test("keeps a small circle round", () => {
-    assert.equal(countSweepColumns([circle(1e-4)], 1e-3), 20);
+    for (const radius of [1e-4, 0.002]) {
+      const count = countSweepColumns([circle(radius)], 1e-3);
+      assert.equal(count, 20);
+      assert.ok(360 / count <= 20 && radius * (1 - Math.cos(Math.PI / count)) <= 0.001);
+    }
   });
 });

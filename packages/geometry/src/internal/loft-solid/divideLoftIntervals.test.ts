@@ -51,3 +51,20 @@ test("the parts round a sketch follow the widest circle, and a single place has 
   const place: AutoMovieVector3Tuple[] = Array.from({ length: 8 }, () => [0, 3, 0]);
   assert.equal(around([ring(1, 0, 0, 0), place]).length, 8);
 });
+
+test("a short round still turns in small steps when the sketch across it collapses", () => {
+  const row = ring(0.002, 0, 0);
+  const tip = row.map((): AutoMovieVector3Tuple => [0, 0.001, 0]);
+  const { phases } = divide([row, tip], 0.003);
+  // Each eighth of the smooth circle turns by 45 degrees, even below one detail.
+  assert.ok(phases.every((n) => n >= 3));
+});
+
+test("sizing the same doubly curved loft in millimetres preserves both divisions", () => {
+  const count = (scale: number) => divide([0, 1, 2, 3, 4].map((k) =>
+    ring(2 * scale, 6 * scale, k * Math.PI / 4)), 5 * scale);
+  const coarse = count(1);
+  assert.ok(coarse.stations.some((n) => n > 2));
+  assert.ok(coarse.phases.every((n) => n > 2));
+  assert.deepEqual(count(1 / 1024), coarse);
+});

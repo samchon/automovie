@@ -4,12 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { roundSegments } from "../model-form/roundSegments";
 import { subtract } from "../vectors/vector3";
 import { angleBetween } from "../vectors/vector3/angleBetween";
 import { measureChordMiss } from "./measureChordMiss";
-
-/** Fewest columns of a curved loop, which turn a circle by 18 degrees. */
-const FEWEST: number = 20;
 
 /** Most columns that a turn alone may ask for, since a true corner never becomes gentle. */
 const TURNING: number = 64;
@@ -35,7 +33,8 @@ export function countSweepColumns(
   const spans: number = curves[0]!.segments;
   const step: number = spans % 4 === 0 ? spans : 4 * spans;
   const round = (count: number): number => step * Math.ceil(count / step);
-  let count: number = round(FEWEST);
+  // With no radius yet, start with the angular requirement and keep each quarter.
+  let count: number = round(roundSegments(0, 360));
   while (count < MOST) {
     const { miss, turn } = readSides(curves, count);
     const asked: number = miss > deviation ? count * Math.sqrt(miss / deviation)

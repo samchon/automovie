@@ -141,3 +141,14 @@ test("leaves a loft that crosses itself, folds back or has no size to the contou
   assert.equal(build(tube(1.5, [[0, 0, 0], [20, 0, 0], [10, 0, 0], [30, 0, 0]], [-5, 35])), null);
   assert.equal(build(straight(200)), null);
 });
+
+test("a smooth tube keeps its angular resolution when its chords are shorter than the detail", () => {
+  const mesh = build(straight(4));
+  assert.ok(mesh);
+  const phases = new Set<number>();
+  for (let k = 0; k < mesh.owners.length; ++k) phases.add(mesh.charts[2 * k + 1]!);
+  const sorted = [...phases].sort((a, b) => a - b);
+  assert.ok(sorted.length >= 18);
+  for (let j = 0; j < sorted.length; ++j)
+    assert.ok(360 * ((sorted[j + 1] ?? sorted[0]! + 1) - sorted[j]!) <= 20);
+});

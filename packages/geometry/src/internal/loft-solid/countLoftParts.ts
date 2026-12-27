@@ -6,7 +6,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
  * Share of a detail by which a reading may miss the loft for lack of samples.
  * ESTIMATE: a contour lands to a hundredth of a detail, and a tenth of that does not show in it.
  */
-const MISS: number = 1e-3;
+export const LOFT_READING_MISS: number = 1e-3;
 
 /** A line of a loft from one sketch point to the next, along the loft or round it. */
 interface ILine {
@@ -46,7 +46,7 @@ export function countLoftParts(detail: number, lines: readonly ILine[]): number 
     // The lines along and round share what a reading may miss.
     const misses = (step: number): boolean => {
       const radius: number = step / Math.SQRT2;
-      return radius * radius * radius * (bend * bend * bend * radius / 8 + change / 11) > MISS * detail / 2;
+      return radius * radius * radius * (bend * bend * bend * radius / 8 + change / 11) > LOFT_READING_MISS * detail / 2;
     };
     while (parts < most && misses(length / parts)) ++parts;
   }
