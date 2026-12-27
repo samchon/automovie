@@ -342,6 +342,8 @@ test("a coverage failure keeps the placed layer and reports its signed gap at th
       ...findings,
       "front: uncovered 0.0078125, unresolved 0 square metres. Required 0.0078125 square metres.",
       `Largest uncovered face at (${1 / 6}, ${1 / 6}, 0) m, ${detail}.`,
+      "Skin triangle 0, standoff [0.02, 0.025] m, hollow depth 0 m, maximum for outward-facing cloth 0.025 m.",
+      "Layer origins: shirt (0, 0, 0) m.",
       "No layer covers the requested region.",
     ].join(" "));
   }

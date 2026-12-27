@@ -45,6 +45,7 @@ export function bindDressingFit(
   vertices?: readonly number[],
   covered?: (triangle: number, layer: string) => void,
   solver?: IAutoMovieGarmentSolver,
+  bare?: (region: number, triangle: number, depth: number) => void,
 ): IAutoMovieResult<
   IAutoMovieGarmentStretchFit,
   IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
@@ -211,7 +212,7 @@ export function bindDressingFit(
     return places;
   }
   const measureCoverage = requirements
-    ? prepareDressingCoverage(neutral, topology, requirements, selected)
+    ? prepareDressingCoverage(neutral, topology, requirements, selected, bare)
     : undefined;
   const obstacles = wearer.obstacles?.length && charts.length ? structuredClone(wearer.obstacles) : undefined;
   const faces = obstacles && topology.map(({ indices }) => [...indices]);
@@ -332,7 +333,7 @@ export function bindDressingFit(
     }
     // Reproduce the exact same Float32 draw from our private chart snapshot.
     // A nonzero translation can round differently and needs fresh evidence.
-    const unchanged = !covered &&
+    const unchanged = !covered && !bare &&
       translation &&
       delta.every((value) => value === 0);
     if (unchanged && neutralReport) {
@@ -547,7 +548,7 @@ export function bindDressingFit(
       };
     }
     if (unchanged) neutralReport = { report: structuredClone(report), boxes, cleared };
-    else if (!covered) {
+    else if (!covered && !bare) {
       if (!posed) posed = {
         skin: Float64Array.from(skin), draw: buffers.map((buffer) => buffer.slice()),
         report: structuredClone(report), boxes, cleared,

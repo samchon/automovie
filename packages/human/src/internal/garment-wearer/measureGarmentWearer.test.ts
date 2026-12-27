@@ -122,6 +122,62 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
   assert.ok(measures.shoulderToShoulder > arc && measures.shoulderToShoulder < 1.05 * arc);
 });
 
+it("takes the chest at the foremost skin even with a wider rib cage and a leaning spine", () => {
+  const positions = Array.from(FIGURE.positions);
+  // The trunk at the armpit measures 1.18 m around, still clear of the arms at 0.21 m.
+  for (let i = 0; i < positions.length; i += 3)
+    if (positions[i + 1] === 1.38 && Math.abs(positions[i + 2]!) === 0.17)
+      positions[i + 2] = Math.sign(positions[i + 2]!) * 0.195;
+  // The spine moves forward faster than the skin from 1.15 to 1.25 m.
+  const joints = { ...FIGURE.joints, upperChest: { x: 0.055, y: 1.3, z: 0 } };
+  const result = measureGarmentWearer({ ...FIGURE, joints, positions });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  // At 1.25 m the rectangle is 0.32 by 0.24 m. Either adjacent 2 mm step
+  // changes its perimeter by at most 2 * (0.08 + 0.06 + 0.01) / 0.2 times the step.
+  const { chest } = result.value.measures;
+  assert.ok(Math.abs(chest - 1.12) <= 1.5 * 0.002, String(chest));
+});
+
+it("takes the first rib section when the front recedes or stays level towards the arms", () => {
+  for (const lower of [0.15, 0.125]) {
+    const positions = Array.from(FIGURE.positions);
+    for (let i = 0; i < positions.length; i += 3) {
+      if (positions[i]! <= 0) continue;
+      if (positions[i + 1] === 1.05) positions[i] = lower;
+      if (positions[i + 1] === 1.25) positions[i] = 0.125;
+    }
+    const result = measureGarmentWearer({ ...FIGURE, positions });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    // The first cut is 2 mm above the ribs (18/46 of 520 mm above the pelvis).
+    // Interpolate the two rectangular perimeters over their 200 mm separation.
+    const fraction = (950 + 520 * 18 / 46 + 2 - 1050) / 200;
+    const below = lower === 0.15 ? 0.96 : 0.91;
+    const expected = below + fraction * (1.09 - below);
+    const { chest } = result.value.measures;
+    // Allow rounding of the cut coordinates and the sum round the rectangle.
+    assert.ok(Math.abs(chest - expected) < 1e-12, `${chest} for ${expected}`);
+  }
+});
+
+it("keeps the seat below the crest and the waist above it when girth increases through both", () => {
+  const positions = Array.from(FIGURE.positions);
+  // The hip section narrows to 0.30 by 0.18 m, then widens to 0.32 by 0.20 m.
+  for (let i = 0; i < positions.length; i += 3) {
+    const y = positions[i + 1]!;
+    if (Math.abs(positions[i + 2]!) > 0.17 || (y !== 0.9 && y !== 1.05)) continue;
+    positions[i] = Math.sign(positions[i]!) * (y === 0.9 ? 0.09 : 0.1);
+    positions[i + 2] = Math.sign(positions[i + 2]!) * (y === 0.9 ? 0.15 : 0.16);
+  }
+  const result = measureGarmentWearer({ ...FIGURE, positions });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  // The 975 mm crest falls between even millimetres swept up from the legs.
+  // The waist sweep starts one step above it. Allow roundoff from the repeated steps.
+  const { waist, measures } = result.value;
+  assert.ok(Math.abs(waist.y - 0.977) < 1e-12, String(waist.y));
+  assert.ok(Math.abs(waist.y - measures.waistToSeat - 0.974) < 1e-12, String(measures.waistToSeat));
+  assert.ok(Math.abs(waist.y - measures.waistToHips - 0.9755) < 1e-12, String(measures.waistToHips));
+});
+
 it("lays the lengths from the shoulder along a body whose chest stands forward", () => {
   // A ridge down the sides of the neck and the shoulders puts both side neck points level with the joints.
   const positions: number[] = Array.from(FIGURE.positions);

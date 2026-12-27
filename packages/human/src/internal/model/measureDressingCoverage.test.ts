@@ -112,6 +112,39 @@ test.each([
   else assert.ok(Math.abs(gap! - expected) < 1e-12, `${gap}`);
 });
 
+test("the bare triangle keeps its skin ordinal and the depth allowed for an outward bridge", (): void => {
+  // A floor between two walls. The hull of their upper edges is two units over the floor.
+  const unit = 1 / 1024;
+  const walls = [-8, 8].flatMap((x) => [x, -8, -2, x, 8, -2, x, 8, 2, x, -8, 2]);
+  const positions = [...walls, 0, 0, 0, 1, 0, 0, 0, 1, 0].map((n) => n * unit);
+  const indices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10];
+  const faces: [number, number][] = [];
+  const read = prepareDressingCoverage(
+    { ...wearer, positions, indices },
+    [{ ...layer, indices, positions: Float64Array.from(positions) }],
+    { ...coverage, standoff: { minimum: unit, maximum: 4 * unit } },
+    new Set([8]), (region, triangle, depth) => {
+      // The wall planes are dyadic. Allow one binary64 step at metre scale for the hull normal.
+      assert.ok(Math.abs(depth - 2 * unit) <= Number.EPSILON, String(depth));
+      faces.push([region, triangle]);
+    },
+  );
+  for (const [height, reverse] of [[6, false], [7, false], [6, true]] as const) {
+    const end = reverse ? [0, 1, height, 1, 0, height] : [1, 0, height, 0, 1, height];
+    const cloth = [...walls, 0, 0, height, ...end].map((n) => n * unit);
+    const report = read(positions, [cloth]);
+    assert.equal(report.success, height === 6 && !reverse);
+    const region = report.regions[0]!;
+    assert.equal(region.required, unit * unit / 2);
+    assert.equal(region.unresolved, 0);
+    if (!report.success) {
+      assert.equal(region.uncovered, region.required);
+      assert.equal(region.bare!.gap, height * unit);
+    }
+  }
+  assert.deepEqual(faces, [[0, 4], [0, 4]]);
+});
+
 test("coverage follows neutral material bounds and measures area on the posed skin", (): void => {
   const posed: number[] = [0, 0, 0, 2, 0, 0, 0, 1, 0];
   const chart: number[] = [0, 0, 0.5, 2, 0, 0.5, 0, 1, 0.5];

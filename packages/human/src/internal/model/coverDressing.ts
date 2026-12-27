@@ -24,21 +24,40 @@ export function coverDressing(
 ): IAutoMovieResult<coverDressing.IOutput, IFinding, coverDressing.IOutput> {
   const errors: IFinding[] = [];
   const contributors: Map<number, Set<string>> = new Map();
+  const faces: { triangle: number; depth: number }[] = [];
   const binding = bindDressingFit(neutral, declared, placed, coverage, vertices, (triangle, layer): void => {
     const names: Set<string> = contributors.get(triangle) ?? new Set<string>();
     names.add(layer);
     contributors.set(triangle, names);
-  }, solver);
+  }, solver, (region, triangle, depth) => {
+    faces[region] = { triangle, depth };
+  });
   if (!binding.success) errors.push(...binding.errors);
   const buffers: Float32Array[] = binding.value.layers.map(({ positions }) => new Float32Array(positions.length));
   const drawn: ReadonlyMap<string, Float32Array> = new Map(binding.value.layers.map(({ name }, i) => [name, buffers[i]!]));
   const { obstacles } = neutral;
   const report: IAutoMovieGarmentStretchFit.IReport = binding.value.update(neutral.positions, buffers, false,
     obstacles?.length ? new Map(obstacles.map(({ id, mesh }) => [id, mesh.positions])) : undefined);
-  if (!report.success)
+  if (!report.success) {
+    const reasons = [...report.findings ?? []];
+    for (const [i, region] of report.regions.entries()) {
+      if (region.success) continue;
+      reasons.push(describeRegion(region));
+      const face = faces[i];
+      if (!coverage || !face) continue;
+      const { minimum, maximum } = coverage.standoff;
+      const { by } = coverage.regions[i]!;
+      const origins = placed.flatMap(({ id, origin: { x, y, z } }) =>
+        drawn.has(id) && by.includes(id) ? [`${id} (${x}, ${y}, ${z}) m`] : []);
+      reasons.push(
+        `Skin triangle ${face.triangle}, standoff [${minimum}, ${maximum}] m, ` +
+        `hollow depth ${face.depth} m, maximum for outward-facing cloth ${maximum + face.depth} m.`,
+        `Layer origins: ${origins.join(", ")}.`,
+      );
+    }
     errors.push(humanFinding("human.dressed", "uncertain", ["coverage"], "fully covered skin regions",
-      [...report.findings ?? [], ...report.regions.filter(({ success }) => !success).map(describeRegion)]
-        .join(" ") || "The draw buffers do not preserve the admitted fit."));
+      reasons.join(" ") || "The draw buffers do not preserve the admitted fit."));
+  }
   const value: coverDressing.IOutput = {
     report,
     layers: !report.success ? placed : placed.map((layer): IAutoMovieModelProducts.ILayer => {

@@ -34,6 +34,8 @@ export function prepareDressingCoverage(
   layers: readonly IAutoMovieGarmentStretchFit.ILayer[],
   coverage: IAutoMovieGarmentCoverage,
   selected?: ReadonlySet<number>,
+  /** Zero-based region and skin triangle of each largest uncovered patch, with the hollow depth in metres. */
+  bare?: (region: number, triangle: number, depth: number) => void,
 ): (
   skin: ArrayLike<number>,
   buffers: readonly ArrayLike<number>[],
@@ -166,6 +168,7 @@ export function prepareDressingCoverage(
     }
     function measure(
       { region, eligible, entries }: IRegion,
+      index: number,
     ): IAutoMovieGarmentStretchFit.IRegion {
       const name: string = region.name;
       function refuse(reason: string): IAutoMovieGarmentStretchFit.IRegion {
@@ -192,7 +195,7 @@ export function prepareDressingCoverage(
       let required: number = 0;
       let uncovered: number = 0;
       let unresolved: number = 0;
-      let worst: { readonly face: number[]; readonly amount: number } | undefined;
+      let worst: { face: number[]; amount: number; triangle: number; depth: number } | undefined;
       if (!ready) prepareNeutral();
       for (const entry of entries) {
         if (entry.type === "invalid") return refuse(entry.reason);
@@ -233,6 +236,7 @@ export function prepareDressingCoverage(
                 covered?.(i / 3, layers[layer]!.name);
           }
         }
+        let extra: number = 0;
         if (patches.some(
           (patch: GarmentCoverageMask): boolean => !patch.empty(),
         )) {
@@ -244,7 +248,7 @@ export function prepareDressingCoverage(
           }
           let depth: ReturnType<typeof prepareHollowDepth> | undefined = depths.get(worn);
           if (!depth) depths.set(worn, depth = hollow(roots));
-          const extra: number = depth(face);
+          extra = depth(face);
           if (extra > 0) {
             const range: IAutoMovieGarmentCoverage["standoff"] = {
               minimum,
@@ -288,11 +292,13 @@ export function prepareDressingCoverage(
             else return refuse("Unrepresentable uncovered area.");
           }
         }
-        if (uncovered - before > (worst?.amount ?? 0)) worst = { face, amount: uncovered - before };
+        if (uncovered - before > (worst?.amount ?? 0))
+          worst = { face, amount: uncovered - before, triangle: i / 3, depth: extra };
       }
       // Detects arithmetic overflow in the integrated required area.
       if (required <= 0 || required === Infinity)
         return refuse("No measurable required area.");
+      if (worst) bare?.(index, worst.triangle, worst.depth);
       return {
         name,
         success: uncovered === 0 && unresolved === 0,

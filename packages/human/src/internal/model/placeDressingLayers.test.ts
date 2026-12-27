@@ -571,6 +571,34 @@ test("a layer publishes the resolved origin of its landmark and offset", (): voi
   assert.equal(piece.surface.mesh.positions[3], 2);
 });
 
+test("a held opening shifts the solver origin once even when the waist section is open", () => {
+  const waist = { x: 0.125, y: 0.75, z: 0 };
+  const given = { ...layer, at: waist };
+  const heights: number[] = [];
+  const solver: typeof AutoMoviePhysicsGarment = {
+    ...AutoMoviePhysicsGarment,
+    wear(_cut, support) {
+      heights.push(support.at.y);
+      const positions = Float64Array.of(0, 0, 1, 1, 0, 1, 0, 1, 1);
+      return { success: true, value: { positions, extension: 0 } };
+    },
+  };
+  // Two cuts with different rises put their openings 80 and 60 mm below the waist.
+  for (const [level, height] of [[-0.08, 0.67], [-0.06, 0.69]] as const) {
+    const held: IAutoMovieGarmentCut = {
+      ...cut, holds: [{ opening: "waist", level }],
+      folds: [{ id: "roll", panel: "panel", points: [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }], degrees: 180 }],
+    };
+    const placed = placeDressingLayers(surface, [given], [held], {}, undefined, solver);
+    assert.ok(!placed.success);
+    assert.deepEqual(placed.errors.map(({ kind }) => kind), ["closure"]);
+    const origin = placed.value![0]!.origin;
+    assert.ok(nclose(origin.y, height, Number.EPSILON));
+    assert.equal(heights.at(-1), origin.y);
+  }
+  assert.equal(heights.length, 2);
+});
+
 test("held layers share one wearer triangle selection and retain separate support refusals", (): void => {
   let reads = 0;
   const wearer: IAutoMovieModelProducts["wearer"] = {

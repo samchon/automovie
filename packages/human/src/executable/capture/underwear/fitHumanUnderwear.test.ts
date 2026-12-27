@@ -41,7 +41,17 @@ test("a sports set is fitted on an adult without a fault and covers its wearer a
         instance.positions(), draw, false,
         new Map(skin.model.parts.flatMap(({ id, geometry }) => separate.has(id) && geometry.type === "mesh" ? [[id, geometry.mesh.positions]] : [])),
       );
-      assert.deepEqual([report.findings ?? [], report.regions.filter(({ success }) => !success)], [[], []]);
+      // Distinguish a change in the drawing from a gap already present at placement.
+      const changed = report.success ? [] : layers.flatMap(({ name, positions }, i) => {
+        const index = positions.findIndex((value, k) => !Object.is(Math.fround(value), draw[i]![k]));
+        return index < 0 ? [] : [{
+          name, vertex: Math.floor(index / 3), axis: "xyz"[index % 3],
+          placed: positions[index], drawn: draw[i]![index],
+        }];
+      });
+      assert.deepEqual({
+        changed, findings: report.findings ?? [], failed: report.regions.filter(({ success }) => !success),
+      }, { changed: [], findings: [], failed: [] });
       assert.ok(report.success);
       for (const [i, layer] of layers.entries()) assert.deepEqual(draw[i], Float32Array.from(layer.positions));
       assert.deepEqual(report.regions.map(({ name }) => name).sort(), ["chest", "pelvis"]);
