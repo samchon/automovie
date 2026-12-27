@@ -1,12 +1,13 @@
 ﻿import assert from "node:assert/strict";
 import { test } from "vitest";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { readRigidMotion } from "./readRigidMotion";
 
 const rest: readonly number[] = [0, 0, 0, 1, 0, 0, 0, 2, 0, 0.3, 0.4, 0.5];
 
 test("a turn and a shift are read from three points and carry every other point", () => {
-  const [cos, sin] = [Math.cos(0.7), Math.sin(0.7)];
+  const [cos, sin] = [AutoMovieGeometryMath.cos(0.7), AutoMovieGeometryMath.sin(0.7)];
   const move = (points: readonly number[]): number[] => Array.from({ length: points.length / 3 }, (_, i) => {
     const [x, y, z] = points.slice(3 * i, 3 * i + 3) as [number, number, number];
     return [cos * x - sin * y + 3, sin * x + cos * y - 1, z + 2];

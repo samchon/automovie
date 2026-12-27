@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import { test } from "vitest";
@@ -12,9 +13,9 @@ function tube(depth: number, scale: number = 1): number[] {
       const angle: number = (2 * Math.PI * i) / 90;
       const radius: number = 0.1 - (i === 0 ? depth : 0);
       points.push(
-        scale * radius * Math.cos(angle),
+        scale * radius * AutoMovieGeometryMath.cos(angle),
         scale * 0.02 * level,
-        scale * radius * Math.sin(angle),
+        scale * radius * AutoMovieGeometryMath.sin(angle),
       );
     }
   return points;
@@ -31,7 +32,7 @@ function wall(radius: number, scale: number = 1): number[] {
 
 test("a hollow is as deep as the way out to the cloth that bridges it", (): void => {
   // The chord over the drawn-in row lies 0.24 mm inside the circle.
-  const chord: number = 0.1 * Math.cos((2 * Math.PI) / 90);
+  const chord: number = 0.1 * AutoMovieGeometryMath.cos((2 * Math.PI) / 90);
   assert.ok(Math.abs(prepareHollowDepth(tube(0.02))(wall(0.08)) - (chord - 0.08)) < 1e-9);
 });
 

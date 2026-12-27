@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type {
   IAutoMovieCaptureCell,
@@ -251,7 +252,7 @@ test("frontal adduction keeps both elbows below their own shoulders", async (): 
       const delta: THREE.Vector3 = elbow.sub(shoulder);
       assert.ok(delta.y < 0);
       assert.ok(
-        Math.hypot(delta.x, delta.z) < 1e-9,
+        AutoMovieGeometryMath.hypot(delta.x, delta.z) < 1e-9,
         `${side} arm offset ${delta.toArray()}`,
       );
     }

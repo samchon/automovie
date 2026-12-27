@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -15,7 +16,7 @@ function rod(axis: 0 | 1, radius: number, long: number): IHumanSkinSketch {
   return {
     detail: radius / 4, half: radius, start: at(-long - radius / 2, 0, 0), end: at(long + radius / 2, 0, 0),
     rows: [-1, -0.5, 0, 0.5, 1].map((way) => Array.from({ length: 16 }, (_, i) =>
-      at(way * long, radius * Math.cos(Math.PI * i / 8), radius * Math.sin(Math.PI * i / 8)))),
+      at(way * long, radius * AutoMovieGeometryMath.cos(Math.PI * i / 8), radius * AutoMovieGeometryMath.sin(Math.PI * i / 8)))),
   };
 }
 

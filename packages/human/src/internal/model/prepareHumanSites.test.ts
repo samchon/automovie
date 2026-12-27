@@ -1,6 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { vclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type { IAutoMovieHumanInput, IAutoMovieModelProducts, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -20,7 +20,7 @@ const sites = {
 type Name = keyof typeof sites;
 
 const turned = (turn: number, position: IAutoMovieVector3): IAutoMovieRigidTransform => ({
-  position, rotation: { x: 0, y: Math.sin(turn / 2), z: 0, w: Math.cos(turn / 2) },
+  position, rotation: { x: 0, y: AutoMovieGeometryMath.sin(turn / 2), z: 0, w: AutoMovieGeometryMath.cos(turn / 2) },
 });
 
 test("sites are measured once and then follow the links that carry them", (): void => {
@@ -44,7 +44,7 @@ test("sites are measured once and then follow the links that carry them", (): vo
       const angle: number = bone === "leftFoot" ? turn : -turn;
       const frame = sample.value[index]!;
       // A turn about +Y takes what lies ahead of the bone towards +X.
-      const forward = { x: Math.sin(angle), y: 0, z: Math.cos(angle) };
+      const forward = { x: AutoMovieGeometryMath.sin(angle), y: 0, z: AutoMovieGeometryMath.cos(angle) };
       assert.ok(vclose(frame.point, {
         x: position.x + point.z * forward.x,
         y: position.y + point.y,

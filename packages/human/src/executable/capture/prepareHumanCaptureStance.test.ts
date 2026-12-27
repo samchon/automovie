@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanPreparedSkin,
@@ -86,7 +87,7 @@ test("the ankles of a relaxed person stand under the hips on level soles", (): v
       assert.ok(Math.abs(ankle!.z - hip!.z) < 1e-4, `${side} ankle at ${ankle!.z} under ${hip!.z}`);
       const [from, to]: IAutoMovieQuaternion[] = [before, after].map((bones) => bones[`${side}Foot`]!.worldRotation);
       const same: number = Math.abs(from!.x * to!.x + from!.y * to!.y + from!.z * to!.z + from!.w * to!.w);
-      assert.ok(same > 1 - 1e-7, `${side} foot turns by ${2 * Math.acos(same) * 180 / Math.PI} degrees`);
+      assert.ok(same > 1 - 1e-7, `${side} foot turns by ${2 * AutoMovieGeometryMath.acos(same) * 180 / Math.PI} degrees`);
     }
   } finally {
     instance.dispose();
@@ -115,7 +116,7 @@ test("the fingers of a standing person hang bent and close together, with the th
       assert.ok(degrees(palm.angleTo(inwards)) < 30, `${side} palm looks ${degrees(palm.angleTo(inwards)).toFixed(1)} degrees away from the thigh`);
       // The way across the hand tells how far a finger leaves the others, and the rest of its way how far it bends. In the bound
       // hand the fingers fan out by 29 degrees. Relaxed ones close to the middle finger, for they are narrower than the knuckles.
-      const spreads: number[] = ["Index", "Middle", "Ring", "Little"].map((finger) => degrees(Math.asin(bone(`${finger}Proximal`, `${finger}Intermediate`).dot(across))));
+      const spreads: number[] = ["Index", "Middle", "Ring", "Little"].map((finger) => degrees(AutoMovieGeometryMath.asin(bone(`${finger}Proximal`, `${finger}Intermediate`).dot(across))));
       const told: string = `${side} fingers lie at ${spreads.map((spread) => spread.toFixed(1)).join(", ")} degrees`;
       assert.ok(spreads.slice(1).every((spread, i) => spread > spreads[i]!), told);
       assert.ok(spreads[3]! - spreads[0]! < 20, told);
@@ -197,8 +198,8 @@ test("no pose raises a humerus past its clinical shoulder limit", (): void => {
         // Only near overhead does each plane's angle measure the lean past
         // vertical; a forward reach across the body is not a lean.
         if (arm.dot(down) > -Math.SQRT1_2) continue;
-        const abduction: number = unwrap(Math.atan2(arm.dot(outward), arm.dot(down)));
-        const flexion: number = unwrap(Math.atan2(arm.dot(forward), arm.dot(down)));
+        const abduction: number = unwrap(AutoMovieGeometryMath.atan2(arm.dot(outward), arm.dot(down)));
+        const flexion: number = unwrap(AutoMovieGeometryMath.atan2(arm.dot(forward), arm.dot(down)));
         if (abduction > most + 2 || flexion > forth + 2)
           exceeded.push(`${name} ${side}: abduction ${abduction.toFixed(1)}, flexion ${flexion.toFixed(1)}`);
       }
