@@ -29,6 +29,15 @@ export function materialSiteInput(
     names.push("head", "leftFoot", "rightFoot");
   if (spec?.kind === "palm" && spec.thumbClearance)
     names.push(side + "ThumbMetacarpal");
+  if (bone.endsWith("UpperLeg")) {
+    const other = side === "left" ? "rightUpperLeg" : "leftUpperLeg";
+    // Only an unambiguous opposite hip supplies a lateral limit. An
+    // isolated thigh is still usable with no measured opposite centre.
+    let seen = 0;
+    for (const item of observations)
+      if (item.posture === "T" && item.joint === other) ++seen;
+    if (seen === 1) names.push(other);
+  }
   return {
     bone,
     names,

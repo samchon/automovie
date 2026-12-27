@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPhysicalHullFaces } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryPhysicalHullFaces } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMoviePhysicalHullFaces,
@@ -23,7 +23,7 @@ export function humanPolygonMesh(
   const starts: number[] = [];
   function append(p: IAutoMovieVector3): number {
     // Detects arithmetic overflow in ring vertex norm.
-    if (Math.hypot(p.x, p.y, p.z) === Infinity)
+    if (AutoMovieGeometryMath.hypot(p.x, p.y, p.z) === Infinity)
       throw new Error("Nonfinite ring point.");
     positions.push(p.x, p.y, p.z);
     return positions.length / 3 - 1;

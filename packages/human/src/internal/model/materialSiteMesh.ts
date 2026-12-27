@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieFigureBone,
@@ -26,6 +27,7 @@ export function materialSiteMesh(
     let thumb: ISurface["thumb"];
     let floor: number = Infinity;
     let crown: number | undefined;
+    let oppositeHipX: number | undefined;
     // Place each observation once. Preserve diagnostic order even if the
     // survey presents an ambiguous joint before a missing one.
     const ordered: (typeof observations[number] | null | undefined)[] = [];
@@ -42,10 +44,14 @@ export function materialSiteMesh(
       if (!frame) throw new Error(`Unknown observation frame on ${name}.`);
       const unit = frame.unitsPerMetre;
       const convert = (p: Point): [number, number, number] => {
-        if (!Number.isFinite(Math.hypot(p.x, p.y, p.z)))
+        if (!Number.isFinite(AutoMovieGeometryMath.hypot(p.x, p.y, p.z)))
           throw new Error(`Invalid point on ${name}.`);
         return frame.ring(p);
       };
+      if (bone.endsWith("UpperLeg") && name !== bone && name.endsWith("UpperLeg")) {
+        oppositeHipX = convert(item.center)[0];
+        continue;
+      }
       if (bone === "spine" && (name === "leftFoot" || name === "rightFoot")) {
         if (!item.foot) throw new Error(`Missing heel on ${name}.`);
         floor = Math.min(floor, convert(item.foot.heel)[1]);
@@ -78,8 +84,8 @@ export function materialSiteMesh(
       const trunk: boolean = name === "chest" ||
         name === "hips" ||
         name === "spine";
-      const section = trunk ? item.section : undefined;
-      if (trunk && (!section || !(section.depth > 0 && section.breadth > 0) ||
+      const section = trunk || (bone === "head" && name === "head") ? item.section : undefined;
+      if ((trunk || section) && (!section || !(section.depth > 0 && section.breadth > 0) ||
           !Number.isFinite(section.depth) || !Number.isFinite(section.breadth) ||
           (section.height !== undefined && !Number.isFinite(section.height))))
         throw new Error(`Missing or invalid measured T ${name} section.`);
@@ -96,7 +102,7 @@ export function materialSiteMesh(
         ...(name.endsWith("Hand") ? { wristRadius: item.wristRadius! / unit } : {}),
       });
     }
-    const selected = resolveRingModules(bones, bone).find(
+    const selected = resolveRingModules(bones, bone, oppositeHipX).find(
       (item) => item.bone === bone,
     );
     if (!selected) throw new Error(`Missing surface for ${bone}.`);
@@ -116,7 +122,7 @@ export function materialSiteMesh(
         z: cap.centre.z - origin.z,
       };
       if (selected.basePole || !(cap.depth > 0 && cap.breadth > 0 && offset.y < 0 &&
-          Number.isFinite(Math.hypot(offset.x, offset.y, offset.z))))
+          Number.isFinite(AutoMovieGeometryMath.hypot(offset.x, offset.y, offset.z))))
         throw new Error("Missing lower support plane on the pelvis.");
       return { success: true, value: { bone, point: offset } };
     }

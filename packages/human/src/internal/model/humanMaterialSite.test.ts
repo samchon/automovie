@@ -194,6 +194,35 @@ test("pad and tip require the selected distal measurement only", () => {
   assert.equal(tip.value.normal.x, 1);
 });
 
+test("a head site uses the measured vault ratio with only neck and jaw beside it", () => {
+  const base = { posture: "T", frame: "left-up-forward-m", source: "synthetic" } as const;
+  const head: Observation = {
+    ...base, joint: "head", radius: 0.09,
+    center: { x: 0, y: 1.5, z: 0 }, toward: { x: 0, y: 1.7, z: 0 },
+  };
+  const jaw: Observation = {
+    ...base, joint: "jaw", radius: 0.04,
+    center: { x: 0, y: 1.5, z: 0 }, toward: { x: 0, y: 1.44, z: 0.08 },
+  };
+  const neck: Observation = { ...base, joint: "neck", radius: 0.05, center: { x: 0, y: 1.4, z: 0 } };
+  for (const section of [undefined, { breadth: 0.16, depth: 0.19 }]) {
+    const site = materialSiteMesh(materialSiteInput("templeLeft", [
+      section ? { ...head, section } : head, neck, jaw,
+    ]));
+    assert.ok(site.success && "mesh" in site.value);
+    const p = site.value.mesh.positions;
+    const across: number[] = [];
+    const forward: number[] = [];
+    for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i + 1]! - 1.57) < 1e-12) {
+      across.push(p[i]!);
+      forward.push(p[i + 2]!);
+    }
+    const width = Math.max(...across) - Math.min(...across);
+    const depth = Math.max(...forward) - Math.min(...forward);
+    assert.ok(Math.abs(width / depth - (section ? 16 / 19 : 0.77)) < 1e-12);
+  }
+});
+
 test("sternum uses the anterior chest exit in the carrier frame with mixed survey units", () => {
   const base = { posture: "T", frame: "left-up-forward-m", source: "synthetic" } as const;
   const chest: Observation = {
@@ -366,6 +395,14 @@ test("each inner thigh uses its own tapered polygon and the outward facet at mid
   function read(site: "thighInnerLeft" | "thighInnerRight", ...rows: Observation[]): ReturnType<typeof humanMaterialSite> {
     return humanMaterialSite(site, materialSiteMesh(materialSiteInput(site, rows)));
   }
+  const upper = { ...left, radius: 0.085, center: { ...left.center, x: 0.08 } };
+  const lower = { ...knee, center: { ...knee.center, z: 80 } };
+  const opposite = { ...right, center: { ...right.center, x: -0.08 } };
+  const narrow = read("thighInnerLeft", upper, lower, opposite);
+  const alone = read("thighInnerLeft", upper, lower);
+  assert.ok(narrow.success && alone.success);
+  assert.ok(Math.abs(narrow.value.point.x + 0.054) < 1e-9);
+  assert.ok(Math.abs(alone.value.point.x + 0.0625) < 1e-9);
   for (const [site, thigh, joint, x] of [
     ["thighInnerLeft", left, knee, -0.06],
     ["thighInnerRight", right, other, 0.07],

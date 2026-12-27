@@ -35,6 +35,20 @@ function ring(at: number, size: number, offset: number = 0): IAutoMovieHumanBran
   ] };
 }
 
+test("a membrane cannot reverse across its attachment between valid spans", () => {
+  const branch = (y: number): IAutoMovieHumanBranch => ({
+    ...horn, sections: [ring(0, 0.01), ring(0.1, 0.01)],
+    membrane: { corner: 0, edge: [{ x: 0.01, y: 0.01 }, { x: 0.01, y }] },
+  });
+  const roots = new Set(["head"]);
+  const folded = admitFigureBranches([branch(-0.01)], roots, "human.rig");
+  assert.deepEqual(folded.value, []);
+  assert.deepEqual(folded.warnings.map(({ segments }) => segments), [["branches", 0, "membrane", "edge", 1]]);
+  const open = admitFigureBranches([branch(0.01)], roots, "human.rig");
+  assert.equal(open.value.length, 1);
+  assert.deepEqual(open.warnings, []);
+});
+
 const horn: IAutoMovieHumanBranch = {
   id: "crown", anchor: "head",
   frame: { position: { x: 0.04, y: 0.08, z: 0 }, rotation: Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90) },

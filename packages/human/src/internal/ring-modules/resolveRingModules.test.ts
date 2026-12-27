@@ -420,6 +420,18 @@ for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
       const module: Module = compareSelection([...bindBones(), digit], [digit], name);
       for (const point of module.rings.at(-1)!.points)
         near(AutoMovieGeometryMath.hypot(point.z, point.y, point.x - sign * 0.022), 0.008);
+      for (const span of [0.012, 0.006]) {
+        const short = bone(name, null, [0, 0, 0], 0.008, [sign * span, 0, 0]);
+        const rings = resolveRingModules([short], name)[0]!.rings;
+        assert.equal(rings.length, 3);
+        const cap = Math.max(0, span - 0.008);
+        near(rings[1]!.depth, Math.sqrt(0.008 * 0.008 - (span / 2 - cap) * (span / 2 - cap)));
+        for (const row of rings) for (const point of row.points) {
+          const along = sign * point.x;
+          const gap = along - Math.max(0, Math.min(cap, along));
+          assert.ok(gap * gap + point.y * point.y + point.z * point.z <= 0.008 * 0.008 + 1e-18);
+        }
+      }
     }
   });
 }

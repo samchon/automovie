@@ -72,6 +72,7 @@ export function admitFigureBranches(
         issue(i, ["membrane", "edge"], "one point per shell section", membrane.edge.length);
     }
     let previous: readonly IAutoMovieVector2[] | undefined;
+    let span: readonly [IAutoMovieVector2, IAutoMovieVector2] | undefined;
     for (const [j, { at, outline }] of sections.entries()) {
       if (j === 0 ? at !== 0 : at <= sections[j - 1]!.at)
         issue(i, ["sections", j, "at"], "increasing axial distances in metres starting at zero", at);
@@ -90,8 +91,20 @@ export function admitFigureBranches(
         const dy: number = point.y - corner.y;
         // Detect overflow when forming a membrane edge across the section.
         if (M.overflowsBinary64(dx) || M.overflowsBinary64(dy) || (dx === 0 && dy === 0))
-          issue(i, ["membrane", "edge", j], "a representable nonzero span from the shell edge");
-      }
+          {
+            issue(i, ["membrane", "edge", j], "a representable nonzero span from the shell edge");
+            span = undefined;
+          }
+        else {
+          // The rails coincide inside the strip iff their two spans
+          // are collinear and oppositely directed. Test the determinant
+          // on the original corners before comparing component signs.
+          if (span && cross(span[0], span[1], corner, point) === 0 &&
+              (dx !== 0 ? (dx > 0) !== (span[1].x > span[0].x) : (dy > 0) !== (span[1].y > span[0].y)))
+            issue(i, ["membrane", "edge", j], "a membrane whose free edge does not cross its attachment");
+          span = [corner, point];
+        }
+      } else span = undefined;
     }
     if (branch.decorative && (mass || branch.site))
       issue(i, ["decorative"], "a physical link for a mass or a contact site");
