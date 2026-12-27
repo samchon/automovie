@@ -84,7 +84,7 @@ export function layMassCourse(
         rise,
         ...(led ?? []).map(({ way }) => way),
         ...contacts.flatMap(({ moves }) => [moves?.place, moves?.attitude]),
-        ...applied.map(({ force }) => force),
+        ...applied.flatMap(({ force, moment, at }) => [force, moment, at]),
       ]
         .flatMap((curve) => (curve ? listCurveKnots(curve, begin, end) : []))
         .filter((second) => begin < second && second < end),

@@ -16,12 +16,13 @@ import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
 import { readInnerRate } from "./readInnerRate";
+import { readVectorCurve } from "./readVectorCurve";
 import { sumAppliedForces } from "./sumAppliedForces";
 
 /**
  * Write the way of a common mass, with what all that bears it gives together.
  *
- * Between two knots the centre is one cubic for each axis and the load is straight. The load is
+ * Between two knots the centre is one cubic for each axis and the load is sampled through degree three. The load is
  * what the change of the movement and the turning of the limbs ask for beside the weight, what is
  * applied and what others lay on the mass.
  *
@@ -39,7 +40,7 @@ export function writeMassRecords(
   // Stretches and knots both come in time order. Adjacent stretches still read their
   // shared endpoint on opposite sides, even if no inner knot survives.
   let next: number = 0;
-  return stretches.map(({ begin, end, law, source }): IAutoMovieResolvedMass => {
+  return stretches.map(({ begin, end, law, source, holders }): IAutoMovieResolvedMass => {
     const { phase, mass, applied, inner } = source;
     while (next < seconds.length && seconds[next]! <= begin + near) ++next;
     const firstKnot: number = next;
@@ -79,14 +80,37 @@ export function writeMassRecords(
       const [begun, ended]: readonly IWrench[] = [[from, "right"] as const, [to, "left"] as const].map(
         ([second, side]) => loadAt(second, side, piece, side === "left" ? last!.place : first!.place),
       );
+      const span = to - from;
+      const firstThird = from + span / 3;
+      const lastThird = to - span / 3;
+      // The centre acceleration alone is linear. An external load, a carried
+      // load or the change of angular momentum can bend between the ends.
+      const curved = (inner || applied.length || holders.length) &&
+        from < firstThird && firstThird < lastThird && lastThird < to;
+      const sample = (second: number): IWrench =>
+        loadAt(second, "right", piece, readVectorCurve(centre, second, "right"));
+      const left = curved ? sample(firstThird) : null;
+      const right = curved ? sample(lastThird) : null;
       for (const [axis, name] of AXES.entries()) {
-        const offset: number = 4 * (3 * piece + axis);
-        for (const [numbers, a, b] of [
-          [load.force.coefficients, begun!.force[name], ended!.force[name]],
-          [load.moment.coefficients, begun!.moment[name], ended!.moment[name]],
-        ] as const) {
+        const offset = 4 * (3 * piece + axis);
+        for (const field of ["force", "moment"] as const) {
+          const numbers = load[field].coefficients;
+          const a = begun![field][name];
+          const b = ended![field][name];
+          const slope = (b - a) / span;
           numbers[offset] = a;
-          numbers[offset + 1] = (b - a) / (to - from);
+          numbers[offset + 1] = slope;
+          if (!left || !right) continue;
+          // Subtract the chord. The remainder at t is t (t - span) times a line.
+          const u = firstThird - from;
+          const v = lastThird - from;
+          const c = (left[field][name] - a - u * slope) / (u * (u - span));
+          const d = (right[field][name] - a - v * slope) / (v * (v - span));
+          const change = (d - c) / (v - u);
+          const start = c - u * change;
+          numbers[offset + 1] = slope - span * start;
+          numbers[offset + 2] = start - span * change;
+          numbers[offset + 3] = change;
         }
       }
     }
@@ -105,7 +129,7 @@ export function writeMassRecords(
       piece: number,
       place: Vector,
     ): IWrench {
-      const since: number = side === "left" ? times[piece + 1]! - times[piece]! : 0;
+      const since: number = second - times[piece]!;
       const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) =>
         Cubic.cubicAcceleration(centre.coefficients, 4 * (3 * piece + axis), since),
       );

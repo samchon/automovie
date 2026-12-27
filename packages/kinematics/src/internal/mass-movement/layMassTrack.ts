@@ -767,7 +767,7 @@ export function layMassTrack(
       const knots = listKnots(own, drop);
       spans.push(knots.map((second, index) => ({
         second,
-        advance: stepMassDrive(stretch, second, knots[index + 1] ?? seconds[own + 1]!, drop, !level, world),
+        advance: stepMassDrive(stretch, second, index + 1 < knots.length ? knots[index + 1]! : seconds[own + 1]!, drop, !level, world),
       })));
     }
     const known: Vector | null = leaves[key]!;

@@ -341,10 +341,14 @@ test("an untargeted release integrates only the departing trajectory", (): void 
       release,
       { ...support, phase: 3, interval: { start: 2, end: 2 } },
     ];
-    for (const end of [null, { centre: { x: 0, y: 3, z: 0 }, velocity: zero }]) {
+    for (const height of [null, 1, 2]) {
+      const end = height === null ? null : { centre: { x: 0, y: 3, z: 0 }, velocity: zero };
       reads = 0;
       const answer = Movement.move({
-        groups: [{ phases, start, end, bodies: Int32Array.of(7), wishes: [] }],
+        groups: [{
+          phases, start, end, bodies: Int32Array.of(7),
+          wishes: height === 1 ? [{ second: 1, statement: 3, rank: 0, weight: 1, along: [{ direction: up, place: 1 }] }] : [],
+        }],
         gravity: { x: 0, y: -8, z: 0 }, tolerance: 1e-6, holds: [],
       });
       assert.deepEqual(refuseStaged(answer).map(({ kind, segments }) => [kind, segments]), [
@@ -354,6 +358,13 @@ test("an untargeted release integrates only the departing trajectory", (): void 
       assert.deepEqual(masses.map(({ phase, load }) => [phase, load === null]), [[0, false], [2, true]]);
       const { centre } = masses[1]!;
       if (end) {
+        assert.ok(nrows([evaluateStagedCurve(centre, 1)], [[0, height!, 0]], 1e-6));
+        if (height === 2) {
+          // Without a departure key the approach has already climbed half of the rise.
+          assert.ok(nrows([evaluateStagedCurve(centre, 1.5)], [[-0.25, 3.5, 0.5]], 1e-6));
+          assert.ok(reads <= count * 12);
+          continue;
+        }
         aimed.push(reads);
         assert.ok(nrows([evaluateStagedCurve(centre, 2)], [[0, 3, 0]], 1e-6));
         // A constant acceleration over a second places the midpoint

@@ -1,38 +1,72 @@
+import type { AutoMovieCompilerSide } from "@automovie/interface";
+
 import type { IMassCourse } from "./IMassCourse";
-import type { IMassStretch } from "./IMassStretch";
 
 /**
- * Prepare which groups bear one that has no contact of its own.
- *
- * They are those that hold it and are one hold nearer to a contact. So one that is carried by a
- * carried one lays its weight on that one alone.
- *
- * @returns The numbers of the bearers of a group at a second. None for one that stands, or flies.
+ * Orient each active hold toward the nearest support. A pair of groups can
+ * change roles at a phase boundary. Several holds between the same groups
+ * share one transfer of weight. No load travels twice down a shared path.
  */
-export function prepareMassBearers(
-  courses: readonly (IMassCourse | null)[],
-): (group: number, second: number) => readonly number[] {
-  const stretchAt = (group: number, second: number): IMassStretch | undefined =>
-    courses[group]?.stretches.find(({ begin, end }) => begin <= second && second <= end);
-  /** Number of holds up to a contact, infinite where none is reached. */
-  const countHolds = (group: number, second: number): number => {
-    const seen: Set<number> = new Set([group]);
-    let [ring, count]: [readonly number[], number] = [[group], 0];
-    while (ring.length) {
-      if (ring.some((one) => stretchAt(one, second)?.source.contacts.length)) return count;
-      ring = ring.flatMap((one) => stretchAt(one, second)?.holders ?? []).filter((one) => {
-        if (seen.has(one)) return false;
-        seen.add(one);
-        return true;
-      });
-      ++count;
+export function prepareMassBearers(courses: readonly (IMassCourse | null)[]) {
+  const cuts = [...new Set(courses.flatMap((one) =>
+    one?.stretches.flatMap(({ begin, end }) => [begin, end]) ?? []))].sort((a, b) => a - b);
+
+  function build(second: number) {
+    const active = courses.map((course) => {
+      if (!course) return null;
+      const { stretches } = course;
+      let low = 0;
+      let high = stretches.length;
+      while (low < high) {
+        const middle = (low + high) >>> 1;
+        if (stretches[middle]!.end <= second) low = middle + 1;
+        else high = middle;
+      }
+      const one = stretches[low];
+      return one && one.begin <= second ? one : null;
+    });
+    const order: number[] = [];
+    const depth = active.map((one, group) => {
+      if (!one?.source.contacts.length) return Infinity;
+      order.push(group);
+      return 0;
+    });
+    for (const group of order)
+      for (const other of active[group]!.holders)
+        if (active[other] && depth[other] === Infinity) {
+          depth[other] = depth[group]! + 1;
+          order.push(other);
+        }
+    const burdens = active.map((): number[] => []);
+    const bearers = active.map((one, group) => {
+      const found = [...new Set(one?.holders)].filter((other) => depth[other]! < depth[group]!);
+      for (const other of found) burdens[other]!.push(group);
+      return found;
+    });
+    const mass = active.map((one) => one?.source.mass ?? 0);
+    for (let i = order.length - 1; i >= 0; --i) {
+      const group = order[i]!;
+      for (const other of burdens[group]!)
+        mass[group] = mass[group]! + mass[other]! / bearers[other]!.length;
     }
-    return Infinity;
-  };
-  return (group, second) => {
-    const own: IMassStretch | undefined = stretchAt(group, second);
-    if (!own || own.source.contacts.length) return [];
-    const count: number = countHolds(group, second);
-    return own.holders.filter((one) => countHolds(one, second) < count);
+    return { bearers, burdens, mass, depth };
+  }
+
+  const known = new Map<number, ReturnType<typeof build>>();
+  return (second: number, side: AutoMovieCompilerSide = "right") => {
+    let low = 0;
+    let high = cuts.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (cuts[middle]! < second || (side === "right" && cuts[middle] === second)) low = middle + 1;
+      else high = middle;
+    }
+    const interval = Math.min(cuts.length - 2, Math.max(0, low - 1));
+    let result = known.get(interval);
+    if (!result) {
+      result = build(cuts[interval] ?? second);
+      known.set(interval, result);
+    }
+    return result;
   };
 }

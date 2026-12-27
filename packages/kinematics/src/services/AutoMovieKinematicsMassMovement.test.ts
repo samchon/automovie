@@ -604,3 +604,67 @@ describe("Movement of a common mass", (): void => {
     near(read(group.masses, 1)[0], 0.1, 1e-3, "place");
   });
 });
+
+test("weight passes across a hold in both directions, once per pair", (): void => {
+  const member = (body: number, mass: number): IGroup => ({
+    bodies: Int32Array.of(body), wishes: [], start: rest(0, 1 + body), end: null,
+    phases: [0, 1].map((i) => phase(i, i, i + 1, mass, i === body ? [region(body, 0, 0.3)] : [])),
+  });
+  const a = member(0, 60);
+  const b = member(1, 400);
+  for (const groups of [[a, b], [b, a]]) for (const count of [1, 2]) {
+    const answer = acceptStaged(AutoMovieKinematicsMassMovement.move({
+      gravity, tolerance: 1e-3, groups,
+      holds: Array.from({ length: count }, (_, relation) => ({ relation, a: 0, b: 1, interval: { start: 0, end: 2 } })),
+    }));
+    for (const { masses } of answer.groups) {
+      assert.equal(masses.length, 2);
+      for (const { bodies, phase, interval, centre, mass, load } of masses) {
+        assert.ok(load);
+        for (const second of [interval.start, interval.start + 0.5, interval.end]) {
+          near(evaluateStagedCurve(centre, second)[1], 1 + bodies[0]!, 1e-9, "height");
+          const weight = phase === bodies[0] ? 460 : mass;
+          near(evaluateStagedCurve(load.force, second)[1], weight * FALL, 1e-6, "vertical reaction");
+          for (const value of evaluateStagedCurve(load.moment, second)) near(value, 0, 1e-9, "turn");
+        }
+      }
+    }
+  }
+});
+
+test("independent changes of torque and point of application reach the load record", (): void => {
+  const pulse = (axis: number): IAutoMovieStagedCurve => {
+    const coefficients = new Float64Array(48);
+    coefficients[12 + 4 * axis + 1] = 100;
+    coefficients[24 + 4 * axis] = 1;
+    coefficients[24 + 4 * axis + 1] = -100;
+    return { kind: "place", width: 3, times: Float64Array.of(0, 0.02, 0.03, 0.04, 1), coefficients };
+  };
+  for (const mode of ["torque", "arm", "inner", "bow"]) {
+    const twist = constant(1, [0, 0, 0]);
+    if (mode === "torque") {
+      const one = pulse(1);
+      for (let i = 0; i < one.coefficients.length; ++i) one.coefficients[i] = one.coefficients[i]! * 10;
+      Object.assign(twist, one);
+    }
+    if (mode === "bow") twist.coefficients.set([0, 4, -4, 0], 4);
+    const inner = constant(1, [0, 0, 0]);
+    if (mode === "inner") inner.coefficients.set([0, 0, 2, -4 / 3], 4);
+    const { masses } = alone({
+      bodies: Int32Array.of(0), start: rest(0, 1), end: rest(0, 1), wishes: [],
+      base: constant(1, [0, 1, 0]),
+      phases: [{
+        ...phase(0, 0, 1, 72, [region(0, 0, 0.3)]), inner,
+        applied: [{ statement: 1, force: constant(1, [0, 0, mode === "arm" ? -10 : 0]), moment: twist,
+          ...(mode === "arm" && { at: pulse(0) }) }],
+      }],
+    });
+    const record = masses[0]!;
+    for (const second of [0, 0.02, 0.025, 0.03, 0.035, 0.04, 0.125, 0.5, 0.875, 1]) {
+      const turn = 4 * second * (1 - second);
+      const expected = mode === "inner" ? turn : mode === "bow" ? -turn
+        : -10 * Math.max(0, 1 - 100 * Math.abs(second - 0.03));
+      near(evaluateStagedCurve(record.load!.moment, second)[1], expected, 1e-8, mode);
+    }
+  }
+});
