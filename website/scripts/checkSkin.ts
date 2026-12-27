@@ -1,3 +1,4 @@
+import { publishedBrowserModules } from "@automovie/config/published-browser-modules";
 import { build } from "esbuild";
 import path from "node:path";
 
@@ -17,10 +18,9 @@ async function main(): Promise<void> {
     plugins: [{
       name: "published-sdk",
       setup(builder): void {
-        // Workspace manifests point at source until packing. Use the ESM
-        // entries built for publication, including transitive SDK imports.
-        builder.onResolve({ filter: /^@automovie\/[a-z-]+$/ }, ({ path: name }) => ({
-          path: path.resolve("packages", name.slice("@automovie/".length), "lib/index.mjs"),
+        const resolve = publishedBrowserModules(path.resolve("website"));
+        builder.onResolve({ filter: /^@automovie\// }, ({ path: name, kind }) => ({
+          path: resolve(name, kind === "require-call" || kind === "require-resolve" ? "require" : "import"),
         }));
       },
     }],
