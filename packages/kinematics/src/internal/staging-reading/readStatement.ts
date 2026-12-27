@@ -114,7 +114,7 @@ export function readStatement(
     return findMoment(
       reading,
       entry,
-      { type: "edge", statement: node.id, side },
+      { type: "own", entry, side },
       segments,
     );
   }

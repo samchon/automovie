@@ -50,6 +50,7 @@ function runBoundMomentsTrie(count: number): {
   const emptyScope: IReadingScope = {
     parent: null,
     holder: null,
+    label: null,
     entries: new Map(),
     cycle: null,
     pass: 0,
@@ -175,6 +176,7 @@ describe("boundMoments open-cycle trie complexity guard", (): void => {
     const emptyScope: IReadingScope = {
       parent: null,
       holder: null,
+      label: null,
       entries: new Map(),
       cycle: null,
       pass: 0,

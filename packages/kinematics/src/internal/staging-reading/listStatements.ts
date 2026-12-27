@@ -111,7 +111,7 @@ export function listStatements(
       const seen = new Set<string>();
       node.groups.forEach(({ id, weight }, group: number): void => {
         Reading.checkNumber(report, [...segments, "groups", group, "weight"], weight, { above: 0 });
-        checkSlash(id, [...segments, "groups", group, "id"]);
+        checkName(id, "id", [...segments, "groups", group, "id"]);
         if (seen.has(id))
           duplicate(id, [...segments, "groups", group, "id"], "An id that no other group of the choice has", `Two groups of "${node.id}" have the id "${id}".`);
         seen.add(id);
@@ -236,6 +236,10 @@ export function listStatements(
     const scope: IReadingScope = {
       parent: entry.scope,
       holder: entry,
+      label:
+        entry.node.type === "group" || entry.node.type === "cycle"
+          ? (entry.node.label ?? null)
+          : null,
       entries: new Map(),
       cycle: entry.cycle,
       pass,
@@ -245,8 +249,11 @@ export function listStatements(
   }
 
   function checkId(entry: IReadingEntry): void {
-    const { node: { id }, segments, scope, address } = entry;
-    checkSlash(id, [...segments, "id"]);
+    const { node, segments, scope, address } = entry;
+    const { id } = node;
+    checkName(id, "id", [...segments, "id"]);
+    if ((node.type === "group" || node.type === "cycle") && node.label !== undefined)
+      checkName(node.label, "label", [...segments, "label"]);
     // Each pass and each chosen group has its own scope. A leading ../ names the outer one.
     const first: IReadingEntry | undefined = scope.entries.get(id);
     if (first === undefined) {
@@ -256,11 +263,27 @@ export function listStatements(
     } else duplicate(id, [...segments, "id"], "An id that no other statement in this scope has", `"${address.path.join("/")}" has the id of the statement at ${first.segments.join(".")}.`);
   }
 
-  function checkSlash(id: string, segments: Reading.ReadingPath): void {
-    if (id.includes("/"))
+  /** Keep the signs of a path out of a name, so that a path has one meaning. */
+  function checkName(
+    name: string,
+    what: "id" | "label",
+    segments: Reading.ReadingPath,
+  ): void {
+    if (name.includes("/"))
       Reading.addFinding(report, {
-        kind: "range", segments, value: id, expected: "An id without a slash",
-        reason: "A slash stands between the id of a group and that of a statement in it.", fix: "Take another sign.",
+        kind: "range", segments, value: name, expected: what === "id" ? "An id without a slash" : "A label without a slash",
+        reason: what === "id" ? "A slash stands between the id of a group and that of a statement in it." : "A slash stands between a label and an id.",
+        fix: "Take another sign.",
+      });
+    if (name.startsWith("@"))
+      Reading.addFinding(report, {
+        kind: "range", segments, value: name, expected: what === "id" ? "An id that does not begin with @" : "A label that does not begin with @",
+        reason: "A name that begins with @ leads through a label.", fix: "Take another sign.",
+      });
+    if (what === "label" && name === "")
+      Reading.addFinding(report, {
+        kind: "missing", segments, expected: "A label with a sign at least",
+        reason: "An empty label names no group and no cycle.", fix: "Give it a name, or remove the label.",
       });
   }
 

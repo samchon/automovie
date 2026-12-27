@@ -9,6 +9,9 @@ export interface IReadingScope {
   /** The group, the cycle or the choice that it belongs to, or `null` for the staging. */
   readonly holder: IReadingEntry | null;
 
+  /** The label by which alone what stands inside finds its ids, or `null` for plain names. */
+  readonly label: string | null;
+
   /** What it declares, by id. */
   readonly entries: Map<string, IReadingEntry>;
 

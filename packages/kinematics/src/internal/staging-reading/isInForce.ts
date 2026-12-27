@@ -46,7 +46,7 @@ export function isInForce(
       node.type === "group" ||
       node.type === "instant"
     )
-      return findMoment(order.reading, one, { type: "edge", statement: node.id, side }, segments);
+      return findMoment(order.reading, one, { type: "own", entry: one, side }, segments);
     const [field, moment] = momentFields(node)[side === "begin" ? 0 : 1];
     return moment === null
       ? 1

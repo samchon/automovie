@@ -1,6 +1,7 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieInstantReference } from "@automovie/interface";
 
+import type { IOwnEdge } from "./IOwnEdge";
 import type { IReading } from "./IReading";
 import type { IReadingOrder } from "./IReadingOrder";
 import { addDuration } from "./addDuration";
@@ -47,7 +48,7 @@ function boundPlainly(reading: IReading): void {
   for (const entry of entries) {
     const { node, segments, address } = entry;
     const momentOf = (
-      reference: IAutoMovieInstantReference,
+      reference: IAutoMovieInstantReference | IOwnEdge,
       field: Reading.ReadingPath,
     ): number => findMoment(reading, entry, reference, [...segments, ...field]);
     if (node.type === "group" || node.type === "manner") continue;
@@ -76,7 +77,7 @@ function boundPlainly(reading: IReading): void {
       });
     } else {
       const [from, to] = (["begin", "end"] as const).map((side): number =>
-        momentOf({ type: "edge", statement: node.id, side }, []),
+        momentOf({ type: "own", entry, side }, []),
       );
       addDuration(reading, address, from!, to!, 0);
     }

@@ -51,6 +51,7 @@ export function readTrial(
       scope: {
         parent: scope,
         holder: choice,
+        label: null,
         entries: new Map(),
         cycle: null,
         pass: 0,

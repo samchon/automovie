@@ -10,6 +10,9 @@ import type { IReadingScope } from "./IReadingScope";
  * leads into a group, and each leading `../` leaves one group, one pass of a cycle or one
  * group of a choice before the search begins.
  *
+ * A plain name is looked up only in scopes without a label, and `@label/id` only in those
+ * with that label. Every `../` leaves one scope of the same kind.
+ *
  * @param segments The place of the name. The pass is stated beside it.
  * @returns The occurrence, `begin` or `end` for a pass before the first or after the last one
  *   of its cycle together with that cycle, or `null` with the fault in the report.
@@ -21,19 +24,25 @@ export function findEntry(
   name: string,
   { pass, later }: IPassChoice = {},
 ): { readonly entry: IReadingEntry; readonly beyond: "begin" | "end" | null } | null {
-  const steps: string[] = name.split("/");
+  const written: readonly string[] = name.split("/");
+  const label: string | null = written[0]!.startsWith("@")
+    ? written[0]!.slice(1)
+    : null;
+  const steps: readonly string[] = label === null ? written : written.slice(1);
   let first: number = 0;
-  let start: IReadingScope | null = scope;
-  while (first + 1 < steps.length && steps[first] === "..") {
-    start = start?.parent ?? null;
-    ++first;
-  }
-  const [id, ...inner] = steps.slice(first) as [string, ...string[]];
-  const chain: IReadingScope[] = [];
-  for (let at: IReadingScope | null = start; at !== null; at = at.parent)
-    chain.push(at);
+  while (first + 1 < steps.length && steps[first] === "..") ++first;
+  const [id = "", ...inner] = steps.slice(first);
+  const around: readonly IReadingScope[] = listAround(scope);
+  const alike: readonly IReadingScope[] = around.filter(
+    (one): boolean => one.label === label,
+  );
+  const chain: readonly IReadingScope[] = alike.slice(first);
   if (chain.length === 0)
-    return lost("a statement in reach: nothing lies outside the staging");
+    return lost(
+      label === null
+        ? "a statement in reach: nothing lies outside the staging"
+        : `a statement in reach: ${alike.length === 0 ? "no group and no cycle" : `only ${alike.length}`} around it has the label "${label}"`,
+    );
   if (pass !== undefined && later !== undefined) {
     refusePass(
       "later",
@@ -88,6 +97,13 @@ export function findEntry(
   );
   if (own === undefined) {
     const inside = chain.some((one) => childNames(one).has(id));
+    const closed: string | null | undefined = around.find(
+      (one): boolean => one.label !== label && one.entries.has(id),
+    )?.label;
+    if (closed !== undefined)
+      return lost(
+        `a statement in reach: the one here is named "${qualified(closed, id)}"`,
+      );
     return lost(
       inside
         ? "a statement in reach: one of a group stands behind its id and a slash, one of a cycle needs its pass"
@@ -157,8 +173,10 @@ export function findEntry(
       name,
       what,
       new Set(
-        chain.flatMap(({ entries }): readonly string[] =>
-          Array.from(entries.keys()),
+        around.flatMap((one): readonly string[] =>
+          Array.from(one.entries.keys(), (known): string =>
+            qualified(one.label, known),
+          ),
         ),
       ),
     );
@@ -183,6 +201,19 @@ export function findEntry(
       remedy: { at: place },
     });
   }
+}
+
+/** A scope and all around it, from the inside outward. */
+function listAround(scope: IReadingScope): readonly IReadingScope[] {
+  const around: IReadingScope[] = [];
+  for (let at: IReadingScope | null = scope; at !== null; at = at.parent)
+    around.push(at);
+  return around;
+}
+
+/** How an id of a scope is named from inside it. */
+function qualified(label: string | null, id: string): string {
+  return label === null ? id : `@${label}/${id}`;
 }
 
 /** The first pass determines which cycles can be named with an explicit pass.

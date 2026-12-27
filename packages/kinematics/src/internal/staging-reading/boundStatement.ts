@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { INamedParts } from "./INamedParts";
+import type { IOwnEdge } from "./IOwnEdge";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
@@ -90,7 +91,7 @@ export function boundStatement(
     while (around !== null && around.cycle === null) around = around.parent;
     // Nothing else would keep a free moment of a pass from coming before the pass.
     if (bounds === undefined && at === undefined && around !== null)
-      bound(momentOf({ type: "edge", statement: around.cycle!.entry.node.id, side: "begin" }, []), to, 0);
+      bound(momentOf({ type: "own", entry: around.cycle!.entry, side: "begin" }, []), to, 0);
   }
 
   function boundApproach(
@@ -208,8 +209,8 @@ export function boundStatement(
   }
 
   function momentOf(
-    moment: IAutoMovieInstantReference,
-    place: Reading.ReadingPath,
+    moment: IAutoMovieInstantReference | IOwnEdge,
+    place:Reading.ReadingPath,
   ): number {
     return findMoment(reading, entry, moment, [...segments, ...place]);
   }

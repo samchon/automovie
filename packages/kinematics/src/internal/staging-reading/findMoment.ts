@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IMomentReader } from "./IMomentReader";
+import type { IOwnEdge } from "./IOwnEdge";
 import type { IReading } from "./IReading";
 import type { IReadingCycle } from "./IReadingCycle";
 import type { IReadingEntry } from "./IReadingEntry";
@@ -32,19 +33,26 @@ import { readMoment } from "./readMoment";
 export function findMoment(
   reading: IReading,
   reader: IMomentReader,
-  stated: IAutoMovieInstantReference,
+  stated: IAutoMovieInstantReference | IOwnEdge,
   segments: Reading.ReadingPath,
 ): number {
-  return findResolved(reading, reader, readMoment(stated), segments);
+  return findResolved(
+    reading,
+    reader,
+    stated.type === "own" ? stated : readMoment(stated),
+    segments,
+  );
 }
 
 function findResolved(
   reading: IReading,
   reader: IMomentReader,
-  reference: ReturnType<typeof readMoment>,
+  reference: ReturnType<typeof readMoment> | IOwnEdge,
   segments: Reading.ReadingPath,
 ): number {
   const { report } = reading;
+  if (reference.type === "own")
+    return edgeMoment(reference.entry, reference.side);
   if (reference.type === "between") {
     if (reference.passed === "cycle") {
       const { from, to, share } = reference;
@@ -62,13 +70,13 @@ function findResolved(
         );
         if (owner === null) return -1;
         const { cycle } = owner.entry;
-        const here: IReadingScope | null = cycle && passAround(cycle);
+        const here: IPassAround | null = cycle && passAround(cycle);
         if (cycle && here) {
           const whole: number = Math.floor(share);
           const index: number = here.pass + whole;
           const boundary = (pass: number): number => pass > cycle.passes.length
             ? cycleEdge(cycle, "end")
-            : passMoment(cycle, pass, reader.phase);
+            : passMoment(cycle, pass, here.phase);
           const start: number = boundary(index);
           if (start < 0 || share === whole || index > cycle.passes.length)
             return start;
@@ -165,13 +173,13 @@ function findResolved(
     if (node.type === "choice" && side === "end") return entry.moment;
     if (node.type === "cycle") {
       if (entry.cycle === null) return -1;
-      const pass: IReadingScope | null = passAround(entry.cycle);
-      return pass === null
+      const here: IPassAround | null = passAround(entry.cycle);
+      return here === null
         ? cycleEdge(entry.cycle, side)
         : passMoment(
             entry.cycle,
-            pass.pass + (side === "begin" ? 0 : 1),
-            reader.phase,
+            here.pass + (side === "begin" ? 0 : 1),
+            here.phase,
           );
     }
     const stated = momentFields(node);
@@ -237,17 +245,20 @@ function findResolved(
         );
   }
 
-  function passAround(cycle: IReadingCycle): IReadingScope | null {
+  /**
+   * The pass of a cycle in which the reader stands. A reader in an inner cycle has the phase of
+   * the member that holds the inner cycle, not that of its own member.
+   */
+  function passAround(cycle: IReadingCycle): IPassAround | null {
+    let { phase } = reader;
     for (
       let at: IReadingScope | null = reader.scope;
       at !== null;
       at = at.parent
-    )
-      if (
-      at.cycle ===
-      cycle
-    )
-      return at;
+    ) {
+      if (at.cycle === cycle) return { pass: at.pass, phase };
+      if (at.holder !== null) ({ phase } = at.holder);
+    }
     return null;
   }
 
@@ -324,4 +335,10 @@ function findResolved(
       fix,
     });
   }
+}
+
+/** The pass of a cycle that stands around a reader, and the phase of the member that holds it there. */
+interface IPassAround {
+  readonly pass: number;
+  readonly phase: number;
 }
