@@ -15,5 +15,7 @@ test("a zero or overflowing squared length has no angular speed", () => {
     assert.deepEqual(velocity, { linear: { x: 3, y: 2, z: 1 }, angular: { x: 0, y: 0, z: 0 } });
   }
   assert.equal(place(2).root.rotation.z, 1);
-  assert.equal(place(2).velocity?.angular.z, -1);
+  // The angle about Z for (0, 0, 2, t) is π − 2 atan(t / 2).
+  // Its rate at zero is −1 radian per second, reported in degrees per second.
+  assert.equal(place(2).velocity?.angular.z, -180 / Math.PI);
 });
