@@ -31,6 +31,12 @@ const ground: IAutoMovieStagingBody = placeBox({ id: "ground", half: { x: 3, y: 
 const spot = (x: number, z: number): IAutoMovieFrameOffset => ({ type: "offset", from: onPart("ground", "top"), by: { position: { x, y: 0, z }, rotation: STILL } });
 const PASSES: number = 3;
 
+/**
+ * A walker that can make a whole turn in 0.4 s. It leaves at 15.7 rad/s while its feet still stand. Four hips 0.3 m from
+ * the axis would pass over their feet at 4.7 m/s, which bends a knee by twice what it can, and two at 0.1 m do so at 1.6 m/s.
+ */
+const TURNER = { legs: 2, sole: { x: 0.11, z: 0.06 } } as const;
+
 /** Give the complete flight clock and its limiting joints on an unexpected beat. */
 function flightClock(
   played: ReturnType<typeof playActs>,
@@ -572,10 +578,11 @@ describe("A body that goes from place to place", (): void => {
   for (const count of [-1, 0, 1] as const)
     for (const clock of ["fixed", "preferred"] as const)
       test(`an unsupported turn keeps its flight and landing clocks (${count}, ${clock})`, (): void => {
-        const feet = walkerHips(4).map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`) }));
+        const legs = count === 0 ? { legs: 4 } : TURNER;
+        const feet = walkerHips(legs.legs).map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`) }));
         const at = (offset: number, duration: number) => clock === "fixed" ? { ...STAGE_START, offset } : duration;
         const { played, errors } = drawActs({
-          seconds: 2, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+          seconds: 2, bodies: [ground, placeWalker({ id: "walker", ...legs, height: HEIGHT, speed: 0 })],
           statements: [AutoMovieMotionPassage.jump({
             id: "jumps", from: STAGE_START, leaves: feet, lands: feet,
             crouches: at(0.3, 0.3), pushes: at(0.5, 0.2), flies: at(0.9, 0.4), lasts: at(1.4, 0.5),
@@ -602,16 +609,15 @@ describe("A body that goes from place to place", (): void => {
       });
 
   test("jump covers turns, finite lasts, named/joints/free poses, and missed landing finding", (): void => {
-    const hips: readonly IAutoMovieVector3[] = walkerHips(4);
-    const feet = (z: number) => hips.map((hip, leg) => ({ a: spot(hip.x, hip.z + z), b: onPart("walker", `foot${leg}`) }));
-    const [first, ...others] = feet(0);
+    const feet = (legs: number) => walkerHips(legs).map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`) }));
+    const [first, ...others] = feet(TURNER.legs);
     assert.ok(first);
     const { played: spun, errors } = drawActs({
-      seconds: 2, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+      seconds: 2, bodies: [ground, placeWalker({ id: "walker", ...TURNER, height: HEIGHT, speed: 0 })],
       statements: [
         AutoMovieMotionContact.bear({ id: "holds", from: STAGE_START, ends: [first, ...others], lasts: { type: "instant", id: "jumps/leave" }, balanced: [], pose: UNSTATED }),
         AutoMovieMotionPassage.jump({
-          id: "jumps", from: STAGE_START, leaves: [], lands: feet(0), crouches: 0.3, pushes: 0.2, flies: 0.4, lasts: 0.5,
+          id: "jumps", from: STAGE_START, leaves: [], lands: feet(TURNER.legs), crouches: 0.3, pushes: 0.2, flies: 0.4, lasts: 0.5,
           low: {
             root: { frame: onPart("walker"), in: { type: "world" }, place: { x: 0, y: 0.42, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 } },
             named: [{ frame: onPart("walker"), in: { type: "world" }, place: { x: 0, y: 0.42, z: 0 }, spread: { distance: 0.01, angle: 1 } }],
@@ -639,7 +645,7 @@ describe("A body that goes from place to place", (): void => {
     const missed = drawActs({
       seconds: 1.5, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
       statements: [AutoMovieMotionPassage.jump({
-        id: "split", from: STAGE_START, leaves: feet(0),
+        id: "split", from: STAGE_START, leaves: feet(4),
         lands: [{ a: spot(-3, 0), b: onPart("walker", "foot0") }, { a: spot(3, 0), b: onPart("walker", "foot1") }],
         crouches: 0.3, pushes: 0.2, flies: 0.3, lasts: 0.2, low: UNSTATED, air: { ...UNSTATED, share: 0.5 }, turns: null,
       })],
