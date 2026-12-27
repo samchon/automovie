@@ -12,6 +12,8 @@ export function releaseAnswer(store: IStore, record: IRecord): void {
   record.digest =
     record.readers && !record.query.opaque ? digestAnswer(store, record.answer) : null;
   record.answer = null;
+  // A reader may retain this record, including every path to a mutable buffer.
+  record.spine = null;
   charge(
     store,
     record,

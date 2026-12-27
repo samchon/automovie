@@ -101,6 +101,56 @@ test("everything is dropped before an observer ends the request", (): void => {
   assert.equal(read(db, () => 1), 1);
 });
 
+test("a retained report keeps only the digest of an evicted frozen motion", () => {
+  const length = 16384;
+  const db = createDatabase({ capacity: roomFor(0, length) });
+  const calls: string[] = [];
+  const compile = db.register<string, { motion: { values: Float64Array }; report: number }, never>({
+    name: "compile",
+    frozen: true,
+    execute(context, { input }) {
+      calls.push("compile");
+      const values = new Float64Array(length);
+      values[0] = nameLength(context, input);
+      return { success: true, value: { motion: { values }, report: values[0] } };
+    },
+  });
+  const report = query(db, "report", (context, input) => {
+    calls.push("report");
+    const answer = compile(context, { input });
+    assert.ok(answer.success);
+    const child = [...db.store.records.values()].find(({ query }) => query.name === "compile");
+    assert.ok(child?.spine?.has(answer.value.motion));
+    return answer.value.report;
+  });
+  try {
+    assert.ok(db.submit("", [sequence("x", "abc")]).success);
+    assert.equal(read(db, (context) => report(context, "x")), 3);
+    const records = [...db.store.records.values()];
+    const child = records.find(({ query }) => query.name === "compile");
+    const parent = records.find(({ query }) => query.name === "report");
+    assert.ok(child && parent?.answer);
+    assert.ok(parent.edges.some((edge) => edge.type === "record" && edge.record === child));
+    assert.equal(child.readers, 1);
+    assert.ok(child.digest);
+    assert.equal(child.answer, null);
+    assert.equal(child.spine, null);
+    assert.ok(db.store.bytes <= db.store.capacity);
+    auditStore(db.store);
+    assert.equal(read(db, (context) => report(context, "x")), 3);
+    assert.deepEqual(calls.splice(0), ["report", "compile"]);
+    assert.ok(db.submit("", { update: [sequence("x", "abcd")] }).success);
+    assert.equal(read(db, (context) => report(context, "x")), 4);
+    assert.deepEqual(calls, ["compile", "report"]);
+    assert.equal(child.spine, null);
+    auditStore(db.store);
+  } finally {
+    db.close();
+  }
+  assert.equal(db.store.bytes, 0);
+  assert.equal(db.store.charges.size, 0);
+});
+
 test("a dropped answer leaves its readers alone, and is made anew only for who asks for it", (): void => {
   const length: number = 65536;
   const db: IDatabase = createDatabase({ capacity: roomFor(0, length) });
