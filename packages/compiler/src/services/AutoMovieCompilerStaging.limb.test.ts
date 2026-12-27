@@ -5,7 +5,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { ITrialReader } from "../internal/test/trial/ITrialReader";
+import { TRIAL_ORIGIN } from "../internal/test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../internal/test/trial/TRIAL_SETTING";
+import { atMoment } from "../internal/test/trial/atMoment";
+import { createBlockRig } from "../internal/test/trial/createBlockRig";
 import { createTrialReader } from "../internal/test/trial/createTrialReader";
+import { momentAt } from "../internal/test/trial/momentAt";
+import { placeBody } from "../internal/test/trial/placeBody";
 import { stageLimbWalk } from "../internal/test/trial/stageLimbWalk";
 import { turnBy } from "../internal/test/trial/turnBy";
 
@@ -15,7 +21,12 @@ function lowest(points: readonly IAutoMovieVector3[]): number {
 }
 
 /** The capture contract of plantPeaks at 0f50041a8a, with a new anchor for each plant and material point. */
-function peaks(reader: ITrialReader, relations: readonly IAutoMovieStagedRelation[]) {
+function peaks(
+  reader: ITrialReader,
+  relations: readonly Pick<IAutoMovieStagedRelation, "statement" | "interval">[],
+  body = "a",
+) {
+  const contacts: string[] = [];
   let slip: number | null = null;
   let grounded: number | null = null;
   const counts: number[] = [];
@@ -25,9 +36,10 @@ function peaks(reader: ITrialReader, relations: readonly IAutoMovieStagedRelatio
     let n = 0;
     for (; start + n / 24 <= end; ++n) {
       const second = start + n / 24;
-      const points = ["Heel", "Ball", "Toe"].map((part) => reader.frame("a", side + part, second).position);
+      const points = ["Heel", "Ball", "Toe"].map((part) => reader.frame(body, side + part, second).position);
       const index = lowest(points);
       const point = points[index]!;
+      if (!anchors.has(index)) contacts.push(side + ["Heel", "Ball", "Toe"][index]!);
       const origin = anchors.get(index) ?? point;
       anchors.set(index, origin);
       const dx = point.x - origin.x;
@@ -37,7 +49,7 @@ function peaks(reader: ITrialReader, relations: readonly IAutoMovieStagedRelatio
     }
     counts.push(n);
   }
-  return { slip, grounded, counts };
+  return { slip, grounded, counts, contacts };
 }
 
 /** The point nearest to a wanted one of all that lie within one radius of two centres. */
@@ -67,6 +79,33 @@ const lands = (reader: ITrialReader) => reader.compiled.motion.instants.flatMap(
   statement.path.at(-1)?.startsWith("land") && second !== null ? [second] : []);
 
 describe("The three-step limb walk", (): void => {
+  test("three planted shoes keep distinct materials at the micrometre boundary", () => {
+    const shoes = [
+      ["level", [0, -1e-6, 0], "leftHeel", 0],
+      ["raised", [0, -2e-6, -2e-6], "leftBall", 2e-6],
+      ["tipped", [0, 0, -2e-6], "leftToe", 2e-6],
+    ] as const;
+    const reader = createTrialReader({
+      ...TRIAL_SETTING, id: "soles", end: atMoment("end"),
+      statements: [momentAt("end", 1)],
+      bodies: shoes.map(([id, heights], x) => placeBody(id, createBlockRig({
+        id, mass: null, half: { x: 0.04, y: 0.02, z: 0.12 },
+        sites: ["leftHeel", "leftBall", "leftToe"].map((part, i) => ({
+          id: part, frame: { ...TRIAL_ORIGIN, position: { x: 0, y: heights[i]!, z: (i - 1) * 0.1 } },
+        })),
+      }), { place: { ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } } }, true)),
+    });
+    assert.deepEqual(reader.findings, []);
+    for (const [id, , contact, height] of shoes) {
+      const actual = peaks(reader, [{
+        statement: { path: ["leftIn"], passes: [] }, interval: { start: 0, end: 1 },
+      }], id);
+      assert.deepEqual(actual.contacts, [contact]);
+      assert.equal(actual.grounded, height);
+      assert.equal(actual.slip, 0);
+    }
+  });
+
   for (const layout of ["flat", "marked"] as const) {
     test(`the ${layout} feet resume from every side of a change of support`, (): void => {
       const reader = createTrialReader(stageLimbWalk(layout, "walk"));
@@ -97,7 +136,7 @@ describe("The three-step limb walk", (): void => {
       assert.equal(before.relations.length, 1);
       assert.equal(after.relations.length, 0);
       assert.deepEqual(player.read({ second: 1.9, side: "right" }), after);
-      assert.deepEqual(peaks(reader, []), { slip: null, grounded: null, counts: [] });
+      assert.deepEqual(peaks(reader, []), { slip: null, grounded: null, counts: [], contacts: [] });
       assert.deepEqual(errors.counts, expected.map(([, start, end]) =>
         1 + Math.floor((end - start) * 24)), data);
       assert.deepEqual(reader.findings, [], data);
