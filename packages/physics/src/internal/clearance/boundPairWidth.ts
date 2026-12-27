@@ -18,6 +18,7 @@ import { turnDirection } from "./turnDirection";
  * @param normal World unit direction from A to B at the end `from`.
  * @param from All places at that end.
  * @param to All places at the other end.
+ * @param widths Receives the separate widths for a straight sweep, when requested.
  * @returns Negative infinity where a side has no known points.
  */
 export function boundPairWidth(
@@ -26,6 +27,7 @@ export function boundPairWidth(
   from: Float64Array,
   to: Float64Array,
   scratch: Float64Array,
+  widths?: Float64Array,
 ): number {
   const ground: IClearanceGround | undefined = [...a.solids, ...b.solids].find(
     isGround,
@@ -50,7 +52,12 @@ export function boundPairWidth(
     );
     [x, y, z] = [scratch[0]!, scratch[1]!, scratch[2]!];
   }
-  return Math.min(first, between(to));
+  const last: number = between(to);
+  if (widths) {
+    widths[0] = first;
+    widths[1] = last;
+  }
+  return Math.min(first, last);
 
   function between(places: Float64Array): number {
     return -reach(a, places, 1) - reach(b, places, -1);

@@ -300,6 +300,31 @@ describe("The distance of solids over time", (): void => {
     }
   });
 
+  test("two sliding boxes have disjoint times of overlap along different axes", (): void => {
+    // The centres are offset along z even at closest approach. Projecting along
+    // their difference there does not separate the tall boxes.
+    const slide = (sum: number) => {
+      let poses = 0;
+      const answer = one({
+        bodies: prepare([link([block(0.5, 0.5, 5)]), link([block(0.5, 0.5, 5)])]),
+        pairs: [{ type: "apart", a: 0, b: 1, gap: 0.1 }],
+        domain: [{ from: 0, to: 1 }], slack: 0.001, resolution: Float64Array.of(0.001), until: "whole", most: 1000,
+        place: (time, out) => {
+          ++poses;
+          const x = 8 * time[0]! - 3;
+          out.set([0, 0, 0, 0, 0, 0, 1, x, sum - x, 3, 0, 0, 0, 1]);
+        },
+        vary: (from, to, out) => out.set([0, 0, 0, 8 * Math.SQRT2 * (to[0]! - from[0]!), 0, 0]),
+        bend: (_from, _to, out) => out.set([0, 0, 0, 0, 8 * Math.SQRT2, 0, 0, 0]),
+      });
+      return { poses, answer: answer.type };
+    };
+    assert.deepEqual(slide(2.4), { poses: 2, answer: "clear" });
+    const hit = slide(2);
+    assert.equal(hit.answer, "below");
+    assert.ok(hit.poses > 2);
+  });
+
   test("when the poses are used up it is undecided and says where", (): void => {
     const { answer } = film(
       [link([sphere(0.1)]), link([sphere(0.1)])], 0, 1, (time) => [[4 * time - 2, 0.25, 0], [0, 0, 0]], (time) => [4 * time, 0, 0, 0, 0, 0], { most: 3 },

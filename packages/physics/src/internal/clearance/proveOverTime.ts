@@ -10,6 +10,7 @@ import { boundPairWidth } from "./boundPairWidth";
 import { boundPartBend } from "./boundPartBend";
 import { boundPartTravel } from "./boundPartTravel";
 import { boundPassingWidth } from "./boundPassingWidth";
+import { boxesStayApart } from "./boxesStayApart";
 import { deeperBreach } from "./deeperBreach";
 import { joinUnproven } from "./joinUnproven";
 import { placeClearancePose } from "./placeClearancePose";
@@ -328,7 +329,9 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     if (short) {
       if (acceleration !== 0) return -Infinity;
       passing ??= new Float64Array(3);
-      return boundPassingWidth(pair, one, other, passing, scratch) - pair.gap;
+      const across: number = boundPassingWidth(pair, one, other, passing, scratch) - pair.gap;
+      if (across >= -slack || first.near < -slack || second.near < -slack) return across;
+      return boxesStayApart(pair, one, other, pair.gap - slack, passing, scratch) ? -slack : across;
     }
     const time: number = span.to.at[0]! - span.from.at[0]!;
     return width - (time * time * acceleration) / 8;
