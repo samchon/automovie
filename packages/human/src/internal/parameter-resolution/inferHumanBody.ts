@@ -33,12 +33,13 @@ export function inferHumanBody(
   const shoulderNotes: IAutoMovieConstructionDiagnostic[] = [];
   let known: Partial<Record<HumanMeasureName, number>>;
   if (covariates !== null && sex !== undefined) {
-    const initial: Partial<Record<HumanMeasureName, number>> = readHumanMeasures({ body: { anatomy: observed } });
-    const stature: number = estimateHumanMeasures(initial, sex).stature.value;
+    const { ageYears }: IAutoMovieHumanSurveyPrior = covariates;
+    const initial: Partial<Record<HumanMeasureName, number>> = readHumanMeasures({ body: { anatomy: observed, ageYears } });
+    const stature: number = estimateHumanMeasures(initial, sex, ageYears).stature.value;
     const mass: number = covariates.type === "mass"
       ? covariates.massKg
       : (covariates.bmi * stature * stature) / 1e6;
-    known = readHumanMeasures({ body: { anatomy: observed } }, { extra: { mass }, notes: shoulderNotes });
+    known = readHumanMeasures({ body: { anatomy: observed, ageYears } }, { extra: { mass }, notes: shoulderNotes });
   } else {
     known = readHumanMeasures({ body: { anatomy: observed } }, { notes: shoulderNotes });
   }
@@ -57,7 +58,7 @@ export function inferHumanBody(
     }
   }
   const estimates: ReturnType<typeof estimateHumanMeasures> | null =
-    covariates === null || sex === undefined ? null : estimateHumanMeasures(known, sex);
+    covariates === null || sex === undefined ? null : estimateHumanMeasures(known, sex, covariates.ageYears);
   const anatomy: IAutoMovieHumanBodyAnatomy = { ...observed };
   const inferred: AutoMovieHumanParameters.IPrediction[] = [];
   const missing: AutoMovieHumanParameters.IUnresolved[] = [];

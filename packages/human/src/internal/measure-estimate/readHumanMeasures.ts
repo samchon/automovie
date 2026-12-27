@@ -80,6 +80,7 @@ export function readHumanMeasures(
       known,
       anatomy.sex ?? "female",
       anatomy.acrossBackShoulderWidth,
+      params.body.ageYears,
       options?.notes,
     );
     if (solved !== null) state("biacromialBreadth", solved);
@@ -111,6 +112,7 @@ function solveBiacromialFromBackWidth(
   known: Readonly<Partial<Record<HumanMeasureName, number>>>,
   sex: AutoMovieHumanSex,
   askedBackWidth: number,
+  ageYears: number | undefined,
   notes?: IAutoMovieConstructionDiagnostic[],
 ): number | null {
   const table = HUMAN_MEASURE_TABLE[sex];
@@ -142,7 +144,7 @@ function solveBiacromialFromBackWidth(
     const stated: number | undefined = known[name];
     if (stated === undefined) continue;
     // The breadth and the three heights are bones, which learn of flesh only as far as the survey reaches.
-    const value: number = holdHumanMeasure(name, stated - shiftHumanMeasure(name, sex, known.stature), sex, known.stature);
+    const value: number = holdHumanMeasure(name, stated - shiftHumanMeasure(name, sex, known.stature, ageYears), sex, known.stature);
     loadings.forEach((loading, i): void => {
       right0[i]! += (loading * (value - mean)) / spread / own;
       loadings.forEach((other, j): void => {
@@ -158,7 +160,7 @@ function solveBiacromialFromBackWidth(
     const fixed: number | undefined = known[name];
     if (fixed !== undefined) return [fixed, 0];
     const { mean, spread, loadings } = byName[name];
-    return [mean + shiftHumanMeasure(name, sex, known.stature) + spread * dot(loadings, traits0), spread * dot(loadings, traits1)];
+    return [mean + shiftHumanMeasure(name, sex, known.stature, ageYears) + spread * dot(loadings, traits0), spread * dot(loadings, traits1)];
   };
   const [cervicale0, cervicale1] = affine("cervicaleHeight");
   const [acromial0, acromial1] = affine("acromialHeight");

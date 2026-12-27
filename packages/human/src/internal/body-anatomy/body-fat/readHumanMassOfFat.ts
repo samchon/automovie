@@ -20,6 +20,6 @@ export function readHumanMassOfFat(
   if (bodyFatPercentage === undefined || waistCircumference !== undefined || hipCircumference !== undefined) return null;
   const sex: AutoMovieHumanSex = humanBodyAnatomySexOf(params);
   const age: number = ageYears ?? HUMAN_BODY_ANATOMY_MEAN_AGE[sex === "male" ? 1 : 0];
-  const stature: number = estimateHumanMeasures(readHumanMeasures(params), sex).stature.value;
+  const stature: number = estimateHumanMeasures(readHumanMeasures(params), sex, ageYears).stature.value;
   return { mass: humanMassOfFat(bodyFatPercentage, sex, stature, age), age };
 }

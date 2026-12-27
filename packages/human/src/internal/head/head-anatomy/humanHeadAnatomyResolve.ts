@@ -47,6 +47,7 @@ export function humanHeadAnatomyResolve(
   const likely: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(
     { ...readHumanMeasures(params), stature: S },
     body.sex,
+    params.body.ageYears,
   );
   const length: number = likely.headLength.value;
   const cephalicIndex: number = given.cephalicIndex ?? (100 * likely.headBreadth.value) / length;

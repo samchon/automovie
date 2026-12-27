@@ -24,10 +24,12 @@ import { shiftHumanMeasure } from "./shiftHumanMeasure";
  * for one person. A person whose flesh lies beyond the survey has it solved for two right sides.
  *
  * @param given Known measures, mm, and the mass in kg.
+ * @param ageYears Age of the person, whose means are those of growing people below eighteen.
  */
 export function estimateHumanMeasures(
   given: Readonly<Partial<Record<HumanMeasureName, number>>>,
   sex: AutoMovieHumanSex,
+  ageYears?: number,
 ): Readonly<Record<HumanMeasureName, IHumanMeasureEstimate>> {
   const measures: readonly [HumanMeasureName, IMeasure][] = Object.entries(HUMAN_MEASURE_TABLE[sex]).map(
     ([name, [mean, spread, ...loadings]]): [HumanMeasureName, IMeasure] => [
@@ -43,7 +45,7 @@ export function estimateHumanMeasures(
   for (const [name, { mean, spread, loadings, own }] of measures) {
     const stated: number | undefined = given[name];
     if (stated === undefined) continue;
-    const value: number = stated - shiftHumanMeasure(name, sex, given.stature);
+    const value: number = stated - shiftHumanMeasure(name, sex, given.stature, ageYears);
     const hold: number = holdHumanMeasure(name, value, sex, given.stature);
     loadings.forEach((loading, i): void => {
       right[i]! += (loading * (value - mean)) / spread / own;
@@ -69,7 +71,7 @@ export function estimateHumanMeasures(
         name,
         value === undefined
           ? {
-              value: mean + shiftHumanMeasure(name, sex, given.stature) + spread * dot(loadings, overKnee || HUMAN_BONE_MEASURES.has(name) ? bones : flesh)
+              value: mean + shiftHumanMeasure(name, sex, given.stature, ageYears) + spread * dot(loadings, overKnee || HUMAN_BONE_MEASURES.has(name) ? bones : flesh)
                 + (overKnee ? kneeBeyond : 0),
               // Few readers ask how far a person may lie from it, and each answer is a solution of its own.
               get deviation(): number {

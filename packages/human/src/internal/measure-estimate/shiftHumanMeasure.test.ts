@@ -41,9 +41,9 @@ describe.each(["female", "male"] as const)("the heights of a small %s person", (
     }
   });
 
-  test("leave the shoulders under the neck and grow without a jump", (): void => {
-    for (let stature: number = 900; stature < edge + 20; stature += 10) {
-      const [low, high] = [stature, stature + 10].map((one) => estimateHumanMeasures({ stature: one }, sex)) as [
+  test.each([["of no age", undefined, edge], ["of twelve years", 12, tall!]] as const)("leave the shoulders under the neck and grow without a jump in a person %s", (_, age, end): void => {
+    for (let stature: number = 900; stature < end + 20; stature += 10) {
+      const [low, high] = [stature, stature + 10].map((one) => estimateHumanMeasures({ stature: one }, sex, age)) as [
         ReturnType<typeof estimateHumanMeasures>, ReturnType<typeof estimateHumanMeasures>];
       for (const name of heights) {
         const gain: number = high[name].value - low[name].value;
@@ -66,6 +66,20 @@ describe.each(["female", "male"] as const)("the heights of a small %s person", (
         assert.ok(share > 0 && share < 0.08, `${name} grows by ${share.toFixed(3)} from ${stature} to ${stature + 10}`);
       }
     }
+  });
+
+  test("go over into those of the adults while the person grows", (): void => {
+    for (let stature: number = edge; stature < tall! + 20; stature += 10) {
+      const [low, high] = [stature, stature + 10].map((one) => estimateHumanMeasures({ stature: one }, sex, 12)) as [
+        ReturnType<typeof estimateHumanMeasures>, ReturnType<typeof estimateHumanMeasures>];
+      for (const name of measures) {
+        const share: number = high[name].value / low[name].value - 1;
+        // The lines of a foot and a kneecap end a little over the adults, where a person of that stature stops growing.
+        assert.ok(share > -0.005 && share < 0.08, `${name} grows by ${share.toFixed(3)} from ${stature} to ${stature + 10}`);
+      }
+    }
+    for (const name of measures) for (const [stature, age] of [[tall!, 12], [tall! - run!, 18], [tall! - run!, undefined]] as const)
+      assert.equal(shiftHumanMeasure(name, sex, stature, age), 0, name);
   });
 
   test("are those of the adults from the smallest of these on", (): void => {

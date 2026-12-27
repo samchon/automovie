@@ -58,7 +58,7 @@ export function humanBodyAnatomyPrepare(
     ...(fat !== null && fat.mass > 0 ? { extra: { mass: fat.mass } } : {}),
     ...(notes ? { notes } : {}),
   });
-  const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(known, sex);
+  const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(known, sex, params.body.ageYears);
   function likely(name: HumanMeasureName): number {
     return estimate[name].value;
   }
