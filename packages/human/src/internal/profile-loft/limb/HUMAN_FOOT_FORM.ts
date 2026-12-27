@@ -20,8 +20,10 @@ export const HUMAN_FOOT_FORM: IHumanLimbForm = {
     { place: 0.173, girth: { ballOfFootCircumference: 1.09 }, ratio: 0.741, square: 0.143, side: -0.228, front: -0.131 },
     { place: 0.413, girth: { ballOfFootCircumference: 1.027 }, ratio: 0.631, square: 0.143, side: -0.177, front: 0 },
     { place: 0.68, girth: { ballOfFootCircumference: 0.979 }, ratio: 0.53, square: 0.143, side: -0.17, front: 0.085 },
-    { place: 0.87, girth: { ballOfFootCircumference: 0.985 }, ratio: 0.47, square: 0.143, side: -0.15, front: 0.078 },
-    { place: 0.99, girth: { ballOfFootCircumference: 1 }, ratio: 0.45, square: 0.143, side: -0.138, front: 0.064, calipers: ["ballBreadth"] },
+    { place: 0.82, girth: { ballOfFootCircumference: 0.975 }, ratio: 0.48, square: 0.143, side: -0.155, front: 0.08 },
+    // The survey tapes and spans the ball over the first and the fifth head. Derived: their line passes 0.031 of the foot's
+    // length behind the joint of the second toe, which is 0.06 of this bone.
+    { place: 0.94, girth: { ballOfFootCircumference: 1 }, ratio: 0.455, square: 0.143, side: -0.14, front: 0.066, calipers: ["ballBreadth"] },
     { place: 1.1, girth: { ballOfFootCircumference: 0.8 }, ratio: 0.5, square: 0.143, side: -0.15, front: -0.25 },
   ],
   swellings: {
