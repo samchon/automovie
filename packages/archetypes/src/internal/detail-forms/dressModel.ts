@@ -42,7 +42,8 @@ export function dressModel<Id extends string, D extends string>(
   return Detail.apply(model, {
     detail,
     drawings: [
-      ...model.parts.flatMap(({ id, when, shape, ...part }): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, D>[] => {
+      ...model.parts.flatMap((part): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, D>[] => {
+        const { id, when, shape } = part;
         if (part.envelope || part.opacity === 0 || part.yields || soft.has(id)) return [];
         const row = rows.find(([name, dress, shapes]) =>
           name.test(id) && (shapes === "any" || suits(dress, shape.type)));

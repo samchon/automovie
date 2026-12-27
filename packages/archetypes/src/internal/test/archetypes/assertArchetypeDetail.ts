@@ -9,8 +9,11 @@ import type {
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 
+import { assertDetailSurface } from "./assertDetailSurface";
 import { prepareArchetype } from "./prepareArchetype";
+import { drawnPoints } from "./drawnPoints";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
+import { showsPart } from "./showsPart";
 
 /**
  * Compare one pair of declarations made with the same dimensions and seed.
@@ -25,6 +28,9 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
   detailed: readonly IAutoMovieModelPart[];
   /** Published part names whose visible geometry changed. */
   drawn: ReadonlySet<string>;
+  names: readonly string[];
+  before: ReturnType<typeof drawnPoints>;
+  after: ReturnType<typeof drawnPoints>;
   dimensions: IAutoMovieModelPublication.IRest["dimensions"];
   /** Least and greatest x, y and z of a named part at rest, as low and high detail show it. */
   extent: (name: string) => Record<"base" | "detailed", readonly number[]>;
@@ -63,18 +69,49 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
     };
     assert.deepEqual(pose(detail.reader), pose(base.reader));
   }
-  const grouped: boolean = !!high.drawings?.some(({ form }) =>
-    form.type === "group" || (form.type === "finish" && several(form)));
+  const enabled = ({ when }: IAutoMovieModelDeclaration.IOccurrence): boolean =>
+    !when || ("axis" in when ? [when] : when).every(({ axis, option }) => {
+      const selected = detail.model.provenance.models[axis];
+      return typeof option === "string" ? option === selected : selected !== undefined && option.includes(selected);
+    });
+  const active = (high.drawings ?? []).filter(enabled);
+  const names = active.map(({ part }) => typeof part === "string" ? part : part.path[0]!);
+  const images = new Map<string, string>();
+  for (const { pairs } of (high.mirrors ?? []).filter(enabled))
+    for (const [from, to] of Object.entries(pairs)) {
+      if (!names.includes(from) || high.parts.some((part) => part.id === to && enabled(part))) continue;
+      names.push(to);
+      images.set(to, images.get(from) ?? from);
+    }
+  const occurrences = new Map<string | null, number>();
   let changed: boolean = false;
   const drawn: Set<string> = new Set();
   for (const [i, { id, geometry }] of parts.entries()) {
-    if (isDeepStrictEqual(geometry, original[i]!.geometry)) continue;
     const name = parts[i]!.name;
+    const ordinal = occurrences.get(name) ?? 0;
+    occurrences.set(name, ordinal + 1);
+    if (isDeepStrictEqual(geometry, original[i]!.geometry)) continue;
     if (name !== null) drawn.add(name);
     assert.ok(geometry.type === "mesh", id);
-    checkSurface(geometry.mesh, id, grouped);
-    const silhouette = (reader: IAutoMovieModelReader): number[] => {
-      const { mesh } = requireArchetypeFixture(reader.read({ type: "mesh", part: id, state: {} }));
+    const grouped = active.some(({ part, form }, j) => {
+      if (form.type !== "group" && !(form.type === "finish" && several(form))) return false;
+      const target = names[j]!;
+      if (!showsPart(high, target, name, base.model.dimensions) && !names.some((alias) =>
+        images.get(alias) === target && showsPart(high, alias, name, base.model.dimensions))) return false;
+      if (typeof part === "string" || part.feature === undefined) return true;
+      return typeof part.feature === "number" ? part.feature === ordinal :
+        high.parts.find(({ id }) => id === target)?.features?.[part.feature] === ordinal;
+    });
+    assertDetailSurface(geometry.mesh, id, grouped);
+    const read = (reader: IAutoMovieModelReader): IAutoMovieMesh => {
+      const result = reader.read({ type: "mesh", part: id, state: {} });
+      assert.deepEqual(result.warnings ?? [], []);
+      return requireArchetypeFixture(result).mesh;
+    };
+    const plain = read(base.reader);
+    const own = read(detail.reader);
+    if (changed) continue;
+    const silhouette = (mesh: IAutoMovieMesh): number[] => {
       const extents: number[] = [];
       for (const x of [-1, 0, 1])
         for (const y of [-1, 0, 1])
@@ -88,14 +125,15 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
           }
       return extents;
     };
-    const before: number[] = silhouette(base.reader);
+    const before: number[] = silhouette(plain);
     // Require a projected change beyond roundoff at the model's coordinate scale.
-    changed ||= silhouette(detail.reader).some((value, i) =>
+    changed = silhouette(own).some((value, i) =>
       Math.abs(value - before[i]!) > 64 * Number.EPSILON * Math.max(1, Math.abs(value), Math.abs(before[i]!)));
     // A hollow such as a gutter leaves the silhouette and takes from the volume.
-    const [own, plain] = [detail, base].map(({ reader }) =>
-      enclosed(requireArchetypeFixture(reader.read({ type: "mesh", part: id, state: {} })).mesh));
-    changed ||= Math.abs(own! - plain!) > 1e-9 * Math.abs(plain!);
+    if (!changed) {
+      const volume = enclosed(plain);
+      changed = Math.abs(enclosed(own) - volume) > 1e-9 * Math.abs(volume);
+    }
   }
   assert.ok(changed, "At least one rigid silhouette or volume must change");
   const extent = (name: string): Record<"base" | "detailed", readonly number[]> => {
@@ -113,7 +151,10 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
     };
     return { base: read(base.reader, original), detailed: read(detail.reader, parts) };
   };
-  return { base: original, detailed: parts, drawn, dimensions: base.model.dimensions, extent };
+  for (const image of images.keys())
+    assert.ok([...drawn].some((id) => showsPart(high, image, id, base.model.dimensions)), image);
+  return { base: original, detailed: parts, drawn, names,
+    before: drawnPoints(low, base), after: drawnPoints(high, detail), dimensions: base.model.dimensions, extent };
 }
 
 /** The volume in a closed surface. */
@@ -133,45 +174,4 @@ function several({ bodies }: IAutoMovieModelDeclaration.IBind<IAutoMovieModelDra
     repeat !== undefined || (form.type === "finish" && several(form)));
 }
 
-/**
- * Pair seams by position, including separate vertices for cap and wall normals. Bodies of
- * a group or a finish may share an edge, which then belongs to each of them.
- */
-function checkSurface(mesh: IAutoMovieMesh, id: string, grouped: boolean): void {
-  const { positions: p, indices, normals } = mesh;
-  assert.ok(normals && normals.length === p.length && !mesh.skin, id);
-  assert.ok(p.every(Number.isFinite) && normals.every(Number.isFinite), id);
-  const vertices: Map<string, number> = new Map();
-  const ids: number[] = [];
-  for (let i: number = 0; i < p.length; i += 3) {
-    const key: string = `${p[i]},${p[i + 1]},${p[i + 2]}`;
-    if (!vertices.has(key)) vertices.set(key, vertices.size);
-    ids.push(vertices.get(key)!);
-  }
-  const edges: Map<number, number> = new Map();
-  let volume: number = 0;
-  const count: number = indices?.length ?? ids.length;
-  const edge = (a: number, b: number): number => a * vertices.size + b;
-  for (let i: number = 0; i < count; i += 3) {
-    const a: number = 3 * (indices?.[i] ?? i);
-    const b: number = 3 * (indices?.[i + 1] ?? i + 1);
-    const c: number = 3 * (indices?.[i + 2] ?? i + 2);
-    const cross = (j: number, k: number): number =>
-      (p[b + j]! - p[a + j]!) * (p[c + k]! - p[a + k]!) -
-      (p[b + k]! - p[a + k]!) * (p[c + j]! - p[a + j]!);
-    const x: number = cross(1, 2);
-    const y: number = cross(2, 0);
-    const z: number = cross(0, 1);
-    const normal = (j: number): number => normals[a + j]! + normals[b + j]! + normals[c + j]!;
-    assert.ok(x * normal(0) + y * normal(1) + z * normal(2) > 0, `${id} triangle ${i / 3}`);
-    volume += (p[a]! - p[0]!) * x + (p[a + 1]! - p[1]!) * y + (p[a + 2]! - p[2]!) * z;
-    for (const [from, to] of [[a, b], [b, c], [c, a]] as const) {
-      const key: number = edge(ids[from / 3]!, ids[to / 3]!);
-      assert.ok(grouped || !edges.has(key), `${id} duplicate oriented edge`);
-      edges.set(key, (edges.get(key) ?? 0) + 1);
-    }
-  }
-  for (const [key, times] of edges)
-    assert.equal(edges.get(edge(key % vertices.size, Math.floor(key / vertices.size))), times, `${id} open edge`);
-  assert.ok(volume > 0 && Number.isFinite(volume), `${id} signed volume`);
-}
+

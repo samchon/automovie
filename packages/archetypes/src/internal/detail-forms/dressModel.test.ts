@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { quantity } from "../authored-measures/quantity";
+import { carveInstrument } from "../stringed-instruments/carveInstrument";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 import type { IDetailForm } from "./IDetailForm";
 import { ROUND_DRESSES } from "./ROUND_DRESSES";
@@ -82,6 +83,37 @@ describe("dressModel", (): void => {
     // The foot is as thick as the leg, and the tube above it is thinner.
     const foot = points("leg").filter(({ y }) => y < 0.02);
     assert.ok(Math.abs(Math.min(...foot.map(({ y }) => y))) <= 1e-3);
+  });
+
+  test("reads no part and builds no extra form until high detail is selected", (): void => {
+    let reads = 0;
+    let additions = 0;
+    const sample = {
+      ...model,
+      get parts(): typeof model.parts { reads++; return model.parts; },
+    };
+    const stated = () => { additions++; return []; };
+    for (const detail of [undefined, "low"] as const)
+      assert.equal(dressModel(sample, detail, ROWS, stated), sample);
+    assert.equal(reads, 0);
+    assert.equal(additions, 0);
+    const high = dressModel(sample, "high", ROWS, stated);
+    assert.equal(additions, 1);
+    assert.ok(reads > 0);
+    assert.deepEqual(high.drawings!.map(({ part }) => part), ["box", "plate", "ring", "knob", "ball", "leg"]);
+  });
+
+  test("a low instrument still states wood roughness without replacing the authored finish", (): void => {
+    const sample = { ...model, parts: [
+      { ...model.parts[0]!, id: "string1Post", roughness: 0.25 },
+      { ...model.parts[1]!, id: "string1Gear" },
+    ] };
+    for (const detail of [undefined, "low", "high"] as const) {
+      const instrument = carveInstrument({ ...sample }, detail);
+      assert.deepEqual(instrument.parts.map(({ roughness }) => roughness), [0.25, 0.8]);
+      assert.deepEqual(instrument.drawings?.map(({ part }) => part) ?? [],
+        detail === "high" ? ["string1Post", "string1Gear"] : []);
+    }
   });
 
   test("leaves a model without the option as it is, and a part that no row names", (): void => {
