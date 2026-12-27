@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
-import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { acceptStaged } from "../test/acceptStaged";
+import { countTravels } from "../test/countTravels";
 import { playStated } from "../test/playStated";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
@@ -50,28 +50,22 @@ test("near readings share ranked pairs unless the requested gap rises", (): void
 });
 
 test("the way over a part of the time is prepared when a second of it is asked, and once", (): void => {
-  const movement = pass();
-  const prepare = vi.spyOn(AutoMovieKinematicsLinkTravel, "prepare");
-  try {
-    const calls = (): number => prepare.mock.calls.length;
-    const reader = prepareReader(movement) as AutoMovieKinematicsClearanceMeasuring.IReader;
-    assert.equal(reader.during({ start: 0, end: 2 }).length, 2);
-    assert.ok(reader.seconds({ start: 0, end: 2 }).length > 0);
-    assert.equal(calls(), 0);
-    const gapAt = (second: number): number => reader.at({ second, side: "right", named: [] }).pairs[0]!.pair.gap;
-    assert.deepEqual([0.8, 0.9, 0.95].map(gapAt), [0.01, 0.01, 0.01]);
-    assert.equal(calls(), 1);
-    assert.deepEqual([1.1, 1.2, 0.8].map(gapAt), [0.05, 0.05, 0.01]);
-    assert.equal(calls(), 2);
+  const { movement, travels } = countTravels(pass(), 1);
+  const reader = prepareReader(movement) as AutoMovieKinematicsClearanceMeasuring.IReader;
+  assert.equal(reader.during({ start: 0, end: 2 }).length, 2);
+  assert.ok(reader.seconds({ start: 0, end: 2 }).length > 0);
+  assert.equal(travels(), 0);
+  const gapAt = (second: number): number => reader.at({ second, side: "right", named: [] }).pairs[0]!.pair.gap;
+  assert.deepEqual([0.8, 0.9, 0.95].map(gapAt), [0.01, 0.01, 0.01]);
+  assert.equal(travels(), 1);
+  assert.deepEqual([1.1, 1.2, 0.8].map(gapAt), [0.05, 0.05, 0.01]);
+  assert.equal(travels(), 2);
 
-    // Whoever asks only which pairs count when gets them without any way.
-    const stages = prepareReader(movement, "stages");
-    assert.deepEqual(stages.during({ start: 0, end: 2 }), reader.during({ start: 0, end: 2 }));
-    assert.deepEqual(stages.seconds({ start: 0.5, end: 2 }), reader.seconds({ start: 0.5, end: 2 }));
-    assert.equal(calls(), 2);
-  } finally {
-    prepare.mockRestore();
-  }
+  // Whoever asks only which pairs count when gets them without any way.
+  const stages = prepareReader(movement, "stages");
+  assert.deepEqual(stages.during({ start: 0, end: 2 }), reader.during({ start: 0, end: 2 }));
+  assert.deepEqual(stages.seconds({ start: 0.5, end: 2 }), reader.seconds({ start: 0.5, end: 2 }));
+  assert.equal(travels(), 2);
 });
 
 test("seconds in any order have the places of a reader that is asked for each one alone", (): void => {
