@@ -53,6 +53,19 @@ test.each(["averageWoman", "averageMan", "heavyMan", "smallWoman", "child"] as c
     // it at the joint on six scanned adults (PMC8079810).
     if (name === "averageWoman" || name === "averageMan") assert.ok(breadths[joint]! >= 0.92 * breadths.at(-1)!, told);
     breadths.slice(1).forEach((breadth, i) => assert.ok((i < least ? breadths[i]! - breadth : breadth - breadths[i]!) > -SEEN, told));
+    // The ulna lies under the skin from the olecranon to the wrist, so the back of a forearm is nearly straight. Its muscles swell before it.
+    const lower: AutoMovieVector3Tuple = V.unit(V.sub(wrist!, elbow!))!;
+    const upper: AutoMovieVector3Tuple = V.sub(elbow!, shoulder!);
+    const behind: AutoMovieVector3Tuple = V.unit(V.sub(upper, V.scale(lower, V.dot(upper, lower))))!;
+    const back: { readonly way: number; readonly off: number }[] = sketches.arm!.rows.map((row) => {
+      const offs: AutoMovieVector3Tuple[] = row.map((point) => V.sub(point, elbow!));
+      const last: AutoMovieVector3Tuple = offs.reduce((far, off) => (V.dot(off, behind) > V.dot(far, behind) ? off : far));
+      return { way: V.dot(last, lower) / V.distance(elbow!, wrist!), off: V.dot(last, behind) };
+    }).filter(({ way }) => way >= 0.1 && way <= 0.9);
+    const [start, end] = [back[0]!, back.at(-1)!];
+    const bow: number[] = back.map(({ way, off }) => off - start.off - (end.off - start.off) * (way - start.way) / (end.way - start.way));
+    // Own: 5 mm on an adult forearm of 270 mm. A bow of 9.5 mm showed as a line round the arm.
+    assert.ok(Math.max(...bow) <= 0.018 * V.distance(elbow!, wrist!), back.map(({ way, off }) => `${way.toFixed(2)}: ${off.toFixed(1)}`).join(", "));
     // A forearm swells to both sides alike.
     const middles: { readonly way: number; readonly aside: number }[] = sections.filter(({ way }) => way >= 0);
     assert.ok(middles.every(({ aside }) => Math.abs(aside) <= MIDDLE), middles.map(({ way, aside }) => `${way.toFixed(0)}: ${aside.toFixed(2)}`).join(", "));
