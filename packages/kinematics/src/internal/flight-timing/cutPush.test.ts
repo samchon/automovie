@@ -53,7 +53,7 @@ describe("A push that is called off before it leaves the ground", (): void => {
     // Cut the same two-foot push on the floor and in the world, with two different end times.
     const horizons = jumping.soles.length === 2 ? [1.4, 2.1] : [1.4];
     for (const end of horizons)
-      for (const ground of jumping.soles.length === 2 ? [true, false] : [true])
+      for (const ground of [true, false])
         test(`${jumping.name} falls as its mass moves when nothing bears it any more (ground ${ground}, end ${end})`, () => {
           checkFall(jumping, end, ground);
         });
@@ -86,22 +86,35 @@ describe("A push that is called off before it leaves the ground", (): void => {
 
 function checkFall(jumping: Jumping, end: number, ground: boolean): void {
   const soles = linksOfSoles(jumping);
-  const links = jumping.rig.links.map((link) => soles.has(link.id) ? { ...link, solids: [] } : link);
-  inspect(play({ ...jumping, rig: { ...jumping.rig, links } }, end, ground), ({ before, after }) => {
-    const { centre, velocity } = before(CUT, "left");
+  const links: IAutoMovieRig["links"] = jumping.rig.links.map((link) => soles.has(link.id) ? { ...link, solids: [] } : link);
+  inspect(play({ ...jumping, rig: { ...jumping.rig, links } }, end, ground), ({ before, after, reaction }) => {
+    const { centre, velocity, mass } = before(CUT, "left");
     assert.ok(velocity.y > 0, "the push has begun");
     const { gravity, tolerance } = TRIAL_SETTING;
     // A velocity error over the whole observation must fit within the distance budget.
     const elapsed = 1.1 - CUT;
+    const touches = ground && jumping.soles.length !== 2;
     for (const passed of [0, 0.1, 0.25, elapsed]) {
       const { centre: there, velocity: speed } = after(CUT + passed, "right");
-      for (const axis of ["x", "y", "z"] as const) {
-        near(there[axis], centre[axis] + velocity[axis] * passed + gravity[axis] * passed * passed / 2, tolerance.distance, `${axis} ${passed} s behind the cut`);
-        near(speed[axis], velocity[axis] + gravity[axis] * passed, tolerance.distance / elapsed, `speed along ${axis} after ${passed} s`);
+      for (const [index, axis] of (["x", "y", "z"] as const).entries()) {
+        const { impulse, moment } = reaction(CUT + passed, index);
+        // Even without the soles, the upper legs and the drive's box
+        // eventually hit the ground. No support acts before 0.85 s.
+        if (touches && passed === elapsed) {
+          if (axis === "y") assert.ok(impulse > 0 && moment > 0, "the floor arrests the fall");
+        } else {
+          assert.equal(impulse, 0);
+          assert.equal(moment, 0);
+        }
+        near(there[axis] - moment / mass, centre[axis] + velocity[axis] * passed + gravity[axis] * passed * passed / 2, tolerance.distance, `${axis} ${passed} s behind the cut`);
+        near(speed[axis] - impulse / mass, velocity[axis] + gravity[axis] * passed, tolerance.distance / elapsed, `speed along ${axis} after ${passed} s`);
       }
     }
     const later = after(1.1, "right");
-    assert.ok(later.centre.z < 0.2, "no travel to the canceled landing");
+    // The four-foot stance is centred 0.5 m ahead of the root.
+    const middle = jumping.soles.reduce((sum, [, , z]) => sum + z, 0) / jumping.soles.length;
+    assert.ok(later.centre.z - middle < 0.2, "no travel to the canceled landing");
+    assert.ok(Math.abs(later.centre.z - centre.z) < 0.2, "less than 0.2 m of travel after the cut");
     assert.ok(later.centre.y < centre.y, "no launch after the cut");
   });
 }
@@ -197,6 +210,26 @@ function play(jumping: Jumping, horizon = 1.4, ground = true): IPlayedCut {
       return sum - force[1]!;
     }, 0);
   };
+  // collectLoads reports the force received by the floor as a constant on
+  // each frame. Its opposite changes the falling body's momentum. The same
+  // impulse times the remaining time from the frame midpoint changes m*x.
+  const reaction = (second: number, axis: number) => {
+    let impulse = 0;
+    let moment = 0;
+    for (const { run } of behind.movement.runs)
+      for (const { body, force } of run.loads) {
+        if (!ground || body !== 0) continue;
+        for (let index = 0; index + 1 < force.times.length; ++index) {
+          const start = Math.max(CUT, force.times[index]!);
+          const stop = Math.min(second, force.times[index + 1]!);
+          if (stop <= start) continue;
+          const push = -force.coefficients[12 * index + 4 * axis]! * (stop - start);
+          impulse += push;
+          moment += push * (second - (start + stop) / 2);
+        }
+      }
+    return { impulse, moment };
+  };
   /** How deep the round lower ends of the legs lie in the ground, and how fast the joints turn. */
   const legsIn = ({ timed: { passes: own, staging: read }, movement }: typeof front) => (at: number, side: "left" | "right") => {
     const pose = acceptStaged(readPose({ passes: own, staging: read, pieces: movement.pieces, bodies: [jumper], second: at, side }));
@@ -218,7 +251,7 @@ function play(jumping: Jumping, horizon = 1.4, ground = true): IPlayedCut {
   };
   const [legsBefore, legsAfter] = [legsIn(front), legsIn(behind)];
   return {
-    before, after, bears,
+    before, after, bears, reaction,
     facts: () => JSON.stringify({
       legs: [legsBefore(CUT, "left"), ...[0, 0.001, 0.005, 0.01, 0.05].map((passed) => legsAfter(CUT + passed, "right"))],
       bears: [0, 0.001, 0.002, 0.005, 0.01].map((passed) => bears(CUT + passed)), speeds: [0.001, 0.005, 0.01].map((passed) => after(CUT + passed, "right").velocity.y),
@@ -240,5 +273,7 @@ interface IPlayedCut {
 
   /** Newtons with which the ground pushes up what moves by itself behind the cut. */
   readonly bears: (second: number) => number;
+  /** Opposite of the floor's impulse and its time integral since the cut, in N s and N s squared. */
+  readonly reaction: (second: number, axis: number) => { readonly impulse: number; readonly moment: number };
   readonly facts: () => string;
 }
