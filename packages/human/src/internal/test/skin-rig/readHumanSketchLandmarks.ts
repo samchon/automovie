@@ -14,6 +14,9 @@ interface ILandmarks {
   /** The trunk and the left thigh, which the tapes of the hip go round. */
   readonly hips: readonly Rows[];
 
+  /** Right thigh in its own left-facing coordinates. */
+  readonly right: readonly Rows[];
+
   /** Height at which the buttocks stand out most. */
   readonly seat: number;
 
@@ -26,15 +29,16 @@ interface ILandmarks {
 
 /** Find the levels at which the survey takes the seat and the waist on a drawn body. */
 export function readHumanSketchLandmarks(
-  { trunk, leg }: Readonly<Record<string, IHumanSkinSketch>>,
+  { trunk, leg, "leg.right": other }: Readonly<Record<string, IHumanSkinSketch>>,
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
   stated: Pick<IAutoMovieHumanBodyMeasures, "glutealFurrowHeight" | "underbustCircumference" | "waistCircumference" | "waistHeight">,
 ): ILandmarks {
   assert.ok(trunk && leg);
   const hips: readonly Rows[] = [trunk.rows, leg.rows];
+  const right: readonly Rows[] = [(other ?? leg).rows];
   const seat: number = findHumanLevel(
-    stated.glutealFurrowHeight, joints.spine![1], (height) => -Math.min(...sliceHumanSkin(height, hips).map(([, z]) => z)));
-  const girthAt = (height: number): number => readHumanHip(height, [trunk.rows])[0];
+    stated.glutealFurrowHeight, joints.spine![1], (height) => -Math.min(...sliceHumanSkin(height, hips, right).map(([, z]) => z)));
+  const girthAt = (height: number): number => readHumanHip(height, [trunk.rows], [])[0];
   const { height: waist }: { readonly height: number } = findHumanWaistLevel(girthAt, (joints.hips![1] + joints.spine![1]) / 2, joints.chest![1], stated, 0);
-  return { hips, seat, waist: { y: waist, girth: girthAt(waist) }, highHip: readHumanHip((seat + waist) / 2, hips)[0] };
+  return { hips, right, seat, waist: { y: waist, girth: girthAt(waist) }, highHip: readHumanHip((seat + waist) / 2, hips, right)[0] };
 }

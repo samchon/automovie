@@ -21,6 +21,8 @@ import { readHumanSketchLandmarks } from "../../test/skin-rig/readHumanSketchLan
 import { readHumanSkinMeasures } from "../../test/skin-rig/readHumanSkinMeasures";
 import { triangulateHumanSketches } from "../../test/skin-rig/triangulateHumanSketches";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
+import { reflectHumanJoints } from "../reflectHumanJoints";
+import { selectHumanLimbs } from "../limb/selectHumanLimbs";
 import { floorHumanChin } from "../face/floorHumanChin";
 import { sketchHumanSkin } from "../sketchHumanSkin";
 import { layHumanTrunk } from "./layHumanTrunk";
@@ -193,7 +195,7 @@ function draw(name: Name, survey: (typeof SURVEYS)[number]) {
 function landmarks({ joints, stated, sketches, notes }: ReturnType<typeof draw>): void {
   const { arm, trunk } = sketches;
   assert.ok(arm && trunk);
-  const { hips, seat, waist, highHip } = readHumanSketchLandmarks(sketches, joints, stated);
+  const { hips, right, seat, waist, highHip } = readHumanSketchLandmarks(sketches, joints, stated);
   const delta = V.sub(joints.leftLowerArm!, joints.leftUpperArm!);
   // The armpit's height is taken with a hanging arm, so it lies that far down the bone of a raised one.
   const top = V.add(joints.leftUpperArm!, V.scale(V.unit(delta)!, joints.leftUpperArm![1] - stated.axillaHeight));
@@ -208,7 +210,7 @@ function landmarks({ joints, stated, sketches, notes }: ReturnType<typeof draw>)
   }
   const observed = {
     highHipCircumference: highHip,
-    hipCircumference: readHumanHip(seat, hips)[0],
+    hipCircumference: readHumanHip(seat, hips, right)[0],
     waistCircumference: waist.girth,
     backNeckToWaist: back,
     axillaryArmCircumference: tape(arm.rows, top, delta),
@@ -224,10 +226,11 @@ function landmarks({ joints, stated, sketches, notes }: ReturnType<typeof draw>)
     const findings = notes.filter((note: IAutoMovieConstructionDiagnostic) => note.detail.includes(key));
     return [{ key, error, findings }];
   });
+  if (!misses.length) return;
   const course: string[] = Array.from({ length: 21 }, (_, i) => {
     const y: number = stated.glutealFurrowHeight + i * (waist.y - stated.glutealFurrowHeight) / 20;
-    const back: number = Math.min(...sliceHumanSkin(y, hips).map(([, z]) => z));
-    return `y ${y.toFixed(1)}: ${[...readHumanHip(y, hips), back].map((size) => size.toFixed(1)).join(" ")}`;
+    const back: number = Math.min(...sliceHumanSkin(y, hips, right).map(([, z]) => z));
+    return `y ${y.toFixed(1)}: ${[...readHumanHip(y, hips, right), back].map((size) => size.toFixed(1)).join(" ")}`;
   });
   assert.deepEqual(misses, [], [
     JSON.stringify(misses), `stature ${stated.stature}, seat ${seat}, crotch ${joints.leftFoot![1] + stated.inseam}, waist stated at ${stated.waistHeight}`,
@@ -248,10 +251,12 @@ function crossings({ joints, stated, sketches, notes, chin }: ReturnType<typeof 
     { sketch: sketches["leg.right"] ?? sketches.leg!, owner: "leg.right", mirrored: true },
     { sketch: sketches.foot!, owner: "leg.left.foot" },
   ];
+  const tapes: string[] = [];
   const errors = compareHumanSketchMeasures(stated, notes, (flip) => readHumanSkinMeasures({
-    ...triangulateHumanSketches(parts, flip), joints, stated, chin,
+    ...triangulateHumanSketches(parts, flip), joints, stated, chin, separateTrunk: true,
+    onBust: (height, face, owner, length) => tapes.push(`flip=${flip} y=${height} face=${face} ${owner} length=${length} mm`),
   }));
-  assert.deepEqual(errors, []);
+  assert.deepEqual(errors, [], errors.length ? [...errors, ...tapes].join("\n") : undefined);
 }
 
 test.each(PEOPLE)(
@@ -306,7 +311,9 @@ function independent({ joints, stated, body, sketches, chin }: ReturnType<typeof
     if (part === "trunk") {
       // The same chin and clearance must hold on both sides of this comparison.
       const trunk = layHumanTrunk(joints, altered, notes, undefined, chin);
-      const torso = draw.torso(trunk, draw.leg(trunk, joints, []));
+      const mirror = reflectHumanJoints(joints);
+      const torso = draw.torso(trunk, draw.leg(trunk, joints, []),
+        mirror && selectHumanLimbs(joints, mirror, false).leg ? draw.leg(trunk, mirror, []) : undefined);
       draw.back(torso, notes);
       after = torso.rows;
     } else {
@@ -314,7 +321,9 @@ function independent({ joints, stated, body, sketches, chin }: ReturnType<typeof
       notes.push(...hand.told);
       after = hand.arm.rows;
     }
-    return notes.some(({ detail }) => detail.includes(key)) || after.length !== before.length ||
+    const reported = notes.some(({ detail }) => detail.includes(key));
+    if (key === "wristSkinBreadth") return reported;
+    return (key === "backNeckToWaist" && reported) || after.length !== before.length ||
       after.some((row, i) => row.length !== before[i]!.length || row.some((point, j) =>
         point.some((value, axis) => !Object.is(value, before[i]![j]![axis]))));
   }
