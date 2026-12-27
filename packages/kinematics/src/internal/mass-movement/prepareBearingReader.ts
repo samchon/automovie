@@ -32,6 +32,7 @@ import { measureRegionReserve } from "./measureRegionReserve";
 import { measureSupportRegion } from "./measureSupportRegion";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { prepareLevelFrame } from "./prepareLevelFrame";
+import { preparePlainReserve } from "./preparePlainReserve";
 import { preparePyramidSeparation } from "./preparePyramidSeparation";
 import { prepareRoundSupport } from "./prepareRoundSupport";
 import { prepareWeightSpread } from "./prepareWeightSpread";
@@ -111,6 +112,7 @@ export function prepareBearingReader(
   const region: ILoadRegion | null = plain
     ? boundLoadPlaces(places, near)
     : null;
+  let plainReserve: ReturnType<typeof preparePlainReserve> | undefined;
   const rough: readonly number[] = contacts.map(
     ({ friction }) => friction ?? 0,
   );
@@ -506,6 +508,8 @@ export function prepareBearingReader(
     const place: ILevelPoint = { x: x - awayX, z: z - awayZ };
     if (twist > maxTwistFactor * push.y)
       return { success: true, value: -Infinity };
+    if (!exact && twist === 0 && region.corners.length >= 3)
+      return { success: true, value: (plainReserve ??= preparePlainReserve(region, near))(place) };
     const reserve: IRegionReserve = measureRegionReserve(region, place, near);
     if (twist === 0)
       return { success: true, value: reserve.reserve };
