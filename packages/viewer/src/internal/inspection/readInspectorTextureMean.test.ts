@@ -76,3 +76,14 @@ describe("readInspectorTextureMean", (): void => {
     assert.equal(readInspectorTextureMean(new THREE.Texture(), false), null);
   });
 });
+
+test("a small texture converts just the distinct bytes it uses", () => {
+  const texture = new THREE.DataTexture(Uint8Array.of(0, 255, 0, 255), 1, 1);
+  let reads = 0;
+  Object.defineProperty(texture, "colorSpace", {
+    get() { ++reads; return THREE.SRGBColorSpace; },
+  });
+  const mean = readInspectorTextureMean(texture, false);
+  assert.equal(mean?.getHex(), 0x00ff00);
+  assert.equal(reads, 2);
+});

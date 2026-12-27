@@ -25,21 +25,13 @@ export function readInspectorTextureMean(
   const { data, channels }: typeof pixels = pixels;
   const whole: number = data instanceof Float32Array ? 1 : 255;
   // Texels are bytes or already linear, so each byte is turned to light once.
-  const light: Float64Array | null =
-    whole === 1
-      ? null
-      : Float64Array.from({ length: 256 }, (
-        _: unknown,
-        byte: number,
-      ): number => {
-          const share: number = byte / whole;
-          return new THREE.Color().setRGB(
-            share,
-            share,
-            share,
-            texture.colorSpace,
-          ).r;
-        });
+  const light: number[] = [];
+  const color: THREE.Color = new THREE.Color();
+  function linear(value: number): number {
+    if (whole === 1) return value;
+    const share: number = value / whole;
+    return (light[value] ??= color.setRGB(share, share, share, texture.colorSpace).r);
+  }
   const sums: [number, number, number] = [0, 0, 0];
   let weight: number = 0;
   const texels: number = data.length / channels;
@@ -53,7 +45,7 @@ export function readInspectorTextureMean(
     // A texture with fewer channels leaves the others black, as a shader reads it.
     for (let channel: number = 0; channel < Math.min(3, channels); channel++) {
       const value: number = data[at + channel]!;
-      sums[channel]! += alpha * (light === null ? value : light[value]!);
+      sums[channel]! += alpha * linear(value);
     }
   }
   return weight === 0

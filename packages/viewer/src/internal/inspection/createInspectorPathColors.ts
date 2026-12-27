@@ -31,14 +31,22 @@ export function createInspectorPathColors(
       ({ path, color }: IAutoMovieMark): IDrawn => ({ path, color }),
     ),
   ];
+  const exact: Map<string, IDrawn[]> = new Map();
+  const below: Map<string, IDrawn[]> = new Map();
+  function include(index: Map<string, IDrawn[]>, path: string, part: IDrawn): void {
+    const group = index.get(path);
+    if (group) group.push(part);
+    else index.set(path, [part]);
+  }
+  for (const part of drawn) {
+    include(exact, part.path, part);
+    for (let at = part.path.indexOf("/"); at >= 0; at = part.path.indexOf("/", at + 1))
+      include(below, part.path.slice(0, at), part);
+  }
   const known: Map<string, IPathColors | null> = new Map();
   function compute(path: string): IPathColors | null {
-    const own: IDrawn[] = drawn.filter((entry): boolean => entry.path === path);
-    const parts: IDrawn[] =
-      own.length !== 0
-        ? own
-        : drawn.filter((entry): boolean => entry.path.startsWith(`${path}/`));
-    if (parts.length === 0) return null;
+    const parts = exact.get(path) ?? below.get(path);
+    if (!parts) return null;
     const colors: Set<number> = new Set();
     let textured: boolean = false;
     for (const part of parts) {
