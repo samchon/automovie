@@ -14,31 +14,25 @@ export function chainCurves(
   const first: IAutoMovieStagedCurve = curves[0]!;
   if (curves.length === 1) return first;
   const { kind, width } = first;
-  const coefficients: number[] = [];
+  const pieces: number = curves.reduce((sum: number, { times }): number => sum + times.length - 1, 0);
+  const times: Float64Array = new Float64Array(pieces + 1);
+  const coefficients: Float64Array = new Float64Array(4 * width * pieces);
+  times[0] = first.times[0]!;
+  let piece: number = 0;
   let end: readonly number[] | null = null;
   for (const curve of curves) {
-    const begin: readonly number[] = Array.from(
-      { length: width },
-      (_, component) => curve.coefficients[4 * component]!,
-    );
-    const turned: boolean =
-      kind === "attitude" &&
-        end !== null &&
-        begin.reduce((sum, value, index) => sum + value * end![index]!, 0) < 0;
-    const sign: number = turned ? -1 : 1;
-    for (const coefficient of curve.coefficients)
-      coefficients.push(sign * coefficient);
-    end = endOf(curve).map((value) => sign * value);
+    const at: number = 4 * width * piece;
+    times.set(curve.times.subarray(1), piece + 1);
+    coefficients.set(curve.coefficients, at);
+    piece += curve.times.length - 1;
+    if (kind !== "attitude") continue;
+    const turned: boolean = end !== null &&
+      end.reduce((sum: number, value: number, index: number): number => sum + curve.coefficients[4 * index]! * value, 0) < 0;
+    if (turned)
+      for (let index: number = at; index < 4 * width * piece; ++index) coefficients[index] = -coefficients[index]!;
+    end = turned ? endOf(curve).map((value) => -value) : endOf(curve);
   }
-  return {
-    kind,
-    width,
-    times: Float64Array.of(
-      first.times[0]!,
-      ...curves.flatMap((curve) => [...curve.times.subarray(1)]),
-    ),
-    coefficients: Float64Array.from(coefficients),
-  };
+  return { kind, width, times, coefficients };
 }
 
 function endOf(
