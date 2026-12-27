@@ -5,8 +5,8 @@
  * @param wear Nine numbers from `9 * cell` on: the matrix that takes the shape that it keeps back to the rest shape.
  */
 export function keepSlopes(
-  slopes: Float64Array,
-  wear: Float64Array,
+  slopes: ArrayLike<number>,
+  wear: ArrayLike<number>,
   cell: number,
 ): Float64Array {
   const out: Float64Array = new Float64Array(12);

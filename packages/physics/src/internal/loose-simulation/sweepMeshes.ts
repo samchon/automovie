@@ -44,6 +44,7 @@ import { meshSweepCost } from "./meshSweepCost";
 import { missMeshes } from "./missMeshes";
 import { moveRigid } from "./moveRigid";
 import { placeLooseLinks } from "./placeLooseLinks";
+import { prepareCellSlopes } from "./prepareCellSlopes";
 import { prepareSheetMatter } from "./prepareSheetMatter";
 import { pressFacets } from "./pressFacets";
 import { pressSolids } from "./pressSolids";
@@ -288,13 +289,17 @@ export function sweepMeshes(
       );
     },
   );
+  const gradients = meshes!.volumes.map(({ wear: from }, number) => {
+    const { slopes, sizes, volume } = shape.volumes[number]!;
+    return prepareCellSlopes(slopes, wear.subarray(from, from + 9 * sizes.length), tells || volume.yields !== undefined);
+  });
   const sizes: readonly Float64Array[] = meshes!.volumes.map(
-    ({ matter, wear: from }, number) => {
+    ({ matter }, number) => {
       const now = shape.volumes[number]!;
       return pressVolume(
         sweep,
         now,
-        wear.subarray(from, from + 9 * now.sizes.length),
+        gradients[number]!,
         activeOrders[matter]!.cells,
         settles ? 0 : (now.volume.retardation ?? 0) / length,
       );
@@ -695,6 +700,7 @@ export function sweepMeshes(
     missing = missMeshes(meshes!, shape, own.orders, sweep, wear, {
       strains,
       sizes,
+      gradients,
     }, settles, allThreadMatters, missScratch, allSingleMasks);
     for (const index of own.pairsHeld ?? []) {
       const { a, b, gap }: ILooseHold = holds[index]!;
@@ -815,7 +821,7 @@ export function sweepMeshes(
   const momenta: Float64Array = shoved
     ? readMomenta(rigids, states, end)
     : state.momenta;
-  const yielded: Float64Array = yieldMeshes(meshes!, shape, places, wear);
+  const yielded: Float64Array = yieldMeshes(meshes!, shape, places, wear, gradients);
   const radii: Float64Array = before.swept!.radii.some(
     (radius, point) => radius < one.radii[point],
   )

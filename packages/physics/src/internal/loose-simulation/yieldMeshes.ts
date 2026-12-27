@@ -5,7 +5,6 @@ import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseStrained } from "./ILooseStrained";
 import { createStrained } from "./createStrained";
 import { deformCell } from "./deformCell";
-import { keepSlopes } from "./keepSlopes";
 import { readPrincipal } from "./readPrincipal";
 import { strainFacet } from "./strainFacet";
 
@@ -27,6 +26,7 @@ export function yieldMeshes(
   shape: ILooseMeshShape,
   places: Float64Array,
   wear: Float64Array,
+  gradients: readonly ((cell: number) => Float64Array)[],
 ): Float64Array {
   let out: Float64Array = wear;
   function write(at: number, values: ArrayLike<number>): void {
@@ -55,14 +55,14 @@ export function yieldMeshes(
     }
   }
   for (const [number, { wear: from }] of meshes.volumes.entries()) {
-    const { first, sizes, slopes, volume: { yields }, mesh: { cells } } = shape.volumes[number];
+    const { first, sizes, volume: { yields }, mesh: { cells } } = shape.volumes[number];
     if (yields === undefined) continue;
     const own: Float64Array = wear.subarray(from, from + 9 * sizes.length);
     for (let cell: number = 0; cell < sizes.length; ++cell) {
       if (!(sizes[cell] > 0)) continue;
       const change: Float64Array = deformCell(
         places,
-        keepSlopes(slopes, own, cell),
+        gradients[number]!(cell),
         0,
         [0, 1, 2, 3].map((corner) => first + cells[4 * cell + corner]),
       );

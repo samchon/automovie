@@ -29,7 +29,7 @@ export function missMeshes(
   orders: readonly ILooseMeshOrder[],
   { places, before, length }: ILooseSweep,
   wear: Float64Array,
-  { strains, sizes: solved }: ISolved,
+  { strains, sizes: solved, gradients }: ISolved,
   settles: boolean = false,
   allThreadMatters?: readonly (readonly (ILooseThreadMatter | null)[])[],
   scratch?: IMissScratch,
@@ -198,7 +198,7 @@ export function missMeshes(
   }
   for (const [number, { matter, wear: from }] of meshes.volumes.entries()) {
     const { first, count, sizes, slopes, volume: { stiffness, contraction, retardation }, mesh: { cells } } = shape.volumes[number];
-    const stays: Float64Array = wear.subarray(from, from + 9 * sizes.length);
+    const stays = gradients ? null : wear.subarray(from, from + 9 * sizes.length);
     const lag: number = settles ? 0 : (retardation ?? 0) / length;
     const [rigidity, open]: [number, number] = [
       stiffness / (2 * (1 + contraction)),
@@ -213,7 +213,7 @@ export function missMeshes(
       const p2: number = first + cells[c4 + 2]!;
       const p3: number = first + cells[c4 + 3]!;
       const corners: readonly number[] = [p0, p1, p2, p3];
-      const kept = keepSlopes(slopes, stays, cell);
+      const kept = gradients ? gradients[number]!(cell) : keepSlopes(slopes, stays!, cell);
       const now: number = sizeOf(deformCell(places, kept, 0, corners)) - 1 - open;
       const old: number =
         lag > 0
@@ -263,6 +263,10 @@ export function missMeshes(
 
 /** What a small step solved. */
 interface ISolved {
+  /** Readers shared with the pressure solve when the same sweep also checks its residual. */
+  readonly gradients?: readonly ((cell: number) => Float64Array)[];
+
+
   /** The strains of each sheet as they were solved. */
   readonly strains: readonly ILooseStrain[];
 
