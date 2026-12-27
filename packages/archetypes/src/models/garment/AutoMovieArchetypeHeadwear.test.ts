@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { it } from "vitest";
 import { nclose } from "@automovie/config";
 
+import { assertGarmentGirth } from "../../internal/test/archetypes/assertGarmentGirth";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { AutoMovieArchetypeHeadwear as Head } from "./AutoMovieArchetypeHeadwear";
 import { AutoMovieArchetypeGarmentFabric as F } from "./AutoMovieArchetypeGarmentFabric";
@@ -16,6 +17,7 @@ it("joins every gore to the band with one entry and optional brim and ear flaps"
     const cut = cutGarment(Head.draft(undefined, { ...params, ...style }));
     assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
     assert.equal(cut.value.topology!.rims.length, 1);
+    if (!style.brim) assertGarmentGirth(cut.value, "mouth", params.girth);
     assert.equal(cut.value.topology!.seams.length, style.brim ? 21 : 18);
     const area = cut.value.outlines.filter((o) => o.panel.startsWith("gore")).reduce((sum, o) => sum + o.grossArea, 0);
     assert.ok(nclose(area, 0.042, 1e-10));

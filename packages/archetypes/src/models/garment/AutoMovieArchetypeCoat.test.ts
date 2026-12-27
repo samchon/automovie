@@ -65,7 +65,7 @@ function cut(params: AutoMovieArchetypeCoat.IParams): ReturnType<typeof cutGarme
 
 function sites(params: AutoMovieArchetypeCoat.IParams): string[] {
   const result = cut(params);
-  assert.ok(result.success, JSON.stringify(result));
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result));
   return result.value.sites.map(({ id }) => id).sort();
 }
 
@@ -124,7 +124,7 @@ describe("AutoMovieArchetypeCoat", (): void => {
 
   it("gives a zipped front one pull that climbs the teeth as they shut", (): void => {
     const result = cut({ ...KINDS[3]!, zip: true });
-    assert.ok(result.success, JSON.stringify(result));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result));
     const pull = result.value.sites.find(({ id }) => id === "zipPull")!;
     assert.equal(result.value.sites.filter(({ id }) => id === "zipPull").length, 1);
     assert.deepEqual(
@@ -146,7 +146,7 @@ describe("AutoMovieArchetypeCoat", (): void => {
   it("turns every collar down along one line from front to front", (): void => {
     for (const params of KINDS) {
       const result = cut(params);
-      assert.ok(result.success, JSON.stringify(result));
+      assert.ok(result.success, result.success ? "" : JSON.stringify(result));
       const { particles, folds } = result.value.topology!;
       assert.ok(folds!.every(({ degrees, edges }) => degrees === 180 && edges.length > 0));
       const uses: Map<number, number> = new Map();
@@ -159,7 +159,7 @@ describe("AutoMovieArchetypeCoat", (): void => {
 
   it("opens the collar and the lapel by one length and half a right angle at the notch", (): void => {
     const result = cut(KINDS[0]!);
-    assert.ok(result.success, JSON.stringify(result));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result));
     const { panels } = result.value.pattern;
     const run = (panel: string, id: string) => panels.find((one) => one.id === panel)!.edges.find((edge) => edge.id === id)!.points;
     // Both charts have the seam on the way from the neckline to the notch.
@@ -253,7 +253,7 @@ describe("AutoMovieArchetypeCoat", (): void => {
   it("cuts ribbed cuffs and a ribbed hem band in their own fabric", (): void => {
     const rib = { id: "rib-knit", density: 0.32, thickness: 0.0014, warp: 400, weft: 120, shear: 30, bending: 0.00004, damping: 0.02 } as const;
     const result = cut({ ...KINDS[3]!, cuffFabric: rib, hemFabric: rib, hemBand: 0.06 });
-    assert.ok(result.success, JSON.stringify(result));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result));
     const ribbed = result.value.pattern.panels.filter(({ fabric }) => fabric?.id === "rib-knit").map(({ id }) => id).sort();
     assert.deepEqual(ribbed, [
       "left.back.cuff", "left.back.hem", "left.front.cuff", "left.front.hem",

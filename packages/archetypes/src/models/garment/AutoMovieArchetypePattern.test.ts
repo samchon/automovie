@@ -19,7 +19,7 @@ const BLOCK: AutoMovieArchetypePattern.IBlock & Record<"waist", number> = {
 describe("AutoMovieArchetypePattern", (): void => {
   test("cuts one block's eased waist, dart intake, hem, length and gross area", (): void => {
     const result = cutGarment(AutoMovieArchetypePattern.draft(undefined, [BLOCK]));
-    assert.ok(result.success, JSON.stringify(result));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result));
     const cut = result.value;
     assert.equal(cut.pattern.panels.length, 1);
     const panel = cut.pattern.panels[0]!;
@@ -36,7 +36,7 @@ describe("AutoMovieArchetypePattern", (): void => {
     const cut = cutGarment(AutoMovieArchetypePattern.draft(undefined, [
       { ...BLOCK, hem: width, dart: undefined, allowance: 0.01 },
     ]));
-    assert.ok(cut.success, JSON.stringify(cut));
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut));
     const expectedWidth: number = width + 2 * 0.01;
     const expectedHeight: number = BLOCK.length + 2 * 0.01;
     assert.ok(nclose(cut.value.outlines[0]!.cutArea, expectedWidth * expectedHeight, 1e-9));

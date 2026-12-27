@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { assertGarmentFields } from "../../internal/test/archetypes/assertGarmentFields";
+import { assertGarmentGirth } from "../../internal/test/archetypes/assertGarmentGirth";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { AutoMovieArchetypeSock } from "./AutoMovieArchetypeSock";
 
@@ -25,8 +26,9 @@ function cut(change: Partial<AutoMovieArchetypeSock.IParams> = {}): ReturnType<t
 describe("AutoMovieArchetypeSock", (): void => {
   it("cuts two halves held at the cuff and names where hands take it", (): void => {
     const sock = cut();
-    assert.ok(sock.success, JSON.stringify(sock));
+    assert.ok(sock.success, sock.success ? "" : JSON.stringify(sock));
     assert.equal(sock.value.outlines.length, 2);
+    assertGarmentGirth(sock.value, "cuff", PARAMS.cuff);
     assert.equal(sock.value.holds.length, 1);
     assert.deepEqual(
       sock.value.sites.map(({ id }) => id).sort(),
@@ -36,7 +38,7 @@ describe("AutoMovieArchetypeSock", (): void => {
 
   it("turns a heel out behind the leg and keeps the length from heel to toe", (): void => {
     const sock = cut({ pouch: 0.03, heel: 0.04, toe: 0.07 });
-    assert.ok(sock.success, JSON.stringify(sock));
+    assert.ok(sock.success, sock.success ? "" : JSON.stringify(sock));
     // The right half's chart is not mirrored.
     const { edges } = sock.value.pattern.panels.find(({ id }) => id === "right")!;
     const start = (id: string) => edges.find((edge) => edge.id === id)!.points[0]!;
@@ -90,7 +92,7 @@ describe("AutoMovieArchetypeSock", (): void => {
     // its first and last chord normals (1, 15) and (15, 1) intersect at exact offset
     // `seam * (1 + sqrt(226)) / 16` past the corner `(ankle / 2, foot / 2)`.
     const sock = cut({ ankleHeight: 0.115 });
-    assert.ok(sock.success, JSON.stringify(sock));
+    assert.ok(sock.success, sock.success ? "" : JSON.stringify(sock));
     assert.equal(sock.value.outlines.length, 2);
     for (const outline of sock.value.outlines) assert.ok(outline.cutArea > outline.grossArea);
     const right = sock.value.outlines.find(({ panel }) => panel === "right")!;

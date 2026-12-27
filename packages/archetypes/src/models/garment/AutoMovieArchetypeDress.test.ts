@@ -101,7 +101,7 @@ describe("AutoMovieArchetypeDress", (): void => {
 
   it("sews the closed sleeved bodice to the skirt at the waist without an open waist rim", (): void => {
     const result = cutGarment(AutoMovieArchetypeDress.draft(undefined, dressParams()));
-    assert.ok(result.success, JSON.stringify(result));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result));
     const { seams, topology, sites, holds } = result.value;
     assert.equal(holds.length, 0);
     for (const id of ["waist.front.left", "waist.front.right", "waist.back.left", "waist.back.right"])
@@ -123,7 +123,7 @@ describe("AutoMovieArchetypeDress", (): void => {
         bodice: { ...bodice, sleeveless: true, left: { shoulder: 0.19 } },
       }),
     );
-    assert.ok(result.success, JSON.stringify(result));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result));
     const rims = result.value.topology!.rims.map(({ names }) => [...new Set(names)].sort()).sort();
     assert.deepEqual(rims, [["hem"], ["left.armhole"], ["neck"], ["right.armhole"]]);
     assert.deepEqual(
@@ -138,7 +138,7 @@ describe("AutoMovieArchetypeDress", (): void => {
         bodice: { closed: false, stations: [0.08, 0.18, 0.28] },
       })),
     );
-    assert.ok(buttoned.success, JSON.stringify(buttoned));
+    assert.ok(buttoned.success, buttoned.success ? "" : JSON.stringify(buttoned));
     assert.equal(buttoned.value.topology!.finishes!.find((f) => f.opening === "hem")!.plies, 3);
     assert.deepEqual(
       buttoned.value.solids!.map(({ id }) => id).sort(),
@@ -150,7 +150,7 @@ describe("AutoMovieArchetypeDress", (): void => {
         skirt: { gather: 1.4, pockets: { front: 0.14 } },
       })),
     );
-    assert.ok(gathered.success, JSON.stringify(gathered));
+    assert.ok(gathered.success, gathered.success ? "" : JSON.stringify(gathered));
     assert.equal(gathered.value.topology!.finishes!.find((f) => f.opening === "hem")!.plies, 2);
     assert.ok(gathered.value.sites.some(({ id }) => id === "frontLeftPocket"));
 
@@ -159,7 +159,7 @@ describe("AutoMovieArchetypeDress", (): void => {
         skirt: { zip: [0.25, 0.5, 0.75] },
       })),
     );
-    assert.ok(zipped.success, JSON.stringify(zipped));
+    assert.ok(zipped.success, zipped.success ? "" : JSON.stringify(zipped));
     assert.deepEqual(zipped.value.closures.map(({ id }) => id), ["zip.0", "zip.1", "zip.2"]);
     assert.deepEqual(zipped.value.solids!.map(({ id }) => id), ["zipPull"]);
     assert.deepEqual(
