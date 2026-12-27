@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import { PendingAudioBudget } from "./PendingAudioBudget";
 import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
 
 /** One sample of quiet audio counts as a silence interval at 8 Hz. */
@@ -100,7 +101,7 @@ describe("decodeDeliveryAudio", () => {
       { stdout: Buffer.alloc(1) },
     ]);
     assert.deepEqual(
-      await decodeDeliveryAudio("ffmpeg", [], 0, SILENCE, run, undefined, undefined, 16),
+      await decodeDeliveryAudio("ffmpeg", [], 0, SILENCE, run, undefined, undefined, new PendingAudioBudget(16)),
       {
         success: false,
         type: "uncovered",
@@ -109,6 +110,44 @@ describe("decodeDeliveryAudio", () => {
       },
     );
   });
+
+  for (const count of [8, 16])
+    test(`shares one PCM allowance among ${count} concurrent tracks`, async () => {
+      const pcm = stereo(new Array<number>(8).fill(0.5));
+      const budget = new PendingAudioBudget(count * pcm.length);
+      const waiting = Array.from({ length: count }, () => Promise.withResolvers<void>());
+      const run = (index: number): typeof runFfmpeg =>
+        async (_binary, _args, _accept, output): Promise<string> => {
+          output?.stdout?.(pcm);
+          await waiting[index]!.promise;
+          if (index === 0) throw new Error("broken log");
+          output?.stderr?.(FRAMES.join("\n") + "\n");
+          return "";
+        };
+      const tracks = waiting.map((_, i) =>
+        decodeDeliveryAudio("ffmpeg", [], i, SILENCE, run(i), undefined, undefined, budget));
+      const extra = () => decodeDeliveryAudio("ffmpeg", [], count, SILENCE, script([
+        { stdout: pcm }, { stderr: FRAMES.join("\n") },
+      ]), undefined, undefined, budget);
+      assert.deepEqual(await extra(), {
+        success: false,
+        type: "uncovered",
+        reason: `FFmpeg wrote ${(count + 1) * pcm.length} bytes of sound without naming its sample format; at most ${count * pcm.length} bytes are kept in memory`,
+      });
+      for (let i = count - 1; i >= 0; --i) {
+        waiting[i]!.resolve();
+        const result = await tracks[i]!;
+        if (i === 0)
+          assert.deepEqual(result, { success: false, type: "uncovered", reason: "broken log" });
+        else {
+          assert.ok(result.success);
+          assert.equal(result.index, i);
+        }
+        assert.ok((await extra()).success);
+      }
+      budget.reserve(count * pcm.length);
+      budget.release(count * pcm.length);
+    });
 
   test("reports the runner's failure as the reason the audio is uncovered", async () => {
     const run: typeof runFfmpeg = async (): Promise<string> => {

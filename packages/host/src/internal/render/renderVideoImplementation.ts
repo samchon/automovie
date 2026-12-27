@@ -26,6 +26,7 @@ import type { DeliveryLoudnessMeter } from "../delivery/DeliveryLoudnessMeter";
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
 import type { IDeliverySoundFormat } from "../delivery/IDeliverySoundFormat";
 import type { IDeliveryVideoLog } from "../delivery/IDeliveryVideoLog";
+import { PendingAudioBudget } from "../delivery/PendingAudioBudget";
 import { auditDeliveryFormat } from "../delivery/auditDeliveryFormat";
 import { auditDeliveryProfile } from "../delivery/auditDeliveryProfile";
 import { createDeliveryVideoLog } from "../delivery/createDeliveryVideoLog";
@@ -675,6 +676,7 @@ export async function renderVideoImplementation(
                   boxes,
                   props.host.render.AutoMovieRenderMp4SrgbColour,
                 )));
+          const pending = new PendingAudioBudget();
           return Promise.all(
             result.audio.map(
               async (
@@ -690,6 +692,7 @@ export async function renderVideoImplementation(
                       soundFormat,
                       thresholds.silence,
                       run,
+                      pending,
                     )
                   : {
                       success: false,

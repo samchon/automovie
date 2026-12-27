@@ -3,6 +3,7 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
 import type { IDeliveryDecode } from "./IDeliveryDecode";
+import { PendingAudioBudget } from "./PendingAudioBudget";
 import { createUnlistedAudio } from "./createUnlistedAudio";
 import type { IMp4File } from "./mp4/IMp4File";
 import { planDeliveryDecode } from "./planDeliveryDecode";
@@ -42,6 +43,7 @@ export async function decodeDelivery(
     // Finish shared I/O before starting the parallel decodes in listing order.
     const readTrack: Awaited<ReturnType<typeof prepareDeliveryAudioTracks>> =
       await prepareDeliveryAudioTracks(artifact, boxes);
+    const pending = new PendingAudioBudget();
     const audio: IAutoMovieDeliveryContentAudit.IStream[] = await Promise.all(
       decoded.audioIndices.map(
         (streamIndex: number, order: number): Promise<IAutoMovieDeliveryContentAudit.IStream> =>
@@ -52,6 +54,7 @@ export async function decodeDelivery(
             thresholds.silence,
             run,
             meter,
+            pending,
           ),
       ),
     );
