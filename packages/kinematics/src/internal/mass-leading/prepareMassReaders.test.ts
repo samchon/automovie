@@ -26,6 +26,8 @@ import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
 import { layWays } from "../way-playing/layWays";
+import { inertiaOf } from "./inertiaOf";
+import { inertiaOfMasses } from "./inertiaOfMasses";
 import { ledInStep } from "./ledInStep";
 import { moveMasses } from "./moveMasses";
 import { prepareMassReaders } from "./prepareMassReaders";
@@ -56,6 +58,29 @@ test("the same supports share mass readings only at the same signed time and sid
   const next = prepareMassReaders({ staging, passes }, pieces);
   assert.equal(valueOf(next([1])(0.5, "right")).mass.velocity.y, -0.1875);
   assert.equal(calls, 7);
+});
+
+test("the inertia of a common mass follows from its reading, without another sweep", (): void => {
+  const { staging, pieces } = createContext(playSquat(), null);
+  const base = bindPasses();
+  let calls: number = 0;
+  const passes: IPasses = {
+    ...base,
+    sweepTree: (props) => {
+      if (props.want.mass) ++calls;
+      return base.sweepTree(props);
+    },
+  };
+  // The poses come in the order of the bodies asked, and so do their masses.
+  for (const bodies of [[1], [0, 1], [1, 0]]) {
+    calls = 0;
+    const { pose, masses } = valueOf(prepareMassReaders({ staging, passes }, pieces)(bodies)(0.5, "right"));
+    assert.deepEqual(pose.bodies.map(({ body }) => body), bodies);
+    const inertia: Float64Array = inertiaOfMasses(masses, pose.bodies, 1);
+    assert.equal(calls, bodies.length);
+    assert.deepEqual(inertia, valueOf(inertiaOf(passes, staging, pose, 1)));
+    assert.equal(calls, 2 * bodies.length);
+  }
 });
 
 test("the slides reverse at one position and give two different velocities at the same second", (): void => {

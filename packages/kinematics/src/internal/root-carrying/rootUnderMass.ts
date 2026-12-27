@@ -25,6 +25,7 @@ import { addCurves } from "../least-work/addCurves";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassGroup } from "../mass-leading/IMassGroup";
 import type { IMassReader } from "../mass-leading/IMassReader";
+import { inertiaOfMasses } from "../mass-leading/inertiaOfMasses";
 import { massDuring } from "../mass-leading/massDuring";
 import { prepareMassReaders } from "../mass-leading/prepareMassReaders";
 import { readMass } from "../mass-leading/readMass";
@@ -252,6 +253,18 @@ export function rootUnderMass(
         ),
     );
   });
+  // What its turning is wrong by asks the contacts for a moment, which moves the load aside as well. Nothing
+  // resists a turn about any line by more than half of the sum of its inertias about three square ones.
+  let turning: number = Infinity;
+  if (fall > 0)
+    for (const record of masses) {
+      if (!phases.some(({ phase, contacts }) => phase === record.phase && contacts.length > 0)) continue;
+      const there: ReturnType<IMassReader> = massOf(record.bodies)(record.interval.start, "right");
+      if (!there.success) return there;
+      const { pose, masses: swept } = there.value;
+      const [x, y, z]: Float64Array = inertiaOfMasses(swept, pose.bodies, body);
+      turning = Math.min(turning, (2 * record.mass * fall * tolerance.distance) / (x! + y! + z!));
+    }
   const fitted: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval,
     bends: [
@@ -263,6 +276,7 @@ export function rootUnderMass(
     read,
     tolerance,
     ...(fall > 0 && heights.length > 0 ? { acceleration: (tolerance.distance * fall) / Math.max(...heights) } : {}),
+    ...(turning < Infinity ? { turning: AutoMovieGeometryMath.degrees(turning) } : {}),
     name: `The root of ${staging.bodies[body]!.id}`,
     tell: passes.tell,
   });
