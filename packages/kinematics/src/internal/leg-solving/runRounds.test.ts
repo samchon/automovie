@@ -6,6 +6,7 @@ import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IMovementScore } from "./IMovementScore";
 import type { IRound } from "./IRound";
 import { runRounds } from "./runRounds";
+import { scoreMovement } from "./scoreMovement";
 
 interface INamed extends IRound {
   readonly name: string;
@@ -108,6 +109,45 @@ describe("The rounds of one step", (): void => {
     ];
     const r2 = run((round) => smallLead[round]!);
     assert.deepEqual([r2.kept, r2.from, r2.ended], ["2", [null, "0", "1"], []]);
+  });
+
+  test("the score reads rounded support cells before deciding whether to repair again", (): void => {
+    const trial = (...rows: readonly number[][]) => run((index) => {
+      const weights = rows[index]!;
+      const peak = Math.max(...weights);
+      const score = scoreMovement({ statements: [] }, {
+        answers: { requirements: [], clearances: [], supports: [{
+          untested: [],
+          violations: [{
+            of: { type: "limit", body: "pad", part: "sole", field: "support", limit: { value: 0, unit: "m" } },
+            statement: -1, bodies: Int32Array.of(0), reads: [],
+            interval: { start: 0, end: (weights.length - 1) / 60 }, worst: weights.indexOf(peak) / 60,
+            remains: { value: peak * 0.001, unit: "m" }, weight: peak,
+            cells: { first: 0, weights: Float64Array.from(weights) },
+          }],
+        }] },
+      });
+      return scored(score, "momentum");
+    });
+    assert.deepEqual(trial([10], [9.99]), {
+      kept: "0", from: [null, "0"], ended: [{ kind: "momentum", rounds: 1 }], told: 0,
+    });
+    assert.deepEqual(trial([2], [1]), { kept: "1", from: [null, "0"], ended: [], told: 0 });
+    assert.deepEqual(trial([10.01], [10], [1]).from, [null, "0", "1"]);
+    assert.deepEqual(trial([10, 2], [10, 1], [1, 1]).from, [null, "0", "1"]);
+  });
+
+  test("a gain in contact alone keeps the better movement without a third momentum solve", (): void => {
+    const tips: IMovementScore = [{ rank: 300, misses: [2, 2] }];
+    const history = run((index) => ({
+      score: [
+        { rank: 100, misses: [...Array<number>(index === 0 ? 12 : 8).fill(3), ...Array<number>(index === 0 ? 10 : 12).fill(2)] },
+        ...tips,
+        { rank: 1003, misses: [25, 25, 3, 3] },
+      ],
+      open: openOf(tips, "momentum"),
+    }));
+    assert.deepEqual(history, { kept: "1", from: [null, "0"], ended: [{ kind: "momentum", rounds: 1 }], told: 0 });
   });
 
   test("a repair that gained nothing of what is open is the last one", (): void => {

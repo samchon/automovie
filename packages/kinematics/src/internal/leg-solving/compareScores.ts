@@ -1,5 +1,3 @@
-import type { AutoMovieStagingRank } from "@automovie/interface";
-
 import type { IMovementScore } from "./IMovementScore";
 
 /**
@@ -12,32 +10,15 @@ import type { IMovementScore } from "./IMovementScore";
  * @returns Below 0 when the first is better, above 0 when the second is, else 0.
  */
 export function compareScores(a: IMovementScore, b: IMovementScore): number {
-  const ranks: readonly AutoMovieStagingRank[] = [...new Set([...a, ...b].map((
-    { rank },
-  ) => rank))].sort(
-    (one, other) => one < other ? -1 : 1,
-  );
-  for (const rank of ranks) {
-    const one: readonly number[] = missesOf(a, rank);
-    const other: readonly number[] = missesOf(b, rank);
-    for (
-      let index: number = 0;
-      index < Math.max(one.length, other.length);
-      ++index
-    ) {
-      const [left, right]: readonly [number, number] = [
-        one[index] ?? 0,
-        other[index] ?? 0,
-      ];
-      if (left !== right) return left < right ? -1 : 1;
-    }
+  // Each rank occurs once, strongest first, and contains a positive miss.
+  // After an equal prefix a rank on just one side makes that side worse.
+  for (let i = 0; i < Math.min(a.length, b.length); ++i) {
+    const { rank, misses } = a[i]!;
+    const { rank: other, misses: against } = b[i]!;
+    if (rank !== other) return rank < other ? 1 : -1;
+    for (let j = 0; j < Math.min(misses.length, against.length); ++j)
+      if (misses[j] !== against[j]) return misses[j]! < against[j]! ? -1 : 1;
+    if (misses.length !== against.length) return misses.length < against.length ? -1 : 1;
   }
-  return 0;
-}
-
-function missesOf(
-  score: IMovementScore,
-  rank: AutoMovieStagingRank,
-): readonly number[] {
-  return score.find((one) => one.rank === rank)?.misses ?? [];
+  return a.length === b.length ? 0 : a.length < b.length ? -1 : 1;
 }

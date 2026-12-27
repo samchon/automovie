@@ -36,11 +36,12 @@ export function scoreMovement(
         const rank: AutoMovieStagingRank | null = rankOf(statements, miss);
         if (rank === null) continue;
         // A cell is allowed to miss by its tolerance.
-        const over: readonly number[] = Array.from(miss.cells.weights).filter(
-          (weight) => weight > 1,
-        );
-        if (over.length === 0) continue;
-        found.set(rank, [...(found.get(rank) ?? []), ...over.map(Math.ceil)]);
+        let own = found.get(rank);
+        for (const weight of miss.cells.weights) {
+          if (!(weight > 1)) continue;
+          if (own === undefined) found.set(rank, own = []);
+          own.push(Math.ceil(weight));
+        }
       }
   return Array.from(found, ([rank, misses]): IMovementScore.IRank => ({ rank, misses: misses.sort((
     a,
