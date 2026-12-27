@@ -36,6 +36,18 @@ test("a failure tells the two sides of the first bad knot even on the second pas
   const seen = JSON.parse(text);
   assert.equal(seen.length, 1);
   assert.equal(seen[0].answer.worst, "3");
+  assert.equal(seen[0].axes[0].lower, undefined, "the two rates jump");
+  const continuous = JSON.parse(traceActFailure({
+    ...played, report: { ...report, limits: [miss(1)] },
+    motion: {
+      ...motion, bodies: [{ ...body, coordinates }],
+      curves: [...motion.curves, {
+        kind: "scalar", width: 1, times: Float64Array.of(0, 1, 3),
+        coefficients: Float64Array.of(0, 0, 1, 0, 1, 2, 1, 0),
+      }],
+    },
+  }));
+  assert.equal(continuous[0].axes[0].lower, "2", "one quadratic reaches the bound");
   assert.deepEqual(seen[0].axes[0].pieces, [
     { side: "left", start: "2", end: "3", outside: false, values: [{ from: "3", to: "4", value: "4", rate: "2", acceleration: "2" }] },
     { side: "right", start: "3", end: "4", outside: false, values: [{ from: "4", to: "6", value: "4", rate: "-1", acceleration: "6" }] },

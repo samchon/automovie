@@ -21,7 +21,15 @@ export function traceActFailure({ motion, report, reader }: IPlayedActs): string
     const axes = body?.rig.coordinates.flatMap(({ of, axis, unit }, index) => {
       if (limit.part !== of && limit.part !== `${of}.${axis}`) return [];
       const curve = motion.curves[body.coordinates[index]!];
-      return [{ of, axis, unit, ...(curve ? { pieces: sides(curve, second) } : { still: body.still[index] }) }];
+      const pieces = curve && sides(curve, second);
+      // A continuous rate must bridge the secants over their mean duration.
+      // A velocity jump or an interior sample does not meet that hypothesis.
+      const [left, right] = pieces ?? [];
+      const lower = left && right && !left.outside && !right.outside &&
+        left.end === second && right.start === second && left.values[0]!.rate === right.values[0]!.rate
+        ? 2 * Math.abs(secant(right) - secant(left)) / (right.end - left.start)
+        : undefined;
+      return [{ of, axis, unit, ...(pieces ? { pieces, lower } : { still: body.still[index] }) }];
     });
     const roots = body?.placements.flatMap((one) =>
       one.type === "free" && one.interval.start <= second && second <= one.interval.end
@@ -46,7 +54,11 @@ export function traceActFailure({ motion, report, reader }: IPlayedActs): string
             rotation: { x: data[offset + 3]!, y: data[offset + 4]!, z: data[offset + 5]!, w: data[offset + 6]! },
           };
           const at = AutoMovieGeometryRigidTransform.prepareCompose(link)(frame.transform);
-          return [{ path: statement.path, link: frame.link, site: frame.site, position: at.position }];
+          const site = body.rig.rig.sites?.[frame.site];
+          return [{
+            path: statement.path, link: frame.link, site: frame.site, position: at.position, rotation: at.rotation,
+            surface: site?.surface, on: site?.on,
+          }];
         });
       });
       return { side, root: Array.from(own.frames.subarray(0, 7)),
@@ -56,6 +68,11 @@ export function traceActFailure({ motion, report, reader }: IPlayedActs): string
   });
   // Every number is printed as text so open bounds cannot become JSON null.
   return JSON.stringify(seen, (_, value: unknown) => typeof value === "number" ? String(value) : value);
+}
+
+function secant(piece: ReturnType<typeof sides>[number]): number {
+  const { from, to } = piece.values[0]!;
+  return (to - from) / (piece.end - piece.start);
 }
 
 /** One-sided values and the rates and accelerations of each component in its own units. */
