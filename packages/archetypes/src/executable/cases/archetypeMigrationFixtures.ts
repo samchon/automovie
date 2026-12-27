@@ -4,6 +4,13 @@ import { AutoMovieArchetypePanel } from "../../models/architecture/building/Auto
 import { AutoMovieArchetypeMixer } from "../../models/architecture/interior/AutoMovieArchetypeMixer";
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
+import { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
+import { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
+import { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
+import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
 import { AutoMovieArchetypeWheelHub } from "../../models/vehicles/land/AutoMovieArchetypeWheelHub";
 import { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
@@ -210,6 +217,149 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       expectedAffordances: ["grip", "lift", "mount", "mouth", "tap"],
       expectedBehavior:
         "Deck mixer carries serial lift on an empty turning turret frame while keeping the spout mouth fixed.",
+    },
+    {
+      id: "fire-ring-part",
+      module: "models/nature/AutoMovieArchetypeFireRing.ts",
+      exportName: "AutoMovieArchetypeFireRing",
+      method: "part",
+      variant: "kind=campground",
+      owner: "AC34",
+      target: "AC34:FireRing",
+      sharedBuilder:
+        "models/nature/internal/declareFireRingPart.ts#declareFireRingPart",
+      create: () => AutoMovieArchetypeFireRing.part(),
+      expectedAffordances: ["base", "edge", "fire"],
+      expectedBehavior:
+        "A fire ring part keeps the edge and the fire of the created ring.",
+    },
+    {
+      id: "flower-part",
+      module: "models/nature/AutoMovieArchetypeFlower.ts",
+      exportName: "AutoMovieArchetypeFlower",
+      method: "part",
+      variant: "default",
+      owner: "AC34",
+      target: "AC34:Flower",
+      sharedBuilder:
+        "models/nature/internal/declareFlowerPart.ts#declareFlowerPart",
+      create: () => AutoMovieArchetypeFlower.part(),
+      expectedAffordances: [
+        "base",
+        "bloom",
+        "stem",
+        "stemBend",
+        "stemBend2",
+        "stemBend3",
+      ],
+      expectedBehavior:
+        "A flower part leans on its stem, bows on its stem bend with two followers and names its bloom.",
+    },
+    {
+      id: "grass-part",
+      module: "models/nature/AutoMovieArchetypeGrass.ts",
+      exportName: "AutoMovieArchetypeGrass",
+      method: "part",
+      variant: "default",
+      owner: "AC34",
+      target: "AC34:Grass",
+      sharedBuilder:
+        "models/nature/internal/declareGrassPart.ts#declareGrassPart",
+      create: () =>
+        AutoMovieArchetypeGrass.part({ form: { blades: 2, culms: 1 } }),
+      expectedAffordances: ["base", "blade0", "blade1", "culm0", "culm0Tip"],
+      expectedBehavior:
+        "A clump of grass leans each blade and each culm on a control of its own.",
+    },
+    {
+      id: "rock-part",
+      module: "models/nature/AutoMovieArchetypeRock.ts",
+      exportName: "AutoMovieArchetypeRock",
+      method: "part",
+      variant: "kind=cobble",
+      owner: "AC34",
+      target: "AC34:Rock",
+      sharedBuilder:
+        "models/nature/internal/declareRockPart.ts#declareRockPart",
+      create: () => AutoMovieArchetypeRock.part(),
+      expectedAffordances: ["base", "grip", "side", "top"],
+      expectedBehavior:
+        "A stone part keeps the grip, the side and the top of the created stone.",
+    },
+    {
+      id: "shrub-part",
+      module: "models/nature/AutoMovieArchetypeShrub.ts",
+      exportName: "AutoMovieArchetypeShrub",
+      method: "part",
+      variant: "default",
+      owner: "AC34",
+      target: "AC34:Shrub",
+      sharedBuilder:
+        "models/nature/internal/declareShrubPart.ts#declareShrubPart",
+      create: () => AutoMovieArchetypeShrub.part({ form: { stems: 2 } }),
+      expectedAffordances: [
+        "base",
+        "stem0",
+        "stem0Heart",
+        "stem1",
+        "stem1Heart",
+      ],
+      expectedBehavior:
+        "A shrub part leans each stem with its sector of the crown.",
+    },
+    {
+      id: "tent-part",
+      module: "models/nature/AutoMovieArchetypeTent.ts",
+      exportName: "AutoMovieArchetypeTent",
+      method: "part",
+      variant: "kind=reliefFamily",
+      owner: "AC34",
+      target: "AC34:Tent",
+      sharedBuilder:
+        "models/nature/internal/declareTentPart.ts#declareTentPart",
+      create: () => AutoMovieArchetypeTent.part(),
+      expectedAffordances: [
+        "backDoor",
+        "backInnerDoor",
+        "backLeftFlap",
+        "backLeftFlapEdge",
+        "backRightFlap",
+        "backRightFlapEdge",
+        "base",
+        "frontDoor",
+        "frontInnerDoor",
+        "frontLeftFlap",
+        "frontLeftFlapEdge",
+        "frontRightFlap",
+        "frontRightFlapEdge",
+        "inside",
+      ],
+      expectedBehavior:
+        "A tent part opens four rigid flaps on hinges. The seams of a cloth flap stay with the created tent.",
+    },
+    {
+      id: "tree-part",
+      module: "models/nature/AutoMovieArchetypeTree.ts",
+      exportName: "AutoMovieArchetypeTree",
+      method: "part",
+      variant: "kind=whiteOak",
+      owner: "AC34",
+      target: "AC34:Tree",
+      sharedBuilder:
+        "models/nature/internal/declareTreePart.ts#declareTreePart",
+      create: () => AutoMovieArchetypeTree.part({ branches: 1 }),
+      expectedAffordances: [
+        "base",
+        "bole",
+        "branch0",
+        "branch0Bend",
+        "branch0Tip",
+        "crownTop",
+        "seat0",
+        "trunk",
+      ],
+      expectedBehavior:
+        "A tree part keeps its trunk and its bole, and each lower branch its bar and its seat.",
     },
     {
       id: "coaster-car-part",
