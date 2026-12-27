@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -36,15 +37,23 @@ export function stagedSeconds(
     const curve: IAutoMovieStagedCurve = motion.curves[number]!;
     const { times, repeats } = curve;
     const last: number = times.length - 1;
-    const length: number = times[last]! - times[0]!;
     const count: number = repeats?.count ?? 1;
-    const jumps: readonly boolean[] = Array.from(times, (_, knot): boolean =>
-      knot === 0 || knot === last
-        ? repeats !== undefined && jumpsAt(curve, last, 0, repeats.rise)
-        : jumpsAt(curve, knot, knot));
-    for (let pass: number = 0; pass < count; ++pass)
-      for (const [knot, time] of times.entries())
-        add(time + pass * length, jumps[knot]!);
+    const first: number = lowerBound(count, (pass) => Cubic.curveKnotSecond(times, last, pass) >= start);
+    // The rounded end of one pass and the next beginning can be distinct keys.
+    for (let pass: number = first; pass < count; ++pass) {
+      if (Cubic.curveKnotSecond(times, 0, pass) > end) break;
+      const from: number = Cubic.curveKnotSecond(times, 0, pass) < start
+        ? lowerBound(times.length, (knot) => Cubic.curveKnotSecond(times, knot, pass) >= start)
+        : 0;
+      for (let knot: number = from; knot <= last; ++knot) {
+        const second: number = Cubic.curveKnotSecond(times, knot, pass);
+        if (second > end) break;
+        // At a joint between passes the next beginning owns the change.
+        // A rise can make even a previously invisible difference visible.
+        const joins: boolean = knot < last && (knot !== 0 || pass !== 0);
+        add(second, joins && jumpsAt(curve, knot, pass, second));
+      }
+    }
   }
   const movers: Set<number> = new Set([body]);
   for (const number of movers) {
@@ -68,20 +77,32 @@ export function stagedSeconds(
   return { keys: inOrder(keys), breaks: inOrder(breaks) };
 }
 
-/** Whether the piece that ends at one knot and the piece that begins at another do not meet. */
+/** First index satisfying an increasing predicate, or the length. */
+function lowerBound(length: number, reached: (index: number) => boolean): number {
+  let low: number = 0;
+  let high: number = length;
+  while (low < high) {
+    const middle: number = low + Math.floor((high - low) / 2);
+    if (reached(middle)) high = middle;
+    else low = middle + 1;
+  }
+  return low;
+}
+
+/** Compare the actual two pieces on the clock on which the motion is read. */
 function jumpsAt(
-  { coefficients, times, width }: IAutoMovieStagedCurve,
-  ends: number,
-  begins: number,
-  rise?: Float64Array,
+  { coefficients, times, width, repeats }: IAutoMovieStagedCurve,
+  knot: number,
+  pass: number,
+  second: number,
 ): boolean {
-  const t: number = times[ends]! - times[ends - 1]!;
+  const piece: number = knot === 0 ? times.length - 2 : knot - 1;
+  const previous: number = knot === 0 ? pass - 1 : pass;
+  const t: number = second - Cubic.curveKnotSecond(times, piece, previous);
   for (let component: number = 0; component < width; ++component) {
-    const at: number = 4 * (width * (ends - 1) + component);
-    const left: number = coefficients[at]! +
-      t * (coefficients[at + 1]! + t * (coefficients[at + 2]! + t * coefficients[at + 3]!));
-    const right: number = coefficients[4 * (width * begins + component)]! +
-      (rise?.[component] ?? 0);
+    const rise: number = repeats?.rise[component] ?? 0;
+    const left: number = Cubic.cubicValue(coefficients, 4 * (width * piece + component), t) + previous * rise;
+    const right: number = coefficients[4 * (width * knot + component)]! + pass * rise;
     if (Math.fround(left) !== Math.fround(right)) return true;
   }
   return false;

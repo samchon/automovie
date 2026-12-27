@@ -33,10 +33,11 @@ export function prepareExportPerformance(
   const duration: number = interval.end - interval.start;
   const findings: IAutoMovieExportError[] = [];
   const shown: Map<string, IShown> = new Map();
+  const indices: Map<string, number> = new Map();
+  for (const [index, body] of motion.bodies.entries())
+    if (!indices.has(body.id)) indices.set(body.id, index);
   for (const [i, subject] of subjects.entries()) {
-    const number: number = motion.bodies.findIndex(
-      ({ id: body }): boolean => body === subject.body,
-    );
+    const number: number = indices.get(subject.body) ?? -1;
     const name: string = subject.id ?? subject.body;
     if (number < 0)
       findings.push(exportFrameError(`subjects[${i}].body`, subject.body, "a body of the motion"));
