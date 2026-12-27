@@ -27,12 +27,13 @@ import { visitRows } from "./visitRows";
  * these rows leave the pose free. Where it falls along one of them the pose is a saddle, and a
  * step to either side of it misses less.
  *
- * The side is the one toward the middle of the ranges as seen from this pose, for all unknowns at
- * once, so it does not depend on their order. An unknown without an end on either side has no
- * middle and prefers none. Directions that the ranges do not tell apart are added only where that
+ * The side is the one to which the slope falls, as a pose a hair beside a saddle has bent to it already. Where the
+ * slope tells none it is the one toward the middle of the ranges as seen from this pose. Both count for all unknowns
+ * at once, so the side does not depend on their order. An unknown without an end on either side has no
+ * middle and prefers none. Directions that neither tells apart are added only where that
  * alone gives no better pose. Each of them goes to the positive side of the unknown that leads it,
- * and only there, where nothing else is stated, does the first one declared lead on a tie. The
- * middle chooses the side alone. How far the step goes tells the curve, by what is missed.
+ * and only there, where nothing else is stated, does the first one declared lead on a tie. Slope and
+ * middle choose the side alone. How far the step goes tells the curve, by what is missed.
  *
  * A direction in which a range ends is none, and the unknown that ends there is held then. Where only the
  * length of one step keeps the wish, a slope is left. A pose a hair beside a saddle has one too, but it
@@ -136,13 +137,17 @@ export function leaveSaddle(
     const middle: number = Math.max(-1, Math.min(1, (least + most) / (2 * step)));
     return Math.abs(middle) > FREE ? middle : 0;
   });
+  // The slope over the curve is how far the pose lies beside the saddle, in longest steps.
+  const sharpest: number = bends.matrix.reduce((most, row) => row.reduce((all, bend) => Math.max(all, Math.abs(bend)), most), 0);
+  if (sharpest === 0) return stays;
+  const falls: Float64Array = slope.map((one) => -one / sharpest);
   for (;;) {
     const units: readonly Float64Array[] = [...fixed].map((unknown) => {
       const unit: Float64Array = new Float64Array(size);
       unit[unknown] = 1;
       return unit;
     });
-    const { preferred, others } = findFalls([...held.map(({ change }) => change), ...units], bends.matrix, prefers, FREE, counts);
+    const { preferred, others } = findFalls([...held.map(({ change }) => change), ...units], bends.matrix, [falls, prefers], FREE, counts);
     const ends: number[] = [];
     const opens = (way: Float64Array): boolean => {
       const { far, by } = roomOf(way);
@@ -165,7 +170,10 @@ export function leaveSaddle(
       });
     }
     if (more) ways.push(all);
-    if (ways.length > 0) return { ...goAlong(ways), even };
+    if (ways.length > 0) {
+      const { way, ...left } = goAlong(ways);
+      return { ...left, even: even && way === all };
+    }
     const before: number = fixed.size;
     for (const unknown of ends) if (unknown >= 0) fixed.add(unknown);
     if (fixed.size === before) return stays;
@@ -177,7 +185,7 @@ export function leaveSaddle(
   }
 
   /** Go as far as the curve needs to end the miss, or a half of it while no way gives a better pose than the slope. */
-  function goAlong(ways: readonly Float64Array[]): ILeftSaddle {
+  function goAlong(ways: readonly Float64Array[]): ILeftSaddle & { readonly way?: Float64Array } {
     // What the next step still gets where a slope leads on.
     const sloped: number = leads
       ? wish.reduce((sum: number, { weight }, index: number): number =>
@@ -198,7 +206,7 @@ export function leaveSaddle(
         const back = closeIn(problem, moved, (key) => !holds.has(key), 1, limit - rounds);
         rounds += back.rounds;
         if (comparePoses(back.state, state, 0) && back.state.misses[rank]!.sum < misses[rank]!.sum - sloped)
-          return { state: back.state, rounds, promised: true };
+          return { state: back.state, rounds, promised: true, way };
         if (rounds >= limit) return { state: null, rounds, promised: true };
       }
       if (!promises) return part === 1 ? stays : { state: null, rounds, promised: true };

@@ -7,12 +7,13 @@ import { listFree } from "./listFree";
  *
  * The part of the form that falls does not depend on how its directions are chosen or on the
  * order of the unknowns. Multiplied with a preference it gives one way that goes to the preferred
- * side of every direction at once. What the preference does not tell apart is left over, and its
- * elimination by the greatest diagonal gives one more way for each unknown that leads.
+ * side of every direction at once. A weaker preference counts only for what the stronger ones do not tell
+ * apart. What none of them does is left over, and its elimination by the greatest diagonal gives one more way
+ * for each unknown that leads.
  *
  * @param held Rows that keep their value, none of them zero.
  * @param matrix The symmetric form.
- * @param prefers Side to which each unknown prefers to go, from -1 to 1, 0 without a preference.
+ * @param prefers Preferences, the strongest first. Each has the side to which each unknown prefers to go, 0 without one.
  * @param rounding Part of the greatest value below which another one counts as rounding.
  * @param counts Whether a fall by so much is enough.
  * @reference [Higham 1990](https://eprints.maths.manchester.ac.uk/1193): Cholesky factorization with complete pivoting.
@@ -20,7 +21,7 @@ import { listFree } from "./listFree";
 export function findFalls(
   held: readonly Float64Array[],
   matrix: readonly Float64Array[],
-  prefers: Float64Array,
+  prefers: readonly Float64Array[],
   rounding: number,
   counts: (fall: number) => boolean,
 ): IFalls {
@@ -66,10 +67,16 @@ export function findFalls(
   };
 
   const greatest: number = falling.reduce((most: number, row, unknown: number): number => Math.max(most, row[unknown]!), 0);
-  const toward: Float64Array = Float64Array.from(falling, (row) =>
-    row.reduce((sum: number, one: number, unknown: number): number => sum + one * prefers[unknown]!, 0));
-  const tells: boolean = toward.some((one) => Math.abs(one) > rounding * greatest);
-  if (tells) takeOut(toward, toward.reduce((sum: number, one: number, unknown: number): number => sum + one * prefers[unknown]!, 0));
+  let preferred: Float64Array | null = null;
+  for (const side of prefers) {
+    const toward: Float64Array = Float64Array.from(falling, (row) =>
+      row.reduce((sum: number, one: number, unknown: number): number => sum + one * side[unknown]!, 0));
+    if (left === 0 || !toward.some((one) => Math.abs(one) > rounding * greatest)) continue;
+    takeOut(toward, toward.reduce((sum: number, one: number, unknown: number): number => sum + one * side[unknown]!, 0));
+    const stronger: Float64Array | null = preferred;
+    const way: Float64Array = scaled(toward);
+    preferred = stronger === null ? way : scaled(way.map((one, unknown) => one + stronger[unknown]!));
+  }
 
   const others: IFalls.ILed[] = [];
   while (left > 0) {
@@ -80,7 +87,7 @@ export function findFalls(
     takeOut(way, share);
     others.push({ lead, way: way.map((one) => one / share) });
   }
-  return { preferred: tells ? scaled(toward) : null, others };
+  return { preferred, others };
 }
 
 /** Ways along which a form falls. */
@@ -88,7 +95,7 @@ interface IFalls {
   /** To the preferred side of all directions, its greatest share 1, or `null` where none is preferred. */
   readonly preferred: Float64Array | null;
 
-  /** What the preference does not tell apart. */
+  /** What no preference tells apart. */
   readonly others: readonly IFalls.ILed[];
 }
 namespace IFalls {

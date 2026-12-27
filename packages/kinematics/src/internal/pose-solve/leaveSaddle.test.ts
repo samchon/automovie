@@ -128,6 +128,19 @@ describe("A stretched limb that a wish asks to become shorter", (): void => {
       }
     });
 
+    test(`a chain that turns all the way round keeps the side to which it is bent, ${states ? "from a stated pose" : "with a free pose"}`, (): void => {
+      const bars = [0.375, 0.5] as const;
+      const rig = drawChain("limb", bars.map((length) => ({ length, freedom: { range: { least: -180, most: 180 } } })));
+      for (const side of [1, -1]) {
+        const { pose, stopped } = solve(rig, null, states, [
+          wishFrame({ id: "nearer", rank: 1, of: { type: "body", body: "limb", frame: "tip" }, hold: { y: 0.825, z: 0 } }),
+        ], [-1.143 * side, 2 * side]);
+        const knee: number = pose.bodies[0]!.values[1]!;
+        assert.equal(stopped, "settled");
+        assert.ok(knee * side > 0 && Math.abs(reach(bars, knee) - 0.825) <= TOLERANCE, `a knee of ${knee} from ${2 * side}`);
+      }
+    });
+
     test(`a machine arm folds back along its own axis, ${states ? "from a stated pose" : "with a free pose"}`, (): void => {
       const bars = [12, 9] as const;
       // The last range has no end, so it has no middle to go to.
