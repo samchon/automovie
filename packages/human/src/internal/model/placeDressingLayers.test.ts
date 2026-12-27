@@ -1017,14 +1017,18 @@ test("cloth and wearer findings survive together across dressing products and ed
   try {
     for (const type of ["layers", "fit", "dressed", "scene"] as const) {
       for (const [badCloth, badSkin] of [[true, true], [true, false], [false, true], [false, false], [true, true]] as const) {
-        const result = compiler.model.product({
+        const declaration: IAutoMovieDressing = {
           type: "dressing", id: "trial",
-          wearer: { type: "surface", positions: [...surface.positions], indices: [0, 1, badSkin ? 8 : 2], joints: {} },
+          wearer: { type: "surface", positions: Array.from(surface.positions), indices: [0, 1, badSkin ? 8 : 2], joints: {} },
           layers: badCloth ? [{
             id: "patch", garment: { type: "reference", target: "garment", id: "missing" },
             fabric: layer.fabric, at: { x: 0, y: 0, z: 1 }, clearance: 0.01, stretch: -1, color: "#123456",
           }] : [],
-        }, { type });
+        };
+        const result = type === "layers" ? compiler.model.product(declaration, { type })
+          : type === "fit" ? compiler.model.product(declaration, { type })
+          : type === "dressed" ? compiler.model.product(declaration, { type })
+          : compiler.model.product(declaration, { type });
         const errors = result.success ? [] : result.errors;
         assert.deepEqual(errors.map(({ segments }) => segments.slice(-3)), [
           ...(badCloth ? [["layers", 0, "stretch"], ["layers", 0, "garment"]] : []),

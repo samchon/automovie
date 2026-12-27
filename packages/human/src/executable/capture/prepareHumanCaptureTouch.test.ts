@@ -88,7 +88,7 @@ test("touches share the sites and parents of a person and keep only the two bran
     sites: sites.map((site) => ({ ...site, get id() { ++siteReads; return site.id; } })),
     joints: joints.map((joint) => ({ ...joint, get child() { ++jointReads; return joint.child; } })),
   });
-  const palm = { on: "rightForearm", by: "rightPalm", from: [] };
+  const palm = { on: "rightForearm", by: "rightPalm", from: [] } as const;
   assert.deepEqual([...links(palm)], ["rightHand"]);
   assert.deepEqual([...links({ ...palm, by: palm.on })], []);
   const thighs = HUMAN_CAPTURE_TOUCHES["seated-thighs-together"];

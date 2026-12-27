@@ -329,6 +329,7 @@ test("a coverage failure keeps the placed layer and reports its signed gap at th
     }, AutoMoviePhysicsGarment);
     assert.ok(!result.success);
     assert.equal(result.value.layers, placed);
+    assert.ok(result.value.report);
     const { regions, findings = [] } = result.value.report;
     const gap = distance === 1 / 16 ? null : distance;
     assert.equal(regions[0]!.required, 1 / 128);

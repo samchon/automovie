@@ -48,6 +48,7 @@ test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan",
   "the leg of %s lies inside the foot from half the height of the ankle down", (name): void => {
     const { joints, sketches, sole } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "leg");
     const { rows, end } = sketches.leg!;
+    assert.ok(end, "The lower leg must end at a measured point.");
     assert.deepEqual(outsideFoot([...rows.flat(), end], joints.leftFoot![1] / 2, sole), []);
   },
 );

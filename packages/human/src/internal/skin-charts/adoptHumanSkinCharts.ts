@@ -52,7 +52,8 @@ export function adoptHumanSkinCharts(
     const [pass, t] = todo.pop();
     const touching = byGroup.get(groups[t]!)!;
     const pending = waiting.get(touching)!;
-    const adopted = touching.get(vertex(t, 0)) ?? touching.get(vertex(t, 1)) ?? touching.get(vertex(t, 2))!;
+    const adopted = touching.get(vertex(t, 0)) ?? touching.get(vertex(t, 1)) ?? touching.get(vertex(t, 2));
+    if (adopted === undefined) throw new Error("A queued skin triangle has no neighbour in its group.");
     chart[t] = adopted;
     --open;
     for (let k = 0; k < 3; ++k) {

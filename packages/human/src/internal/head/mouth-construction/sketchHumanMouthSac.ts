@@ -1,5 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,

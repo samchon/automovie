@@ -136,7 +136,7 @@ test("a curved lip seam reads every share once and reports a remaining midpoint 
     assert.equal(humanMouthContactAt(measured, side * 12.5), 99);
     assert.equal(humanMouthContactAt(measured, side * 25), 96);
   }
-  assert.deepEqual(notes, []);
+  assert.equal(notes.length, 0);
   reads.clear();
   const broken = mouth(undefined, 0, notes, (share) => {
     sample(share);

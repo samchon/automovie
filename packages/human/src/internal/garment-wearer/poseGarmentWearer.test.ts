@@ -37,7 +37,8 @@ test("fitting reports admission and placed skin strain once, with no placement f
   assert.ok(result.success);
   assert.equal(placements, 1);
   assert.ok(instances[0]!.disposed);
-  assert.ok(result.warnings?.[0]?.reason.includes("leftUpperLeg"));
+  assert.ok(result.warnings);
+  assert.ok(result.warnings[0]?.reason.includes("leftUpperLeg"));
   assert.deepEqual(result.warnings.slice(1).map(({ path }) => path), ["$skin.body"]);
   assert.match(result.warnings[1]!.reason, /25\.0 percent/u);
   const next = poseGarmentWearer(skin, [{ coordinate, value: 10 }], binding);
