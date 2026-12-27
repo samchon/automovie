@@ -104,7 +104,7 @@ export function layMassTrack(
       from,
       ...stretches.map((one) => one.end),
       ...wants.map(({ second }) => second),
-      ...(base ? listCurveKnots(base) : []),
+      ...(base ? listCurveKnots(base, from, to) : []),
       ...lowered,
     ].filter((second) => second >= from && second <= to),
     near,
@@ -196,7 +196,14 @@ export function layMassTrack(
         pieces.push({
           from: state.second,
           to: (states[number + 1]?.second ?? seconds[next])!,
-          read: (second) => step(index, state, second),
+          read: (second) => {
+            const nextState = states[number + 1];
+            if (second === (nextState?.second ?? seconds[next])) {
+              const { place, rate } = nextState ?? drives[next]!.comes;
+              return { place, rate };
+            }
+            return step(index, state, second);
+          },
         });
       first = next;
     } else if (next === count || isDriven(next) || breaks(next)) {
@@ -641,10 +648,11 @@ export function layMassTrack(
   /** The movement by known forces from one key to another, behind the first one. */
   function driveFrom(
     key: number,
-    last: number,
+    spans: readonly (readonly IDriveSpan[])[],
     rate: Vector,
     pushed: boolean = true,
   ): readonly IDrive[] {
+    const last: number = key + spans.length;
     let point: IMassPoint = { place: goes[key]!, rate };
     const run: IDrive[] = [];
     let before: IMassPoint = point;
@@ -663,14 +671,11 @@ export function layMassTrack(
       const states: (IMassPoint & { readonly second: number })[] = [];
       const begun: IMassPoint = point;
       if (own < last)
-        for (const second of listKnots(own)) {
-          const state = states[states.length - 1];
-          if (state) point = step(own, state, second);
+        for (const { second, advance } of spans[own - key]!) {
           states.push({ ...point, second });
+          point = advance(point);
         }
       run.push({ key: own, comes: before, goes: begun, states });
-      if (own < last)
-        point = step(own, states[states.length - 1]!, seconds[own + 1]!);
     }
     return run;
   }
@@ -682,7 +687,7 @@ export function layMassTrack(
   ): IMassPoint {
     const stretch: IMassStretch = stretches[inside[key]!]!;
     return second > state.second
-      ? stepMassDrive(stretch, state.second, second, state, dropOf(stretch), !level, world)
+      ? stepMassDrive(stretch, state.second, second, stretch.law === "swings" ? dropOf(stretch) : 0, !level, world)(state)
       : state;
   }
 
@@ -692,10 +697,11 @@ export function layMassTrack(
   }
 
   /** The seconds from a key on at which the forces of a drive begin a new piece. */
-  function listKnots(key: number): readonly number[] {
+  function listKnots(key: number, drop: number): readonly number[] {
     const stretch: IMassStretch = stretches[inside[key]!]!;
     const { law, source: { applied, contacts } } = stretch;
     const [begin, finish]: readonly [number, number] = [seconds[key]!, seconds[key + 1]!];
+    if (law === "free" && applied.length === 0) return [begin];
     const curves = [
       ...applied.map(({ force }) => force),
       ...(law === "slides" || law === "rolls" ? contacts : []).flatMap(
@@ -705,10 +711,10 @@ export function layMassTrack(
           moves?.attitude ?? null,
         ],
       ),
-    ].flatMap((curve) => (curve ? listCurveKnots(curve) : []));
+    ].flatMap((curve) => (curve ? listCurveKnots(curve, begin + near, finish - near) : []));
     const swings: number[] = [];
     if (law === "swings") {
-      const part: number = (2 * Math.PI) / (SWING * Math.sqrt(fall / dropOf(stretch)));
+      const part: number = (2 * Math.PI) / (SWING * Math.sqrt(fall / drop));
       for (let second: number = begin + part; second < finish; second += part)
         swings.push(second);
     }
@@ -720,8 +726,22 @@ export function layMassTrack(
 
   /** Find how a run by known forces goes, from its first speed. */
   function findRun(key: number, last: number): readonly IDrive[] {
+    // Every starting speed sees the same knots and forces. This table dies
+    // with the run, before another run or a change of height can use it.
+    const spans: IDriveSpan[][] = [];
+    let free: boolean = true;
+    for (let own: number = key; own < last; ++own) {
+      const stretch: IMassStretch = stretches[inside[own]!]!;
+      free &&= stretch.law === "free" && (own === key || !entered[own]?.joins.length);
+      const drop: number = stretch.law === "swings" ? dropOf(stretch) : 0;
+      const knots = listKnots(own, drop);
+      spans.push(knots.map((second, index) => ({
+        second,
+        advance: stepMassDrive(stretch, second, knots[index + 1] ?? seconds[own + 1]!, drop, !level, world),
+      })));
+    }
     const known: Vector | null = leaves[key]!;
-    if (known) return driveFrom(key, last, known);
+    if (known) return driveFrom(key, spans, known);
     const onward: Vector = V.add(V.add(slopeOver(key - 1), carriedAt(key - 1, seconds[key]!, "left").rate), kicks[key]!);
     let led: boolean = false;
     for (let one: number = last; one <= count && !led; ++one) led = isAnchor(one);
@@ -734,22 +754,26 @@ export function layMassTrack(
         flies = lawOf(own) === "free";
         released &&= wanted[own + 1]!.length === 0;
       }
-      if (!flies || released) return driveFrom(key, last, onward);
+      if (!flies || released) return driveFrom(key, spans, onward);
     }
 
-    const still: readonly IDrive[] = driveFrom(key, last, NONE);
+    const still: readonly IDrive[] = driveFrom(key, spans, NONE);
     const axes: readonly Vector[] = level ? [Y] : [X, Z];
-    const moved = axes.map((axis) => driveFrom(key, last, axis));
+    // In free flight additive impulses leave the derivative of place
+    // with respect to departure speed equal to the elapsed time.
+    const moved = free ? null : axes.map((axis) => driveFrom(key, spans, axis));
     const solve = (target: Vector, own: number): Vector | null => solveMassRate(
       target,
       still[own - key]!.comes.place,
-      axes.map((axis, index) => [axis, V.subtract(moved[index]![own - key]!.comes.place, still[own - key]!.comes.place)]),
+      axes.map((axis, index) => [axis, moved
+        ? V.subtract(moved[index]![own - key]!.comes.place, still[own - key]!.comes.place)
+        : V.scale(axis, seconds[own]! - seconds[key]!)]),
       seconds[own]! - seconds[key]!,
     );
     let place: Vector = aim(key, last);
     if (!led) {
-      const pushed: Vector = driveFrom(key, last, kicks[key]!)[last - key]!.comes.place;
-      const alone: Vector = driveFrom(key, last, NONE, false)[last - key]!.comes.place;
+      const pushed: Vector = driveFrom(key, spans, kicks[key]!)[last - key]!.comes.place;
+      const alone: Vector = driveFrom(key, spans, NONE, false)[last - key]!.comes.place;
       place = V.add(place, V.subtract(pushed, alone));
     }
     const land = (at: Vector): Vector => (last === count && end
@@ -757,7 +781,7 @@ export function layMassTrack(
       : meetLeads(last, settle(last, at)));
     place = land(place);
     let rate: Vector = solve(place, last) ?? onward;
-    let run: readonly IDrive[] = driveFrom(key, last, rate);
+    let run: readonly IDrive[] = driveFrom(key, spans, rate);
     // Places that are wanted on the way are met in turn, the strongest last, and then the landing.
     const inner: readonly number[] = run.slice(1, -1)
       .map(({ key: own }) => own)
@@ -770,13 +794,13 @@ export function layMassTrack(
       const next: Vector | null = V.distance(target, at) > close ? solve(target, own) : null;
       if (!next) continue;
       [rate, turned] = [next, true];
-      run = driveFrom(key, last, rate);
+      run = driveFrom(key, spans, rate);
     }
     if (!turned) return run;
     const at: Vector = run[last - key]!.comes.place;
     const landed: Vector = land(at);
     const next: Vector | null = V.distance(landed, at) > close ? solve(landed, last) : null;
-    return next ? driveFrom(key, last, next) : run;
+    return next ? driveFrom(key, spans, next) : run;
   }
 
   /** The mean speed between a key and the next one, beside what carries the mass. */
@@ -994,4 +1018,10 @@ interface IPiece {
   readonly from: number;
   readonly to: number;
   readonly read: (second: number, side: AutoMovieCompilerSide) => IMassPoint;
+}
+
+/** A step whose forces are the same for all departure speeds of a run. */
+interface IDriveSpan {
+  readonly second: number;
+  readonly advance: (point: IMassPoint) => IMassPoint;
 }

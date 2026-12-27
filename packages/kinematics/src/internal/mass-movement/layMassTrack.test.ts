@@ -311,6 +311,7 @@ test("an untargeted release integrates only the departing trajectory", (): void 
     }],
   };
   const counts: number[] = [];
+  const aimed: number[] = [];
   for (const count of [2, 4]) {
     const coefficients: Float64Array = new Float64Array(12 * count);
     for (let i: number = 0; i < count; ++i) {
@@ -350,7 +351,11 @@ test("an untargeted release integrates only the departing trajectory", (): void 
       assert.deepEqual(masses.map(({ phase, load }) => [phase, load === null]), [[0, false], [2, true]]);
       const { centre } = masses[1]!;
       if (end) {
+        aimed.push(reads);
         assert.ok(nrows([evaluateStagedCurve(centre, 2)], [[0, 3, 0]], 1e-6));
+        // A constant acceleration over a second places the midpoint
+        // one eighth of the acceleration below the chord.
+        assert.ok(nrows([evaluateStagedCurve(centre, 1.5)], [[-0.25, 3, 0.5]], 1e-6));
         continue;
       }
       for (const t of [1, 0, 0.25, 0.75, 0.5]) {
@@ -367,5 +372,6 @@ test("an untargeted release integrates only the departing trajectory", (): void 
   }
   // Three force samples per piece for each of two tracks, once to lay and once to write.
   const limit: number = 3 * 2 * 2;
+  assert.ok(aimed[0]! <= 2 * limit && aimed[1]! <= 4 * limit, String(aimed));
   assert.ok(counts[0]! <= 2 * limit && counts[1]! <= 4 * limit, String(counts));
 });

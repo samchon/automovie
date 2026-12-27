@@ -195,7 +195,7 @@ export function leanBase(
     const borders: readonly number[] = [
       begin,
       ...sortSeconds(
-        [...listCurveKnots(base), ...(inner ? listCurveKnots(inner) : [])].filter((second) => second > begin + near && second < until - near),
+        [...listCurveKnots(base, begin + near, until - near), ...(inner ? listCurveKnots(inner, begin + near, until - near) : [])].filter((second) => second > begin + near && second < until - near),
         near,
       ),
       until,

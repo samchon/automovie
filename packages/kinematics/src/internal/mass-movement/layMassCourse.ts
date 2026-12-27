@@ -77,7 +77,7 @@ export function layMassCourse(
   // The curves were fitted to a movement that was solved, so their knots are calculated as well.
   const found: readonly number[] = [
     ...eased.seconds, ...heldBy("seconds"),
-    ...(base ? listCurveKnots(base) : []),
+    ...(base ? listCurveKnots(base, from, to) : []),
     ...stretches.flatMap(({ begin, end, source: { contacts, applied, inner, rise, leads: led } }) =>
       [
         inner,
@@ -86,7 +86,7 @@ export function layMassCourse(
         ...contacts.flatMap(({ moves }) => [moves?.place, moves?.attitude]),
         ...applied.map(({ force }) => force),
       ]
-        .flatMap((curve) => (curve ? listCurveKnots(curve) : []))
+        .flatMap((curve) => (curve ? listCurveKnots(curve, begin, end) : []))
         .filter((second) => begin < second && second < end),
     ),
   ];

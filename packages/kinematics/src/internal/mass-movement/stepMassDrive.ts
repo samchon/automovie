@@ -12,12 +12,12 @@ import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
 import { placeStretchContacts } from "./placeStretchContacts";
-import { sumAppliedForces } from "./sumAppliedForces";
+import { readVectorCurve } from "./readVectorCurve";
 
 const NONE: Vector = { x: 0, y: 0, z: 0 };
 
 /**
- * Go on with a mass whose forces are known, from one second to another within a stretch.
+ * Prepare the change over a fixed span for every trial of the departure speed.
  *
  * In the air these are the weight and what is applied. On a slide friction in motion comes to
  * them, with the push that keeps the mass on its plane. On an axle the speed goes along its way,
@@ -32,11 +32,10 @@ export function stepMassDrive(
   stretch: IMassStretch,
   from: number,
   to: number,
-  { place, rate }: IMassPoint,
   drop: number,
   level: boolean,
   { frame: { enter }, gravity, fall }: IMassWorld,
-): IMassPoint {
+): (point: IMassPoint) => IMassPoint {
   const { law, source: { mass, applied } } = stretch;
   const seconds: number = to - from;
   const only = ({ x, y, z }: Vector): Vector => (level ? { x, y: 0, z } : { x: 0, y, z: 0 });
@@ -50,16 +49,23 @@ export function stepMassDrive(
     );
     const speed: number = Math.sqrt(fall / drop);
     const [c, s]: readonly [number, number] = [AutoMovieGeometryMath.cos(speed * seconds), AutoMovieGeometryMath.sin(speed * seconds)];
-    const out: Vector = V.subtract(place, pivot);
-    return {
-      place: V.add(pivot, V.addScaled(V.scale(out, c), rate, s / speed)),
-      rate: V.addScaled(V.scale(rate, c), out, -s * speed),
+    return ({ place, rate }) => {
+      const out: Vector = V.subtract(place, pivot);
+      return {
+        place: V.add(pivot, V.addScaled(V.scale(out, c), rate, s / speed)),
+        rate: V.addScaled(V.scale(rate, c), out, -s * speed),
+      };
     };
   }
 
   const pull: Vector = enter(gravity);
-  const forceAt = (second: number, side: AutoMovieCompilerSide): Vector =>
-    V.addScaled(pull, enter(sumAppliedForces(applied, second, side, NONE).force), 1 / mass);
+  // The centre responds to the force alone, regardless of its moment or point.
+  const forceAt = (second: number, side: AutoMovieCompilerSide): Vector => {
+    if (applied.length === 0) return pull;
+    let total: Vector = NONE;
+    for (const { force } of applied) total = V.add(total, readVectorCurve(force, second, side));
+    return V.addScaled(pull, enter(total), 1 / mass);
+  };
   const contactsAt = (second: number, side: AutoMovieCompilerSide): readonly AutoMovieKinematicsMassSupport.IContact[] =>
     placeStretchContacts(stretch, second, side);
   const middle: number = (from + to) / 2;
@@ -81,17 +87,21 @@ export function stepMassDrive(
     const [begun, half, ended] = read;
     const way: Vector = only(begun!.along);
     const size: number = V.dot(way, way);
-    const start: number = size > 0 ? V.dot(rate, way) / size : 0;
-    const later: number = start + (seconds / 6) * (begun!.change + 4 * half!.change + ended!.change);
-    const between: number = start + (seconds / 24) * (5 * begun!.change + 8 * half!.change - ended!.change);
-    const gone: Vector = V.addScaled(
-      V.addScaled(V.scale(begun!.along, start), half!.along, 4 * between),
-      ended!.along,
-      later,
-    );
-    return {
-      place: V.addScaled(place, only(gone), seconds / 6),
-      rate: only(V.scale(ended!.along, later)),
+    const change: number = (seconds / 6) * (begun!.change + 4 * half!.change + ended!.change);
+    const middleChange: number = (seconds / 24) * (5 * begun!.change + 8 * half!.change - ended!.change);
+    return ({ place, rate }) => {
+      const start: number = size > 0 ? V.dot(rate, way) / size : 0;
+      const later: number = start + change;
+      const between: number = start + middleChange;
+      const gone: Vector = V.addScaled(
+        V.addScaled(V.scale(begun!.along, start), half!.along, 4 * between),
+        ended!.along,
+        later,
+      );
+      return {
+        place: V.addScaled(place, only(gone), seconds / 6),
+        rate: only(V.scale(ended!.along, later)),
+      };
     };
   }
 
@@ -116,16 +126,10 @@ export function stepMassDrive(
       return only(V.addScaled(force, V.add(normal, rubs), press));
     },
   );
-  return {
-    place: V.addScaled(
-      V.addScaled(place, rate, seconds),
-      V.addScaled(begun!, half!, 2),
-      (seconds * seconds) / 6,
-    ),
-    rate: V.addScaled(
-      rate,
-      V.add(V.addScaled(begun!, half!, 4), ended!),
-      seconds / 6,
-    ),
-  };
+  const offset: Vector = V.addScaled(begun!, half!, 2);
+  const speed: Vector = V.add(V.addScaled(begun!, half!, 4), ended!);
+  return ({ place, rate }) => ({
+    place: V.addScaled(V.addScaled(place, rate, seconds), offset, (seconds * seconds) / 6),
+    rate: V.addScaled(rate, speed, seconds / 6),
+  });
 }

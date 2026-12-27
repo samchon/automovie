@@ -633,7 +633,7 @@ export function leanMass(
     return [
       begin,
       ...sortSeconds(
-        [...nodes, ...(inner ? listCurveKnots(inner) : [])].filter(
+        [...nodes, ...(inner ? listCurveKnots(inner, begin + near, until - near) : [])].filter(
           (second) => second > begin + near && second < until - near,
         ),
         near,
