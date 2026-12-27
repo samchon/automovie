@@ -14,6 +14,17 @@ const INSIDE: readonly [least: number, most: number] = [11, 22];
 describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanShoulderJointOf of the %s", (_name, { params }) => {
   const { measures, shoulder: { shoulder, glenohumeral } } = humanBodyLawPrepareSources(params);
 
+  test("the depth of the shoulder moves the joint along and nothing else", (): void => {
+    const joint = humanShoulderJointOf(shoulder, 1);
+    const ahead = humanShoulderJointOf([shoulder[0] + 30, shoulder[1], shoulder[2]], 1);
+    assert.ok(nclose(ahead[0], joint[0] + 30, 1e-11));
+    assert.deepEqual(ahead.slice(1), joint.slice(1));
+  });
+
+  test("refuses a zero calibration", (): void => {
+    assert.throws(() => humanShoulderJointOf(shoulder, 0), /Shoulder.*positive calibration/u);
+  });
+
   test("the joint lies as far inside the acromion as on adults of its size, however the neck slopes", (): void => {
     const inside: number = (shoulder[2] - glenohumeral[2]) * HUMAN_MEASURE_TABLE[measures.sex].stature[0]! / measures.stature;
     assert.ok(INSIDE[0] <= inside && inside <= INSIDE[1], `${inside}`);

@@ -19,6 +19,10 @@ export function humanShoulderDatumCreate(measures: IAutoMovieHumanBodyMeasures):
     measures.acromialHeight,
     measures.biacromialBreadth / 2,
   ];
+  // The shoulder outline starts at the tape radius and runs out to the
+  // acromion. Its order matters even though its slope no longer sets the joint.
+  if (shoulder[2] <= measures.neckCircumference / (2 * Math.PI))
+    throw new RangeError("Shoulder must extend outward from the neck to the acromion.");
   return {
     shoulder,
     glenohumeral: humanShoulderJointOf(shoulder, measures.stature / HUMAN_MEASURE_TABLE[measures.sex].stature[0]!),
