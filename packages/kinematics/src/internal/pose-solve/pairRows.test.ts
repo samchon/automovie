@@ -2,14 +2,14 @@ import type {
   IAutoMovieRig,
   IAutoMovieStaging,
 } from "@automovie/interface";
-import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
+import { prepareSolidReader } from "../statement-measuring/prepareSolidReader";
 import { readSolids } from "../statement-measuring/readSolids";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -171,18 +171,44 @@ function watchRows(
   findings: StagedFinding[] = [],
   pruned?: IPoseState.IPrunedPair[],
 ) {
-  const spy = vi.spyOn(AutoMoviePhysicsClearanceReading, "read");
-  try {
-    const rows = pairRows(problem, scene, findings, pruned);
-    const { pairs } = problem.props.solids!;
-    return {
-      rows,
-      measured: spy.mock.calls.flatMap(([asked]) => asked.pairs.map((one) => pairs.findIndex(({ pair }) => pair === one))),
-      near: spy.mock.calls.map(([asked]) => asked.near ?? null),
-    };
-  } finally {
-    spy.mockRestore();
+  const solids = problem.props.solids!;
+  const prepared = scene.clearance?.solids === solids ? scene.clearance.reader() : prepareSolidReader(solids);
+  const { read, numbers } = prepared;
+  assert.ok(read);
+  const measured: number[] = [];
+  const near: (number | null)[] = [];
+  // Distinct numbers name geometry. Recover the first declaration that
+  // requested it in this batch, even when another batch used an alias.
+  const requested = new Map<number, number>();
+  const indexed = numbers.slice();
+  for (const [index, key] of numbers.entries())
+    Object.defineProperty(indexed, index, { get() {
+      if (!requested.has(key)) requested.set(key, index);
+      return key;
+    } });
+  const watched: typeof prepared = {
+    ...prepared,
+    numbers: indexed,
+    read: (places, cutoff, selection) => {
+      assert.ok(selection);
+      for (const key of selection) {
+        assert.ok(requested.has(key));
+        measured.push(requested.get(key)!);
+      }
+      requested.clear();
+      near.push(cutoff ?? null);
+      return read(places, cutoff, selection);
+    },
+  };
+  const rows = pairRows(problem, { ...scene, clearance: { solids, reader: () => watched } }, findings, pruned);
+  if (scene.clearance?.solids !== solids) {
+    const separate: StagedFinding[] = [];
+    const dropped: IPoseState.IPrunedPair[] | undefined = pruned ? [] : undefined;
+    assert.deepEqual(pairRows(problem, scene, separate, dropped), rows);
+    assert.deepEqual(separate, findings);
+    assert.deepEqual(dropped, pruned);
   }
+  return { rows, measured, near };
 }
 
 describe("pairRows bounded-statement ordering and soundness", (): void => {

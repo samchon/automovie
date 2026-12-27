@@ -93,6 +93,9 @@ export function readSupports(
       one.phase === phase && one.bodies.includes(body));
   }
   const answers: IFindings[] = [];
+  // A placeholder belongs to this look. Sharing it across looks would
+  // identify an unasked slot as a balance kept from a previous answer.
+  const empty: IFindings = { violations: [], untested: [] };
   // An empty phase has one independent answer per present, free body. Keep
   // those slots even on a flight so later answers retain their indices.
   if (schedule.phases.every((one: IPhase): boolean => one.relations.length === 0)) {
@@ -103,7 +106,7 @@ export function readSupports(
     for (const [phase, { interval: time }] of schedule.phases.entries())
       for (const [body, life] of exists.entries())
         if (life && life.start <= time.start && time.end <= life.end && !isLoose(phase, body))
-          answers.push(EMPTY);
+          answers.push(empty);
     return { success: true, value: answers };
   }
   const held: ReturnType<IPreparedCheck["holders"]> = props.prepared?.holders() ??
@@ -120,7 +123,7 @@ export function readSupports(
   for (const [phase, { interval: time, relations }] of schedule.phases.entries()) {
     if (!relations.length) {
       for (let index: number = 0; index < byPhase[phase]!.length; ++index)
-        answers.push(EMPTY);
+        answers.push(empty);
       continue;
     }
     const window: IAutoMovieMotionInterval = {
@@ -130,7 +133,7 @@ export function readSupports(
     let met: ReadonlyMap<number, readonly IMet[]> | null = null;
     for (const group of bearingGroups(staging, byPhase[phase]!)) {
       if (window.start > window.end) {
-        answers.push(EMPTY);
+        answers.push(empty);
         continue;
       }
       const { bodies }: IBearingGroup = group;
@@ -168,9 +171,6 @@ type IKept = ReturnType<ReturnType<typeof keepAnswers>>["sources"][number];
 
 /** Part of the tolerance to which a reserve is found. */
 const RESOLUTION: number = 0.1;
-
-/** A group with no support to check still occupies its position in the answer. */
-const EMPTY: IFindings = Object.freeze({ violations: Object.freeze([]), untested: Object.freeze([]) });
 
 /** What the balance of a body reads of one relation. */
 interface IMet {

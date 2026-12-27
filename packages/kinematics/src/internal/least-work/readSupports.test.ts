@@ -297,7 +297,7 @@ test("support answers retain empty slots without reading joint coordinates for u
   const found: readonly IFindings[] = observe(grounded);
   assert.deepEqual(found.map(stands), [false, true, false]);
   assert.ok(visits > 0);
-  for (const count of [8, 16]) {
+  for (const count of [8, 16, 32]) {
     assert.deepEqual(observe(checkInput(count, [])), Array<IFindings>(count).fill(empty));
     assert.equal(visits, 0);
   }
@@ -308,4 +308,9 @@ test("support answers retain empty slots without reading joint coordinates for u
   assert.equal(visits, 0);
   assert.deepEqual(observe({ ...grounded, loose: [{ ...loose, bodies: Int32Array.of(1) }] }), [empty, empty]);
   assert.equal(visits, 0);
+  const supported = observe(grounded);
+  assert.deepEqual(supported, found);
+  assert.notEqual(supported[0], found[0]);
+  assert.equal(supported[0], supported[2]);
+  assert.ok(visits > 0);
 });
