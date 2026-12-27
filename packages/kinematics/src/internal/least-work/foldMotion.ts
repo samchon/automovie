@@ -24,6 +24,8 @@ import { standCurve } from "../curve-writing/standCurve";
  * spent. What the demand names at no time takes no correction: a root keeps its curves,
  * because a body is somewhere at every second, and a coordinate has none and keeps the
  * value with which its body begins.
+ *
+ * A curve that stays as it is keeps its identity, and so does a body with such curves alone.
  */
 export function foldMotion({
   pieces,
@@ -159,6 +161,12 @@ function foldBody(
   const [place, attitude, ...shared]: (IAutoMovieStagedCurve | null)[] = shareKnots(
     [root("place"), root("attitude"), ...coordinates],
   );
+  if (
+    place === piece.place && attitude === piece.attitude &&
+    shared.every((curve, index) => curve === piece.coordinates[index]) &&
+    still.every((value, index) => Object.is(value, piece.still[index]))
+  )
+    return piece;
   return {
     ...piece,
     place: place!,

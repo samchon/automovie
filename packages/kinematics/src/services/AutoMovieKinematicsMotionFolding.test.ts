@@ -146,8 +146,22 @@ describe("A correction on a laid base", (): void => {
           after.forEach((value, index) => assert.ok(Math.abs(value - before[index]! - added[index]!) < 1e-12));
         }
       }
-      // A second time there is nothing left to fold.
-      assert.deepEqual(acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces: folded ? [folded] : [], corrections: [], demand: null, tolerance }))[0], folded);
+      // A second time there is nothing left to fold, so the body is answered as it came.
+      assert.ok(folded);
+      assert.equal(acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces: [folded], corrections: [], demand: null, tolerance }))[0], folded);
+      // Whoever corrects one joint alone leaves the curves of all others where they are.
+      const [bent] = acceptStaged(AutoMovieKinematicsMotionFolding.fold({
+        pieces: [folded], corrections: [{ ...correction(base, 1, [1]), place: null }], demand: null, tolerance,
+      }));
+      assert.deepEqual(bent?.coordinates.flatMap((own, index) => (own === folded.coordinates[index] ? [] : [index])), [1]);
+      assert.equal(bent?.place, folded.place);
+      // A joint without a curve can get another value alone.
+      const [shifted] = acceptStaged(AutoMovieKinematicsMotionFolding.fold({
+        pieces: [{ ...folded, coordinates: folded.coordinates.map(() => null) }],
+        corrections: [{ ...correction(base, 0, []), place: null, interval: folded.interval, still: folded.still.map((_, index) => (index === 1 ? 0.5 : 0)) }],
+        demand: null, tolerance,
+      }));
+      assert.equal(shifted?.still[1], folded.still[1]! + 0.5);
     }
   });
 

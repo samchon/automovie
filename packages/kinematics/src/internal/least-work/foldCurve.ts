@@ -14,7 +14,7 @@ const CLOSENESS: number = AutoMovieGeometryMath.pow(2, -40);
  * Two pieces are one when value, rate, second and third derivative agree at the knot
  * between them within the rounding of a sum. Every piece is compared with the first one
  * that it continues, so no error adds up. A stand at either end goes too, because a curve
- * keeps the value of its end anyway.
+ * keeps the value of its end anyway. A curve with nothing to take away is answered as it came.
  */
 export function foldCurve(
   curve: IAutoMovieStagedCurve,
@@ -24,8 +24,9 @@ export function foldCurve(
   const last: number = times.length - 1;
   // Numbers of the pieces that begin something new.
   const kept: number[] = [0];
+  const moved: Float64Array = new Float64Array(4);
   for (let piece: number = 1; piece < last; ++piece)
-    if (!continues(curve, kept.at(-1)!, piece)) kept.push(piece);
+    if (!continues(curve, kept[kept.length - 1]!, piece, moved)) kept.push(piece);
 
   // A short piece can have measurable rates even when its travel rounds to zero.
   const stands = (piece: number): boolean => {
@@ -71,41 +72,26 @@ export function foldCurve(
   while (begin < end && stands(kept[begin]!) && meets(begin))
     ++begin;
   while (end > begin && stands(kept[end]!) && meets(end - 1)) --end;
-  const pieces: number[] = kept.slice(begin, end + 1);
-  if (pieces.length === 1 && stands(pieces[0]!))
+  const count: number = end - begin + 1;
+  if (count === 1 && stands(kept[begin]!))
     return Float64Array.from({ length: width }, (
       _: unknown,
       c: number,
-    ): number => coefficients[stride * pieces[0]! + 4 * c]!);
-  return {
-    kind: curve.kind,
-    width,
-    times: Float64Array.from([
-      ...pieces.map((piece: number): number => times[piece]!),
-      endOf(end),
-    ]),
-    coefficients: Float64Array.from(
-      pieces.flatMap((piece: number): number[] =>
-        Array.from(coefficients.subarray(stride * piece, stride * (piece + 1))),
-      ),
-    ),
-  };
+    ): number => coefficients[stride * kept[begin]! + 4 * c]!);
+  if (count === last && curve.repeats === undefined) return curve;
+  const seconds: Float64Array = new Float64Array(count + 1);
+  const numbers: Float64Array = new Float64Array(stride * count);
+  for (let index: number = 0; index < count; ++index) {
+    const piece: number = kept[begin + index]!;
+    seconds[index] = times[piece]!;
+    for (let at: number = 0; at < stride; ++at)
+      numbers[stride * index + at] = coefficients[stride * piece + at]!;
+  }
+  seconds[count] = endOf(end);
+  return { kind: curve.kind, width, times: seconds, coefficients: numbers };
 }
 
-/** What each order adds at the end of a piece, so that all are lengths of one kind. */
-function terms(
-  coefficients: Float64Array,
-  offset: number,
-  seconds: number,
-): number[] {
-  return [
-    coefficients[offset]!,
-    coefficients[offset + 1]! * seconds,
-    coefficients[offset + 2]! * seconds * seconds,
-    coefficients[offset + 3]! * seconds * seconds * seconds,
-  ];
-}
-
+/** The greatest of what the orders add at the end of a piece, which are all lengths of one kind. */
 function pieceSize(
   coefficients: Float64Array,
   offset: number,
@@ -114,20 +100,27 @@ function pieceSize(
 ): number {
   let size: number = 0;
   for (let at: number = offset; at < offset + stride; at += 4)
-    size = Math.max(size, ...terms(coefficients, at, seconds).map(Math.abs));
+    size = Math.max(
+      size,
+      Math.abs(coefficients[at]!),
+      Math.abs(coefficients[at + 1]! * seconds),
+      Math.abs(coefficients[at + 2]! * seconds * seconds),
+      Math.abs(coefficients[at + 3]! * seconds * seconds * seconds),
+    );
   return size;
 }
 
+/** @param moved Room for the numbers of one component, written over each time. */
 function continues(
   { width, times, coefficients }: IAutoMovieStagedCurve,
   from: number,
   piece: number,
+  moved: Float64Array,
 ): boolean {
   const stride: number = 4 * width;
   const before: number = times[piece]! - times[from]!;
   const seconds: number = times[piece + 1]! - times[piece]!;
   const size: number = pieceSize(coefficients, stride * piece, stride, seconds);
-  const moved: Float64Array = new Float64Array(4);
   for (let c: number = 0; c < stride; c += 4) {
     AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
       moved,
@@ -137,10 +130,12 @@ function continues(
       before,
     );
     const at: number = stride * piece + c;
-    const here: number[] = terms(coefficients, at, seconds);
-    const there: number[] = terms(moved, 0, seconds);
+    const most: number = CLOSENESS * size;
     if (
-      here.some((term: number, order: number): boolean => Math.abs(term - there[order]!) > CLOSENESS * size)
+      Math.abs(coefficients[at]! - moved[0]!) > most ||
+      Math.abs(coefficients[at + 1]! * seconds - moved[1]! * seconds) > most ||
+      Math.abs(coefficients[at + 2]! * seconds * seconds - moved[2]! * seconds * seconds) > most ||
+      Math.abs(coefficients[at + 3]! * seconds * seconds * seconds - moved[3]! * seconds * seconds * seconds) > most
     )
       return false;
     // Compare the rate polynomial on its own scale. Neither a distant origin nor

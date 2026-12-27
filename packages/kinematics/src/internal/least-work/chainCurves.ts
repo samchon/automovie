@@ -18,16 +18,18 @@ export function chainCurves(
       });
     },
   );
-  return {
-    ...parts[0]!,
-    times: Float64Array.of(
-      ...parts.flatMap(({ times }: IAutoMovieStagedCurve): number[] => Array.from(times.subarray(0, -1))),
-      parts.at(-1)!.times.at(-1)!,
-    ),
-    coefficients: Float64Array.from(
-      parts.flatMap(({ coefficients }: IAutoMovieStagedCurve): number[] =>
-        Array.from(coefficients),
-      ),
-    ),
-  };
+  if (parts.length === 1) return parts[0]!;
+  const pieces: number = parts.reduce((sum: number, { times }): number => sum + times.length - 1, 0);
+  const times: Float64Array = new Float64Array(pieces + 1);
+  const coefficients: Float64Array = new Float64Array(4 * parts[0]!.width * pieces);
+  let piece: number = 0;
+  let at: number = 0;
+  for (const part of parts) {
+    // The first knot of the next curve takes the place of the last one.
+    times.set(part.times, piece);
+    coefficients.set(part.coefficients, at);
+    piece += part.times.length - 1;
+    at += part.coefficients.length;
+  }
+  return { ...parts[0]!, times, coefficients };
 }
