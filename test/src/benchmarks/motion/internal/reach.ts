@@ -36,7 +36,7 @@ export const reach: IMotionWorkload<ISource> = {
       };
       if (!value.success || !counts.targets) {
         const played = value.value;
-        const edges = played == null ? null : {
+        const edges = played === null ? null : {
           support: reachEdges(played.report.limits.flatMap(({ limit, answer }) =>
             limit.field === "support" && answer.outcome.type !== "met" ? [{ name: limit.body, limit, ...answer }] : []),
           played.motion.relations),

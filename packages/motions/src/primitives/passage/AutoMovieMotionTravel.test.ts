@@ -77,7 +77,7 @@ describe("Bodies that travel, follow and are towed", (): void => {
     const start = { id: "trip", from: STAGE_START, until: at("stop") };
     const frame = onPart("cart");
     const leader = onPart("leader");
-    const members = [{ frame, later: 0, aside: { x: 0 }, rolls }];
+    const members: AutoMovieMotionTravel.IFollow["members"] = [{ frame, later: 0, aside: { x: 0 }, rolls }];
     for (const lasts of [null, 1.5, at("signal")]) {
       const travel = AutoMovieMotionTravel.go({
         ...start, frame, body: "cart", marks: [{ at: 0 }, { at: 1, z: 1 }], faces: "keyed",

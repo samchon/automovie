@@ -35,6 +35,9 @@ test("only counted garment fits and explicitly counted cast corrections mark the
 });
 
 test("the loose comparison selects only its twelve paths and keeps later overrides", async () => {
+  function comparePaths(a: string, b: string): number {
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
   const paths = [
     ...["ILooseSiteTurns", "fitLooseSurface", "placeLooseSite", "sumPoints", "turnLooseCord",
       "turnLooseSite", "turningSpeedOfFit"].map((file) => `packages/geometry/src/internal/loose-site/${file}.ts`),
@@ -50,7 +53,7 @@ test("the loose comparison selects only its twelve paths and keeps later overrid
     assert.equal(selected.length, 14);
     assert.equal(selected[0], plain[0]);
     assert.equal(selected.at(-1), plain[1]);
-    assert.deepEqual(selected.slice(1, -1).sort(), paths.map((file) => prefix + file).sort());
+    assert.deepEqual(selected.slice(1, -1).sort(comparePaths), paths.map((file) => prefix + file).sort(comparePaths));
   }
 });
 
