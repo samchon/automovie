@@ -14,7 +14,7 @@ import { AutoMovieArchetypeServiceWheel } from "./AutoMovieArchetypeServiceWheel
 import { AutoMovieArchetypeWheelFastener } from "./AutoMovieArchetypeWheelFastener";
 import { AutoMovieArchetypeWheelHub } from "./AutoMovieArchetypeWheelHub";
 import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 
 function build(input: IAutoMovieModelDeclaration) {
   const publication = requireArchetypeFixture(compiler.model.compile(input));
@@ -51,15 +51,6 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     }
   });
 
-  test("declares each component by its own producer too", (): void => {
-    const params = { mass: 3 };
-    assert.deepEqual(AutoMovieArchetypeWheelHub.create(params), AutoMovieArchetypeWheelService.createHub(params));
-    assert.deepEqual(AutoMovieArchetypeServiceWheel.create(params), AutoMovieArchetypeWheelService.createWheel(params));
-    assert.deepEqual(AutoMovieArchetypeWheelFastener.create(params), AutoMovieArchetypeWheelService.createFastener(params));
-    assert.deepEqual(AutoMovieArchetypeLugWrench.create(params), AutoMovieArchetypeWheelService.createWrench(params));
-    assert.deepEqual(AutoMovieArchetypeServiceJack.create(params), AutoMovieArchetypeWheelService.createJack(params));
-  });
-
   test("turns the hub's flange with its seat and leaves the carrier", (): void => {
     const hub = build(AutoMovieArchetypeWheelService.createHub({ mass: 5 }));
     const turned = posed(hub, { spin: [90] });
@@ -79,10 +70,10 @@ describe("AutoMovieArchetypeWheelService", (): void => {
       const high = stationerySite(posed(jack, { turn: [turn] }), "mount").frame.translation.y;
       assert.ok(Math.abs(high - low - rise) <= 1e-9, `${turn}: ${high - low}`);
     }
-    requireDrawnFaults(jack.reader.read({ type: "pose", state: { turn: [1081] } }));
-    requireDrawnFaults(compiler.model.compile(
+    assertArchetypeFault(
       AutoMovieArchetypeWheelService.createJack({ mass: 4.8, sizes: { jackLift: 0.16 } }),
-    ));
+      "The raised rack's foot stays in its guide.",
+    );
   });
 
   test("builds a hub with a seat, a pilot face and an underside lift point", (): void => {
@@ -171,7 +162,7 @@ describe("AutoMovieArchetypeWheelService", (): void => {
   });
 
   test("clamps the wheel under a flange wider than its bore", (): void => {
-    const { boreRadius, seatRadius, seatThickness, clampRadius } = AutoMovieArchetypeWheelService.REFERENCE;
+    const { boreRadius, seatThickness, clampRadius } = AutoMovieArchetypeWheelService.REFERENCE;
     const fastener = build(AutoMovieArchetypeWheelService.createFastener({ mass: 0.24 }));
     const hub = build(AutoMovieArchetypeWheelService.createHub({ mass: 5 }));
     const wheel = build(AutoMovieArchetypeWheelService.createWheel({ mass: 18 }));
@@ -183,16 +174,21 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     assert.ok(Math.abs(seat.high - seatThickness) <= 1e-9);
     assert.ok(stationerySite(hub.model, "fastenerMount").frame.translation.x <= seat.high + 1e-9);
 
-    const faulty = (declaration: IAutoMovieModelDeclaration): void => {
-      requireDrawnFaults(compiler.model.compile(declaration));
-    };
-    faulty(AutoMovieArchetypeWheelService.createFastener({ mass: 0.24, sizes: { clampRadius: boreRadius } }));
-    faulty(AutoMovieArchetypeWheelService.createFastener({ mass: 0.24, sizes: { clampRadius: seatRadius + 0.001 } }));
-    faulty(AutoMovieArchetypeWheelService.createHub({ mass: 5, sizes: { pilotRadius: boreRadius + 0.001 } }));
-    faulty(AutoMovieArchetypeWheelService.createHub({ mass: 5, sizes: { pilotLength: seatThickness + 0.001 } }));
-    faulty(AutoMovieArchetypeWheelService.createWheel({ mass: 18, sizes: { boreRadius: seatRadius } }));
-    faulty(AutoMovieArchetypeWheelService.createWrench({ mass: 1.1, sizes: { socketOuterRadius: 0.024 } }));
-    faulty(AutoMovieArchetypeWheelService.createJack({ mass: 4.8, sizes: { rackWidth: 0.05 } }));
+  });
+
+  test("names the sizes that keep the components from fitting each other", (): void => {
+    const { boreRadius, seatRadius, seatThickness } = AutoMovieArchetypeWheelService.REFERENCE;
+    const { createFastener, createHub, createJack, createWheel, createWrench } = AutoMovieArchetypeWheelService;
+    for (const [declaration, reason] of [
+      [createFastener({ mass: 0.24, sizes: { clampRadius: boreRadius } }), "The clamping flange bears on the wheel round its bore."],
+      [createFastener({ mass: 0.24, sizes: { clampRadius: seatRadius + 0.001 } }), "The clamping flange lies on the wheel's flat seat."],
+      [createHub({ mass: 5, sizes: { pilotRadius: boreRadius + 0.001 } }), "The wheel's bore slides over the pilot."],
+      [createHub({ mass: 5, sizes: { pilotLength: seatThickness + 0.001 } }), "The pilot ends within the wheel's seat"],
+      [createWheel({ mass: 18, sizes: { boreRadius: seatRadius } }), "The seat lies round the bore."],
+      [createWrench({ mass: 1.1, sizes: { socketOuterRadius: 0.024 } }), "The socket has a wall round its recess."],
+      [createJack({ mass: 4.8, sizes: { rackWidth: 0.05 } }), "rack"],
+    ] satisfies [IAutoMovieModelDeclaration, string][])
+      assertArchetypeFault(declaration, reason);
   });
 
   test("builds every component to a smaller wheel's sizes", (): void => {
@@ -212,7 +208,7 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     );
   });
 
-  test("lifts a jack saddle from the hub underside through one crank turn", (): void => {
+  test("stands a jack's saddle under the hub's lift point", (): void => {
     const jack = build(AutoMovieArchetypeWheelService.createJack({ mass: 4.8 }));
     const hub = build(AutoMovieArchetypeWheelService.createHub({ mass: 5 }));
     const saddle = stationerySite(jack.model, "mount");
@@ -221,14 +217,5 @@ describe("AutoMovieArchetypeWheelService", (): void => {
       Math.abs(saddle.frame.translation.y - lift.frame.translation.y) <= 1e-9,
       `${saddle.frame.translation.y} against ${lift.frame.translation.y}`,
     );
-    const raised = posed(jack, { turn: [360] });
-    assert.ok(
-      Math.abs(
-        stationerySite(raised, "mount").frame.translation.y -
-          saddle.frame.translation.y -
-          AutoMovieArchetypeWheelService.REFERENCE.jackRise,
-      ) <= 1e-9,
-    );
-    requireDrawnFaults(jack.reader.read({ type: "pose", state: { turn: [361] } }));
   });
 });

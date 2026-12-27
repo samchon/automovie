@@ -1,22 +1,18 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
-import { createWheelServiceFastener } from "./createWheelServiceFastener";
-import { createWheelServiceHub } from "./createWheelServiceHub";
-import { createWheelServiceWheel } from "./createWheelServiceWheel";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
 /**
- * A socket with a hexagonal recess on a cranked bar.
- *
- * The fastener, the hub and the wheel stand where the wrench finds them, only to
- * be measured from: the compiled wrench has none of them.
+ * A socket with a hexagonal recess on a cranked bar, whose extension brings the bar
+ * past the face of the wheel that the fastener holds.
  */
 export function createWheelServiceWrench(
   params: AutoMovieArchetypeWheelService.IParams,
@@ -27,15 +23,20 @@ export function createWheelServiceWrench(
   const socketBack = quantity("socketBack");
   const barRadius = quantity("barRadius");
   const bore = sum(quantity("fastenerRadius"), quantity("socketClearance"));
-  // Only their places are read, so the mass handed to them weighs nothing.
-  const { location, mass, sizes } = params;
-  const met: AutoMovieArchetypeWheelService.IParams = { location, mass, sizes };
+  /** How far the wheel's outward face lies beyond the head of a fastener on the pilot's end. */
+  const tyreFace = difference(
+    quantity("width"),
+    sum(sum(quantity("pilotLength"), quantity("clampThickness")), fastenerHead),
+  );
   return declareWheelServicePart<Affordance>(params, {
     family: "lugWrench",
     name: "socket wrench",
     material: "steel",
     dimensions: [
+      "width",
+      "pilotLength",
       "clampRadius",
+      "clampThickness",
       "fastenerRadius",
       "fastenerHead",
       "socketClearance",
@@ -67,21 +68,6 @@ export function createWheelServiceWrench(
       },
     ],
     parts: [
-      {
-        id: "fastener",
-        envelope: true,
-        shape: { type: "assembly", model: createWheelServiceFastener(met) },
-      },
-      {
-        id: "hub",
-        envelope: true,
-        shape: { type: "assembly", model: createWheelServiceHub(met) },
-      },
-      {
-        id: "wheel",
-        envelope: true,
-        shape: { type: "assembly", model: createWheelServiceWheel(met) },
-      },
       {
         id: "socket-wall",
         shape: {
@@ -115,21 +101,7 @@ export function createWheelServiceWrench(
           radius: quantity("extensionRadius"),
           from: { part: "socket-back", align: { y: "max" } },
           // Out along the axle until the bar stands off the tyre's outward face.
-          to: {
-            part: null,
-            cast: {
-              from: { part: "socket-back", align: { y: "max" } },
-              stop: {
-                plane: {
-                  part: { path: ["wheel", "tyre"] },
-                  // The tyre is many cells, so its axes are the wheel's: outward is +X.
-                  align: { x: "max" },
-                  offset: { x: quantity("barStandoff") },
-                  ...AXLE,
-                },
-              },
-            },
-          },
+          to: { part: null, offset: { x: sum(tyreFace, quantity("barStandoff")) } },
         },
         color: paint.extension,
         surface: "steel",
@@ -159,19 +131,6 @@ export function createWheelServiceWrench(
         child: { part: "socket-wall", align: { y: "max" } },
       },
       { parent: { part: null, ...AXLE }, child: { part: "socket-back" } },
-      // The drive bears on the fastener's, and each seat holds the next model.
-      {
-        parent: { part: null, ...AXLE },
-        child: { part: "fastener", contact: "drive" },
-      },
-      {
-        parent: { part: "fastener", contact: "mount" },
-        child: { part: "hub", contact: "fastenerMount" },
-      },
-      {
-        parent: { part: "hub", contact: "mount" },
-        child: { part: "wheel", contact: "mount" },
-      },
     ],
     sites: touching([
       {
