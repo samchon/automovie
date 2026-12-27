@@ -10,6 +10,8 @@ export function statelessFilm(): Pick<
   | "clock"
   | "playback"
   | "audioStarts"
+  | "createLoudnessMeter"
+  | "lipSyncLimits"
   | "simplifySurfaceMotion"
   | "placeSurfaceSwitch"
   | "holdDeliveryClip"
