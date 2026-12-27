@@ -10,7 +10,8 @@ import type { IExportAppearance } from "./IExportAppearance";
 
 /** Admission indices borrowed by every shot, released before asynchronous I/O. */
 export interface IExportCatalog {
-  readonly compiler: () => AutoMovieCompiler;
+  /** Session of this delivery, closed with it. */
+  readonly compiler: AutoMovieCompiler;
   /** Models and prop models by scoped identifier. */
   readonly models: Map<string, IAutoMovieModel>;
   /** Staged scenes in production identity space. */

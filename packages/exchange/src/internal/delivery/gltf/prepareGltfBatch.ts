@@ -22,7 +22,6 @@ import { indexGltfAnimation } from "./indexGltfAnimation";
 import { joinGltfShots } from "./joinGltfShots";
 import { prepareGltfAsset } from "./prepareGltfAsset";
 import { settleGltfShots } from "./settleGltfShots";
-import { shareSurfaceTolerance } from "./shareSurfaceTolerance";
 import { showGltfShots } from "./showGltfShots";
 import { staticResources } from "./staticResources";
 
@@ -106,7 +105,7 @@ export function prepareGltfBatch(
     return { documents, budgets: divided() };
   }
   const { frameRate } = settled.clock!;
-  const clock = catalog.compiler().film.clock;
+  const clock = catalog.compiler.film.clock;
   const file: string = "scene." + request.target.format;
   const collect: ((place?: (pointer: string) => string) => void)[] = [];
   const first: number = segments[0]!.segment.start;
@@ -336,7 +335,7 @@ export function prepareGltfBatch(
   }
 
   function divided(): IAutoMovieExportOptions["budgets"] {
-    return shareSurfaceTolerance(request, evaluation.levers);
+    return catalog.compiler.film.shareSurfaceTolerance(request, evaluation.levers);
   }
 
   function nothing(): null {
@@ -382,7 +381,7 @@ export function prepareGltfBatch(
   }
 
   function capture(): boolean {
-    const film = catalog.compiler().film;
+    const film = catalog.compiler.film;
     function check(): void {
       const stopped: IAutoMovieExportError | null = interruption();
       if (stopped) throw new Error(stopped.reason);

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerFilm,
   IAutoMovieExportError,
   IAutoMovieExportSource,
   IAutoMovieFilmFrameClock,
@@ -10,7 +11,6 @@ import { EXPORT_FALLBACKS } from "../admission/EXPORT_FALLBACKS";
 import type { IExportCatalog } from "../admission/IExportCatalog";
 import { exportError } from "../admission/exportError";
 import type { IGltfShotSource } from "./IGltfShotSource";
-import { holdExportClip } from "./holdExportClip";
 
 /**
  * Settle the binding of every segment against its stage, clock and clip. An operand
@@ -26,7 +26,8 @@ export function settleGltfShots(
   errors: IAutoMovieExportError[],
   catalog: IExportCatalog,
 ): IGltfShotSource[] {
-  const clock: IAutoMovieFilmFrameClock = catalog.compiler().film.clock;
+  const film: IAutoMovieCompilerFilm = catalog.compiler.film;
+  const clock: IAutoMovieFilmFrameClock = film.clock;
   const { clips, scenes } = catalog;
   const shots: IGltfShotSource[] = [];
   for (const segment of segments) {
@@ -138,7 +139,7 @@ export function settleGltfShots(
         "Bind a composed clip covering the complete interval.",
         "interval",
       );
-      clips.set(clip.id, holdExportClip(clip, last));
+      clips.set(clip.id, film.holdDeliveryClip(clip, last));
     }
     shots.push({
       begin,

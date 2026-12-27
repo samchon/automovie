@@ -7,7 +7,6 @@ import type { IGltfGeometry } from "./IGltfGeometry";
 import type { IGltfLevers } from "./IGltfLevers";
 import type { IGltfNode } from "./IGltfNode";
 import { measureGltfLevers } from "./measureGltfLevers";
-import { shareSurfaceTolerance } from "./shareSurfaceTolerance";
 
 /** A root, a joint one metre on and another two metres on, with a surface at the end. */
 const NODES: readonly IGltfNode[] = [
@@ -71,21 +70,6 @@ test("measureGltfLevers adds the targets that move one vertex", (): void => {
     measureGltfLevers(asset([{ mesh: 0 }]), [{ node: 0, geometry }], [{ node: 0, path: "weights" }]),
     { ...none(), weights: 5 },
   );
-});
-
-test("shareSurfaceTolerance spends the whole bound and keeps a stated budget", (): void => {
-  const levers: IGltfLevers = { ...none(), translation: 2, rotation: 4 };
-  const shares = shareSurfaceTolerance({ budgets: [], surfaceTolerance: 0.5 }, levers);
-  assert.deepEqual(shares, [
-    { feature: "animation", metric: "position-m", maximum: 0.125, coverage: "sampled" },
-    { feature: "animation", metric: "angle-rad", maximum: 0.0625, coverage: "sampled" },
-  ]);
-  const stated = { feature: "animation", metric: "angle-rad", maximum: 1, coverage: "sampled" } as const;
-  assert.deepEqual(
-    shareSurfaceTolerance({ budgets: [stated], surfaceTolerance: 0.5 }, levers),
-    [stated, shares[0]],
-  );
-  assert.deepEqual(shareSurfaceTolerance({ budgets: [] }, levers), []);
 });
 
 function none(): IGltfLevers {

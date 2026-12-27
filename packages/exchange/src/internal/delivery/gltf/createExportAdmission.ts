@@ -402,7 +402,7 @@ export function createExportAdmission(
     for (const feature of missing)
       errors.push(exportError("loss", "required", feature, "A represented output feature",
         "No writer produced this required channel.", "Choose a compatible subject and evaluation."));
-    const checked = catalog.compiler().film.admitDelivery({
+    const checked = catalog.compiler.film.admitDelivery({
       request,
       capture: report.capture,
       resources: report.resources,
