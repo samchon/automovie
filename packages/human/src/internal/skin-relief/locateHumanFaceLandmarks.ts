@@ -236,10 +236,12 @@ function lookAtFace(
     Math.max(...heights) / 1000,
   ];
   const reach: number = (3 * width) / 1000;
-  // Match the millimetre profile sampling. A triangle spanning a boundary
-  // participates in both rows, in the same order as in the mesh.
-  const last: number = Math.floor((high - low) * 1000);
-  const band = (y: number): number => Math.max(0, Math.min(last, Math.floor((y - low) * 1000)));
+  // Centre each band on a millimetre sample so roundoff in y - low
+  // cannot send adjacent samples to the same band. Include both ends
+  // of each triangle's span in mesh order.
+  const nearest = (y: number): number => Math.round((y - low) * 1000);
+  const last: number = nearest(high);
+  const band = (y: number): number => Math.max(0, Math.min(last, nearest(y)));
   const bands: number[][] = Array.from({ length: last + 1 }, (): number[] => []);
   for (let i: number = 0; i < corners.length; i += 3) {
     const [a, b, c]: [number, number, number] = [

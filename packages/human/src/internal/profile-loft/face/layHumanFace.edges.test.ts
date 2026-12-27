@@ -505,10 +505,13 @@ test.each(["averageWoman", "averageMan", "heavyMan"] as const)("the skin of %s g
   // Only the neck rows of these two parts enter the original join.
   // The seat between the thighs affects the torso only below the hip.
   const draw = prepareHumanBodyDrawing(measures);
-  const sketches = { trunk: draw.torso(trunk), head: draw.head(trunk.tube, own.head()) };
+  const sketches: Readonly<Record<"trunk" | "head", IHumanSkinSketch>> = {
+    trunk: draw.torso(trunk),
+    head: draw.head(trunk.tube, own.head()),
+  };
   draw.back(sketches.trunk, []);
   const near = (part: "trunk" | "head"): IHumanSkinSketch => {
-    const { rows, places, detail, half } = sketches[part]!;
+    const { rows, places, detail, half } = sketches[part];
     const middles: AutoMovieVector3Tuple[] = rows.map((row) => row.reduce<AutoMovieVector3Tuple>(([x, y, z], one) => [x + one[0] / row.length, y + one[1] / row.length, z + one[2] / row.length], [0, 0, 0]));
     const kept: number[] = middles.flatMap(([, y], i) => (y > gonion[1] - 90 && y < gonion[1] + 45 ? [i] : []));
     return { detail, half, rows: kept.map((i) => rows[i]!), ...(places && { places: kept.map((i) => places[i]!) }), start: middles[kept[0]!]!, end: middles[kept.at(-1)!]! };

@@ -185,11 +185,14 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
     });
     for (const row of active) {
       const scale: number = mobility[row]!;
-      const x: number = field[3 * row]! * scale;
-      const y: number = field[3 * row + 1]! * scale;
-      const z: number = field[3 * row + 2]! * scale;
+      const offset: number = 3 * row;
+      const x: number = field[offset]! * scale;
+      const y: number = field[offset + 1]! * scale;
+      const z: number = field[offset + 2]! * scale;
       // Only active rows can have been written, including subthreshold ones.
-      field[3 * row] = field[3 * row + 1] = field[3 * row + 2] = 0;
+      field[offset] = 0;
+      field[offset + 1] = 0;
+      field[offset + 2] = 0;
       if (AutoMovieGeometryMath.hypot(x, y, z) < leastShift) continue;
       moved.push(vertices[row]!);
       shifts.push(x, y, z);

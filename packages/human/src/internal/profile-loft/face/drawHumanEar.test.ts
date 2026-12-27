@@ -38,10 +38,26 @@ test("the antihelix and scapha have independent widths on the back of the plate"
   };
   assert.ok(nclose(measure(shape({ antihelixWidth: 4 }))[0]!, 4, ROUND_OFF));
   assert.ok(nclose(measure(shape({ scaphaWidth: 4 }))[1]!, 4, ROUND_OFF));
-  const span: number = shape({}).edge(0.25)[0] - 20;
+  // The 20 mm concha reaches its maximum behind the quarter-turn section.
+  const plate = shape({});
+  const edge: number = plate.edge(0.25)[0];
+  const rim: number = plate.rim(0.25)[0];
+  const span: number = edge - 20;
   const stated: number = span - 4;
-  const [ridge, groove] = measure(shape({ antihelixWidth: stated }));
+  const ear = shape({ antihelixWidth: stated });
+  const farthest: number = Math.max(...Array.from({ length: 120 }, (_, i) => ear.rim(i / 120)[0]));
+  assert.ok(nclose(farthest, 20, ROUND_OFF));
+  assert.ok(rim < farthest);
+  const [ridge, wider] = measure(ear);
   assert.ok(nclose(ridge!, stated, ROUND_OFF));
+  // With the groove centre 3.2 mm inside the edge, each half gains
+  // the distance from the local rim to the maximum breadth.
+  assert.ok(nclose(edge - ear.furrow(0.25)[0], 3.2, ROUND_OFF));
+  assert.ok(nclose(wider!, 1.6 + 2 * (20 - rim), ROUND_OFF));
+  // Leave exactly 4 mm at the measured section for the groove and helix.
+  const local: number = edge - rim - 4;
+  const [back, groove] = measure(shape({ antihelixWidth: local }));
+  assert.ok(nclose(back!, local, ROUND_OFF));
   assert.ok(nclose(groove!, 1.6, ROUND_OFF));
   const first = shape({ antihelixWidth: 4, scaphaWidth: 4 });
   const second = shape({ antihelixWidth: 5, scaphaWidth: 2 });

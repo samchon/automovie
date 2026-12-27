@@ -303,13 +303,18 @@ function principalAxis3x3(
     return;
   }
   a[0] = m00;
-  a[1] = a[3] = m01;
-  a[2] = a[6] = m02;
+  a[1] = m01;
+  a[2] = m02;
+  a[3] = m01;
   a[4] = m11;
-  a[5] = a[7] = m12;
+  a[5] = m12;
+  a[6] = m02;
+  a[7] = m12;
   a[8] = m22;
   v.fill(0);
-  v[0] = v[4] = v[8] = 1;
+  v[0] = 1;
+  v[4] = 1;
+  v[8] = 1;
   const eps: number = 1e-15 * trace;
   for (let sweep: number = 0; sweep < 8; ++sweep) {
     let changed: boolean = false;
