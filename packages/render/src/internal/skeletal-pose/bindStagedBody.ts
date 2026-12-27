@@ -10,6 +10,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieSkinTrack,
   IAutoMovieStagedSampleBody,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieKinematicsSkinKeys } from "@automovie/kinematics";
 import * as THREE from "three";
@@ -20,6 +21,7 @@ import type { IAutoMovieRenderBodyMotion } from "../../scene/mesh/IAutoMovieRend
 import type { IAutoMovieRenderBodyPlayer } from "../../scene/mesh/IAutoMovieRenderBodyPlayer";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import type { ILooseParts } from "../loose-matter/ILooseParts";
 import { prepareLooseParts } from "../loose-matter/prepareLooseParts";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
@@ -27,6 +29,7 @@ import { prepareStagedWaves } from "../staged-waves/prepareStagedWaves";
 import { prepareMotionRows } from "../surface-marks/prepareMotionRows";
 import { prepareStagedLayers } from "../surface-marks/prepareStagedLayers";
 import { prepareStagedMarks } from "../surface-marks/prepareStagedMarks";
+import { strengthOf } from "../vessel-drawing/strengthOf";
 import type { IModelSkinDrawing } from "./IModelSkinDrawing";
 import type { IRigOutputs } from "./IRigOutputs";
 import { bindRigPlaces } from "./bindRigPlaces";
@@ -121,6 +124,7 @@ export function bindStagedBody(
   const outputs: IRigOutputs = target.linksOnly
     ? {
         shown: new Set(),
+        falls: false,
         rest: (): void => undefined,
         write: (): void => undefined,
       }
@@ -150,6 +154,7 @@ export function bindStagedBody(
     second?: number,
     side?: AutoMovieCompilerSide,
     play?: () => void,
+    gravity?: IAutoMovieVector3,
   ): void {
     object.visible = sample.type === "present";
     if (sample.type !== "present") return;
@@ -168,7 +173,7 @@ export function bindStagedBody(
     drawLoose(sample, second, side);
     // A skin is solved once for equal values, wherever the body is in the world.
     if (drawn && skins?.solves) shown = drawn.pose(values);
-    outputs.write(shown);
+    outputs.write(shown, gravity);
     if (play) play();
     else skins?.pose(shown);
     // Culling, shadows and picking follow the new pose.
@@ -187,6 +192,7 @@ export function bindStagedBody(
     prepare: (
       motion: IAutoMovieRenderBodyMotion,
     ): IAutoMovieRenderBodyPlayer => {
+      if (outputs.falls) tellFall(object, motion.motion.gravity);
       const drawLoose: ILooseParts["write"] = matter.learn(motion.motion.bodies[motion.body]!.loose);
       const rows: ReturnType<typeof prepareMotionRows> = prepareMotionRows(motion.motion);
       const mark: ((second: number) => void) | null = prepareStagedMarks(target, rig, motion, own, rows);
@@ -215,7 +221,14 @@ export function bindStagedBody(
           ): boolean => start <= second && second <= end);
           // Two intervals can meet at the second.
           const solved: ISolvedInterval | undefined = side === "left" ? around[0] : around.at(-1);
-          write(sample, drawLoose, second, side, solved && ((): void => skins?.play(solved.tracks, second, side)));
+          write(
+            sample,
+            drawLoose,
+            second,
+            side,
+            solved && ((): void => skins?.play(solved.tracks, second, side)),
+            motion.motion.gravity,
+          );
           mark?.(second);
           swell?.(second);
           if (sample.type === "present") lie?.(second, sample.frames);
@@ -223,6 +236,22 @@ export function bindStagedBody(
       };
     },
   };
+}
+
+/** Leave a fault on a model that holds or pours something under a free fall that is unknown or none. */
+function tellFall(
+  object: THREE.Object3D,
+  gravity: IAutoMovieVector3 | undefined,
+): void {
+  clearDrawFaults(object, "free-fall");
+  if (gravity !== undefined && strengthOf(gravity) !== 0) return;
+  setDrawFault(object, {
+    code: "free-fall",
+    category: "warning",
+    message: gravity === undefined
+      ? `What the model "${object.name}" holds or pours is drawn for the standard gravity along -Y, because its motion does not tell the gravity of its staging.`
+      : `What the model "${object.name}" holds is drawn level to the Y axis and its streams are left out, because nothing falls in its staging.`,
+  });
 }
 
 /** The skins of the body over an interval of its motion. */

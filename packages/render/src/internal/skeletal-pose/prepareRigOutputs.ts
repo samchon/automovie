@@ -35,7 +35,8 @@ import { prepareMaterialNumbers } from "./prepareMaterialNumbers";
  * A stated output that the model or the rig does not have moves nothing, and the object of the
  * model carries the fault `output-unbound`.
  *
- * The contents of a vessel are drawn for where the vessel stands when a pose is written.
+ * The contents of a vessel are drawn for where the vessel stands when a pose is written, under
+ * the free fall that is given with the pose.
  *
  * @param poser The rig whose poses are written, with the reader of its named values.
  * @param own Takes the shapes that are made here and have to be released with the model.
@@ -132,7 +133,7 @@ export function prepareRigOutputs(
     });
   });
 
-  const outputs: { readonly read: Read; readonly write: (value: number) => void }[] = [];
+  const outputs: { readonly read: Read; readonly write: IDrivenNumber["write"] }[] = [];
   /** What drives each output that is a number. */
   const written: Map<string, IAutoMovieModelOutput[]> = new Map();
   for (const output of stated) {
@@ -196,9 +197,12 @@ export function prepareRigOutputs(
     rest: (): void => {
       for (const { influences, index } of idle) influences[index] = 0;
     },
-    write: (posed): void => {
+    falls: [...bound].some(
+      ({ to }): boolean => to.type === "fill" || to.type === "stream",
+    ),
+    write: (posed, gravity): void => {
       for (const write of shapes) write(posed);
-      for (const { read, write } of outputs) write(read(posed));
+      for (const { read, write } of outputs) write(read(posed), gravity);
     },
   };
 }

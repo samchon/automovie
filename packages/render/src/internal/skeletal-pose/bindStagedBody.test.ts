@@ -1,12 +1,13 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import type { IAutoMovieLight, IAutoMovieMaterial, IAutoMovieModelOutput, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieRigJoint, IAutoMovieStagedSamplePresent } from "@automovie/interface";
+import type { IAutoMovieLight, IAutoMovieMaterial, IAutoMovieModelOutput, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieRigJoint, IAutoMovieStagedSamplePresent, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { buildLight } from "../environment-lighting/buildLight";
+import { stageOne } from "../test/render/stageOne";
 import { bindStagedBody } from "./bindStagedBody";
 
 /** Half of the square root of 2: both numbers of a quarter turn. */
@@ -236,6 +237,53 @@ describe("bindStagedBody", (): void => {
       switched.write(sample([0, 0, 0, 0, 0, 0, 1], [heat, flicker, 0, 0]));
       assert.deepEqual([light.intensity, glass.emissiveIntensity], [lamp, coil]);
     }
+  });
+
+  test("levels and pours what a vessel holds by the free fall of each motion, and names one that is unknown or none", (): void => {
+    const object: THREE.Group = new THREE.Group();
+    const room: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry());
+    const jet: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry());
+    // The spout points along x of the world, two metres up.
+    jet.position.set(0, 2, 0);
+    jet.rotation.z = -Math.PI / 2;
+    object.add(room, jet);
+    const rig = { links: ["vat"], joints: [], channels: ["level", "flow"].map((id) => ({ id, unit: "share", range: null, rest: 0 }) as const) };
+    const motion = stageOne(rig, [0, 1].map(() => ({ times: [0, 1], coefficients: [0, 0, 0, 0] })));
+    const binding: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones: new Map(), parts: new Map([["room", room], ["jet", jet]]),
+      outputs: [
+        { channel: "level", factor: 1, to: { type: "fill", part: "room", share: 0 } },
+        { channel: "flow", factor: 1, to: { type: "stream", part: "jet", speed: 1, falls: 0.5 } },
+      ] }, { rig: motion.bodies[0]!.rig });
+    const pose: IAutoMovieStagedSamplePresent = sample([0, 0, 0, 0, 0, 0, 1], [0.5, 1e-4]);
+    const under = (gravity?: IAutoMovieVector3) => binding.prepare({
+      motion: gravity ? { ...motion, gravity } : motion, body: 0, interval: motion.interval, read: () => pose,
+    });
+    const [earth, moon, side, none] = [
+      under({ x: 0, y: -9.80665, z: 0 }), under({ x: 0, y: -1.62, z: 0 }), under({ x: -3, y: 0, z: 0 }), under({ x: 0, y: 0, z: 0 }),
+    ];
+    assert.deepEqual(readDrawFaults(object).map(({ code, category }) => [code, category]), [["free-fall", "warning"]]);
+    assert.match(readDrawFaults(object)[0]!.message, /nothing falls/);
+    // Each motion keeps its own fall, in whatever order they play.
+    for (const [player, reach] of [[moon, 1.62], [earth, 9.80665], [moon, 1.62]] as const) {
+      player.write(pose, 0);
+      const water: THREE.Box3 = new THREE.Box3().setFromObject(room, true);
+      assert.ok(Math.abs(water.max.y) < 1e-6 && Math.abs(water.max.x - 0.5) < 1e-6);
+      // It falls half a metre, and is thrown as far as that lasts, give or take its radius of 6 mm.
+      const thrown: THREE.Box3 = new THREE.Box3().setFromObject(jet, true);
+      assert.ok(Math.abs(thrown.min.y - 1.5) < 0.006 && Math.abs(thrown.max.x - Math.sqrt(1 / reach)) < 0.006, `${reach}: ${thrown.max.x}`);
+    }
+    side.write(pose, 0);
+    const water: THREE.Box3 = new THREE.Box3().setFromObject(room, true);
+    assert.ok(Math.abs(water.max.x) < 1e-6 && Math.abs(water.max.y - 0.5) < 1e-6);
+    none.write(pose, 0);
+    assert.equal(jet.geometry.attributes.position!.count, 0);
+    assert.ok(Math.abs(new THREE.Box3().setFromObject(room, true).max.y) < 1e-6);
+
+    under().write(pose, 0);
+    assert.match(readDrawFaults(object)[0]!.message, /standard gravity/);
+    assert.ok(Math.abs(new THREE.Box3().setFromObject(jet, true).max.x - Math.sqrt(1 / 9.80665)) < 0.006);
+    under({ x: 0, y: -1.62, z: 0 });
+    assert.deepEqual(readDrawFaults(object), []);
   });
 
   test("moves a link that the model alone has by its own rig, and names a channel that it lacks", (): void => {

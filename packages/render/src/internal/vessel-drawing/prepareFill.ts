@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import type { IDrivenNumber } from "../skeletal-pose/IDrivenNumber";
 import type { IRedrawnShape } from "./IRedrawnShape";
+import { STANDARD_FALL } from "./STANDARD_FALL";
 import { creasedNormals } from "./creasedNormals";
 import { prepareRedrawnShape } from "./prepareRedrawnShape";
 import { upOf } from "./upOf";
@@ -19,7 +20,7 @@ const EMPTY_CUT: AutoMovieGeometryVesselContents.ICut = {
  * Prepare the contents of a vessel: of the closed shape of a part, what lies below the
  * plane under which the driven share fits.
  *
- * The plane is level in the world where the vessel stands in each sample. What is drawn
+ * The plane lies square to the free fall where the vessel stands in each sample. What is drawn
  * has no texture coordinates.
  */
 export function prepareFill(
@@ -64,9 +65,9 @@ export function prepareFill(
 
   return {
     rest: share,
-    write: (value): void => {
+    write: (value, gravity = STANDARD_FALL): void => {
       const full: number = Math.min(1, Math.max(0, value));
-      const up: THREE.Vector3 | null = full === 0 ? null : upOf(mesh);
+      const up: THREE.Vector3 | null = full === 0 ? null : upOf(mesh, gravity);
       // A nearby cut can differ at a vertex. Reusing it would make the picture depend on seek order.
       if (Object.is(drawnShare, full) && (up === null || (
         drawnUp !== null && Object.is(drawnUp.x, up.x) &&
