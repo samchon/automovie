@@ -9,9 +9,6 @@ import { Object3D, PerspectiveCamera, Scene } from "three";
 
 import { nclose, throwsError } from "@automovie/config";
 
-/** The clocks and translation-only matrix positions are exact binary values. */
-const EXACT_TOLERANCE: number = 0;
-
 /** Ratios of projection coefficients cover the division and native rounding. */
 const ASPECT_TOLERANCE: number = 16 * Number.EPSILON;
 
@@ -69,10 +66,8 @@ test("gives the delivery camera and exact output frame to an admitted placed sam
       );
       if (sample.mode === "viewer" && sample.place !== undefined) {
         sample.place(0.25);
-        assert.ok(
-            nclose(camera.matrixWorld.elements[12]!, 1, EXACT_TOLERANCE) &&
-            nclose(subjectRoot.matrixWorld.elements[12]!, 2, EXACT_TOLERANCE),
-        );
+        assert.equal(camera.matrixWorld.elements[12], 1);
+        assert.equal(subjectRoot.matrixWorld.elements[12], 2);
         sample.place(sample.time.filmTime);
       }
       return {
@@ -90,29 +85,19 @@ test("gives the delivery camera and exact output frame to an admitted placed sam
       "viewer",
     )!;
   const sample: IAutoMovieRenderDrawScene.IPlacedSample = samples[0]!;
-  assert.ok(
-      sample.camera === camera &&
-      sample.scene === scene &&
-      sample.width === 320 &&
-      sample.height === 160 &&
-      nclose(ratios[0]!, 2, ASPECT_TOLERANCE),
-  );
+  assert.equal(sample.camera, camera);
+  assert.equal(sample.scene, scene);
+  assert.deepEqual([sample.width, sample.height], [320, 160]);
+  assert.ok(nclose(ratios[0]!, 2, ASPECT_TOLERANCE), `the observer saw a shape of ${ratios[0]}`);
   // The observer saw the raster's shape; the scene's camera has its own again.
   assert.equal(camera.aspect, 1);
   assert.equal(
     camera.projectionMatrix.elements[5],
     camera.projectionMatrix.elements[0],
   );
-  assert.ok(
-      sample.time.outputFrame === 2 &&
-      exact.time.outputFrame === 2 &&
-      exact.time.shot?.path === sourceClock.path &&
-      nclose(exact.time.shot.time, 0.125, EXACT_TOLERANCE) &&
-      nclose(exact.time.filmTime, 0.5, EXACT_TOLERANCE) &&
-      placements.length === 2 &&
-      nclose(placements[0]!, 0.25, EXACT_TOLERANCE) &&
-      nclose(placements[1]!, 0.5, EXACT_TOLERANCE),
-  );
+  assert.equal(sample.time.outputFrame, 2);
+  assert.deepEqual(exact.time, { filmTime: 0.5, shot: { path: "shot:hold", time: 0.125 }, outputFrame: 2 });
+  assert.deepEqual(placements, [0.25, 0.5]);
 
   const offGrid: IAutoMovieInspectionDiagnostics =
     AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
@@ -127,12 +112,9 @@ test("gives the delivery camera and exact output frame to an admitted placed sam
     1,
     "delivery",
   )!;
-  assert.ok(
-      offGrid.time.outputFrame === undefined &&
-      end.time.outputFrame === undefined &&
-      samples[1]!.place === undefined &&
-      samples[2]!.place !== undefined,
-  );
+  assert.deepEqual([offGrid.time.outputFrame, end.time.outputFrame], [undefined, undefined]);
+  assert.equal(samples[1]!.place, undefined);
+  assert.notEqual(samples[2]!.place, undefined);
 
   const invalid: {
     seconds: number;

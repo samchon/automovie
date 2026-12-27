@@ -84,23 +84,12 @@ test("places shutter samples at stratum midpoints of the trailing interval, then
 
   const shutter: { placed: number[]; drawn: [number, number, number][] } =
     await record(optics);
-  assert.ok(shutter.placed.length === 5 &&
-      shutter.placed
-        .slice(0, 4)
-        .every((value: number, index: number): boolean =>
-          nclose(value, expected[index]!, 1e-12),
-        ) &&
-      shutter.placed[4] === 1,
-  );
-  assert.ok(shutter.drawn.length === 4 &&
-      shutter.drawn.every(
-        ([index, count, at]: [number, number, number]): boolean =>
-          count === 4 && nclose(at, expected[index]!, 1e-12),
-      ) &&
-      shutter.drawn
-        .map(([index]: [number, number, number]): number => index)
-        .join() === "0,1,2,3",
-  );
+  assert.deepEqual([shutter.placed.length, shutter.placed[4]], [5, 1]);
+  assert.deepEqual(shutter.drawn.map(([index, count]): number[] => [index, count]), [[0, 4], [1, 4], [2, 4], [3, 4]]);
+  for (const [index, second] of expected.entries()) {
+    assert.ok(nclose(shutter.placed[index]!, second, 1e-12), `sample ${index} placed at ${shutter.placed[index]}`);
+    assert.ok(nclose(shutter.drawn[index]![2], second, 1e-12), `sample ${index} drawn at ${shutter.drawn[index]![2]}`);
+  }
 
   const still: { placed: number[]; drawn: [number, number, number][] } = await record({
     ev100: 10,

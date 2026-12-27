@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { nclose } from "@automovie/config";
 import type {
   AutoMovieToneMapping,
   IAutoMovieSceneEnvironment,
@@ -184,10 +183,8 @@ describe("overrides", (): void => {
     } catch (error) {
       caught = error;
     }
-    assert.ok(caught instanceof AggregateError &&
-        caught.errors[0] === failure &&
-        caught.errors[1] === failure,
-    );
+    assert.ok(caught instanceof AggregateError);
+    assert.deepEqual(caught.errors, [failure, failure]);
     assert.deepEqual([renderer.shadowMap.enabled, renderer.shadowMap.type],
       [true, THREE.PCFShadowMap],
     );
@@ -295,9 +292,8 @@ describe("shadow admission", (): void => {
     pass(environment, "beauty");
     assert.deepEqual(filters, [THREE.VSMShadowMap]);
     assert.deepEqual(undrawn(), ["point-caster"]);
-    assert.ok(renderer.toneMapping === THREE.NoToneMapping &&
-        nclose(renderer.toneMappingExposure, 1, 0) &&
-        renderer.shadowMap.type === THREE.PCFShadowMap,
+    assert.deepEqual([renderer.toneMapping, renderer.toneMappingExposure, renderer.shadowMap.type],
+      [THREE.NoToneMapping, 1, THREE.PCFShadowMap],
     );
     renderer.shadowMap.type = THREE.VSMShadowMap;
     pass(environment, "normal");
@@ -396,10 +392,8 @@ describe("shadow targets", (): void => {
     } catch (error) {
       caught = error;
     }
-    assert.ok(caught instanceof AggregateError &&
-        caught.errors[0] === first &&
-        caught.errors[1] === second,
-    );
+    assert.ok(caught instanceof AggregateError);
+    assert.deepEqual(caught.errors, [first, second]);
     assert.deepEqual([readShadowSlots(directional.shadow).map, readShadowSlots(spot.shadow).map],
       [null, null],
     );

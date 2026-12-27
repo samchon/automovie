@@ -10,12 +10,7 @@ import {
 } from "../../index";
 import { PerspectiveCamera, Scene } from "three";
 
-import { nclose } from "@automovie/config";
-
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
-
-/** All tested entries and seeks have exactly representable binary seconds. */
-const CLOCK_TOLERANCE: number = 0;
 
 /** A hard cut at second 1 with a doubled playback rate on the first entry. */
 const CUT: IAutoMoviePlaybackTimeline = {
@@ -87,18 +82,8 @@ test("places each layer on its own entry's clock before delegating", async (): P
     1,
   );
 
-  assert.ok(
-      seeks.length === 3 &&
-      nclose(seeks[0]!, 0.25, CLOCK_TOLERANCE) &&
-      nclose(seeks[1]!, 0.5, CLOCK_TOLERANCE) &&
-      nclose(seeks[2]!, 1, CLOCK_TOLERANCE),
-  );
-  assert.ok(
-      shotSeeks.length === 1 &&
-      shotSeeks[0]![0] === "old" &&
-      nclose(shotSeeks[0]![1], 4, CLOCK_TOLERANCE) &&
-      nclose(shotSeeks[0]![2], 1, CLOCK_TOLERANCE),
-  );
+  assert.deepEqual(seeks, [0.25, 0.5, 1]);
+  assert.deepEqual(shotSeeks, [["old", 4, 1]]);
   const missing: { entry: number; shot: string } = { entry: 2, shot: "missing" };
   for (const [supplied, layer, second] of [
     [{ seek: film.seek }, previous, 0.5], [film, previous, 1], [film, next, 0.5], [byShot, missing, 1],
@@ -134,12 +119,7 @@ test("places each layer on its own entry's clock before delegating", async (): P
       undefined,
       previous,
     );
-    const selected: [string, number, number] | undefined = shotSeeks[1];
-    assert.ok(selected !== undefined &&
-        selected[0] === "old" &&
-        nclose(selected[1], 4, CLOCK_TOLERANCE) &&
-        nclose(selected[2], 1, CLOCK_TOLERANCE),
-    );
+    assert.deepEqual(shotSeeks[1], ["old", 4, 1]);
   } finally {
     placement.restore();
   }
