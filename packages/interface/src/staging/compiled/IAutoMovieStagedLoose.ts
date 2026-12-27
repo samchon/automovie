@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieMotionInterval";
+import type { IAutoMovieStagedLooseMemory } from "./IAutoMovieStagedLooseMemory";
 
 /**
  * The stored states of one loose part.
@@ -49,10 +50,10 @@ export interface IAutoMovieStagedLoose {
   readonly rest?: Float64Array;
 
   /**
-   * What the simulation keeps beside places and speeds at the end of the interval, for whoever
-   * goes on from there. Only the simulation knows what the numbers mean. Absent, it keeps nothing.
+   * Opaque simulation resume handle kept beside places and speeds at the end of
+   * the interval, for whoever continues from there. Absent, nothing was kept.
    */
-  readonly memory?: Float64Array;
+  readonly memory?: IAutoMovieStagedLooseMemory;
 
   /** Greatest measured error of the cubic between two steps, metres. */
   readonly error: number;
