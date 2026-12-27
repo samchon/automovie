@@ -287,13 +287,16 @@ describe("readDrawResultParts", (): void => {
         downsampler,
       });
 
+      const pqCodes = (): Int32Array | undefined => downsampler.pqCodes;
+      const hlgCodes = (): Int32Array | undefined => downsampler.hlgNeutralCodes;
+
       const first: IReadDrawResultParts = await readDrawResultParts(baseProps);
       assert.deepEqual(first.rawPixels, pqExpected);
       assert.deepEqual(readDims, ["2x1"]);
       assert.equal(downsampler.deepReadBuffers?.length, 1);
       // R-01: PQ allocates pqCodes lazily and leaves hlgNeutralCodes unallocated.
-      assert.ok(downsampler.pqCodes instanceof Int32Array);
-      assert.equal(downsampler.hlgNeutralCodes, undefined);
+      assert.ok(pqCodes() instanceof Int32Array);
+      assert.equal(hlgCodes(), undefined);
 
       const second: IReadDrawResultParts = await readDrawResultParts({
         ...baseProps,
@@ -301,7 +304,7 @@ describe("readDrawResultParts", (): void => {
       });
       assert.deepEqual(second.rawPixels, hlgExpected);
       assert.deepEqual(readDims, ["2x1", "2x1"]);
-      assert.ok(downsampler.hlgNeutralCodes instanceof Int32Array);
+      assert.ok(hlgCodes() instanceof Int32Array);
       // The exact same pooled Uint16Array is reused on the second frame.
       assert.equal(seenBuffers.length, 2);
       assert.equal(seenBuffers[1], seenBuffers[0]);
@@ -378,6 +381,8 @@ describe("readDrawResultParts", (): void => {
       getContext: () => context,
     } as unknown as THREE.WebGLRenderer;
     const downsampler: IDrawDownsampler = createDrawDownsampler(renderer);
+    const pqCodes = (): Int32Array | undefined => downsampler.pqCodes;
+    const hlgCodes = (): Int32Array | undefined => downsampler.hlgNeutralCodes;
     try {
       // sRGB deep read must allocate neither pqCodes nor hlgNeutralCodes.
       const srgbResult: IReadDrawResultParts = await readDrawResultParts(
@@ -392,8 +397,8 @@ describe("readDrawResultParts", (): void => {
         srgbResult.rawPixels,
         packHalfFloatPixels(halves, 2, 1, 1, "srgb", true),
       );
-      assert.equal(downsampler.pqCodes, undefined);
-      assert.equal(downsampler.hlgNeutralCodes, undefined);
+      assert.equal(pqCodes(), undefined);
+      assert.equal(hlgCodes(), undefined);
 
       // HLG deep read allocates hlgNeutralCodes only, never the 256 KB pqCodes table.
       const hlgResult: IReadDrawResultParts = await readDrawResultParts(
@@ -408,8 +413,8 @@ describe("readDrawResultParts", (): void => {
         hlgResult.rawPixels,
         packHalfFloatPixels(halves, 2, 1, 1, "hlg", true),
       );
-      assert.equal(downsampler.pqCodes, undefined);
-      assert.ok(downsampler.hlgNeutralCodes instanceof Int32Array);
+      assert.equal(pqCodes(), undefined);
+      assert.ok(hlgCodes() instanceof Int32Array);
 
       // Positive control: PQ factor-1 flipY read lazily allocates pqCodes and
       // populates only the 2 distinct half-float values present (0 new writes on repeat).
@@ -425,13 +430,13 @@ describe("readDrawResultParts", (): void => {
         pqFirst.rawPixels,
         packHalfFloatPixels(halves, 2, 1, 1, "pq", true),
       );
-      assert.ok(downsampler.pqCodes instanceof Int32Array);
+      const originalTable: Int32Array | undefined = pqCodes();
+      assert.ok(originalTable instanceof Int32Array);
       let populated: number = 0;
-      for (let i: number = 0; i < downsampler.pqCodes.length; ++i)
-        if (downsampler.pqCodes[i] !== -1) ++populated;
+      for (let i: number = 0; i < originalTable.length; ++i)
+        if (originalTable[i] !== -1) ++populated;
       assert.equal(populated, 2);
 
-      const originalTable: Int32Array = downsampler.pqCodes;
       let repeatWrites: number = 0;
       downsampler.pqCodes = new Proxy(originalTable, {
         get: (target, prop) => Reflect.get(target, prop, target),
@@ -454,8 +459,8 @@ describe("readDrawResultParts", (): void => {
     } finally {
       disposeDrawDownsampler(downsampler);
     }
-    assert.equal(downsampler.pqCodes, undefined);
-    assert.equal(downsampler.hlgNeutralCodes, undefined);
+    assert.equal(pqCodes(), undefined);
+    assert.equal(hlgCodes(), undefined);
   });
 
   test("reuses supplied deepReadBuffer in synchronous half-float fallback", async (): Promise<void> => {
