@@ -114,7 +114,7 @@ export function joinSpan(
     ];
     const parts: readonly IAutoMovieResolvedPieces[] = unknown.root || between === "clear"
       ? one.value
-      : one.value.map((part) => layFree(timed, base, keepFreeKeys(timed, part), known, movement));
+      : one.value.map((part) => layFree(timed, base, keepFreeKeys(timed, part), known, movement, own));
     if (ends[1].type === "nothing") {
       const fadeFrom: number = own.at(-1)!.second;
       for (const part of parts) out.push({ ...part, fadeFrom });

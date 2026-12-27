@@ -24,6 +24,8 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { PLAIN_APPROACH } from "../target-solving/PLAIN_APPROACH";
 import { approachOf } from "../target-solving/approachOf";
+import type { ISolvedKnot } from "./ISolvedKnot";
+import { easeSpanRates } from "./easeSpanRates";
 
 /**
  * Lay the way of each coordinate that nothing asks for between two known seconds once more, now that the
@@ -41,6 +43,7 @@ import { approachOf } from "../target-solving/approachOf";
  * @param part The correction of one body.
  * @param seconds Those at which the coordinates are known, rising. The correction has no knot between them.
  * @param others What else was laid on the movement below.
+ * @param knots The poses whose independent rates can still move if one gap alone cannot meet its limits.
  */
 export function layFree(
   timed: ITimed,
@@ -48,6 +51,7 @@ export function layFree(
   part: IAutoMovieResolvedPieces,
   seconds: readonly number[],
   others?: Pick<IMovement, "corrections" | "raised" | "runs" | "locks">,
+  knots: readonly ISolvedKnot[] = [],
 ): IAutoMovieResolvedPieces {
   const { staging, schedule, reads } = timed;
   const { body } = part;
@@ -64,6 +68,7 @@ export function layFree(
     if (limits.speed === Infinity && limits.acceleration === Infinity && least === -Infinity && most === Infinity) continue;
     const tolerance: number = coordinateTolerance(rig, axis, staging.staging.tolerance);
     let curve: IAutoMovieStagedCurve = given;
+    let tooFast: boolean = false;
     for (const [index, end] of seconds.entries()) {
       const start: number | undefined = seconds[index - 1];
       if (start === undefined || start < part.interval.start || part.interval.end < end) continue;
@@ -74,12 +79,21 @@ export function layFree(
       const passed: number = countPassed(sum, limits, tolerance);
       if (passed === 0 || isShaped(axis, gap)) continue;
       const laid: IAutoMovieStagedCurve | null = layBetween(axis, sum, gap, limits, tolerance);
-      if (laid === null || countPassed(laid, limits, tolerance) >= passed) continue;
+      const remaining: number = laid === null ? passed : countPassed(laid, limits, tolerance);
+      if (laid === null || remaining >= passed) {
+        tooFast ||= (passed & 1) !== 0;
+        continue;
+      }
+      tooFast ||= (remaining & 1) !== 0;
       curve = overwriteCurve({
         kind: "scalar", before: curve, values: new Float64Array(1), time: gap, life: part.interval,
         curve: addCurves(laid, { ...under, coefficients: under.coefficients.map((one) => -one) }),
       });
     }
+    if (tooFast && knots.length >= 3 && !rig.coordinates.some((one, i) =>
+      one.by !== null && (i === axis || one.by.coordinate === axis)))
+      curve = easeSpanRates(timed, body, axis, knots, curve, limits, tolerance,
+        (time) => isShaped(axis, time) ? null : curveBelow(axis, time));
     if (curve === given) continue;
     coordinates ??= [...part.coordinates];
     coordinates[axis] = curve;
