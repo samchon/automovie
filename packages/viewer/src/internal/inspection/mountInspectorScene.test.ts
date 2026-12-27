@@ -246,11 +246,16 @@ describe("scene mount lifecycle", () => {
 
 describe("scene mount samples of a paused picture", () => {
   /** Mount a subject, with 3 moments of a shutter or none, on a page. */
-  async function mountPaused(averaged: boolean, address: string = "at=1") {
-    const { host, clock, opened, placed }: createPageRecording.IRecording =
+  async function mountPaused(
+    averaged: boolean,
+    address: string = "at=1",
+    extra: Pick<IAutoMovieRenderDrawScene, "optics" | "shading"> = {},
+  ) {
+    const { host, clock, opened, placed, targets }: createPageRecording.IRecording =
       createPageRecording();
     const instance = Object.assign(
       new InspectorMountRecording.Instance(4, new InspectorMountRecording.Subject(4)),
+      extra,
       averaged
         ? {
             optics: (): IAutoMovieFilmOptics => ({
@@ -281,8 +286,32 @@ describe("scene mount samples of a paused picture", () => {
     });
     await clock.run(0);
     instance.seeks.length = 0;
-    return { mounted, clock, opened, placed, instance, told, playhead, report };
+    return { mounted, clock, opened, placed, targets, instance, told, playhead, report };
   }
+
+  test("searches the occlusion of a delivered picture once an output pixel in each sample", async (): Promise<void> => {
+    const optics: IAutoMovieFilmOptics = {
+      ...{ ev100: 9, samples: 4, shutter: { angle: 180 } },
+      toneMapping: "none",
+    };
+    const { mounted, clock, placed, targets, report } = await mountPaused(false, "at=1", {
+      optics: (): IAutoMovieFilmOptics => optics,
+      shading: () => ({ occlusion: { radius: 0.4 } }),
+    });
+    try {
+      let frames: number = 0;
+      while (placed.length < 1 && frames < 20) await clock.run(16 * ++frames);
+      targets.length = 0;
+      while (placed.length < 2 && frames < 40) await clock.run(16 * ++frames);
+      assert.equal(placed.at(-1)!.canvas, "1280x720");
+      // The search of each of the four samples visits another cell of an output
+      // pixel, as a capture of the same second does.
+      assert.equal(targets.filter((size) => size === "640x360").length, 4);
+      assert.deepEqual(report.errors, []);
+    } finally {
+      mounted.dispose();
+    }
+  });
 
   test("shows one sample at once and the delivery's pixels a side on the next frame", async (): Promise<void> => {
     const { mounted, clock, opened, placed, told, playhead, report } = await mountPaused(false);

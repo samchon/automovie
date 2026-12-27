@@ -1,35 +1,25 @@
 import assert from "node:assert/strict";
-import * as THREE from "three";
 import { test } from "vitest";
 
 import { disposeInspectorStages } from "./disposeInspectorStages";
 
-test("releases every later stage when the response stage fails to release", (): void => {
-  const failure: Error = new Error("response");
+test("releases every later stage when the film stages fail to release", (): void => {
+  const failure: Error = new Error("film");
   const released: string[] = [];
   assert.throws(
     (): void =>
       disposeInspectorStages({
-        lens: new THREE.PerspectiveCamera(),
-        response: {
-          draw: (): void => {},
-          accumulate: (): void => {},
+        film: {
+          open: (): never => assert.fail("No picture is opened."),
           dispose: (): void => {
-            released.push("response");
+            released.push("film");
             throw failure;
           },
         },
         display: {
-          draw: (): void => {},
           reduce: (): void => {},
           dispose: (): void => {
             released.push("display");
-          },
-        },
-        indirect: {
-          draw: (): void => {},
-          dispose: (): void => {
-            released.push("indirect");
           },
         },
         shade: {
@@ -41,5 +31,5 @@ test("releases every later stage when the response stage fails to release", (): 
       }),
     (error: unknown): boolean => error === failure,
   );
-  assert.deepEqual(released, ["response", "display", "indirect", "shade"]);
+  assert.deepEqual(released, ["film", "display", "shade"]);
 });

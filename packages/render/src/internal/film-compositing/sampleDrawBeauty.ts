@@ -35,8 +35,16 @@ export async function sampleDrawBeauty(
   const lens: AutoMovieRenderInspectionCamera.ILens = readCameraLens(
     scene.camera,
   );
+  const { taken }: IDrawBeautyLayer = props;
   await accumulateFilmSamples({
-    stage: beauty.accumulation,
+    stage: taken === undefined
+      ? beauty.accumulation
+      : {
+          accumulate: (sample): void => {
+            beauty.accumulation.accumulate(sample);
+            taken(sample.index + 1, sample.count);
+          },
+        },
     renderer,
     scene: scene.scene,
     optics,

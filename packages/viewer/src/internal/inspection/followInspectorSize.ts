@@ -5,8 +5,8 @@ import type * as THREE from "three";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 import { fitDrawingBuffer } from "../display/fitDrawingBuffer";
 import type { IInspectorLive } from "./IInspectorLive";
-import { createInspectorTransition } from "./createInspectorTransition";
-import { disposeInspectorTransition } from "./disposeInspectorTransition";
+import type { IInspectorStages } from "./IInspectorStages";
+import { createInspectorPicture } from "./createInspectorPicture";
 import { equalsInspectorSize } from "./equalsInspectorSize";
 import { layOutInspectorPictures } from "./layOutInspectorPictures";
 import { listInspectorPictures } from "./listInspectorPictures";
@@ -56,8 +56,7 @@ export function followInspectorSize(
   );
   if (drawing === null) return false;
   const { pixelRatio }: typeof drawing = drawing;
-  for (const { transition } of now.cells)
-    disposeInspectorTransition(transition);
+  for (const { picture } of now.cells) picture.beauty?.dispose();
   now.cells = shown.views.flatMap((view: string, order: number): ICell[] =>
     shown.passes.map((pass: string, column: number): ICell => {
       const { left, top } = places[order * shown.passes.length + column]!;
@@ -67,7 +66,7 @@ export function followInspectorSize(
           x: Math.round(left * pixelRatio),
           y: Math.round(top * pixelRatio),
         },
-        transition: createInspectorTransition(),
+        picture: createInspectorPicture(now.stages),
         refined: false,
         error: null,
         undrawn: [],
@@ -115,6 +114,9 @@ interface IFollowInspectorSizeMount extends Pick<
 
   /** The same renderer when it is a WebGL one, whose context has limits. */
   readonly compositor: Pick<THREE.WebGLRenderer, "getContext"> | null;
+
+  /** The film stages, in which each picture holds layers of its own. */
+  readonly stages: Pick<IInspectorStages, "film">;
 }
 
 type ICell = IInspectorLive["cells"][number];
