@@ -94,16 +94,17 @@ export interface IAutoMovieModelDeclaration<
   /**
    * Stands the model on the floor: its parts are placed as declared, then all are
    * raised or lowered together until the lowest point lies at zero. Joints and
-   * sites on the model's own frame read the floor. No model with a `skin` takes
-   * it.
+   * sites on the model's own frame read the floor. A list names the parts that it
+   * stands on, a repeated one with all its copies, and the others may then reach
+   * below the floor: a fish lies on its belly, and its soft tail fin gives way.
    */
-  stands?: boolean;
+  stands?: boolean | readonly string[];
 
   /**
    * The place that comes to lie over the model's origin, as the middle between
    * two bars set by a distance along a slope: its parts are placed as declared,
    * then all are moved together and level. Joints and sites on the model's own
-   * frame read the moved origin. No model with a `skin` takes it.
+   * frame read the moved origin.
    */
   origin?: IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, Dimension>;
 

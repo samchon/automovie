@@ -9,14 +9,6 @@ export namespace IAutoMovieFilmDeliveryPlan {
     | Omit<IAutoMovieFilmDeliveryNode, "times" | "values" | "interpolation">
     | Omit<IAutoMovieFilmDeliveryPointer, "times" | "values" | "interpolation">;
 
-  /** Static destination payloads in destination order, including resource links. */
-  export interface IResource {
-    readonly type: "node" | "geometry" | "skin" | "morph" | "camera" | "light" | "material" | "texture" | "image";
-    readonly path: readonly string[];
-    readonly property: string;
-    readonly value: string | boolean | readonly number[] | Float32Array | Uint8Array | Uint16Array | Uint32Array;
-  }
-
   export interface ISegment {
     readonly entryId: string;
     /** Production seconds for edits, subject-local seconds for independent exports. */
