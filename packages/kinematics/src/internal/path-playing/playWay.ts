@@ -165,7 +165,15 @@ export function playWay(
 
   /** The attitude without a place where its four numbers are all 0. */
   function keepAway(asked: IAutoMovieStagedCurve): IAutoMovieStagedCurve {
-    const { curve, passed } = clearTurns(asked);
+    const { curve, passed, undecided } = clearTurns(asked);
+    if (undecided !== null)
+      tell({
+        kind: "undecided",
+        value: undecided,
+        expected: "An attitude whose length can be bounded away from zero",
+        reason: `The turn after parameter ${undecided} could not be distinguished from a zero. The shorter turn between its ends is used.`,
+        fix: "State a key near the closest approach to zero.",
+      }, ["course", "attitude"]);
     if (passed !== null)
       tell({
         kind: "conflict",

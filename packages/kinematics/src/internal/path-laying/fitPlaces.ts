@@ -13,7 +13,7 @@ import { readPart } from "./readPart";
  *   chooses it.
  * @param bend Its second derivative at the first one, or `null` when it is not asked.
  * @returns The spline, and what it misses at the middles of its intervals when the tolerance
- *   needs too many knots, or else 0.
+ *   needs too many knots, 0 on success, or null if no closer parameter can be used.
  */
 export function fitPlaces(
   read: (at: number) => readonly number[],
@@ -21,11 +21,11 @@ export function fitPlaces(
   slopes: readonly [begin: readonly number[] | null, end: readonly number[] | null],
   bend: readonly number[] | null,
   tolerance: number,
-): { readonly part: IWayPart; readonly missed: number } {
-  const width: number = read(knots[0]!).length;
+): { readonly part: IWayPart; readonly missed: number | null } {
   let spots: readonly (readonly [at: number, value: readonly number[]])[] = knots.map(
     (at) => [at, read(at)],
   );
+  const width: number = spots[0]![1].length;
   // An interval that is near enough stays while others are halved, and its middle with it.
   const known: Map<number, readonly number[]> = new Map();
   for (;;) {
@@ -55,22 +55,27 @@ export function fitPlaces(
           value,
           Math.sqrt(
             readPart(part, width, middle).reduce(
-              (sum, one, c) => sum + (one - value[c]!) ** 2,
+              (sum, one, c) => {
+                const delta = one - value[c]!;
+                return sum + delta * delta;
+              },
               0,
             ),
           ),
         ];
       },
     );
-    const added = middles.filter(([, , miss]) => miss > tolerance).map(
-      ([at, value]) => [at, value] as const,
-    );
+    const added: (readonly [number, readonly number[]])[] = [];
+    let missed = 0;
+    for (const [index, [at, value, miss]] of middles.entries()) {
+      if (miss <= tolerance) continue;
+      if (at > spots[index]![0] && at < spots[index + 1]![0] && miss > tolerance) {
+        added.push([at, value]);
+        missed = Math.max(missed, miss);
+      } else return { part, missed: null };
+    }
     if (added.length === 0) return { part, missed: 0 };
-    if (spots.length + added.length > MOST_KNOTS)
-      return { part, missed: middles.reduce((
-      most,
-      [, , miss],
-    ) => Math.max(most, miss), 0) };
+    if (spots.length + added.length > MOST_KNOTS) return { part, missed };
     spots = [...spots, ...added].sort(([a], [b]) => a - b);
   }
 }

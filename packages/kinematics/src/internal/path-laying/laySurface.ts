@@ -243,7 +243,15 @@ export function laySurface(
       run === 1 && start.bend ? list(start.bend) : null,
       KNOT_SHARE * tolerance,
     );
-    if (missed > 0)
+    if (missed === null)
+      findings.push(tellWay({
+        kind: "undecided",
+        value: [from, to],
+        expected: "A surface interval that can be refined to the distance tolerance",
+        reason: "The distance to the surface could not be bounded by another subdivision. The last spline is kept.",
+        fix: "Space neighbouring points farther apart.",
+      }, ["tolerance", "distance"]));
+    else if (missed > 0)
       findings.push(tellWay({
         kind: "range",
         value: tolerance,

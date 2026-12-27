@@ -20,6 +20,8 @@ export function leastLength(
           -along.reduce((sum, value, c) => sum + value * from[c]!, 0) / length,
         ),
       );
-  return Math.sqrt(from.reduce((sum, value, c) => sum + (value + share * along[c]!) ** 2, 0)) -
-    bend;
+  return Math.sqrt(from.reduce((sum, value, c) => {
+    const point: number = value + share * along[c]!;
+    return sum + point * point;
+  }, 0)) - bend;
 }
