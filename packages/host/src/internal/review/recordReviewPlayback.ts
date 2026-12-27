@@ -1,3 +1,4 @@
+import { AutoMovieCompilerPresentation } from "@automovie/compiler";
 import type { IAutoMoviePlayback } from "@automovie/interface";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -12,7 +13,6 @@ import { PAGE_TIMEOUT_DEFAULT } from "../page/PAGE_TIMEOUT_DEFAULT";
 import { TIMER_LIMIT } from "../page/TIMER_LIMIT";
 import type { ISilenceLimit } from "./ISilenceLimit";
 import { createSilenceLimit } from "./createSilenceLimit";
-import { listPlaybackGaps } from "./listPlaybackGaps";
 
 /**
  * Record a page that plays a film, through the playback it declares on its
@@ -158,7 +158,7 @@ export async function recordReviewPlayback(
       video,
       ...film,
       frames,
-      dropped: listPlaybackGaps(frames, film.frameRate),
+      dropped: AutoMovieCompilerPresentation.gaps(frames, film.frameRate),
       errors,
     };
   } catch (error) {

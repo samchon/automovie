@@ -1,3 +1,4 @@
+import { AutoMovieCompilerPresentation } from "@automovie/compiler";
 import type {
   IAutoMovieMotionTakeAnchor,
   IAutoMovieProductionReader,
@@ -5,7 +6,6 @@ import type {
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import type { IMotionTakeSubjects } from "./IMotionTakeSubjects";
-import { describeStagedBodies } from "./describeStagedBodies";
 
 /**
  * State where everything in a take stands at its saved second.
@@ -26,7 +26,7 @@ export function describeMotionTakeSubjects(
   const camera: ReturnType<IAutoMovieProductionReader["layerCamera"]> =
     production.layerCamera(entryId, outputSeconds);
   return {
-    bodies: describeStagedBodies(staged),
+    bodies: AutoMovieCompilerPresentation.bodies(staged),
     camera: camera.success ? camera.value : { errors: camera.errors },
   };
 }

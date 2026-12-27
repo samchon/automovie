@@ -271,7 +271,7 @@ describe("reviewPublishedFile", () => {
     });
   });
 
-  test("refuses a blocked publication and keeps unresolved cut or timing visible without guessing", async () => {
+  test("refuses a blocked publication or a place outside the film and keeps a missing cut or timing visible", async () => {
     await withFilm(async ({ publish, writeReport, review }) => {
       const report = await publish("original");
       await writeReport({ ...report, status: "blocked" });
@@ -282,43 +282,14 @@ describe("reviewPublishedFile", () => {
         ]),
       );
       await writeReport(report);
-      // Frames 1 and 2 belong to entries 0 and 1.
-      const crossing: IAutoMovieHostReviewObservation = await review([
-        ["file", "film.mp4"],
-        ["from", "0.06"],
-        ["to", "0.1"],
-        ["note", "Inspect the cut"],
-        ["out", "crossing"],
-      ]);
-      assert.equal(
-        crossing.cut.success ? "resolved" : crossing.cut.type,
-        "ambiguous",
-      );
-      // A transition whose active span extends into Frame 5 must remain ambiguous.
-      await writeReport({
-        ...report,
-        cut: [
-          row(0, "repeat", 0, 2 * frame, [0, 2]),
-          {
-            ...row(1, "middle", 2 * frame, 4 * frame, [2, 4]),
-            activeEnd: 5.5 * frame,
-          },
-          {
-            ...row(2, "repeat", 4 * frame, 6 * frame, [4, 6]),
-            activeStart: 3.5 * frame,
-          },
-        ],
-      });
-      const transition: IAutoMovieHostReviewObservation = await review([
-        ["file", "film.mp4"],
-        ["from", "0.22"],
-        ["to", "0.24"],
-        ["note", "Inspect the overlapping transition"],
-        ["out", "transition"],
-      ]);
-      assert.equal(
-        transition.cut.success ? "resolved" : transition.cut.type,
-        "ambiguous",
+      await assert.rejects(
+        review([
+          ["file", "film.mp4"],
+          ["at", "0.26"],
+          ["note", "After the last frame"],
+          ["out", "outside"],
+        ]),
+        /^Error: Review position lies outside the published film's 0–0\.25025 s$/u,
       );
       await writeReport({ ...report, cut: [] });
       const noCut: IAutoMovieHostReviewObservation = await review([

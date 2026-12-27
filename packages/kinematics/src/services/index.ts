@@ -45,6 +45,7 @@ export * from "./AutoMovieKinematicsRigAdmission";
 export * from "./AutoMovieKinematicsRigAsking";
 export * from "./AutoMovieKinematicsSkinKeys";
 export * from "./AutoMovieKinematicsSolveOrder";
+export * from "./AutoMovieKinematicsStagedNaming";
 export * from "./AutoMovieKinematicsStagedSampling";
 export * from "./AutoMovieKinematicsStagingNaming";
 export * from "./AutoMovieKinematicsStagingOpening";

@@ -2,7 +2,7 @@ import type { IAutoMovieFilmView, IAutoMovieResolvedRig, IAutoMovieStagedBody } 
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { describeStagedBodies } from "./describeStagedBodies";
+import { AutoMovieKinematicsStagedNaming } from "../../services/AutoMovieKinematicsStagedNaming";
 
 /** A lamp on a hinge with a dimmer, a cord of three points and a pull chain of joints. */
 const RIG: IAutoMovieResolvedRig = {
@@ -51,7 +51,7 @@ test("names every link, coordinate and loose part of a body, and keeps an absent
       ],
     },
   };
-  assert.deepEqual(describeStagedBodies(staged), {
+  assert.deepEqual(AutoMovieKinematicsStagedNaming.bodies(staged), {
     left: null,
     right: {
       links: {
@@ -86,7 +86,7 @@ test("encloses an empty loose point buffer with finite zero bounds", (): void =>
       ],
     },
   };
-  assert.deepEqual(describeStagedBodies(staged).lamp?.loose.cable, {
+  assert.deepEqual(AutoMovieKinematicsStagedNaming.bodies(staged).lamp?.loose.cable, {
     points: 0,
     min: { x: 0, y: 0, z: 0 },
     max: { x: 0, y: 0, z: 0 },
