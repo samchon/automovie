@@ -49,9 +49,16 @@ test("a failure tells the two sides of the first bad knot even on the second pas
   }));
   assert.equal(continuous[0].axes[0].lower, "2", "one quadratic reaches the bound");
   assert.deepEqual(seen[0].axes[0].pieces, [
-    { side: "left", start: "2", end: "3", outside: false, values: [{ from: "3", to: "4", value: "4", rate: "2", acceleration: "2" }] },
-    { side: "right", start: "3", end: "4", outside: false, values: [{ from: "4", to: "6", value: "4", rate: "-1", acceleration: "6" }] },
+    { side: "left", start: "2", end: "3", outside: false, values: [{
+      from: "3", to: "4", value: "4", rate: "2", acceleration: "2",
+      h: "1", startRate: "0", endRate: "2", required: { fixed: "2", freeEnd: "2", freeStart: "2" },
+    }] },
+    { side: "right", start: "3", end: "4", outside: false, values: [{
+      from: "4", to: "6", value: "4", rate: "-1", acceleration: "6",
+      h: "1", startRate: "-1", endRate: "5", required: { fixed: "6", freeEnd: "6", freeStart: "6" },
+    }] },
   ]);
+  assert.deepEqual(seen[0].supports.map((item: { side: string }) => item.side), ["left", "right"]);
   const support: IAutoMovieStagingReportLimit = {
     limit: { type: "limit", body: body.id, part: "trunk", field: "support", limit: { unit: "m", value: 0 } },
     answer: { worst: 1, part: null, interval: { start: 1, end: 2 },

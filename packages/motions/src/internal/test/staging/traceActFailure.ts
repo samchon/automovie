@@ -2,6 +2,7 @@ import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryRigidT
 import type { AutoMovieCompilerSide, IAutoMovieStagedCurve, IAutoMovieStagingReportLimit } from "@automovie/interface";
 
 import type { IPlayedActs } from "./IPlayedActs";
+import { minimumAcceleration } from "./minimumAcceleration";
 
 /**
  * Show the first reported breach of each kind beside the pieces that were actually played.
@@ -38,7 +39,7 @@ export function traceActFailure({ motion, report, reader }: IPlayedActs): string
       interval.start <= second && second <= interval.end ? [{ path: statement.path, interval }] : []);
     // A boundary can have two different sets of bearers. Read the actual
     // frame of each fixed contact on this body from the corresponding side.
-    const supports = body && reader && limit.field === "support" ? (["left", "right"] as const).map((side) => {
+    const supports = body && reader ? (["left", "right"] as const).map((side) => {
       const sample = reader.read({ second, side, rates: true });
       const index = motion.bodies.indexOf(body);
       const own = sample.bodies[index];
@@ -84,8 +85,14 @@ function sides({ times, coefficients, width, repeats }: IAutoMovieStagedCurve, a
     const values = Array.from({ length: width }, (_, component) => {
       const offset = 4 * (width * piece + component);
       const value = (t: number) => Cubic.cubicValue(coefficients, offset, t) + pass * (repeats?.rise[component] ?? 0);
+      const h = times[piece + 1]! - times[piece]!;
+      const from = value(0);
+      const to = value(h);
+      const startRate = Cubic.cubicRate(coefficients, offset, 0);
+      const endRate = Cubic.cubicRate(coefficients, offset, h);
       return {
-        from: value(0), to: value(times[piece + 1]! - times[piece]!), value: value(seconds),
+        from, to, value: value(seconds), h, startRate, endRate,
+        required: minimumAcceleration(h, from, to, startRate, endRate),
         rate: outside ? 0 : Cubic.cubicRate(coefficients, offset, seconds),
         acceleration: outside ? 0 : Cubic.cubicAcceleration(coefficients, offset, seconds),
       };
