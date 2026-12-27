@@ -98,16 +98,21 @@ test.each([
 });
 
 /** The tool that follows can start elsewhere. Its unsolved rest pose must not constrain the leading tool. */
-test.each(["still", "approach", "ready", "reverse", "mutual"] as const)("two tips moving through a clasp with a %s follower", (kind: "still" | "approach" | "ready" | "reverse" | "mutual"): void => {
+test.each([
+  ["still", 2], ["approach", 2], ["ready", 2], ["reverse", 2], ["mutual", 2], ["led", 2], ["leading", 2],
+  // A third hinge lets the follower meet the guide by itself, so each of both has a step of its own.
+  ["still", 3], ["approach", 3], ["ready", 3], ["reverse", 3], ["mutual", 3], ["led", 3], ["leading", 3],
+] as const)("two tips moving through a clasp with a %s follower of %i hinges", (kind: "still" | "approach" | "ready" | "reverse" | "mutual" | "led" | "leading", hinges: 2 | 3): void => {
   const first: IAutoMovieFrameBody = onBody("guide", "tip");
   const next: IAutoMovieFrameBody = onBody("follower", "tip");
   const place: IAutoMovieVector3 = { x: 0, y: 0.5, z: 0.5 };
   const open: IAutoMovieDirectionOpen = { type: "open" } as const;
   function tool(id: string, back: boolean): IAutoMovieStagingBody {
     const ready: boolean = back && kind === "ready";
-    return placeBody(id, createReachRig(id, ["x", "x"], 0.5, 0), {
-      place: { position: { x: 0, y: 0, z: back ? 1 : 0 }, rotation: turnBy("y", back ? 180 : 0) },
-      values: [{ of: "h0", value: ready ? -90 : -45 }, { of: "h1", value: 90 }],
+    const before: number = 0.5 * (hinges - 2);
+    return placeBody(id, createReachRig(id, hinges === 2 ? ["x", "x"] : ["y", "x", "x"], 0.5, 0), {
+      place: { position: { x: 0, y: 0, z: back ? 1 + before : -before }, rotation: turnBy("y", back ? 180 : 0) },
+      values: [{ of: `h${hinges - 2}`, value: ready ? -90 : -45 }, { of: `h${hinges - 1}`, value: 90 }],
     }, true);
   }
   function target(frame: IAutoMovieFrameBody): IAutoMovieStagingAdditionTarget {
@@ -118,7 +123,9 @@ test.each(["still", "approach", "ready", "reverse", "mutual"] as const)("two tip
   const shift: IAutoMovieStagingAddition = {
     type: "addition", id: "shift", during: spanOf(atMoment("closed"), atMoment("done")),
     ramp: 0, law: { type: "wave", period: 0.4, sines: [{ amplitude: 0.02, phase: 0 }] },
-    on: kind === "reverse" ? [target(next), target(first)] : [target(first), target(next)],
+    // One that is asked of a single tip takes the other one along, whichever of both leads.
+    on: kind === "led" ? [target(first)] : kind === "leading" ? [target(next)]
+      : kind === "reverse" ? [target(next), target(first)] : [target(first), target(next)],
   };
   withTimed({
     ...TRIAL_SETTING, id: "clasp", end: atMoment("end"), bodies: [tool("guide", false), tool("follower", true)],
@@ -154,6 +161,7 @@ test.each(["still", "approach", "ready", "reverse", "mutual"] as const)("two tip
       kind, initial: read(base.value, 0), steps: played.timed.steps.map(({ stretches }: AutoMovieKinematicsStretchOrder.IStep): number[] => stretches.map(({ body }: AutoMovieKinematicsStretchOrder.IStretch): number => body)),
       raised: movement.raised.map(({ body }: IAutoMovieResolvedPieces): number => body), readings,
     });
+    if (kind !== "mutual") assert.equal(played.timed.steps.some(({ stretches }) => new Set(stretches.map(({ body }) => body)).size === 2), hinges === 2, evidence);
     for (const { t, final } of readings) {
       const offset: number = kind === "still" ? 0 : t === 1 ? 0.02 : t === 1.2 ? -0.02 : 0;
       for (const side of final) {

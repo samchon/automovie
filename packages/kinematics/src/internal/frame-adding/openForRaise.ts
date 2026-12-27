@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
 } from "@automovie/interface";
@@ -15,6 +16,7 @@ import type { IRootSection } from "../root-carrying/IRootSection";
 import { rootSections } from "../root-carrying/rootSections";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { joinedLinks } from "./joinedLinks";
 
 /**
  * Tell what may move over a time so that frames go where additions want them, and what stays.
@@ -23,11 +25,11 @@ import { statementInterval } from "../schedule-setting/statementInterval";
  * stays, because that place has an owner. One that a base places moves only for an addition over a
  * frame that no joint parts from it, since such an addition is stated over that very base. One that
  * something carries goes with what carries it: the relation has to hold on, and what it lets move may
- * move as well. Where a held link would be moved, the joints that lead to it may give way too, so that
- * it stays.
+ * move as well. Whatever a relation holds to a led link all along goes with it by its own joints. Where another
+ * held link would be moved, the joints that lead to it may give way too, so that it stays.
  *
  * @param additions Numbers of the additions.
- * @param own Bodies of the step. Any other one is finished or has not come yet.
+ * @param own Bodies that are led together. Any other one stays where it is.
  */
 export function openForRaise(
   timed: ITimed,
@@ -80,32 +82,26 @@ export function openForRaise(
       }
     }
   };
-  const targeted: Set<string> = new Set();
+  const targeted: IAutoMovieResolvedFrameFixed[] = [];
   for (const addition of additions) {
     visit(addition);
     const { statement, frames } = staging.statements[addition]!;
     if (statement.type !== "addition") continue;
-    let frameIndex: number = 0;
-    for (const on of statement.on) {
-      if (on.type !== "frame") continue;
-      const rigid = rigidFrame(frames[2 * frameIndex]!);
-      ++frameIndex;
-      if (rigid !== null && rigid.body >= 0)
-        targeted.add(`${rigid.body}/${rigid.link}`);
-    }
+    statement.on.filter(({ type }) => type === "frame").forEach((_, index) => {
+      const rigid: IAutoMovieResolvedFrameFixed | null = rigidFrame(frames[2 * index]!);
+      if (rigid !== null && rigid.body >= 0) targeted.push(rigid);
+    });
   }
-
-  const isTargetedRelation = (
-    statement: number,
-    body: number,
-    link: number,
-    time: IAutoMovieMotionInterval,
-  ): boolean => {
-    const { statement: decl } = staging.statements[statement]!;
-    if (decl.type !== "relation") return false;
-    if (interval.start < time.start || time.end < interval.end) return false;
-    return targeted.has(`${body}/${link}`);
-  };
+  const joined: ReturnType<typeof joinedLinks> = joinedLinks(timed, pieces, targeted, interval);
+  // The body on the other side goes along by what the relation lets move of it, or else by all that leads there.
+  for (const { body, statement, coordinates } of joined.links) {
+    if (!own.has(body)) continue;
+    const stated: Int32Array | undefined = reads.statements[statement]!.may.find((one) => one.body === body)?.coordinates;
+    const opened: IFound = found.get(body) ??
+      { free: freeCoordinates(timed, pieces, body, interval), moves: new Set<number>(), root: false };
+    for (const one of coordinates) if (stated === undefined || stated.includes(one)) opened.moves.add(one);
+    found.set(body, opened);
+  }
 
   const held: AutoMovieKinematicsMotionAddition.IHeldLink[] = [];
   const unknowns: IAutoMovieResolvedPart.IUnknown[] = [];
@@ -117,7 +113,7 @@ export function openForRaise(
       if (holds.has(statement)) continue;
       // Enforce full-interval relations on directly targeted links via `holds` instead of a 6-DOF
       // `held` pin so open directions (e.g. surface slides) and co-targeted clasps move legally.
-      if (isTargetedRelation(statement, body, link, time)) {
+      if (joined.statements.has(statement)) {
         holds.add(statement);
         continue;
       }
