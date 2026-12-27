@@ -235,6 +235,20 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual(between("acceleration", 1, 1, 1, 0), []);
   });
 
+  test("only the speed of the joint proved unreachable between these two poses stops asking for divisions", () => {
+    const work = { ...spanOf([0, 1, 3]), unreachable: [{ start: 0, end: 1, body: 1, part: "j" }] };
+    const speed = rateOf("speed", 0, 1, 0.5, 0);
+    assert.equal(speed.of.type, "limit");
+    const other = { ...speed, of: { ...speed.of, part: "other" } };
+    const earlier = { ...speed, of: { ...speed.of, body: "a" }, bodies: Int32Array.of(0) };
+    const between = (...violations: readonly typeof speed[]) => halveSpan(work, violations, IDS).work.between;
+    assert.deepEqual(between(speed), []);
+    assert.deepEqual(between(speed, other), [0.5]);
+    assert.deepEqual(between(earlier), [0.5]);
+    assert.deepEqual(between(rateOf("speed", 1, 3, 2, 0)), [2]);
+    assert.deepEqual(between(rateOf("acceleration", 0, 1, 0.5, 0)), [0.5]);
+  });
+
   test("an interior miss chooses the split ahead of a boundary rate limit in the same time", (): void => {
     const work: ISpanWork = spanOf([0, 1]);
     const boundary: AutoMovieKinematicsBaseChecking.IViolation = rateOf("acceleration", 0, 0.25, 0, 0);

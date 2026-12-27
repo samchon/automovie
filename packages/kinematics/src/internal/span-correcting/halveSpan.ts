@@ -92,6 +92,12 @@ export function halveSpan(
       gapBeside(solved, violation);
     if (gap === null || !isMended(work, violation, gap)) continue;
     const { start, end } = gap;
+    // Subdivision cannot increase the total distance available at the speed limit.
+    // The finding stands. Other joints and other limits in the same gap still get a solve.
+    const { of } = violation;
+    if (of.type === "limit" && of.field === "speed" && !work.copied &&
+      work.unreachable?.some((one) => one.start === start && one.end === end &&
+        ids[one.body] === of.body && one.part === of.part)) continue;
     const divided: number = work.halved.filter(
       (one) => one.start <= start && end <= one.end,
     ).length;

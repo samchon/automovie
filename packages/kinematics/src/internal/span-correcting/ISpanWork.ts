@@ -34,6 +34,12 @@ export interface ISpanWork {
   /** Times between its seconds that were divided elsewhere than at a bend. One that was divided twice lies in another one. */
   readonly halved: readonly IAutoMovieMotionInterval[];
 
+  /** Neighbours still farther apart than the named joint can travel after reopening both poses once. */
+  readonly unreachable?: readonly (IAutoMovieMotionInterval & {
+    readonly body: number;
+    readonly part: string;
+  })[];
+
   /** Whether a joint limit has required a correction while dividing this span. */
   readonly jointLimited?: boolean;
 
