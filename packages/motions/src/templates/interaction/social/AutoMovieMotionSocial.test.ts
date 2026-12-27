@@ -43,6 +43,60 @@ const box = (id: string, at: IAutoMovieVector3) => placeBox({ id, half: { x: 0.0
 const member = placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 } });
 const bend = (value: number) => [{ coordinate: { body: "member", of: "bend" }, value }] as const;
 
+/** Read every landing from both sides, including the steps after the cycle. */
+function checkLanding({ played, errors }: Pick<ReturnType<typeof drawActs>, "played" | "errors">, passes: number): void {
+  const index = played.motion.bodies.findIndex(({ id }) => id === "walker");
+  const walker = played.motion.bodies[index]!;
+  // Four legs take turns every half second. The first swing ends with leg 0,
+  // and the last leg has no new support when the walk ends.
+  const hips = walkerHips(4);
+  const order = [0, 3, 1, 2];
+  const landings = Array.from({ length: passes * 4 + 2 }, (_, i) => {
+    const leg = order[i % 4]!;
+    const at = (i + 1) / 2;
+    const knee = walker.rig.coordinates.findIndex(({ of }) => of === "knee" + leg);
+    // The trunk passes the foot midway through its 1.6 s stance.
+    const hip = hips[leg]!;
+    const target = { ...hip, z: hip.z + 0.24 * (at + 0.8) };
+    const sides = (["left", "right"] as const).map((side) => {
+      const sample = played.reader.read({ second: at, side, rates: true });
+      const state = sample.bodies[index];
+      assert.ok(state?.type === "present" && state.rates);
+      return { side, foot: played.pose("walker", sample)("foot" + leg).position, angle: state.values[knee]!, rate: state.rates[knee]! };
+    });
+    return { leg, at, target, sides };
+  });
+  // A scalar cubic's acceleration is affine. Its largest magnitude is at an end,
+  // even for a piece shorter than the spacing of the displayed samples.
+  const excessive = [];
+  for (const leg of order) {
+    const knee = walker.rig.coordinates.findIndex(({ of }) => of === "knee" + leg);
+    const curve = played.motion.curves[walker.coordinates[knee]!]!;
+    for (let i = 0; i + 1 < curve.times.length; ++i) {
+      const start = curve.times[i]!;
+      const end = curve.times[i + 1]!;
+      const left = 2 * curve.coefficients[4 * i + 2]!;
+      const right = left + 6 * curve.coefficients[4 * i + 3]! * (end - start);
+      if (Math.max(Math.abs(left), Math.abs(right)) <= 10800) continue;
+      excessive.push({ leg, start, end, left, right });
+    }
+  }
+  const evidence = () => JSON.stringify({
+    landings, excessive,
+    limits: played.report.limits.filter(({ limit }) => limit.part?.startsWith("knee")),
+    errors: errors.map(({ kind, path, reason }) => ({ kind, path, reason })),
+  });
+  if (errors.length) assert.deepEqual(errors, [], evidence());
+  if (excessive.length) assert.fail(evidence());
+  for (const { sides, target } of landings) {
+    for (const { rate, foot } of sides) {
+      assertNear(distanceOf(foot, target), 0, evidence);
+      if (Math.abs(rate) > 1080) assert.fail(evidence());
+    }
+    assertNear(sides[0]!.angle, sides[1]!.angle, evidence, 1e-8);
+  }
+}
+
 function assertSeconds(played: IPlayedActs, act: string, seconds: Readonly<Record<string, number>>, evidence: string = ""): void {
   for (const [name, second] of Object.entries(seconds)) assertNear(played.second(`${act}/${name}`), second, name + evidence);
 }
@@ -218,7 +272,7 @@ describe("What bodies do with each other in company", (): void => {
 
   test("a body walks through while a joint makes it narrow and an end moves something aside", (): void => {
     const { steps, seconds: last } = walkerSteps({ legs: 4, height: 0.52, speed: 0.24, passes: 1 });
-    const played = playActs({
+    const drawn = drawActs({
       seconds: last,
       bodies: [
         placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }), placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0.24 }), member,
@@ -229,6 +283,8 @@ describe("What bodies do with each other in company", (): void => {
         shows: [{ begins: 0.2, bends: bend(-30), arrives: 0.4, lasts: 0.3 }], parts: [{ begins: 0.5, a: onPart("crowd", "top"), b: tip("arm"), hold: OPEN, arrives: 0.6, lasts: 0.3 }],
       })],
     });
+    checkLanding(drawn, 1);
+    const { played } = drawn;
     assertNear(played.second("goes/end"), last, "it ends with the steps");
     for (const second of [0, 0.8, 1.6]) assertNear(played.frame("walker", null, second).position.z, 0.24 * second, `trunk at ${second}`, 0.003);
     assertNear(played.value("member", "bend", 0.2), -80, "it is wide before", 0.01);
@@ -421,7 +477,7 @@ describe("What bodies do with each other in company", (): void => {
     assertNear(played.value("fist", "turn", 0.8), 15, "beat 0 pose applied", 1);
     assertTogether(played, "palm", "palms", [0.8, 1, 1.2]);
     const closed = readClosingGap(played, "palm", ["jaw"], "palms")(1, 1.2, 12);
-    for (const { least } of [closed.first, closed.last]) assertNear(least, 0, `the jaw touches the partner ${JSON.stringify(closed)}`, 0.002);
+    for (const { least } of [closed.first, closed.last]) assertNear(least, 0, () => `the jaw touches the partner ${JSON.stringify(closed)}`, 0.002);
     assertNear(distanceOf(played.frame("palm", "tip", 1.2, "left").position, played.frame("palm", "tip", 1.2).position), 0, "continuity between contacts", 0.005);
   });
 
@@ -464,7 +520,12 @@ describe("What bodies do with each other in company", (): void => {
       ],
       statements: [AutoMovieMotionSocial.crowdNavigate({ id: "lane", from: STAGE_START, steps, gaps: [], shows: [], parts: [] })],
     });
+    checkLanding({ played, errors }, passes);
     const finish = played.second("lane/end");
+    const index = played.motion.bodies.findIndex(({ id }) => id === "walker");
+    const state = played.reader.read({ second: finish, side: "left", rates: true }).bodies[index];
+    assert.ok(state?.type === "present" && state.velocities);
+    assertNear(state.velocities[2]!, speed, "the trunk still travels at the stated speed");
     const trace = [finish, seconds].map((second) => ({
       second, left: played.frame("walker", null, second, "left").position.z, right: played.frame("walker", null, second).position.z,
     }));
@@ -477,9 +538,27 @@ describe("What bodies do with each other in company", (): void => {
     }
   });
 
+  test.each([false, true])("an additional post changes no landing with a distant gap requested %s", (clear): void => {
+    const { steps, seconds } = walkerSteps({ legs: 4, height: 0.52, speed: 0.24, passes: 1 });
+    const drawn = drawActs({
+      seconds,
+      bodies: [
+        placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }),
+        placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0.24 }),
+        box("post", { x: 1.5, y: 0.52, z: 0.3 }),
+      ],
+      statements: [AutoMovieMotionSocial.crowdNavigate({
+        id: "lane", from: STAGE_START, steps, shows: [], parts: [],
+        gaps: clear ? [{ a: { bodies: ["walker"] }, b: { bodies: ["post"] }, margin: 0.12, yields: "a" }] : [],
+      })],
+    });
+    checkLanding(drawn, 1);
+    assertNear(drawn.played.second("lane/end"), seconds, "one pass");
+  });
+
   test("crowdNavigate asserts gap clearance and plays without shows or parts", (): void => {
     const { steps, seconds: last } = walkerSteps({ legs: 4, height: 0.52, speed: 0.24, passes: 1 });
-    const played = playActs({
+    const drawn = drawActs({
       seconds: last,
       bodies: [
         placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }),
@@ -492,6 +571,8 @@ describe("What bodies do with each other in company", (): void => {
         shows: [], parts: [],
       })],
     });
+    checkLanding(drawn, 1);
+    const { played } = drawn;
     assertNear(played.second("goes/end"), last, "ends with steps without shows or parts");
     for (const second of [0.2, 0.8, 1.4]) {
       assert.ok(distanceOf(played.frame("walker", null, second).position, played.frame("post", null, second).position) >= 0.12, `gap kept at ${second}`);
