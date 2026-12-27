@@ -68,7 +68,7 @@ export function matchDelivery(
       return next;
     }),
   }));
-  return used !== bindings.length || (!used && !resources.length)
-    ? deliveryFailure("Unmatched or empty delivery bindings.")
+  return used !== bindings.length
+    ? deliveryFailure("Unmatched delivery bindings.")
     : { success: true, value: matches };
 }

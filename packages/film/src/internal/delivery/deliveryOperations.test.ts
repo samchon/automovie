@@ -129,6 +129,16 @@ test("a writer packs what is observed, and nothing is observed for a request tha
   assert.deepEqual([unfit.value, unfit.errors.map(({ kind }) => kind), reads], [null, ["binding"], 4]);
 });
 
+test("a delivery whose writer binds no channel is captured at rest", (): void => {
+  const { captureDelivery } = deliveryOperations(new AutoMovieFilmFrameClock());
+  const captured = captureDelivery(slide({ bindings: [], resources: [] }), {
+    prepareTrack: (): never => assert.fail("No channel has a destination."),
+    packTrack: (): never => assert.fail("No channel has a destination."),
+  });
+  assert.ok(captured.success && !captured.warnings);
+  assert.deepEqual(captured.value.takes.map(({ prefix, tracks }) => [prefix, tracks]), [[["clip", "move"], []]]);
+});
+
 test("a capture that runs out of samples or fails still ends in a finding", (): void => {
   const short: ReturnType<typeof plan> = plan({ request: { limits: { ...REQUEST.limits, samples: 1 } } });
   assert.ok(!short.success);

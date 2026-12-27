@@ -39,6 +39,8 @@ export function deliveryOperations(
       clock,
     );
     if (!matched.success) return matched;
+    if (!input.bindings.length && !resources.length)
+      return deliveryFailure("Empty delivery bindings.");
     const captured: ReturnType<typeof captureDelivery> = captureDelivery(
       matched.value,
       input,
