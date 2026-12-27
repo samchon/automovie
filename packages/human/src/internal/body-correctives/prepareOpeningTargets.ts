@@ -9,11 +9,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
+import type { IHumanPlacedRig } from "../skin-rig/IHumanPlacedRig";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
-import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { listHungVertices } from "./listHungVertices";
+import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { rampSkinSamples } from "./rampSkinSamples";
 import { restoreSkinShift } from "./restoreSkinShift";
 import { spreadSkinShift } from "./spreadSkinShift";
@@ -49,6 +49,7 @@ export function prepareOpeningTargets(
   lines: readonly AutoMovieGeometrySkinning.ISkinBone[],
   accuracy: number,
   reader?: ReturnType<typeof prepareHumanTargetShape>,
+  prepared?: ReturnType<typeof prepareBodyTargetPoser>,
 ): IAutoMovieMeshMorphTarget[] {
   const { skin, positions, normals, indices } = mesh;
   if (!skin || !normals || !indices) return [];
@@ -62,10 +63,8 @@ export function prepareOpeningTargets(
     return above?.length && below?.length ? [{ id, child, range: flexion.range, above, below }] : [];
   });
   if (hinges.length === 0) return [];
-  const { poser, rest, place }: IHumanSkinPoser = prepareHumanSkinPoser(rig);
+  const { poser, rest, place, blend: skinInto } = prepared ?? prepareBodyTargetPoser(mesh, rig);
   const shape: ReturnType<typeof prepareHumanTargetShape> = reader ?? prepareHumanTargetShape({ positions, normals, indices });
-  const skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
-    AutoMovieGeometrySkinning.prepareSkinMeshInto({ ...mesh, skin: { ...skin, correctives: undefined } }, rest);
   const least: number = leastHumanShift(accuracy);
   const posed: Float64Array = new Float64Array(positions.length);
 
@@ -74,26 +73,37 @@ export function prepareOpeningTargets(
   const whole: Float64Array = new Float64Array(positions.length);
 
   return hinges.flatMap(({ id, child, range, above, below }, hinge): IAutoMovieMeshMorphTarget[] => {
+    if (hung[hinge]!.shared.length === 0) return [];
     const coordinate: IAutoMovieRigCoordinate = { of: id, axis: "flexion" };
     const valueOf = poser.valueOf(coordinate)!;
     const start: number = valueOf(poser.rest);
-    /** The bend between the last piece before the joint and the first one after it. */
-    const bendAt = (bones: readonly IAutoMovieResolvedBone[]): number => {
-      const [from, to]: IAutoMovieVector3[] = [nearestTo(above, below[0]!.from), below[0]!]
-        .map((piece, i) => V.normalize(turnBy(i === 0 ? still : moveOf(child, rest, bones).turn, V.subtract(piece.to, piece.from))));
-      return angleBetween(from!, to!);
-    };
+    // Only the piece below turns relative to the one above.
+    const last: IPiece = nearestTo(above, below[0]!.from);
+    const from: IAutoMovieVector3 = V.normalize(V.subtract(last.to, last.from));
+    const direction: IAutoMovieVector3 = V.subtract(below[0]!.to, below[0]!.from);
+    const bendAt = (bones: readonly IAutoMovieResolvedBone[]): number =>
+      angleBetween(from, V.normalize(turnBy(moveOf(child, rest, bones).turn, direction)));
     const bent: number = bendAt(rest);
-    const end: number | undefined = [range.least, range.most].filter((value) => Math.abs(value - start) > STRAIGHT)
-      .find((value) => bendAt(place([{ coordinate, value }]).bones) < bent - STRAIGHT);
-    if (end === undefined) return [];
+    let endpoint: IHumanPlacedRig | undefined;
+    let end: number = start;
+    for (const value of [range.least, range.most]) {
+      if (Math.abs(value - start) <= STRAIGHT) continue;
+      const trial: IHumanPlacedRig = place([{ coordinate, value }]);
+      if (bendAt(trial.bones) < bent - STRAIGHT) {
+        endpoint = trial;
+        end = value;
+        break;
+      }
+    }
+    if (!endpoint) return [];
     // Skin that the joint moves by a part.
     const vertices: Int32Array = Int32Array.from(hung[hinge]!.shared);
     const straight: readonly IPiece[] = [...above, ...below];
     const kept: Float64Array = Float64Array.from(vertices, (v) => nearestOn(straight, pointOf(positions, v)).way);
     const matrices: Float64Array = new Float64Array(9 * vertices.length);
     const samples = Array.from({ length: STEPS }, (_, i) => {
-      const { posed: taken, bones } = place([{ coordinate, value: start + (end - start) * (i + 1) / STEPS }]);
+      const value: number = start + (end - start) * (i + 1) / STEPS;
+      const { posed: taken, bones } = Object.is(value, end) ? endpoint : place([{ coordinate, value }]);
       const move: IMove = moveOf(child, rest, bones);
       const both: readonly IPiece[] = [...above, ...below.map(({ from, to }) => ({ from: moveBy(move, from), to: moveBy(move, to) }))];
       skinInto(bones, posed, undefined, vertices, undefined, matrices);
@@ -116,7 +126,7 @@ export function prepareOpeningTargets(
       ...shape(spreadSkinShift(shift, vertices, whole), Array.from(vertices).filter((v) => V.length(pointOf(whole, v)) >= least)),
       weight: { factors: [{ coordinate, curve: { points: curves[i]! } }] },
     }));
-    spreadSkinShift(new Float64Array(3 * vertices.length), vertices, whole);
+    for (const v of vertices) whole.fill(0, 3 * v, 3 * v + 3);
     return targets;
   });
 }
@@ -128,7 +138,6 @@ interface IMove {
   readonly to: IAutoMovieVector3;
 }
 
-const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const turnBy = (turn: IAutoMovieQuaternion, way: IAutoMovieVector3): IAutoMovieVector3 => Q.rotateVector(turn, way);
 const moveBy = ({ turn, from, to }: IMove, point: IAutoMovieVector3): IAutoMovieVector3 => V.add(to, turnBy(turn, V.subtract(point, from)));
 const pointOf = (list: ArrayLike<number>, v: number): IAutoMovieVector3 => ({ x: list[3 * v]!, y: list[3 * v + 1]!, z: list[3 * v + 2]! });

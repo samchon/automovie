@@ -1,9 +1,10 @@
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieRigJointMotion, IAutoMovieSkinRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
+import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { prepareOpeningTargets } from "./prepareOpeningTargets";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
@@ -11,7 +12,7 @@ const at = (x: number, y: number) => ({ x, y, z: 0 });
 /** Bend in which the limb is bound, degrees, and the length of each of its bones. */
 const BOUND: number = 45;
 const LENGTH: number = 0.25;
-const [SIN, COS]: readonly [number, number] = [Math.sin(BOUND * Math.PI / 180), Math.cos(BOUND * Math.PI / 180)];
+const [SIN, COS]: readonly [number, number] = [AutoMovieGeometryMath.sin(BOUND * Math.PI / 180), AutoMovieGeometryMath.cos(BOUND * Math.PI / 180)];
 /** The front lies 50 mm before the bones and the back 38 behind them. */
 const [FRONT, BACK]: readonly [number, number] = [0.05, 0.038];
 const [AROUND, ALONG]: readonly [number, number] = [24, 20];
@@ -40,13 +41,13 @@ function tube(): IAutoMovieMesh {
   for (let i: number = -ALONG; i <= ALONG; ++i)
     for (let j: number = 0; j < AROUND; ++j) {
       const angle: number = 2 * Math.PI * j / AROUND;
-      const ahead: number = (FRONT - BACK) / 2 + (FRONT + BACK) / 2 * Math.cos(angle);
+      const ahead: number = (FRONT - BACK) / 2 + (FRONT + BACK) / 2 * AutoMovieGeometryMath.cos(angle);
       // Both halves end at the plane that halves the bend, so the front is short and the back long.
-      const crease: number = ahead * Math.tan(BOUND * Math.PI / 360);
+      const crease: number = ahead * AutoMovieGeometryMath.tan(BOUND * Math.PI / 360);
       const way: number = crease + (LENGTH - crease) * Math.abs(i) / ALONG;
       const [x, y]: [number, number] = i < 0 ? [ahead, way] : [ahead * COS + way * SIN, ahead * SIN - way * COS];
-      positions!.push(x, y, 0.044 * Math.sin(angle));
-      normals!.push(Math.cos(angle) * (i < 0 ? 1 : COS), Math.cos(angle) * (i < 0 ? 0 : SIN), Math.sin(angle));
+      positions!.push(x, y, 0.044 * AutoMovieGeometryMath.sin(angle));
+      normals!.push(AutoMovieGeometryMath.cos(angle) * (i < 0 ? 1 : COS), AutoMovieGeometryMath.cos(angle) * (i < 0 ? 0 : SIN), AutoMovieGeometryMath.sin(angle));
       boneIndices!.push(0, 1);
       const share: number = Math.min(1, Math.max(0, 0.5 + Math.sign(i) * way / 0.1));
       weights!.push(1 - share, share);
@@ -81,9 +82,9 @@ function frontAt(bend: number, targets: readonly IAutoMovieMeshMorphTarget[]): (
 
 /** How far the front stands off a straight limb of two bones: 50 before the nearer one, down to 120 mm below the joint. */
 const offsetOf = (line: readonly (readonly [number, number])[], bend: number): number[] => {
-  const [sin, cos]: [number, number] = [Math.sin(bend * Math.PI / 180), Math.cos(bend * Math.PI / 180)];
+  const [sin, cos]: [number, number] = [AutoMovieGeometryMath.sin(bend * Math.PI / 180), AutoMovieGeometryMath.cos(bend * Math.PI / 180)];
   return line.filter(([, down]) => Math.abs(down) < 120)
-    .map(([ahead, down]) => Math.min(down <= 0 ? ahead : Math.hypot(ahead, down), down * cos + ahead * sin >= 0 ? ahead * cos - down * sin : Infinity) - 1000 * FRONT);
+    .map(([ahead, down]) => Math.min(down <= 0 ? ahead : AutoMovieGeometryMath.hypot(ahead, down), down * cos + ahead * sin >= 0 ? ahead * cos - down * sin : Infinity) - 1000 * FRONT);
 };
 
 test("a limb that opens from its bound bend keeps its front at the distance from both bones", (): void => {
@@ -93,6 +94,28 @@ test("a limb that opens from its bound bend keeps its front at the distance from
   const most = (all: readonly number[]): number => Math.max(...all.map(Math.abs));
   // The blend alone leaves a band of some millimetres beside the crease. Between two shapes the skin runs straight, which leaves a part of one.
   assert.ok(most(blend!) > 2.5 && most(shaped!) < 0.5, `${blend!.map((one) => one.toFixed(1)).join(" ")} and ${shaped!.map((one) => one.toFixed(1)).join(" ")}`);
+});
+
+test("the opening samples reuse the straight pose and never pose an unshared limb", (): void => {
+  const rig = rigOf(hinge(0, 150));
+  for (const shared of [true, false]) {
+    const source = tube();
+    const mesh: IAutoMovieMesh = shared ? source : {
+      ...source,
+      skin: { ...source.skin!, weights: Array.from(source.skin!.weights, (_, i) => i % 2) },
+    };
+    const prepared = prepareBodyTargetPoser(mesh, rig);
+    const angles: number[] = [];
+    const targets = prepareOpeningTargets(mesh, rig, LINES, 1e-4, undefined, {
+      ...prepared,
+      place(values) {
+        angles.push(values[0]!.value);
+        return prepared.place(values);
+      },
+    });
+    assert.deepEqual(targets, prepareOpeningTargets(mesh, rig, LINES, 1e-4));
+    assert.deepEqual(angles, shared ? [0, 30, 15] : []);
+  }
 });
 
 test("the side that bends farther has no shape", (): void => {

@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieRigJoint, IAutoMovieSkinRig, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -9,7 +9,7 @@ import { prepareClosingTargets } from "./prepareClosingTargets";
 const still = { x: 0, y: 0, z: 0, w: 1 };
 /** Each hip lies 90 mm aside, and each leg of 800 leans out by 4 degrees. */
 const [ASIDE, LONG, LEAN]: readonly [number, number, number] = [0.09, 0.8, 4];
-const SLOPE: number = Math.tan(LEAN * Math.PI / 180);
+const SLOPE: number = AutoMovieGeometryMath.tan(LEAN * Math.PI / 180);
 const [AROUND, ALONG]: readonly [number, number] = [24, 30];
 
 type IAxis = readonly [id: "flexion" | "abduction" | "twist", direction: IAutoMovieVector3];
@@ -46,8 +46,10 @@ function thigh(): IAutoMovieMesh {
   for (let i: number = 0; i <= ALONG; ++i)
     for (let j: number = 0; j < AROUND; ++j) {
       const [angle, down]: [number, number] = [2 * Math.PI * j / AROUND, 0.02 + 0.38 * i / ALONG];
-      positions!.push(0.08 * Math.cos(angle), -down, ASIDE + SLOPE * down + 0.08 * Math.sin(angle));
-      normals!.push(Math.cos(angle), 0, Math.sin(angle));
+      const x: number = AutoMovieGeometryMath.cos(angle);
+      const z: number = AutoMovieGeometryMath.sin(angle);
+      positions!.push(0.08 * x, -down, ASIDE + SLOPE * down + 0.08 * z);
+      normals!.push(x, 0, z);
       const share: number = Math.min(1, 0.2 + 2 * down);
       weights!.push(1 - share, share);
       const [a, b]: [number, number] = [AROUND * i + j, AROUND * i + (j + 1) % AROUND];
@@ -91,7 +93,7 @@ test("the skin that faces the other leg closes as the leg does and the outer sid
 test("the corner beside the inner side closes as far as that side", (): void => {
   const beside: readonly number[] = asideAt({ abduction: CLOSED }, prepareClosingTargets(thigh(), RIG, 1e-4))[2]!;
   // The leg alone carries this line to 90 less 80 by the cosine of 30 degrees.
-  const left: number = Math.max(...beside.map((aside) => Math.abs(aside - (90 - 80 * Math.cos(Math.PI / 6)))));
+  const left: number = Math.max(...beside.map((aside) => Math.abs(aside - (90 - 80 * Math.sqrt(3) / 2))));
   assert.ok(left < 0.5, beside.map((one) => one.toFixed(1)).join(" "));
 });
 

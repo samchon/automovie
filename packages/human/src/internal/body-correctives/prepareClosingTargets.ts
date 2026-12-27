@@ -1,16 +1,15 @@
 import {
-  AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q, AutoMovieGeometrySkinning, AutoMovieGeometryUnitStepOperations as U, AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryUnitStepOperations as U, AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieRigCoordinate, IAutoMovieSkinRig, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanPlacedRig } from "../skin-rig/IHumanPlacedRig";
-import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
-import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { listHungVertices } from "./listHungVertices";
+import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { rampSkinSamples } from "./rampSkinSamples";
 import { restoreSkinShift } from "./restoreSkinShift";
 import { spreadSkinShift } from "./spreadSkinShift";
@@ -46,6 +45,7 @@ const FACING: number = Math.SQRT1_2;
  */
 export function prepareClosingTargets(
   mesh: IAutoMovieMesh, rig: IAutoMovieSkinRig, accuracy: number, reader?: ReturnType<typeof prepareHumanTargetShape>,
+  prepared?: ReturnType<typeof prepareBodyTargetPoser>,
 ): IAutoMovieMeshMorphTarget[] {
   const { skin, positions, normals, indices } = mesh;
   if (!skin || !normals || !indices) return [];
@@ -60,7 +60,7 @@ export function prepareClosingTargets(
     return turnsBy(one, "flexion", "abduction") && below !== undefined ? [{ id: one.id, parent: one.parent, child: one.child, end: nextOf(below) ?? below }] : [];
   });
   if (turning.length < 2) return [];
-  const { poser, rest, place }: IHumanSkinPoser = prepareHumanSkinPoser(rig);
+  const { poser, rest, place, blend: skinInto } = prepared ?? prepareBodyTargetPoser(mesh, rig);
   const wayOf = ({ child, end }: (typeof turning)[number]): IAutoMovieVector3 =>
     V.normalize(V.subtract(boneOf(rest, end).worldPosition, boneOf(rest, child).worldPosition));
   // The trunk goes the other way than the legs, and the arms go apart. In a row of fingers each one has more than one beside it.
@@ -70,14 +70,13 @@ export function prepareClosingTargets(
   });
   if (limbs.length === 0) return [];
   const shape: ReturnType<typeof prepareHumanTargetShape> = reader ?? prepareHumanTargetShape({ positions, normals, indices });
-  const skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
-    AutoMovieGeometrySkinning.prepareSkinMeshInto({ ...mesh, skin: { ...skin, correctives: undefined } }, rest);
   const least: number = leastHumanShift(accuracy);
   const posed: Float64Array = new Float64Array(positions.length);
 
   const hung: ReturnType<typeof listHungVertices> = listHungVertices(skin, parentOf, limbs.map(({ child }) => child));
 
   return limbs.flatMap(({ id, child, other, end }, limb): IAutoMovieMeshMorphTarget[] => {
+    if (hung[limb]!.shared.length === 0) return [];
     const [from, beside, tip]: IAutoMovieVector3[] = [child, other, end].map((link) => boneOf(rest, link).worldPosition);
     const middle: IAutoMovieVector3 = V.scale(V.add(from!, beside!), 1 / 2);
     const out: IAutoMovieVector3 = V.normalize(V.subtract(from!, beside!));
@@ -90,13 +89,14 @@ export function prepareClosingTargets(
     const coordinate: IAutoMovieRigCoordinate = { of: id, axis: "abduction" };
     const valueOf = poser.valueOf(coordinate)!;
     const start: number = valueOf(poser.rest);
+    // Skin on this side that the limb carries in part and that faces the other limb.
+    const vertices: Int32Array = Int32Array.from(hung[limb]!.shared.filter((v) => V.dot(pointOf(normals, v), out) < 0 && asideOf(pointOf(positions, v)) > 0));
+    if (vertices.length === 0) return [];
     // One of the two turns by the whole lean brings the end in. It is the pose of a shape as well.
     const [under] = [lean, -lean].map((way) => {
       const placed: IHumanPlacedRig = place([{ coordinate, value: start + way }]);
       return { way, placed, aside: asideOf(boneOf(placed.bones, end).worldPosition) };
     }).sort((a, b) => a.aside - b.aside);
-    // Skin on this side that the limb carries, if only by a part, and that faces the other limb. Skin that follows the limb alone has nothing to come in by.
-    const vertices: Int32Array = Int32Array.from(hung[limb]!.shared.filter((v) => V.dot(pointOf(normals, v), out) < 0 && asideOf(pointOf(positions, v)) > 0));
     const matrices: Float64Array = new Float64Array(9 * vertices.length);
     const samples = TURNS.map((turn) => {
       const { posed: taken, bones }: IHumanPlacedRig = turn === 1 ? under!.placed : place([{ coordinate, value: start + turn * under!.way }]);

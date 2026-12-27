@@ -21,9 +21,9 @@ import type {
 
 import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
-import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { listSwingVertices } from "./listSwingVertices";
+import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { rampSkinSamples } from "./rampSkinSamples";
 import { restoreSkinShift } from "./restoreSkinShift";
 
@@ -56,6 +56,7 @@ export function prepareSwingTargets(
   lines: readonly AutoMovieGeometrySkinning.ISkinBone[],
   accuracy: number,
   reader?: ReturnType<typeof prepareHumanTargetShape>,
+  prepared?: ReturnType<typeof prepareBodyTargetPoser>,
 ): IAutoMovieMeshMorphTarget[] {
   const { skin, positions, normals, indices } = mesh;
   const balls: readonly (IAutoMovieRigJoint & { readonly motion: IAutoMovieRigJointBall })[] =
@@ -66,7 +67,7 @@ export function prepareSwingTargets(
   if (balls.length === 0 || !skin?.correctives || !normals || !indices) return [];
   const meshSkin: IAutoMovieMeshSkin = skin;
   const meshIndices: ArrayLike<number> = indices;
-  const { poser, rest, place }: IHumanSkinPoser = prepareHumanSkinPoser(rig);
+  const { poser, rest, place, blend } = prepared ?? prepareBodyTargetPoser(mesh, rig);
   const hold: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinHold> =
     AutoMovieGeometrySkinning.prepareSkinHold(mesh, lines, rest);
   const folds: readonly IAutoMovieMeshSkinCorrectives.IFold[] = skin.correctives.folds;
@@ -88,16 +89,12 @@ export function prepareSwingTargets(
   // Hoist invariant rest-bone lookup, fold swings, welded seam groups, directed
   // fold-patch neighbor CSR, and bare skinning/Jacobian evaluators once for the
   // whole preparation so qualifying swing samples never rebuild fold evaluators.
-  const bareMesh: IAutoMovieMesh = {
-    ...mesh,
-    skin: { ...meshSkin, correctives: undefined },
-  };
   const hoistedWideFolds: ((
     bones: readonly IAutoMovieResolvedBone[],
     shift: Float64Array,
     wideOut: Float64Array,
   ) => void) | undefined = hasFolds
-    ? prepareHoistedFoldPatch(bareMesh, meshIndices, smoothFolds, movedAll, rest)
+    ? prepareHoistedFoldPatch(positions, meshIndices, smoothFolds, movedAll, rest, blend)
     : undefined;
   const wideScratch: Float64Array = hasFolds ? new Float64Array(positions.length) : new Float64Array(0);
 
@@ -211,17 +208,17 @@ interface IIndexedFoldSwing {
  * fold evaluation runs purely over pose-dependent held coordinates.
  */
 function prepareHoistedFoldPatch(
-  bareMesh: IAutoMovieMesh,
+  positions: ArrayLike<number>,
   indices: ArrayLike<number>,
   folds: readonly IAutoMovieMeshSkinCorrectives.IFold[],
   movedAll: ArrayLike<number>,
   rest: readonly IAutoMovieResolvedBone[],
+  skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto>,
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   shift: Float64Array,
   offsets: Float64Array,
 ) => void {
-  const positions: ArrayLike<number> = bareMesh.positions;
   const vertexCount: number = positions.length / 3;
   const foldCount: number = folds.length;
 
@@ -398,9 +395,6 @@ function prepareHoistedFoldPatch(
   const groupRep: Int32Array = new Int32Array(groupCount);
   for (let g: number = 0; g < groupCount; ++g)
     groupRep[g] = groupVertices[groupOffsets[g]!]!;
-
-  const skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
-    AutoMovieGeometrySkinning.prepareSkinMeshInto(bareMesh, rest);
 
   // Call-scoped scratch buffers reused across swing samples.
   const gains: Float64Array = new Float64Array(foldCount);
