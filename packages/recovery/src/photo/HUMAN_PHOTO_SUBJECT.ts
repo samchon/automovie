@@ -11,7 +11,6 @@ const ACROSS: AutoMovieVector3Tuple = [0, 0, 1];
 /** Surface owners of the drawn body without its arms. */
 const TORSO: readonly string[] = [
   "trunk",
-  "trunk.crotch",
   "leg.left",
   "leg.right",
 ];
