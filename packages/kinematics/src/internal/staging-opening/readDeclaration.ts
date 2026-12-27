@@ -42,6 +42,7 @@ export function readDeclaration(props: {
   const { passes } = props;
   const findings: IPasses.IFinding[] = [];
   const rigs: Record<string, IAutoMovieResolvedRig | null> = {};
+  const named: ReturnType<typeof AutoMovieKinematicsRigAdmission.named> = AutoMovieKinematicsRigAdmission.named(props.staging);
   props.staging.bodies.forEach((
     body: IAutoMovieStagingBody,
     index: number,
@@ -62,7 +63,7 @@ export function readDeclaration(props: {
       `${props.staging.id}/${body.id}`,
       {
         rig: found.value,
-        keep: AutoMovieKinematicsRigAdmission.named({ rig: found.value, staging: props.staging }),
+        keep: named(found.value),
       },
     );
     // The answer of another declaration holds the errors of its rig already.

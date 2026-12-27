@@ -11,9 +11,10 @@ import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmissi
 describe("AutoMovieKinematicsRigAdmission.named", (): void => {
   test("lists named link and joint ids in code-unit order across unrelated rigs and enables pruning unused followers", (): void => {
     for (const staging of [PERSON_LIFTS_STAGING, HORSE_TROTS_STAGING, EXCAVATOR_DIGS_STAGING]) {
+      const named = AutoMovieKinematicsRigAdmission.named(staging);
       for (const body of staging.bodies) {
         if (body.rig.type !== "rig") continue;
-        const kept = AutoMovieKinematicsRigAdmission.named({ rig: body.rig, staging });
+        const kept = named(body.rig);
         // Sorted strictly in code-unit order with no duplicates.
         for (let i = 1; i < kept.length; ++i)
           assert.ok(kept[i - 1]! < kept[i]!, `${body.id}: unsorted ${kept[i - 1]} >= ${kept[i]}`);
@@ -83,7 +84,11 @@ describe("AutoMovieKinematicsRigAdmission.named", (): void => {
           },
         ],
       };
-      const kept = AutoMovieKinematicsRigAdmission.named({ rig, staging });
+      let walks: number = 0;
+      const named = AutoMovieKinematicsRigAdmission.named({ ...staging, get statements() { ++walks; return staging.statements; } });
+      const kept = named(rig);
+      assert.deepEqual(named({ ...rig, joints: [] }), []);
+      assert.equal(walks, 1);
       assert.deepEqual(kept, ["j-lead"]);
       const full = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig }));
       const pruned = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig, keep: kept }));
