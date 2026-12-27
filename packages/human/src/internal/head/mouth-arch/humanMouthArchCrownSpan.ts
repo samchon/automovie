@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanMouthPrior,
@@ -39,8 +40,9 @@ export function humanMouthArchCrownSpan(
 ): { width: number; neck: number } | null {
   const law: IHumanMouthCrownLaw = HUMAN_MOUTH_PRIOR_CROWN[tooth.kind];
   const outward: [number, number] = [-along[1], along[0]];
-  const lean: number = law.lean / Math.hypot(1, law.lean);
-  const upright: number = 1 / Math.hypot(1, law.lean);
+  const length: number = AutoMovieGeometryMath.hypot(1, law.lean);
+  const lean: number = law.lean / length;
+  const upright: number = 1 / length;
   const contact: number = humanMouthArchContact(tooth);
 
   // The largest half width of a sketch `above` the neck.

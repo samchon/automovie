@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanMouthPrior } from "@automovie/interface";
 
 import type { IHumanMouthArch } from "../IHumanMouthArch";
@@ -44,7 +45,7 @@ export function humanMouthArch(
     );
     let length: number = 0;
     for (let i: number = 1; i < line.length; ++i)
-      length += Math.hypot(
+      length += AutoMovieGeometryMath.hypot(
         line[i]!.lateral - line[i - 1]!.lateral,
         line[i]!.depth - line[i - 1]!.depth,
       );

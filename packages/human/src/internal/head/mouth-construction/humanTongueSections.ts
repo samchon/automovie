@@ -65,7 +65,7 @@ export function humanTongueSections(
   let along: number = 0;
   let square: number = 0;
   rooms.forEach((room: number, i: number): void => {
-    if (!Number.isFinite(room)) return;
+    if (room === Infinity) return;
     along += law.width[i]! * room;
     square += law.width[i]! * law.width[i]!;
   });

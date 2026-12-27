@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IHumanMouthArch } from "../IHumanMouthArch";
 import type { IHumanMouthArchPoint } from "./IHumanMouthArchPoint";
 import { humanMouthArchFrame } from "./humanMouthArchFrame";
@@ -70,5 +71,5 @@ function distance(
   const share: number = square > 0
     ? Math.max(0, Math.min(1, (u * x + v * y) / square))
     : 0;
-  return Math.hypot(u - share * x, v - share * y);
+  return AutoMovieGeometryMath.hypot(u - share * x, v - share * y);
 }

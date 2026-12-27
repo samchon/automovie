@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
@@ -140,7 +141,7 @@ export function sketchHumanMouthSac(
     const reach: number = Math.max(...outline.map(([side]) => side));
     return ring(
       outline,
-      (side, height) => wall(side, height) - back * (1 - (side / reach) ** 2),
+      (side, height) => wall(side, height) - back * (1 - ((side / reach) * (side / reach))),
     );
   };
   rows.push(
@@ -177,7 +178,7 @@ export function sketchHumanMouthSac(
     );
   };
   for (const turn of [0, Math.PI / 4, Math.PI / 2])
-    rows.push(inset(HUMAN_MOUTH_PRIOR_GINGIVA * (1 - Math.cos(turn)), HUMAN_MOUTH_PRIOR_GINGIVA * (1 - Math.sin(turn))));
+    rows.push(inset(HUMAN_MOUTH_PRIOR_GINGIVA * (1 - AutoMovieGeometryMath.cos(turn)), HUMAN_MOUTH_PRIOR_GINGIVA * (1 - AutoMovieGeometryMath.sin(turn))));
   rows.push(
     inset((incisor.fornix - centre + HUMAN_MOUTH_PRIOR_GINGIVA) / 2, 0),
   );
@@ -303,7 +304,7 @@ function round(
     const at: AutoMovieVector2Tuple = line[i]!;
     const [from, to]: AutoMovieVector2Tuple[] = [line[i - 1]!, line[i + 1]!].map(
       (next): AutoMovieVector2Tuple => {
-        const length: number = Math.hypot(next[0] - at[0], next[1] - at[1]);
+        const length: number = AutoMovieGeometryMath.hypot(next[0] - at[0], next[1] - at[1]);
         const share: number = Math.min(radius / length, 0.5);
         return [
           at[0] + share * (next[0] - at[0]),
@@ -314,8 +315,7 @@ function round(
     for (let k = 0; k <= POINTS; ++k) {
       const t: number = k / POINTS;
       const mix = (axis: 0 | 1): number =>
-        (1 -
-          t) ** 2 * from![axis] +
+        (1 - t) * (1 - t) * from![axis] +
           2 * t * (1 -
           t) * at[axis] +
           t * t * to![axis];
@@ -332,7 +332,7 @@ function spread(
 ): AutoMovieVector2Tuple[] {
   const lengths: number[] = [0];
   for (let i = 1; i < line.length; ++i)
-    lengths.push(lengths[i - 1]! + Math.hypot(line[i]![0] - line[i - 1]![0], line[i]![1] - line[i - 1]![1]));
+    lengths.push(lengths[i - 1]! + AutoMovieGeometryMath.hypot(line[i]![0] - line[i - 1]![0], line[i]![1] - line[i - 1]![1]));
   let k: number = 0;
   return Array.from({ length: POINTS + 1 }, (_, i): AutoMovieVector2Tuple => {
     if (i === POINTS) return line.at(-1)!;

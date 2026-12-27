@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -80,7 +80,7 @@ export function humanMouthArchPlace(
       (_: unknown, i: number): [number, number] => {
         const dl: number = contacts[i + 1]!.lateral - contacts[i]!.lateral;
         const dd: number = contacts[i + 1]!.depth - contacts[i]!.depth;
-        const chord: number = Math.hypot(dl, dd);
+        const chord: number = AutoMovieGeometryMath.hypot(dl, dd);
         return [dl / chord, dd / chord];
       },
     );
@@ -130,7 +130,7 @@ export function humanMouthArchPlace(
       const turn: number = ((crown.turn ?? 0) * Math.PI) / 180;
       const outward: AutoMovieVector3Tuple = turn === 0
         ? square
-        : AutoMovieGeometrySolidVector.combine([[Math.cos(turn), square], [Math.sin(turn), chord]]);
+        : AutoMovieGeometrySolidVector.combine([[AutoMovieGeometryMath.cos(turn), square], [AutoMovieGeometryMath.sin(turn), chord]]);
       const axis: [number, number, number] = unit([
         outward[0] * lean,
         jaw === "upper" ? -1 : 1,
@@ -160,7 +160,7 @@ export function humanMouthArchPlace(
         axis,
         along: turn === 0
           ? chord
-          : AutoMovieGeometrySolidVector.combine([[Math.cos(turn), chord], [-Math.sin(turn), square]]),
+          : AutoMovieGeometrySolidVector.combine([[AutoMovieGeometryMath.cos(turn), chord], [-AutoMovieGeometryMath.sin(turn), square]]),
         out: outward,
       });
     });
@@ -170,7 +170,7 @@ export function humanMouthArchPlace(
 
 /** A plan direction scaled to unit length. */
 function unit2(v: [number, number]): [number, number] {
-  const n: number = Math.hypot(v[0], v[1]);
+  const n: number = AutoMovieGeometryMath.hypot(v[0], v[1]);
   return [v[0] / n, v[1] / n];
 }
 

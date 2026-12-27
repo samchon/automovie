@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanMouthPrior,
@@ -73,7 +74,7 @@ test("each side stands on its own crowns", (): void => {
   own.forEach((tooth, i) => {
     if (tooth.name !== "upper.left.centralIncisor") return assert.deepEqual(tooth, usual[i]);
     // The end at the midline, against `along`, comes forward by half of its distance.
-    assert.ok(Math.abs(usual[i]!.along[0] * Math.cos(Math.PI / 6) - usual[i]!.out[0] / 2 - tooth.along[0]) < 1e-12);
+    assert.ok(Math.abs(usual[i]!.along[0] * AutoMovieGeometryMath.cos(Math.PI / 6) - usual[i]!.out[0] / 2 - tooth.along[0]) < 1e-12);
     assert.ok(tooth.along[0] < usual[i]!.along[0]);
   });
 });

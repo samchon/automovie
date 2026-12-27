@@ -31,7 +31,7 @@ export function humanMouthArchFrame(
   );
   const back: number = 2 * HUMAN_MOUTH_PRIOR_ARCH_POWER * s *
     (HUMAN_MOUTH_ARCH_BETA * arch.depth / arch.width);
-  const length: number = Math.hypot(across, back);
+  const length: number = AutoMovieGeometryMath.hypot(across, back);
   // An arch without depth is a straight line and has a tangent at its end too.
   const along: [number, number] = length > 0
     ? [across / length, 0 - back / length]

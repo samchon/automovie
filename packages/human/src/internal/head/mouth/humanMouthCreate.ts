@@ -96,7 +96,8 @@ export function humanMouthCreate(
   function gum(t: IAutoMovieHumanToothPlacement): [number, number] {
     const d: number = (t.crown.depth + HUMAN_MOUTH_PRIOR_MUCOSA) / 2;
     const z: number = t.neck[2] + t.out[2] * d;
-    return [t.neck[0] + t.out[0] * d, (z / vestibuleWidth) ** 2];
+    const share: number = z / vestibuleWidth;
+    return [t.neck[0] + t.out[0] * d, share * share];
   }
   const [labialGum, shareSquared] = gum(upperIncisor);
   const reach: number = Math.max(
@@ -109,7 +110,8 @@ export function humanMouthCreate(
     sweep =
       Math.min(sweep, (reach - x - HUMAN_MOUTH_PRIOR_MUCOSA) / (q - shareSquared));
     for (const [lx, lz] of humanMouthCrownLabialSupport(tooth)) {
-      const lq: number = (lz / vestibuleWidth) ** 2;
+      const share: number = lz / vestibuleWidth;
+      const lq: number = share * share;
       if (lq > shareSquared)
         sweep = Math.min(
           sweep,
@@ -179,7 +181,7 @@ export function humanMouthCreate(
   const margin: [number, number][] = [];
   const firstLingual: [number, number] = lingualCurve[0]!;
   if (tongueStations.every(
-    (x: number): boolean => x > firstLingual[0] || !Number.isFinite(supportBounds[tongueStations.indexOf(x)]!),
+    (x: number, i: number): boolean => x > firstLingual[0] || supportBounds[i] === Infinity,
   )) {
     margin.push([firstLingual[0], firstLingual[1]]);
   }
@@ -191,7 +193,7 @@ export function humanMouthCreate(
     const bound: number = inArch
       ? Math.min(crownBound, lingualAt(x))
       : crownBound;
-    if (Number.isFinite(bound) && bound > HUMAN_MOUTH_PRIOR_MUCOSA) {
+    if (bound !== Infinity && bound > HUMAN_MOUTH_PRIOR_MUCOSA) {
       if (margin.length === 0 || x > margin.at(-1)![0] + 1e-6)
         margin.push([x, bound]);
       else if (Math.abs(x - margin.at(-1)![0]) <= 1e-6)

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -14,14 +15,14 @@ import { readHumanCrownSketch } from "./readHumanCrownSketch";
 
 test("a sketch passes through its points and reads a circle's points as a circle", (): void => {
   const points: AutoMovieVector2Tuple[] = Array.from({ length: 8 }, (_, k): AutoMovieVector2Tuple =>
-    [3 * Math.cos((k * Math.PI) / 4), 3 * Math.sin((k * Math.PI) / 4)]);
+    [3 * AutoMovieGeometryMath.cos((k * Math.PI) / 4), 3 * AutoMovieGeometryMath.sin((k * Math.PI) / 4)]);
   const readings: AutoMovieVector2Tuple[] = readHumanCrownSketch(points);
   points.forEach(([x, y], k) => {
     const [a, b]: AutoMovieVector2Tuple = readings[(k * readings.length) / 8]!;
-    assert.ok(Math.hypot(a - x, b - y) < 1e-12);
+    assert.ok(AutoMovieGeometryMath.hypot(a - x, b - y) < 1e-12);
   });
   // A cubic through eight points of a circle leaves it by under 0.2 percent.
-  for (const [x, y] of readings) assert.ok(Math.abs(Math.hypot(x, y) / 3 - 1) < 2e-3);
+  for (const [x, y] of readings) assert.ok(Math.abs(AutoMovieGeometryMath.hypot(x, y) / 3 - 1) < 2e-3);
 });
 
 describe.each(Object.entries(HUMAN_TEST_FACES))("the crowns of a %s face", (_name, face): void => {
@@ -64,7 +65,7 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the crowns of a %s face", (_nam
         humanToothCrownSections({ ...tooth, crown: { ...tooth.crown, ...(wear && { wear }) } })) as [
           ReturnType<typeof humanToothCrownSections>, ReturnType<typeof humanToothCrownSections>,
         ];
-      const lost: number = Math.hypot(...whole.tip.map((value, k) => value - worn.tip[k]!));
+      const lost: number = Math.sqrt(whole.tip.map((value, k) => value - worn.tip[k]!).reduce((sum, value) => sum + value * value, 0));
       assert.ok(Math.abs(lost - 2) < 1e-9, tooth.name);
       assert.deepEqual(worn.rows[0], whole.rows[0]);
       assert.ok(worn.rows.every(({ above }) => above < tooth.crown.height - 2));
