@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -13,8 +14,11 @@ const draw = ({ radius, ratio, square }: Section, muscle: number, behind: number
   Array.from({ length: 360 }, (_, i) => {
     const turn: number = i * Math.PI / 180;
     const [across, ahead]: [number, number] = [2 * radius / (1 + ratio), 2 * radius * ratio / (1 + ratio)];
-    const bump = (from: number): number => muscle * Math.exp(-(((i - from) / 32) ** 2));
-    return roundHumanSection(square)(Math.cos(turn) / across, Math.sin(turn) / (i > 180 ? behind ?? ahead : ahead)) + bump(58) + bump(122);
+    const bump = (from: number): number => {
+      const offset: number = (i - from) / 32;
+      return muscle * AutoMovieGeometryMath.exp(-offset * offset);
+    };
+    return roundHumanSection(square)(AutoMovieGeometryMath.cos(turn) / across, AutoMovieGeometryMath.sin(turn) / (i > 180 ? behind ?? ahead : ahead)) + bump(58) + bump(122);
   });
 const near = (actual: number, expected: number, tolerance: number): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);

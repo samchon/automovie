@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3, AutoMovieGeometryVectorsOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3, AutoMovieGeometryVectorsOperations } from "@automovie/geometry";
 
 import type { ISection } from "./ISection";
 import { SIDES } from "./SIDES";
@@ -22,8 +22,8 @@ export function lumbarSocket(
 ): ISection {
   const depth: number = Math.min(waist.depth, ribs.depth);
   const breadth: number = Math.min(waist.breadth, ribs.breadth);
-  const cos: number = Math.cos(Math.PI / SIDES);
-  const sin: number = Math.sin(Math.PI / SIDES);
+  const cos: number = AutoMovieGeometryMath.cos(Math.PI / SIDES);
+  const sin: number = AutoMovieGeometryMath.sin(Math.PI / SIDES);
   const tangent: number = sin / cos;
   // Reflection symmetry leaves two upper-quadrant edges and three
   // vertices. Normalize each outward normal so its edge projects to one.

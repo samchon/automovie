@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -16,11 +17,11 @@ function layTube([low, high]: readonly [number, number], radius: (share: number)
     reach: { from, root: 0, to: 1, depth: 0 }, girdle: radius(0), frame,
     at: (place, direction) => {
       const [turn, [x, y, z]]: [number, AutoMovieVector3Tuple] = [direction * Math.PI / 180, frame(place).origin];
-      return [x + radius(place) * Math.cos(turn), y + radius(place) * Math.sin(turn), z];
+      return [x + radius(place) * AutoMovieGeometryMath.cos(turn), y + radius(place) * AutoMovieGeometryMath.sin(turn), z];
     },
     placeOf: ([, , z]) => z / LENGTH,
-    bearing: ([x, y], place) => ({ direction: Math.atan2(y - frame(place).origin[1], x) * 180 / Math.PI, out: [0, 1, 0] }),
-    over: ([x, y], place) => Math.hypot(x, y - frame(place).origin[1]) - radius(place),
+    bearing: ([x, y], place) => ({ direction: AutoMovieGeometryMath.atan2(y - frame(place).origin[1], x) * 180 / Math.PI, out: [0, 1, 0] }),
+    over: ([x, y], place) => AutoMovieGeometryMath.hypot(x, y - frame(place).origin[1]) - radius(place),
   };
 }
 
@@ -28,7 +29,7 @@ const lowest = (tube: IHumanLimbTube, place: number): number => tube.at(place, 2
 
 test("a skin on both ends of its way stands on both, whichever lay deeper", (): void => {
   for (const middles of [[5, 20], [20, 5], [40, 40]] as const) {
-    const tube: IHumanLimbTube = layTube(middles, (share) => 20 - 8 * Math.sin(Math.PI * share));
+    const tube: IHumanLimbTube = layTube(middles, (share) => 20 - 8 * AutoMovieGeometryMath.sin(Math.PI * share));
     const stood: IHumanLimbTube = standHumanTube(tube, [tube.frame(0).origin, tube.frame(1).origin], "both");
     assert.ok(Math.abs(lowest(stood, 0)) < 1e-9 && Math.abs(lowest(stood, 1)) < 1e-9 && lowest(stood, 0.5) > 7);
     const [before, after]: AutoMovieVector3Tuple[] = [tube, stood].map((one) => one.at(0.3, 200)) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple];

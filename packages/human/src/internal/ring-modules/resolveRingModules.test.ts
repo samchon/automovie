@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type {
   IAutoMovieFigureBone,
@@ -110,7 +111,7 @@ for (const [name, part, index, z, y, degrees, direction] of [
     const angle: number = (degrees * Math.PI) / 180;
     for (const point of ring.points) {
       const height: number =
-        (point.z - z) * Math.sin(angle) + (point.y - y) * Math.cos(angle);
+        (point.z - z) * AutoMovieGeometryMath.sin(angle) + (point.y - y) * AutoMovieGeometryMath.cos(angle);
       assert.ok(direction * height < 0, `${name} exposes a gap at ${height} m`);
     }
   });
@@ -124,7 +125,7 @@ test("keeps the trunk's elliptical outline as each joint rounds over", (): void 
     const bevel: Ring = rings.at(-1)!;
     // A section of the joint ellipsoid lies one normalized radius from its centre.
     for (const point of bevel.points)
-      near(Math.hypot(
+      near(AutoMovieGeometryMath.hypot(
         (point.z - joint.centre.z) / joint.depth,
         (point.y - joint.centre.y) / joint.depth,
         (point.x - joint.centre.x) / joint.breadth,
@@ -180,7 +181,7 @@ test("keeps non-adjacent hips and chest closures separated even with deep torso 
   const waist: Ring = hips.rings.at(-2)!;
   const bevel: Ring = hips.rings.at(-1)!;
   for (const point of bevel.points)
-    near(Math.hypot(
+    near(AutoMovieGeometryMath.hypot(
       (point.z - waist.centre.z) / waist.depth,
       (point.y - waist.centre.y) / waist.depth,
       (point.x - waist.centre.x) / waist.breadth,
@@ -220,14 +221,14 @@ test("fits a half-facet turn exactly in the planar chest octagon", (): void => {
   let furthest: number = -Infinity;
   for (const angle of [-Math.PI / 8, 0, Math.PI / 8]) {
     for (const point of socket.points) {
-      const x: number = (point.x * Math.cos(angle) - point.z * Math.sin(angle)) / scale;
-      const z: number = (point.z * Math.cos(angle) + point.x * Math.sin(angle)) / scale;
+      const x: number = (point.x * AutoMovieGeometryMath.cos(angle) - point.z * AutoMovieGeometryMath.sin(angle)) / scale;
+      const z: number = (point.z * AutoMovieGeometryMath.cos(angle) + point.x * AutoMovieGeometryMath.sin(angle)) / scale;
       for (const [i, a] of ribs.points.entries()) {
         const b: IAutoMovieVector3 = ribs.points[(i + 1) % ribs.points.length]!;
         const dx: number = b.x - a.x;
         const dz: number = b.z - a.z;
         // Clockwise in XZ. The most distant vertex must just touch an edge.
-        furthest = Math.max(furthest, (dx * (z - a.z) - dz * (x - a.x)) / Math.hypot(dx, dz));
+        furthest = Math.max(furthest, (dx * (z - a.z) - dz * (x - a.x)) / AutoMovieGeometryMath.hypot(dx, dz));
       }
     }
   }
@@ -263,14 +264,14 @@ for (const radius of [0.12, 0.2]) {
         const hi: number = edge(shoulders);
         for (const point of [...socket.points, ...spine.rings[2]!.points]) {
           for (const twist of [-Math.PI / 8, 0, Math.PI / 8]) {
-            const x: number = point.x * Math.cos(twist) - point.z * Math.sin(twist);
-            const z: number = point.z * Math.cos(twist) + point.x * Math.sin(twist);
+            const x: number = point.x * AutoMovieGeometryMath.cos(twist) - point.z * AutoMovieGeometryMath.sin(twist);
+            const z: number = point.z * AutoMovieGeometryMath.cos(twist) + point.x * AutoMovieGeometryMath.sin(twist);
             const y: number = point.y - ribs.centre.y;
             for (const bend of [-Math.PI / 8, 0, Math.PI / 8]) {
-              const forward: number = z * Math.cos(bend) - y * Math.sin(bend);
-              const height: number = z * Math.sin(bend) + y * Math.cos(bend);
+              const forward: number = z * AutoMovieGeometryMath.cos(bend) - y * AutoMovieGeometryMath.sin(bend);
+              const height: number = z * AutoMovieGeometryMath.sin(bend) + y * AutoMovieGeometryMath.cos(bend);
               const limit: number = lo + (hi - lo) * height / (shoulders.centre.y - ribs.centre.y);
-              furthest = Math.max(furthest, (x * nx + forward * nz - limit) / Math.hypot(nx, nz));
+              furthest = Math.max(furthest, (x * nx + forward * nz - limit) / AutoMovieGeometryMath.hypot(nx, nz));
             }
           }
         }
@@ -354,7 +355,7 @@ test("plants the heel and ball together without lowering the ankle or instep, th
   // The 30 mm girth radius and 35 mm toe reach define the ball's
   // original half-depth by equal area. The ankle top stays at 125 mm, and
   // every section reaches down to the heel's floor.
-  const depth: number = 0.03 ** 2 / 0.035;
+  const depth: number = 0.03 * 0.03 / 0.035;
   for (const ring of [...rear.rings, ...front.rings]) {
     const heights: number[] = ring.points.map((point: IAutoMovieVector3): number => point.y);
     near(Math.min(...heights), 0);
@@ -418,7 +419,7 @@ for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
       const digit: Bone = bone(name, null, [0, 0, 0], 0.008, [sign * 0.03, 0, 0]);
       const module: Module = compareSelection([...bindBones(), digit], [digit], name);
       for (const point of module.rings.at(-1)!.points)
-        near(Math.hypot(point.z, point.y, point.x - sign * 0.022), 0.008);
+        near(AutoMovieGeometryMath.hypot(point.z, point.y, point.x - sign * 0.022), 0.008);
     }
   });
 }
@@ -658,9 +659,9 @@ function checksHinge(distal: Ring, proximal: Ring, joint: Ring, radius: number):
   const origin = joint.centre;
   for (const ring of [distal, proximal]) {
     near(ring.breadth, ring.depth);
-    near(ring.breadth, Math.hypot(ring.centre.z - origin.z, ring.centre.y - origin.y, ring.centre.x - origin.x));
+    near(ring.breadth, AutoMovieGeometryMath.hypot(ring.centre.z - origin.z, ring.centre.y - origin.y, ring.centre.x - origin.x));
     for (const point of ring.points)
-      near(Math.hypot(point.z - origin.z, point.y - origin.y, point.x - origin.x), radius);
+      near(AutoMovieGeometryMath.hypot(point.z - origin.z, point.y - origin.y, point.x - origin.x), radius);
   }
   assert.ok(
     (distal.centre.z - origin.z) * (proximal.centre.z - origin.z) +

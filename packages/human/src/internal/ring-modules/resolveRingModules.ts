@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import {
   AutoMovieGeometryConicOperations,
   AutoMovieGeometryPrimitiveMeshingOperations,
@@ -368,7 +369,7 @@ export function resolveRingModules(
     ) {
       const backY: number = headCentre.y - neckTop * NECK_PITCH_TANGENT;
       const slope: number = (jawTip[1] - backY) / (jawTip[2] - behind);
-      const frameScale: number = Math.hypot(1, slope);
+      const frameScale: number = AutoMovieGeometryMath.hypot(1, slope);
       jawRing = {
         centre: {
           x: headCentre.x,

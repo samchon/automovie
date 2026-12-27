@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -7,11 +8,11 @@ const [ACROSS, AHEAD]: [number, number] = [140, 100];
 
 const draw = (square: number): [number, number][] => Array.from({ length: 360 }, (_, i) => {
   const turn: number = i * Math.PI / 180;
-  const radius: number = roundHumanSection(square)(Math.cos(turn) / ACROSS, Math.sin(turn) / AHEAD);
-  return [radius * Math.cos(turn), radius * Math.sin(turn)];
+  const radius: number = roundHumanSection(square)(AutoMovieGeometryMath.cos(turn) / ACROSS, AutoMovieGeometryMath.sin(turn) / AHEAD);
+  return [radius * AutoMovieGeometryMath.cos(turn), radius * AutoMovieGeometryMath.sin(turn)];
 });
 const long = (points: readonly (readonly [number, number])[]): number =>
-  points.reduce((sum, [x, y], i) => sum + Math.hypot(x - points.at(i - 1)![0], y - points.at(i - 1)![1]), 0);
+  points.reduce((sum, [x, y], i) => sum + AutoMovieGeometryMath.hypot(x - points.at(i - 1)![0], y - points.at(i - 1)![1]), 0);
 
 describe("the outline of a section", (): void => {
   test.each([-0.2, 0, 0.1, 0.2, 0.35])("keeps its breadth and depth with corners of %s", (square): void => {
@@ -30,7 +31,7 @@ describe("the outline of a section", (): void => {
     for (const [across, ahead] of [[3, 4], [4, 3], [1, 5]] as const)
       assert.ok(Math.abs(share(across, ahead) - share(across / 7, ahead / 7)) < 1e-12 && share(across, ahead) > 0.8);
     // Nowhere farther in than where both axes count alike, on a section twice as broad as deep too.
-    const least: number = Math.min(...Array.from({ length: 91 }, (_, i) => share(Math.cos(i * Math.PI / 180) / 2, Math.sin(i * Math.PI / 180))));
+    const least: number = Math.min(...Array.from({ length: 91 }, (_, i) => share(AutoMovieGeometryMath.cos(i * Math.PI / 180) / 2, AutoMovieGeometryMath.sin(i * Math.PI / 180))));
     assert.ok(Math.abs(least - 0.8) < 1e-3, `${least}`);
   });
 

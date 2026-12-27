@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMeshMorphTarget,
@@ -29,7 +29,7 @@ function legs(size: number): Parameters<typeof prepareHumanCalfTargets>[0] {
     for (let i: number = 0; i <= ALONG; ++i)
       for (let j: number = 0; j < AROUND; ++j) {
         const angle: number = (2 * Math.PI * j) / AROUND;
-        const [x, w]: [number, number] = [Math.cos(angle), Math.sin(angle)];
+        const [x, w]: [number, number] = [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
         positions.push(size * 0.05 * x, size * (0.06 + (0.44 * i) / ALONG), size * (z + 0.05 * w));
         normals.push(x, 0, w);
         const [a, b]: [number, number] = [first + AROUND * i + j, first + AROUND * i + ((j + 1) % AROUND)];
@@ -73,7 +73,8 @@ test("a shorter belly keeps its volume, thins nowhere and runs out at its ends",
       else {
         const { width, depth }: IHumanMuscleBelly.ISection = readHumanBellySection(belly.sections, at);
         const radius: number = 0.05 * Math.sqrt(width * depth);
-        const volume: number = ((radius + lift) / radius) ** 2 * (1 - belly.contraction);
+        const ratio: number = (radius + lift) / radius;
+        const volume: number = ratio * ratio * (1 - belly.contraction);
         assert.ok(Math.abs(volume - 1) < 1e-12, `${belly.name} ${at} ${volume}`);
         assert.ok(lift > 0);
       }
