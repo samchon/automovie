@@ -10,6 +10,7 @@ import { createFindingReport } from "../findings/createFindingReport";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import { LOOSE } from "./LOOSE";
+import { LOOSE_MEMORY_FORMAT } from "./LOOSE_MEMORY_FORMAT";
 import { alignSpans } from "./alignSpans";
 import { carryMatter } from "./carryMatter";
 import { changeMesh } from "./changeMesh";
@@ -157,5 +158,9 @@ export function simulateLoose(
 function endOf(
   { rest, memory }: AutoMoviePhysicsLooseSimulation.IState,
 ): Pick<IAutoMovieStagedLoose, "rest" | "memory"> {
-  return rest === null ? { memory } : { rest, memory };
+  const branded: NonNullable<IAutoMovieStagedLoose["memory"]> = {
+    format: LOOSE_MEMORY_FORMAT,
+    data: memory,
+  };
+  return rest === null ? { memory: branded } : { rest, memory: branded };
 }

@@ -14,6 +14,7 @@ import type { ILooseLag } from "./ILooseLag";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
+import { LOOSE_MEMORY_FORMAT } from "./LOOSE_MEMORY_FORMAT";
 import { beginLag } from "./beginLag";
 import { carryMatter } from "./carryMatter";
 import { endBase } from "./endBase";
@@ -226,7 +227,11 @@ export function followLoose(
     number,
   ) => (number < blocks.length - 1
     ? block
-    : { ...block, memory: end[matter].memory, ...(end[matter].rest ? { rest: end[matter].rest } : {}) })));
+    : {
+        ...block,
+        memory: { format: LOOSE_MEMORY_FORMAT, data: end[matter].memory },
+        ...(end[matter].rest ? { rest: end[matter].rest } : {}),
+      })));
   return answerWith<AutoMoviePhysicsLooseSimulation.ISimulated>(
     {
       loose: bodies.map((_, index) => [
