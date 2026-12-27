@@ -26,6 +26,7 @@ export function cubicFaults(
   start: number,
   seconds: number,
   { least, most, tolerance, scale, unit }: ICubicBounds,
+  whole = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 0, 0, seconds),
 ): IFault[] {
   const size: number = coefficients.reduceRight(
     (sum: number, one: number): number => sum * seconds + Math.abs(one),
@@ -33,7 +34,6 @@ export function cubicFaults(
   );
   const free: number = tolerance + size * ROUNDING;
   const { cubicRange, cubicValue } = AutoMovieGeometryCubicPieceOperations;
-  const whole = cubicRange(coefficients, 0, 0, seconds);
   if (whole.greatest <= most + free && whole.least >= least - free) return [];
 
   const cuts: readonly number[] = [
@@ -51,7 +51,7 @@ export function cubicFaults(
     if (from === to && seconds > 0) continue;
     const middle: number = cubicValue(coefficients, 0, (from + to) / 2);
     if (middle <= most + free && middle >= least - free) continue;
-    const range = cubicRange(coefficients, 0, from, to);
+    const range = from === 0 && to === seconds ? whole : cubicRange(coefficients, 0, from, to);
     const above: boolean = middle > most;
     const value: number = above ? range.greatest - most : range.least - least;
     const inside = (second: number): number => Math.min(

@@ -3,7 +3,6 @@ import type {
   AutoMovieStagingUnit,
   IAutoMovieResolvedCoordinateUse,
   IAutoMovieStagedBody,
-  IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
 import { coordinateAllowance } from "../least-work/coordinateAllowance";
@@ -42,7 +41,14 @@ export function coordinateLimits(
     const near: number = coordinateAllowance(rig, coordinate, staging.staging.tolerance);
     const use: IAutoMovieResolvedCoordinateUse = { body: number, coordinates: Int32Array.of(coordinate), shares: null };
     const asked: IAskedLimit[] = [];
-    const bounds: readonly IBounds[] = boundOrders(motion, motion.bodies[number]!, coordinate);
+    const { acceleration, speed } = statedRates(rig, coordinate);
+    const orders: (0 | 1 | 2)[] = [];
+    if (least > -Infinity || most < Infinity) orders.push(0);
+    if (motion.bodies[number]!.coordinates[coordinate]! >= 0) {
+      if (speed !== undefined) orders.push(1);
+      if (acceleration !== undefined) orders.push(2);
+    }
+    const bounds = orders.length === 0 ? [] : boundOrders(context, number, coordinate, unit, orders);
     if (least > -Infinity)
       asked.push({
         ...askLimit(part, "range", least, unit, (interval) => [askWithin(sourceCoordinate(motion, use, interval, 0, unit), least, Infinity, near)]),
@@ -63,7 +69,6 @@ export function coordinateLimits(
         ]));
     if (motion.bodies[number]!.coordinates[coordinate]! < 0) return asked;
 
-    const { acceleration, speed } = statedRates(rig, coordinate);
     for (
       const [field, value, order] of
       [["speed", speed, 1], ["acceleration", acceleration, 2]] as const
@@ -85,17 +90,28 @@ export function coordinateLimits(
 
 /** Bound a coordinate, its speed and its acceleration over a whole motion in one walk over its pieces. */
 function boundOrders(
-  motion: IAutoMovieStagedMotion,
-  body: IAutoMovieStagedBody,
+  { motion, ranges }: IMeasureContext,
+  number: number,
   coordinate: number,
+  unit: AutoMovieStagingUnit,
+  orders: readonly (0 | 1 | 2)[],
 ): readonly IBounds[] {
+  const body: IAutoMovieStagedBody = motion.bodies[number]!;
   const { start, end } = motion.interval;
   const knots: readonly number[] = [start, ...[...new Set(coordinateKnots(motion, body, [coordinate], motion.interval))].sort((a, b) => a - b), end];
   const bounds: IBounds[] = [0, 1, 2].map(() => ({ least: Infinity, greatest: -Infinity }));
   for (let index: number = 1; index < knots.length; ++index) {
     const cubic: Float64Array = coordinateCubic(motion, body, coordinate, knots[index - 1]!);
-    for (const order of [0, 1, 2] as const) {
-      const { least, greatest } = AutoMovieGeometryCubicPieceOperations.cubicRange(cubic, 0, 0, knots[index]! - knots[index - 1]!, order);
+    for (const order of orders) {
+      const at = knots[index - 1]!;
+      const seconds = knots[index]! - at;
+      const evidence = ranges?.get(`${number}/${coordinate}/${at}/${order}`);
+      const expected = order === 0 ? unit : rateUnit(unit, order) ?? "1";
+      const { least, greatest } = evidence !== undefined && evidence.unit === expected &&
+        Object.is(evidence.start, at) && Object.is(evidence.seconds, seconds) &&
+        cubic.every((value, slot) => Object.is(value, evidence.coefficients[slot]))
+        ? evidence.raw
+        : AutoMovieGeometryCubicPieceOperations.cubicRange(cubic, 0, 0, seconds, order);
       const own: IBounds = bounds[order]!;
       own.least = Math.min(own.least, least);
       own.greatest = Math.max(own.greatest, greatest);

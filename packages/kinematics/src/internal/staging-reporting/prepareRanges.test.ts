@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
+import type { ICubicEvidence } from "../least-work/ICubicEvidence";
+import { createContext } from "../motion-measuring/createContext";
+import { acceptStaged } from "../test/acceptStaged";
+import { playSquat } from "../test/playSquat";
+import { coordinateLimits } from "./coordinateLimits";
+import { prepareRanges } from "./prepareRanges";
+
+test("two slides share four position ranges and carry twelve raw extrema into the report", (): void => {
+  const context = createContext(playSquat(), null);
+  const { staging, schedule, motion, pieces } = context;
+  const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+  const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check({
+    staging, schedule, pieces, reads, masses: [], clearances: [], wanted: [], last: null, interval: motion.interval,
+  }));
+  const ranges = checked.ranges!;
+  const requests = checked.answers.requirements.flatMap(({ parts }) => parts?.flatMap(({ range }) => range ?? []) ?? []);
+  assert.equal(requests.length, 16);
+  assert.equal(new Set(requests).size, 12);
+  assert.equal(ranges.length, 12);
+  for (const { raw, order } of ranges) {
+    const limit = [0.125, 0.1875, 0.75][order]!;
+    assert.equal(Math.max(Math.abs(raw.least), Math.abs(raw.greatest)), limit);
+  }
+  const reference = coordinateLimits(context, 1).map(({ field, kept, limit }) => ({ field, kept, limit }));
+  assert.equal(reference.length, 8);
+  const replay = (change: (row: ICubicEvidence) => ICubicEvidence): number => {
+    let count = 0;
+    const stored = prepareRanges(ranges.map((row) => ({
+      ...change(row),
+      get raw() {
+        ++count;
+        return row.raw;
+      },
+    })));
+    const actual = coordinateLimits({ ...context, ranges: stored }, 1);
+    assert.deepEqual(actual.map(({ field, kept, limit }) => ({ field, kept, limit })), reference);
+    return count;
+  };
+  assert.equal(replay((row) => row), 12);
+  for (const slot of [0, 1, 2, 3])
+    assert.equal(replay((row) => row !== ranges[0] ? row : {
+      ...row, coefficients: row.coefficients.map((value, i) => i !== slot ? value : value === 0 ? -value : value + 1),
+    }), 11);
+  for (const seconds of [0.5, 1.5])
+    assert.equal(replay((row) => row === ranges[0] ? { ...row, seconds } : row), 11);
+  assert.equal(replay((row) => ({ ...row, seconds: row.seconds + Number.EPSILON })), 0);
+  assert.equal(replay((row) => ({ ...row, start: row.start + Number.EPSILON })), 0);
+  assert.equal(replay((row) => ({ ...row, unit: "deg" })), 0);
+  assert.equal(replay((row) => ({ ...row, coefficients: row.coefficients.map((value) => value + Number.EPSILON) })), 0);
+  assert.equal(replay((row) => ({ ...row, order: row.order === 0 ? 2 : 0 })), 0);
+
+  // The lower slide passes this limit within tolerance. Its raw minimum must
+  // still open the report question, where the tolerance belongs.
+  const half = staging.staging.tolerance.distance / 2;
+  const lower = -0.125 + half;
+  const changed = {
+    ...staging,
+    bodies: staging.bodies.map((body, index) => index !== 1 ? body : {
+      ...body,
+      rig: {
+        ...body.rig,
+        coordinates: body.rig.coordinates.map((one, slot) => slot === 0 ? { ...one, least: lower } : one),
+      },
+    }),
+  };
+  for (const basis of [context, { ...context, ranges: prepareRanges(ranges) }]) {
+    const [first, second] = coordinateLimits({ ...basis, staging: changed }, 1);
+    assert.equal(first!.kept, false);
+    assert.equal(second!.kept, true);
+    assert.ok(first!.ask(motion.interval)[0]!.question.tolerance > half);
+  }
+});

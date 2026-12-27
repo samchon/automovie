@@ -1,6 +1,7 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { ICubicEvidence } from "./ICubicEvidence";
 import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
 import { chooseSpans } from "./chooseSpans";
@@ -38,6 +39,9 @@ export function checkMovement(
     .sort((a: IFinding, b: IFinding): number => a.interval.start - b.interval.start || a.statement - b.statement);
   const spans = chooseSpans(props, violations);
   if (!spans.success) return spans;
+  const ranges: Set<ICubicEvidence> = new Set();
+  for (const { parts } of requirements)
+    for (const { range } of parts ?? []) if (range !== undefined) ranges.add(range);
   return {
     success: true,
     value: {
@@ -61,6 +65,7 @@ export function checkMovement(
         ): readonly AutoMovieKinematicsBaseChecking.IUntested[] => one.untested,
       ),
       spans: spans.value,
+      ranges: [...ranges],
       answers: { requirements, supports: supports.value, clearances },
     },
   };

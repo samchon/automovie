@@ -16,6 +16,8 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { createContext } from "../motion-measuring/createContext";
 import { sameAddress } from "../motion-measuring/sameAddress";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import { prepareInstants } from "./prepareInstants";
+import { prepareRanges } from "./prepareRanges";
 import type { IReportBasis } from "./IReportBasis";
 import { prepareStatementsAt } from "./prepareStatementsAt";
 import { reportAssumed } from "./reportAssumed";
@@ -68,12 +70,13 @@ export function reportStaging(
     if (!read.success) return read;
     reads = read.value;
   }
-  const context: IMeasureContext = createContext(
-    { staging, schedule, motion, tracks },
-    laid,
-  );
+  const context: IMeasureContext = {
+    ...createContext({ staging, schedule, motion, tracks }, laid),
+    ...(props.ranges && { ranges: prepareRanges(props.ranges) }),
+  };
   const basis: IReportBasis = {
     context, reads, masses, held, wanted,
+    instants: prepareInstants(context, props.missedEvents),
     ...(props.missedEvents && { missedEvents: props.missedEvents }),
   };
   const corrections: readonly IAutoMovieStagingReportCorrection[] | null = isAsked("corrections")

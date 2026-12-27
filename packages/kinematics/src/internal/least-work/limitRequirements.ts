@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingUnit,
   IAutoMovieMotionInterval,
@@ -6,6 +7,7 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { channelOf } from "../joint-keeping/channelOf";
+import type { ICubicEvidence } from "./ICubicEvidence";
 import type { IFault } from "./IFault";
 import type { IRigRequirement } from "./IRigRequirement";
 import { certainExcess } from "./certainExcess";
@@ -64,14 +66,21 @@ export function limitRequirements(
         reads: [{ body, root: false, coordinates: Int32Array.of(number) }],
         interval,
         anchors: [],
-        test: ({ joints }, asked, kept) => testJoints(joints([number], asked), kept, ({ start, seconds, curves }) => {
-          const own: Float64Array = cubicDerivative(curves[0]!, order);
+        test: ({ joints }, asked, kept) => testJoints(joints([number], asked), kept, (stretch) => {
+          const { start, seconds, curves } = stretch;
+          const coefficients: Float64Array = curves[0]!;
+          const own: Float64Array = order === 0 ? coefficients : cubicDerivative(coefficients, order);
+          const range: ICubicEvidence = (order === 0 ? stretch.position : undefined) ?? {
+            body, coordinate: number, start, seconds, order, unit: per, coefficients,
+            raw: AutoMovieGeometryCubicPieceOperations.cubicRange(own, 0, 0, seconds),
+          };
+          if (order === 0) stretch.position = range;
           const allowed: number = order === 0 ? past
             : rateAllowance(schedule.phases, { start, end: start + seconds }, high, order, staging.staging.tolerance.time);
-          const faults: IFault[] = cubicFaults(own, start, seconds, { least: low, most: high, tolerance: allowed, scale: (order ? tolerance : past) || 1, unit: per });
-          if (order === 0 || faults.length === 0) return faults;
+          const faults: IFault[] = cubicFaults(own, start, seconds, { least: low, most: high, tolerance: allowed, scale: (order ? tolerance : past) || 1, unit: per }, range.raw);
+          if (order === 0 || faults.length === 0) return { faults, range };
           const certain: number = certainExcess(own, seconds, order, high);
-          return faults.map((fault: IFault): IFault => ({ ...fault, certain: certain > allowed ? certain : 0 }));
+          return { range, faults: faults.map((fault: IFault): IFault => ({ ...fault, certain: certain > allowed ? certain : 0 })) };
         }, order === 0 ? undefined : rateCuts),
       });
     };
