@@ -18,6 +18,7 @@ import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinemati
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { relateBodies } from "../test/relateBodies";
 import { atMoment } from "../test/trial/atMoment";
+import { placeContactAt } from "./placeContactAt";
 import { preparePhaseContacts } from "./preparePhaseContacts";
 import { readContactAt } from "./readContactAt";
 
@@ -143,6 +144,43 @@ const SITE = (body: number, site: number): IAutoMovieResolvedFrame => ({
   link: 0,
   site,
   transform: ORIGIN,
+});
+
+test("sliding patches can lose and regain area across the edge of the bearer", () => {
+  const { staging, schedule } = relateBodies({
+    bodies: [{ rig: slab("base", square(0.1)), fixed: true }, { rig: slab("top", square(0.1)) }],
+    relations: [{ id: "slide", a: SITE(0, 0), b: SITE(1, 0), meet: "surfaces" }],
+    end: 1,
+  });
+  const pieces = [
+    makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+    makeSegmentedCurves(1, [0, 1], (t) => [0.4 * t, 0, 0], () => [0.4, 0, 0], () => [1, 0, 0, 0]),
+  ];
+  const reader = preparePhaseContacts({
+    staging: {
+      ...staging,
+      statements: staging.statements.map((stmt) => stmt.statement.type === "relation"
+        ? { ...stmt, statement: { ...stmt.statement, hold: { x: { type: "open" as const } } } }
+        : stmt),
+    },
+    schedule, pieces, bodies: Int32Array.of(1), phase: 0,
+  });
+  for (const begin of [0, 0.25, 0.5]) {
+    const full = reader.readAt(begin);
+    assert.ok(full.success);
+    const contact = full.value[0]!;
+    assert.ok(contact.slides?.length);
+    const sample = (second: number) => placeContactAt(contact, { start: 0, end: 1 }, second, "right");
+    for (const second of [0.25, 0]) {
+      const found = sample(second);
+      assert.ok(found);
+      const xs = found.corners.map(({ x }) => x);
+      assert.equal(xs.length, 4);
+      assert.ok(Math.abs(Math.min(...xs) - (0.4 * second - 0.1)) < 1e-12);
+      assert.ok(Math.abs(Math.max(...xs) - 0.1) < 1e-12);
+    }
+    assert.equal(sample(0.75), null);
+  }
 });
 
 for (const field of ["force", "share"] as const)
@@ -1140,6 +1178,36 @@ test("moving friction anchors share fixed slide samples in either reading order"
       // each knot. The first outer reading can precede grid preparation.
       assert.ok(reads >= 2 * count * 9 && reads <= 2 * (count * 9 + 1), `${reads} pose reads`);
     }
+  }
+});
+
+test("only an omitted friction lets the materials choose the sliding coefficient", (): void => {
+  const pieces = [
+    makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+    makeSegmentedCurves(1, [0, 1], (t) => [t / 4, 0, 0], () => [0.25, 0, 0], () => [1, 0, 0, 0]),
+  ];
+  const { staging, schedule } = relateBodies({
+    bodies: [
+      { rig: slab("floor", square(1), { id: "floor", friction: 0.5, sliding: 0.25 }) },
+      { rig: slab("box", square(0.05), { id: "box", friction: 0.75, sliding: 0.5 }) },
+    ],
+    relations: [{ id: "slide", a: SITE(0, 0), b: SITE(1, 0) }],
+    end: 1,
+  });
+  for (const [friction, fromMaterial, sliding] of [
+    [0.625, true, 0.375], [0.625, false, 0.625], [0.6250000000000001, false, 0.6250000000000001], [0, false, 0],
+  ] as const) {
+    const statements = staging.statements.map((one) => one.statement.type === "relation"
+      ? {
+          ...one, ...(fromMaterial && { materialFriction: true as const }),
+          statement: { ...one.statement, friction, hold: { x: { type: "open" as const }, turnX: { type: "held" as const, value: 180 } } },
+        }
+      : one);
+    const reader = preparePhaseContacts({ staging: { ...staging, statements }, schedule, pieces, phase: 0, bodies: Int32Array.of(1) });
+    const contact = reader.readInstant(0.5);
+    assert.ok(contact.success);
+    assert.equal(contact.value[0]!.friction, friction);
+    assert.equal(contact.value[0]!.slides?.friction, sliding);
   }
 });
 

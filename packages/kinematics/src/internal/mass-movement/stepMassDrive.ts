@@ -131,6 +131,7 @@ export function stepMassDrive(
     ([second, side]) => {
       const force: Vector = forceAt(second, side);
       const placed = contactsAt(second, side);
+      if (!placed.length) return only(force);
       const normal: Vector = V.normalize(
         V.mean(placed.map((one) => (one.normal ? enter(one.normal) : NONE))),
       );

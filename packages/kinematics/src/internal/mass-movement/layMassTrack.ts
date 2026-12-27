@@ -18,6 +18,7 @@ import type { IMassStretch } from "./IMassStretch";
 import type { IMassTrack } from "./IMassTrack";
 import type { IMassWant } from "./IMassWant";
 import type { IMassWorld } from "./IMassWorld";
+import type { IMovingContact } from "./IMovingContact";
 import { clampMassPlace } from "./clampMassPlace";
 import { easeMassKeys } from "./easeMassKeys";
 import { foldedHeight } from "./foldedHeight";
@@ -596,7 +597,7 @@ export function layMassTrack(
     let change: Vector;
     if (base && !leanOf(key)) {
       change = only(readMassBase(base, frame, second, side).change);
-    } else if (!leanOf(key) && stretch.law === "borne" && contacts.every(({ moves }) => !moves)) {
+    } else if (!leanOf(key) && stretch.law === "borne" && contacts.every(({ moves, patches }: IMovingContact) => !moves && !patches)) {
       change = NONE;
     } else {
       const beside: number = BESIDE * (stretch.end - stretch.begin) * (side === "left" ? -1 : 1);

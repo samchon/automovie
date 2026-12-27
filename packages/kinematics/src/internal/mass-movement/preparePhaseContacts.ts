@@ -39,6 +39,7 @@ import type { ContactSlip } from "./ContactSlip";
 import type { IBodyPlacing } from "./IBodyPlacing";
 import type { IContactRound } from "./IContactRound";
 import type { IMovementSource } from "./IMovementSource";
+import type { IMovingContact } from "./IMovingContact";
 import type { IPhaseContactReader } from "./IPhaseContactReader";
 import type { IRelationSide } from "./IRelationSide";
 import type { ISitePlace } from "./ISitePlace";
@@ -170,10 +171,9 @@ export function preparePhaseContacts(
         : undefined;
     const one: IAutoMovieRigMaterial | undefined = matOf(a, siteA);
     const two: IAutoMovieRigMaterial | undefined = matOf(b, siteB);
-    const paired: number | undefined = pairFriction(one, two);
-    const friction: number | null = statement.friction ?? paired ?? null;
+    const friction: number | null = statement.friction ?? pairFriction(one, two) ?? null;
     const slidingFriction: number | null =
-      statement.friction === undefined || statement.friction === paired
+      statement.friction === undefined || resolved.materialFriction === true
         ? readContactSliding(one, two)
         : statement.friction;
 
@@ -607,6 +607,7 @@ export function preparePhaseContacts(
         passes = entry.roundPass;
       }
 
+      let patches: IMovingContact["patches"];
       const moves: IAutoMovieResolvedPieces | null =
         wantMoves || !followFindingFree
           ? takeStaged(
@@ -620,12 +621,13 @@ export function preparePhaseContacts(
                 area.corners,
                 lasts ? round : null,
                 slides.length > 0,
+                wantMoves && guideNormal === null ? (pair) => { patches = pair; } : undefined,
               ),
               findings,
             )
           : null;
 
-      const full: AutoMovieKinematicsMassMovement.IContact =
+      const full: IMovingContact =
         guideNormal !== null
           ? {
               at: {
@@ -654,6 +656,7 @@ export function preparePhaseContacts(
                 force: load?.type === "force" ? load.value : null,
               },
               moves,
+              ...(patches ? { patches } : {}),
               ...(load?.curve ? { load: load.curve } : {}),
               ...(slides.length > 0 ? { slides } : {}),
               ...(passes ? { passes } : {}),

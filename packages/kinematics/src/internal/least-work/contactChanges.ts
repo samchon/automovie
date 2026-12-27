@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
 
-import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import { sameContent } from "../frame-reading/sameContent";
+import type { IMovingContact as IContact } from "../mass-movement/IMovingContact";
 import { curveChanges } from "./curveChanges";
 
 /**
@@ -28,12 +28,11 @@ export function contactChanges(
   return changed;
 }
 
-type IContact = AutoMovieKinematicsMassMovement.IContact;
-
 /** What a contact states once for all of the phase, and which of its curves it has. */
-function settledOf({ at, moves, load, slides = [], passes }: IContact): unknown {
+function settledOf({ at, moves, patches, load, slides = [], passes }: IContact): unknown {
   return {
     at,
+    patches,
     moves: moves && { body: moves.body, holder: moves.holder, interval: moves.interval, still: moves.still },
     load: load === undefined,
     slides: slides.map(({ interval, friction }) => ({ interval, friction })),

@@ -20,6 +20,7 @@ import type { IBearingReader } from "./IBearingReader";
 import type { IMassLoad } from "./IMassLoad";
 import type { IMassPart } from "./IMassPart";
 import type { IMassReading } from "./IMassReading";
+import type { IMovingContact } from "./IMovingContact";
 import type { IReserveReader } from "./IReserveReader";
 import { MASS_READING } from "./MASS_READING";
 import { bearWeight } from "./bearWeight";
@@ -63,7 +64,9 @@ export function prepareReserveReader(
     return refuseMass(MASS_READING, "missing", unknown.at.relation, "A coefficient of friction", `Relation ${unknown.at.relation} states no friction, so a push across it cannot be judged.`, "State the friction of the relation, or the materials of both sites.");
   const more: readonly (IAutoMovieStagedCurve | null | undefined)[] = [
     ...applied.flatMap(({ force, moment, at }) => [force, moment, at]),
-    ...contacts.flatMap(({ moves, load, slides, passes }) => [moves?.place, moves?.attitude, load, ...(slides ?? []).map((
+    ...contacts.flatMap(({ moves, patches, load, slides, passes }: IMovingContact) => [
+      ...(patches?.motions ?? [moves]).flatMap((motion) => [motion?.place, motion?.attitude]),
+      load, ...(slides ?? []).map((
       { against },
     ) => against), passes?.along, passes?.least, passes?.most]),
   ];
@@ -180,7 +183,7 @@ export function prepareReserveReader(
       load: afterApplied(own, centre, second, from), centre,
       ...(resting !== null
         ? { bearing: resting, bearers: still }
-        : bearBy(contacts.map((contact) => placeContactAt(contact, part, second, from)))),
+        : bearBy(placedAt(second, from))),
     } };
   };
   function afterApplied(
@@ -206,8 +209,12 @@ export function prepareReserveReader(
     }
     return { force, moment };
   }
+  const placedAt = (second: number, side: AutoMovieCompilerSide) =>
+    contacts.map((contact) => placeContactAt(contact, part, second, side)).filter((one) => one !== null);
   /** The reader of contacts at their places of a second, the one before where they stand alike. */
   const bearBy = (placed: readonly AutoMovieKinematicsMassSupport.IContact[]): Pick<IAsked, "bearing" | "bearers"> => {
+    if (!placed.length)
+      return { bearers: placed, bearing: { read: () => ({ success: true, value: -Infinity }) } };
     if (lastPlaced === null || !sameSupportContacts(lastPlaced.contacts, placed))
       lastPlaced = { contacts: placed, reader: prepareBearingReader(placed, gravity, tolerance, supportSolver) };
     return { bearing: lastPlaced.reader, bearers: placed };
@@ -226,7 +233,7 @@ export function prepareReserveReader(
     if (pull === 0) return { success: true, value: null };
     const from: AutoMovieCompilerSide = second < part.end ? "right" : "left";
     const borne: readonly AutoMovieKinematicsMassSupport.IContact[] = bearWeight(
-      contacts.map((contact) => placeContactAt(contact, part, second, from)),
+      placedAt(second, from),
       V.scale(gravity, -1 / pull),
     );
     if (borne.length === 0) return { success: true, value: null };

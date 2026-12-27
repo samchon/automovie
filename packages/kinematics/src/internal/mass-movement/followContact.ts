@@ -7,6 +7,7 @@ import type {
 
 import type { IContactRound } from "./IContactRound";
 import type { IMovementSource } from "./IMovementSource";
+import type { IMovingContact } from "./IMovingContact";
 import type { IRelationSide } from "./IRelationSide";
 import type { ISitePlace } from "./ISitePlace";
 import { findBodyPieces } from "./findBodyPieces";
@@ -27,6 +28,7 @@ import { takeRelationSide } from "./takeRelationSide";
  * @param places Both of them at that second.
  * @param corners Those of the contact at that second, in the world.
  * @param slides Whether it slides at any second of the interval.
+ * @param retain Keep both moving outlines to cut the common area at each reading.
  */
 export function followContact(
   producer: string,
@@ -38,6 +40,7 @@ export function followContact(
   corners: readonly IAutoMovieVector3[],
   round: IContactRound | null,
   slides: boolean,
+  retain?: (patches: NonNullable<IMovingContact["patches"]>) => void,
 ): Way {
   const { staging, pieces } = source;
   const { tolerance } = staging.staging;
@@ -73,10 +76,16 @@ export function followContact(
     }
     return borne;
   }
-  if (!slides || !liesWhole(places[0], places[1], corners, tolerance.distance))
-    return borne;
+  if (!slides) return borne;
+  const pair = retain && !round && places[0].site?.surface.type === "patch" &&
+    places[1].site?.surface.type === "patch";
+  const whole = liesWhole(places[0], places[1], corners, tolerance.distance);
+  if (!whole && !pair) return borne;
   const own: Way = move(sides[1]);
-  return own.success ? own : borne;
+  if (pair && !own.success) return own;
+  if (pair && own.success && (borne.value || own.value))
+    retain({ sites: places, motions: [borne.value, own.value], tolerance: tolerance.distance });
+  return whole && own.success ? own : borne;
 }
 
 type Way = IAutoMovieStagingResult<IAutoMovieResolvedPieces | null>;

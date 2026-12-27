@@ -12,6 +12,7 @@ import type { IMassLed } from "./IMassLed";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassTrack } from "./IMassTrack";
 import type { IMassWorld } from "./IMassWorld";
+import type { IMovingContact } from "./IMovingContact";
 import { easeLoads } from "./easeLoads";
 import { followMassLeads } from "./followMassLeads";
 import { layMassTrack } from "./layMassTrack";
@@ -83,7 +84,8 @@ export function layMassCourse(
         inner,
         rise,
         ...(led ?? []).map(({ way }) => way),
-        ...contacts.flatMap(({ moves }) => [moves?.place, moves?.attitude]),
+        ...contacts.flatMap(({ moves, patches }: IMovingContact) =>
+          (patches?.motions ?? [moves]).flatMap((motion) => [motion?.place, motion?.attitude])),
         ...applied.flatMap(({ force, moment, at }) => [force, moment, at]),
       ]
         .flatMap((curve) => (curve ? listCurveKnots(curve, begin, end) : []))

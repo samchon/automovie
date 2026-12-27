@@ -148,6 +148,7 @@ export function prepareMassCarry(
     if (!level) return () => REST;
     const from: Vector = level.read(begin, "right").place;
     const placed = placeStretchContacts(stretch, begin, "right");
+    if (!placed.length) return () => REST;
     if (law === "swings") {
       const pivot: Vector = V.mean(
         placed.flatMap(({ corners }) => corners.map(frame.enter)),
