@@ -15,6 +15,7 @@ import { standCurve } from "../curve-writing/standCurve";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { ITimed } from "../leg-solving/ITimed";
+import { layBase } from "../root-carrying/layBase";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -30,6 +31,7 @@ import type { ILooseRequest } from "./ILooseRequest";
 import type { ILooseRun } from "./ILooseRun";
 import { beginStates } from "./beginStates";
 import { looseKey } from "./looseKey";
+import { playRuns } from "./playRuns";
 import { simulateLoose } from "./simulateLoose";
 
 const G: number = -TRIAL_SETTING.gravity.y;
@@ -83,6 +85,49 @@ describe("Loose things over a time", (): void => {
           [0, -0.1, 0, 0, -0.6, 0, 0, -1.1, 0].forEach((expected, number) => near(places[at + number]!, expected, distance, `number ${number}`));
       if (simulates.length === 0) assert.deepEqual(cord.loads, []);
     }
+  });
+
+  test("a step continues the last matching cord at the cut and reads no earlier membership", (): void => {
+    run({ ...placeBody("post", HANGER, {}, true), simulates: ["line"] }, (timed, pieces, request) => {
+      const first = valueOf(simulateLoose(timed, { pieces }, request, 0.5, null));
+      const key = looseKey(timed.staging, request);
+      const from = timed.schedule.seconds.indexOf(0.5);
+      assert.ok(from > 0);
+      const second: ITimed = {
+        ...timed, requests: [request],
+        steps: [{ after: new Int32Array(0), stretches: [], runs: [{ request: 0, from, to: request.to }] }],
+      };
+      const base = layBase(second);
+      assert.ok(base.success);
+      for (const length of [32, 64]) {
+        const visited: number[] = [];
+        const continued: number[] = [];
+        const runs = Array.from({ length }, (_, index) => ({
+          get members(): string {
+            visited.push(index);
+            return index === length - 1 ? "another cord" : key;
+          },
+          run: {
+            ...first,
+            interval: index === length - 2 ? { start: 0, end: 0.5 - Number.EPSILON } : first.interval,
+            get fits(): string {
+              continued.push(index);
+              return first.fits;
+            },
+          },
+        }));
+        const played = playRuns(second, {
+          ...base.value, led: [], corrections: [], masses: [], runs,
+        }, 0, null);
+        assert.deepEqual(visited, [length - 1, length - 2, length - 3]);
+        assert.deepEqual(continued, [length - 3]);
+        assert.equal(played.runs.length, length + 1);
+        const last = played.runs[length]!.run;
+        assert.equal(last.findings, undefined);
+        assert.deepEqual(last.simulated, [{ body: 0, part: "line", interval: { start: 0.5, end: 1 } }]);
+        near(last.loose[0]!.parts[0]!.places[7]!, -1.1, distance, "hanging tip at the join");
+      }
+    });
   });
 
   test("only returned simulation states count, even on a warning or partial result", (): void => {
