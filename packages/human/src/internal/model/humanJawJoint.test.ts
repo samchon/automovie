@@ -41,10 +41,11 @@ function jointOf(survey: IAutoMovieModelProducts.ISkinPreparation): IHumanJawJoi
 
 test("placing the hinge asks only for the sections of the trunk supporting the head", () => {
   const calls: string[] = [];
+  let warn: boolean = false;
   const factories: IAutoMovieHumanPartFactories = { sections: {
     measured: { revision: "one", prepare: ({ selection, stations }) => {
       calls.push(selection.region);
-      return { stations };
+      return { stations, ...(warn && { notes: [{ node: "neck", contract: "neck profile", detail: "Measured at the upper neck." }] }) };
     } },
   } };
   const read = (regions: readonly ("neck" | "pinky" | "littletoe")[]) => {
@@ -60,6 +61,12 @@ test("placing the hinge asks only for the sections of the trunk supporting the h
   calls.length = 0;
   assert.deepEqual(read(["pinky", "neck", "littletoe"]), neck);
   assert.deepEqual(calls, ["neck"]);
+  warn = true;
+  const warned = read(["pinky", "neck", "littletoe"]);
+  assert.ok(warned.success);
+  assert.deepEqual(warned.value, neck.value);
+  assert.deepEqual(warned.warnings?.filter((warning) => warning.expected === "neck profile")
+    .map((warning) => warning.segments.slice(-2)), [["sections", 1]]);
 });
 
 describe("prepared F1 skin parity", (): void => {
