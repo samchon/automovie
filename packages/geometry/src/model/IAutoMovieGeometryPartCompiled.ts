@@ -1,0 +1,424 @@
+import type {
+  AutoMovieStagingUnit,
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieCompiledModel,
+  IAutoMovieModel,
+  IAutoMovieModelDrawing,
+  IAutoMovieModelProducts,
+  IAutoMoviePartBoundary,
+  IAutoMoviePartFrame,
+  IAutoMoviePartPort,
+  IAutoMoviePartSeamPolicy,
+  IAutoMoviePartSurface,
+  IAutoMoviePhysicalShape,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+/**
+ * Immutable structural, physical and provenance tables compiled from a part-model tree.
+ *
+ * Permanently fixed motion is collapsed into rigid link groups while empty moving frames
+ * and articulated joints preserve their coordinates and local transforms. Visual detail
+ * intent and seam requests are stored separately so physical layout, mass and collision
+ * stay identical across Low and High detail.
+ */
+export interface IAutoMovieGeometryPartCompiled {
+  /** Stable identifier of the compiled model. */
+  readonly id: string;
+
+  /** Identifier of the fixed root link group. */
+  readonly rootLink: string;
+
+  /** Compiled physical model tables at rest. */
+  readonly model: IAutoMovieCompiledModel;
+
+  /** Default Low-detail display model at rest. */
+  readonly scene: IAutoMovieModel;
+
+  /** Compiled part identifiers belonging to `rootLink` (not carried by any moving joint). */
+  readonly fixedParts: readonly string[];
+
+  /** Feature provenance table mapping compiled parts back to occurrence paths. */
+  readonly features: IAutoMovieModelProducts["features"];
+
+  /** Physical contact points and outward normals for compiled sites. */
+  readonly contacts: IAutoMovieModelProducts["contacts"];
+
+  /** Compiled part identifiers without a physical mass contribution (such as drawn-only leaves). */
+  readonly unweighed: readonly string[];
+
+  /** Physical collision shapes keyed by compiled part identifier, in model rest coordinates. */
+  readonly solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
+
+  /** Articulated joints ordered from the root link outward. */
+  readonly joints: IAutoMovieModelProducts["joints"];
+
+  /** Owning link identifier for each compiled part identifier. */
+  readonly links: Readonly<Record<string, string>>;
+
+  /** Resolved rest transform of each link in model coordinates. */
+  readonly linkFrames: Readonly<Record<string, IAutoMovieTransform>>;
+
+  /** Parent link identifier for each link, or `null` for `rootLink`. */
+  readonly linkParents: Readonly<Record<string, string | null>>;
+
+  /** Direct child link identifiers for each link. */
+  readonly linkChildren: Readonly<Record<string, readonly string[]>>;
+
+  /** Per-part physical mass in kilograms keyed by compiled part identifier. */
+  readonly masses: Readonly<Record<string, number>>;
+
+  /** Per-part physical mass properties in model rest coordinates. */
+  readonly moments: Readonly<Record<string, IAutoMovieCombinePhysicalMassProperties.IPart>>;
+
+  /** Aggregated physical mass properties per link in that link's local frame. */
+  readonly linkProperties: Readonly<Record<string, IAutoMovieCompiledModel.IMassProperties>>;
+
+  /** Authored home coordinates per articulated joint identifier (degrees for hinges, metres for slides). */
+  readonly jointHomes: Readonly<Record<string, number>>;
+
+  /** Authored drive mode per articulated joint identifier. */
+  readonly jointDrives: Readonly<Record<string, "independent" | "follower" | "passive">>;
+
+  /** Public ports exported at the root, keyed by literal public port name. */
+  readonly ports: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IPort>>;
+
+  /** Public controls exported at the root, keyed by literal public control name. */
+  readonly controls: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IControl>>;
+
+  /** Public usable sites exported at the root, keyed by literal public site name. */
+  readonly sites: Readonly<Record<string, IAutoMovieGeometryPartCompiled.ISite>>;
+
+  /** Public rolling contact bands exported at the root, keyed by literal public band name. */
+  readonly bands: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IBand>>;
+
+  /** Public visual boundaries exported at the root, keyed by literal public boundary name. */
+  readonly boundaries: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IBoundary>>;
+
+  /** Declared visual seam requests collected across the compiled hierarchy. */
+  readonly seams: readonly IAutoMovieGeometryPartCompiled.ISeam[];
+
+  /** Per-occurrence provenance and visual detail metadata across the tree. */
+  readonly occurrences: readonly IAutoMovieGeometryPartCompiled.IOccurrence[];
+
+  /** Internal rig channels declared anywhere in the hierarchy, keyed by internal channel id. */
+  readonly channels: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IChannel>>;
+
+  /** Resolved coupling laws binding follower joints to leaders, in topological order. */
+  readonly laws: readonly IAutoMovieGeometryPartCompiled.ILaw[];
+
+  /** Resolved latch couplings locking a joint while a channel lies outside its free range. */
+  readonly latches: readonly IAutoMovieGeometryPartCompiled.ILatch[];
+
+  /** Stated rig data forwarded to downstream kinematics and physics consumers. */
+  readonly statedRig: IAutoMovieModelProducts.IStatedRig | null;
+}
+
+export namespace IAutoMovieGeometryPartCompiled {
+  /** Resolved public port on one rigid link. */
+  export interface IPort {
+    /** Link identifier carrying this port. */
+    readonly link: string;
+
+    /** Frame of the port in its owning link's local coordinates. */
+    readonly frame: IAutoMovieTransform;
+
+    /** Frame of the port in model rest coordinates. */
+    readonly restFrame: IAutoMovieTransform;
+
+    /** Accepted structural connection direction. */
+    readonly accepts: IAutoMoviePartPort["accepts"];
+
+    /** Optional radial mating specification in metres. */
+    readonly fit?: IAutoMoviePartPort.IFit;
+
+    /** Stable occurrence path owning this port. */
+    readonly occurrence: readonly string[];
+  }
+
+  /** Resolved public control targeting an articulated joint or rig channel. */
+  export interface IControl {
+    /** Whether this control addresses a kinematic joint or an observation/actuation channel. */
+    readonly kind: "joint" | "channel";
+
+    /** Internal joint or channel identifier in this compiled record. */
+    readonly target: string;
+
+    /** Optional axis identifier for multi-axis imported joints. */
+    readonly axisId?: string;
+
+    /** Drive ownership mode. */
+    readonly drive: "independent" | "follower" | "passive";
+
+    /** Whether a caller may command this control directly. */
+    readonly writable: boolean;
+
+    /** Coordinate unit (`"deg"` for hinge, `"m"` for slide, `"share"` or channel unit). */
+    readonly unit: string;
+
+    /** Closed coordinate limits in declared units, or `null` when endless/unbounded. */
+    readonly range: readonly [number, number] | null;
+
+    /** Authored rest/home value in declared units. */
+    readonly home: number;
+
+    /** Stable occurrence path owning this control. */
+    readonly occurrence: readonly string[];
+  }
+
+  /** Resolved usable contact or passage site on one rigid link. */
+  export interface ISite {
+    /** Link identifier carrying this site. */
+    readonly link: string;
+
+    /** Frame of the site in its owning link's local coordinates. */
+    readonly frame: IAutoMovieTransform;
+
+    /** Frame of the site in model rest coordinates. */
+    readonly restFrame: IAutoMovieTransform;
+
+    /** Surface geometry descriptor. */
+    readonly surface: IAutoMoviePartSurface["surface"];
+
+    /** Optional span along local `+X` in metres. */
+    readonly width?: number;
+
+    /** Optional span along local `+Z` in metres. */
+    readonly depth?: number;
+
+    /** Optional clear height along local `+Y` in metres. */
+    readonly height?: number;
+
+    /** Optional contact hold constraints. */
+    readonly holds?: IAutoMoviePartSurface["holds"];
+
+    /** Optional surface material identifier. */
+    readonly material?: string;
+
+    /** Stable occurrence path owning this site. */
+    readonly occurrence: readonly string[];
+  }
+
+  /** Validated rolling contact band transformed into its turning link frame. */
+  export interface IBand {
+    /** Link identifier carrying the band surface. */
+    readonly link: string;
+
+    /** Internal hinge joint identifier turning the band. */
+    readonly joint: string;
+
+    /** Band port frame in its owning link's local coordinates. */
+    readonly frame: IAutoMovieTransform;
+
+    /** Tuple-encoded band port frame in its owning link's local coordinates. */
+    readonly partFrame: IAutoMoviePartFrame;
+
+    /** Unit band axis vector (`+Y` of band port) in its owning link's local coordinates. */
+    readonly axisInLink: IAutoMovieVector3;
+
+    /** Band port frame in the turning joint's local coordinates. */
+    readonly jointFrame: IAutoMovieTransform;
+
+    /** Band port frame in model rest coordinates. */
+    readonly restFrame: IAutoMovieTransform;
+
+    /** Effective rolling radius in metres. */
+    readonly radius: number;
+
+    /** Ordered `[low, high]` axial offsets in metres along band port `+Y`. */
+    readonly interval: readonly [number, number];
+
+    /** Midpoint offset `(low + high) / 2` in metres along band port `+Y`. */
+    readonly centerOffset: number;
+
+    /** Axial band width `high - low` in metres. */
+    readonly width: number;
+
+    /** Center of the band in the turning joint's frame. */
+    readonly centerInJoint: IAutoMovieVector3;
+
+    /** Material identifier of the rolling face. */
+    readonly material: string;
+
+    /** Maximum permitted perpendicular axis separation in metres. */
+    readonly coaxialGap: number;
+
+    /** Maximum permitted directed angular separation in degrees. */
+    readonly coaxialAngle: number;
+
+    /** Measured perpendicular axis separation over `interval` in metres. */
+    readonly measuredGap: number;
+
+    /** Measured directed angular separation in degrees. */
+    readonly measuredAngle: number;
+
+    /** Stable occurrence path owning the band surface. */
+    readonly occurrence: readonly string[];
+  }
+
+  /** Resolved exportable visual boundary on one part occurrence. */
+  export interface IBoundary {
+    /** Link identifier carrying this boundary. */
+    readonly link: string;
+
+    /** Owning occurrence path. */
+    readonly occurrence: readonly string[];
+
+    /** Compiled part identifiers belonging to the occurrence carrying this boundary. */
+    readonly partIds: readonly string[];
+
+    /** Occurrence rest frame in its owning link's local coordinates. */
+    readonly frameInLink: IAutoMovieTransform;
+
+    /** Occurrence rest frame in model coordinates. */
+    readonly restFrame: IAutoMovieTransform;
+
+    /** Resolved visual detail intent for this occurrence. */
+    readonly detail: "low" | "high";
+
+    /** Bound boundary specification. */
+    readonly boundary: IAutoMoviePartBoundary;
+
+    /** Bound high-detail drawing form of the owning leaf, if any. */
+    readonly drawingForm: IAutoMovieModelDrawing["form"] | null;
+
+    /** Whether the owning geometry is deforming (skin/morph/contact). */
+    readonly deforming: boolean;
+
+    /** Whether an intervening breakable or detachable seam separates this boundary. */
+    readonly breakable: boolean;
+
+    /** Whether this boundary originates from a supplied import without matching loft feature. */
+    readonly unmappedImport: boolean;
+
+    /** Relative declaration path for diagnostics. */
+    readonly sourcePath: readonly (string | number)[];
+  }
+
+  /** Resolved visual seam request between two visual boundaries. */
+  export interface ISeam {
+    /** First boundary endpoint, or `null` if its reference failed to resolve. */
+    readonly a: IBoundary | null;
+
+    /** Second boundary endpoint, or `null` if its reference failed to resolve. */
+    readonly b: IBoundary | null;
+
+    /** Requested continuity policy and tolerances. */
+    readonly policy: IAutoMoviePartSeamPolicy;
+
+    /** Occurrence path of the assembly declaring this seam. */
+    readonly assembly: readonly string[];
+
+    /** Relative declaration path for diagnostics. */
+    readonly sourcePath: readonly (string | number)[];
+  }
+
+  /** Per-occurrence provenance and visual detail metadata. */
+  export interface IOccurrence {
+    /** Stable occurrence path segments (root to leaf). */
+    readonly path: readonly string[];
+
+    /** Link identifier carrying this occurrence. */
+    readonly link: string;
+
+    /** Occurrence rest frame in its owning link's local coordinates. */
+    readonly frameInLink: IAutoMovieTransform;
+
+    /** Occurrence rest frame in model coordinates. */
+    readonly restFrame: IAutoMovieTransform;
+
+    /** Resolved visual detail intent (`"low"` or `"high"`). */
+    readonly detail: "low" | "high";
+
+    /** Compiled part identifiers emitted for this occurrence. */
+    readonly partIds: readonly string[];
+
+    /** Optional bound high-detail replacement drawing form for a leaf occurrence. */
+    readonly drawingForm: IAutoMovieModelDrawing["form"] | null;
+
+    /** Whether a high-detail drawing is required by declared boundaries on this occurrence. */
+    readonly requiresDrawing: boolean;
+
+    /** Whether the occurrence carries any deforming mesh (skin/targets/contact). */
+    readonly deforming: boolean;
+
+    /** Whether this occurrence is drawn-only (contributes no mass or collider). */
+    readonly drawnOnly: boolean;
+
+    /** Material identifier of this occurrence, if any. */
+    readonly material: string | null;
+
+    /** Relative declaration path for diagnostics. */
+    readonly sourcePath: readonly (string | number)[];
+  }
+
+  /** Internal rig channel metadata. */
+  export interface IChannel {
+    /** Internal channel identifier. */
+    readonly id: string;
+
+    /** Unit name of the channel. */
+    readonly unit: AutoMovieStagingUnit;
+
+    /** Closed range or `null` when unbounded. */
+    readonly range: readonly [number, number] | null;
+
+    /** Rest value of the channel. */
+    readonly rest: number;
+  }
+
+  /** One row in a piecewise-linear follower coupling table. */
+  export interface ILawRow {
+    /** Leader coordinate value. */
+    readonly leader: number;
+
+    /** Follower coordinate value. */
+    readonly follower: number;
+  }
+
+  /** One linear-ratio or piecewise-linear term in a follower coupling law. */
+  export type ILawTerm =
+    | {
+        readonly type: "ratio";
+        readonly id: string;
+        readonly ratio: number;
+        readonly times?: string;
+      }
+    | {
+        readonly type: "table";
+        readonly id: string;
+        readonly table: readonly ILawRow[];
+        readonly times?: string;
+      };
+
+  /** Resolved follower coupling law evaluated in topological order. */
+  export interface ILaw {
+    /** Internal follower coordinate identifier. */
+    readonly id: string;
+
+    /** Whether the follower may invert back to its leader. */
+    readonly reversible: boolean;
+
+    /** Summand terms forming the follower coordinate. */
+    readonly terms: readonly ILawTerm[];
+  }
+
+  /** Resolved latch/brake coupling locking a joint when a channel lies outside its free range. */
+  export interface ILatch {
+    /** Coupling identifier. */
+    readonly id: string;
+
+    /** Internal joint identifier being locked. */
+    readonly locked: string;
+
+    /** Internal channel or joint identifier controlling the latch. */
+    readonly by: string;
+
+    /** Closed interval `[least, most]` of `by` values where `locked` is free to move. */
+    readonly free: readonly [number, number];
+  }
+
+  /** Posed frame representation in public tuple form. */
+  export type PartFrame = IAutoMoviePartFrame;
+}

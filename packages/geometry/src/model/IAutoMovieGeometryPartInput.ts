@@ -1,0 +1,44 @@
+import type { IAutoMoviePartUse } from "@automovie/interface";
+
+import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
+
+/**
+ * Pure geometry input for compiling a reusable part-model tree.
+ *
+ * Supplies an already-authored root part use, optional pure reference resolvers for nested
+ * `"part-model"` references (either raw uses or precompiled immutable records for AC25 reuse),
+ * optional enclosing detail intent and pre-evaluated named quantity bindings.
+ */
+export interface IAutoMovieGeometryPartInput {
+  /** Stable identifier of the compiled model. */
+  readonly id: string;
+
+  /** Root part occurrence to assemble. */
+  readonly root: IAutoMoviePartUse;
+
+  /**
+   * Optional resolver for `"part-model"` references returning raw root occurrences.
+   *
+   * Returns `null` when the referenced declaration is absent.
+   */
+  readonly resolve?: (id: string) => IAutoMoviePartUse | null;
+
+  /**
+   * Optional resolver returning an already-compiled immutable part-model record for a
+   * `"part-model"` reference. When provided and returning a non-null record, geometry and
+   * mass tables are reused directly without rebuilding the child subtree.
+   */
+  readonly resolveCompiled?: (
+    id: string,
+    occurrencePath: readonly string[],
+  ) => IAutoMovieGeometryPartCompiled | null;
+
+  /** Optional enclosing visual detail intent; defaults to `"low"` when absent. */
+  readonly detail?: "low" | "high";
+
+  /** Optional evaluated numeric quantities keyed by dimension name. */
+  readonly bindings?: Readonly<Record<string, number>>;
+
+  /** Optional unit names for `bindings` entries (such as `"m"`, `"deg"`, `"kg"`). */
+  readonly units?: Readonly<Record<string, string>>;
+}

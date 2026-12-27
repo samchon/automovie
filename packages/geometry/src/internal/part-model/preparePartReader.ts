@@ -1,0 +1,542 @@
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieCompilerFinding,
+  IAutoMovieModelProducts,
+  IAutoMovieModelReader,
+  IAutoMoviePartFrame,
+  IAutoMoviePartPose,
+  IAutoMoviePartPoseRequest,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResult,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
+import type { IAutoMovieGeometryPartPoseReader } from "../../model/IAutoMovieGeometryPartPoseReader";
+import { prepareInterpolateCoupling } from "../articulated-rig/prepareInterpolateCoupling";
+import { familyFinding } from "../family/familyFinding";
+import { ModelIssues } from "../model-runtime/ModelIssues";
+import { modelResult } from "../model-runtime/modelResult";
+import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
+import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
+import { compose } from "../rigid-transforms/transform/compose";
+import { identity } from "../rigid-transforms/transform/identity";
+import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { add, dot, scale } from "../vectors/vector3";
+import { transformToPartFrame } from "./transformToPartFrame";
+
+/**
+ * Prepare a pure-geometry pose, solid and drive-inertia reader over a compiled part-model.
+ *
+ * Validates that every requested port and control exists at preparation time. Each pose
+ * evaluation lazily computes only ancestor link transforms of requested ports so unrelated
+ * kinematic branches incur zero traversal work.
+ */
+export function preparePartReader(
+  compiled: IAutoMovieGeometryPartCompiled,
+  request: IAutoMoviePartPoseRequest,
+): IAutoMovieResult<
+  IAutoMovieGeometryPartPoseReader,
+  IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+  null
+> {
+  const issues: ModelIssues = new ModelIssues();
+  const requestedPorts: string[] = [];
+  const seenPorts: Set<string> = new Set();
+  for (const [index, name] of request.ports.entries()) {
+    if (seenPorts.has(name)) continue;
+    seenPorts.add(name);
+    if (!Object.hasOwn(compiled.ports, name)) {
+      issues.tell(
+        "model.prepare",
+        "reference",
+        ["ports", index],
+        `Unknown public port "${name}" on model "${compiled.id}".`,
+        name,
+      );
+      continue;
+    }
+    requestedPorts.push(name);
+  }
+
+  const requestedControls: string[] = [];
+  const seenControls: Set<string> = new Set();
+  for (const [index, name] of request.controls.entries()) {
+    if (seenControls.has(name)) continue;
+    seenControls.add(name);
+    if (!Object.hasOwn(compiled.controls, name)) {
+      issues.tell(
+        "model.prepare",
+        "reference",
+        ["controls", index],
+        `Unknown public control "${name}" on model "${compiled.id}".`,
+        name,
+      );
+      continue;
+    }
+    requestedControls.push(name);
+  }
+
+  if (issues.errors.length > 0) {
+    return { success: false, value: null, errors: issues.errors };
+  }
+
+  const jointById: Map<string, IAutoMovieModelProducts.IJoint> = new Map(
+    compiled.joints.map((j) => [j.id, j]),
+  );
+  const preparedLaws: readonly IPreparedLaw[] = compiled.laws.map(prepareLaw);
+  const turnY = prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const requestedControlSet: ReadonlySet<string> = new Set(requestedControls);
+
+  const reader: IAutoMovieGeometryPartPoseReader = {
+    pose(
+      values: Readonly<Record<string, number>>,
+    ): IAutoMovieResult<
+      IAutoMoviePartPose,
+      IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+      IAutoMoviePartPose | null
+    > {
+      return modelResult("model.reader", (told: ModelIssues): IAutoMoviePartPose => {
+        const coords: Map<string, number> = resolveCoordinates(
+          values,
+          requestedControlSet,
+          told,
+        );
+        const linkCache: Map<string, IAutoMovieTransform> = new Map();
+        const outPorts: Record<string, IAutoMoviePartFrame> = {};
+        for (const portName of requestedPorts) {
+          const port: IAutoMovieGeometryPartCompiled.IPort =
+            compiled.ports[portName]!;
+          const linkTransform: IAutoMovieTransform = evalLink(
+            port.link,
+            coords,
+            linkCache,
+          );
+          outPorts[portName] = transformToPartFrame(
+            compose(linkTransform, port.frame),
+          );
+        }
+        const outValues: Record<string, number> = {};
+        for (const ctrlName of requestedControls) {
+          const ctrl: IAutoMovieGeometryPartCompiled.IControl =
+            compiled.controls[ctrlName]!;
+          outValues[ctrlName] = coords.get(ctrl.target) ?? ctrl.home;
+        }
+        return { ports: outPorts, values: outValues };
+      });
+    },
+
+    linkFrame(
+      link: string,
+      values: Readonly<Record<string, number>>,
+    ): IAutoMovieTransform | null {
+      if (!Object.hasOwn(compiled.linkFrames, link)) return null;
+      const told: ModelIssues = new ModelIssues();
+      const coords: Map<string, number> = resolveCoordinates(values, null, told);
+      return evalLink(link, coords, new Map());
+    },
+
+    solids(
+      values: Readonly<Record<string, number>>,
+    ): IAutoMovieResult<
+      readonly IAutoMoviePhysicalShape[],
+      IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+      readonly IAutoMoviePhysicalShape[] | null
+    > {
+      return modelResult(
+        "model.reader",
+        (told: ModelIssues): readonly IAutoMoviePhysicalShape[] => {
+          const coords: Map<string, number> = resolveCoordinates(
+            values,
+            null,
+            told,
+          );
+          const linkCache: Map<string, IAutoMovieTransform> = new Map();
+          const result: IAutoMoviePhysicalShape[] = [];
+          for (const [partId, shapes] of Object.entries(compiled.solids)) {
+            const link: string = compiled.links[partId] ?? compiled.rootLink;
+            const posedLink: IAutoMovieTransform = evalLink(
+              link,
+              coords,
+              linkCache,
+            );
+            const restLink: IAutoMovieTransform =
+              compiled.linkFrames[link] ?? identity();
+            // Delta moving rest-space solid to posed space: posedLink * inv(restLink).
+            const delta: IAutoMovieTransform = compose(
+              posedLink,
+              invertRigid(restLink),
+            );
+            const move = prepareCompose({
+              position: delta.translation,
+              rotation: delta.rotation,
+            });
+            for (const shape of shapes) {
+              result.push({ ...shape, transform: move(shape.transform) });
+            }
+          }
+          return result;
+        },
+      );
+    },
+
+    driveInertia(
+      control: string,
+    ): IAutoMovieResult<
+      IAutoMovieGeometryPartPoseReader.IDriveLoad,
+      IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+      null
+    > {
+      if (!Object.hasOwn(compiled.controls, control)) {
+        return {
+          success: false,
+          value: null,
+          errors: [
+            familyFinding(
+              "model.product",
+              "reference",
+              ["control"],
+              control,
+              `Unknown public control "${control}".`,
+              "Select a declared joint control.",
+            ),
+          ],
+        };
+      }
+      const ctrl: IAutoMovieGeometryPartCompiled.IControl =
+        compiled.controls[control]!;
+      if (ctrl.kind !== "joint") {
+        return {
+          success: false,
+          value: null,
+          errors: [
+            familyFinding(
+              "model.product",
+              "unsupported",
+              ["control"],
+              control,
+              `Control "${control}" is a channel, not a kinematic joint.`,
+              "Select a kinematic joint control.",
+            ),
+          ],
+        };
+      }
+      const joint: IAutoMovieModelProducts.IJoint | undefined = jointById.get(
+        ctrl.target,
+      );
+      if (!joint) {
+        return {
+          success: false,
+          value: null,
+          errors: [
+            familyFinding(
+              "model.product",
+              "reference",
+              ["control"],
+              control,
+              `Missing joint "${ctrl.target}" for control "${control}".`,
+              "Select a declared joint control.",
+            ),
+          ],
+        };
+      }
+
+      // Collect the joint link and all moving descendant links once.
+      const subtreeLinks: Set<string> = new Set();
+      const stack: string[] = [ctrl.target];
+      while (stack.length > 0) {
+        const current: string = stack.pop()!;
+        if (subtreeLinks.has(current)) continue;
+        subtreeLinks.add(current);
+        for (const child of compiled.linkChildren[current] ?? []) {
+          stack.push(child);
+        }
+      }
+
+      const rows: IAutoMovieCombinePhysicalMassProperties.IPart[] = [];
+      let mass: number = 0;
+      let first: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      for (const [partId, moment] of Object.entries(compiled.moments)) {
+        const link: string = compiled.links[partId] ?? compiled.rootLink;
+        if (!subtreeLinks.has(link)) continue;
+        rows.push(moment);
+        mass += moment.mass;
+        first = add(first, scale(moment.centerOfMass, moment.mass));
+      }
+      const jointFrame: IAutoMovieTransform =
+        compiled.linkFrames[ctrl.target] ?? identity();
+      if (rows.length === 0) {
+        return {
+          success: true,
+          value: {
+            mass: 0,
+            centerOfMass: jointFrame.translation,
+            axisInertia: 0,
+          },
+        };
+      }
+      const centerOfMass: IAutoMovieVector3 =
+        rows.length === 1 ? { ...rows[0]!.centerOfMass } : scale(first, 1 / mass);
+      if (joint.axes[0]!.unit === "m") {
+        return {
+          success: true,
+          value: { mass, centerOfMass, axisInertia: mass },
+        };
+      }
+      const tensorAboutJoint: number[][] = preparePhysicalInertiaTensor(rows)(
+        rows,
+        jointFrame.translation,
+      );
+      const axisDir: IAutoMovieVector3 = rotateVector(
+        jointFrame.rotation,
+        joint.axes[0]!.direction,
+      );
+      const tx: number =
+        tensorAboutJoint[0]![0]! * axisDir.x +
+        tensorAboutJoint[0]![1]! * axisDir.y +
+        tensorAboutJoint[0]![2]! * axisDir.z;
+      const ty: number =
+        tensorAboutJoint[1]![0]! * axisDir.x +
+        tensorAboutJoint[1]![1]! * axisDir.y +
+        tensorAboutJoint[1]![2]! * axisDir.z;
+      const tz: number =
+        tensorAboutJoint[2]![0]! * axisDir.x +
+        tensorAboutJoint[2]![1]! * axisDir.y +
+        tensorAboutJoint[2]![2]! * axisDir.z;
+      const axisInertia: number = dot(axisDir, { x: tx, y: ty, z: tz });
+      return {
+        success: true,
+        value: { mass, centerOfMass, axisInertia },
+      };
+    },
+  };
+
+  return { success: true, value: reader };
+
+  function resolveCoordinates(
+    supplied: Readonly<Record<string, number>>,
+    allowedControls: ReadonlySet<string> | null,
+    told: ModelIssues,
+  ): Map<string, number> {
+    const coords: Map<string, number> = new Map();
+    for (const joint of compiled.joints) {
+      coords.set(joint.id, compiled.jointHomes[joint.id] ?? 0);
+    }
+    for (const [chId, ch] of Object.entries(compiled.channels)) {
+      coords.set(chId, ch.rest);
+    }
+
+    const writtenTargets: Map<string, string> = new Map();
+    const commanded: Set<string> = new Set();
+
+    for (const [ctrlName, rawValue] of Object.entries(supplied)) {
+      if (!Object.hasOwn(compiled.controls, ctrlName)) {
+        told.tell(
+          "model.reader",
+          "reference",
+          ["values", ctrlName],
+          `Unknown control "${ctrlName}".`,
+          ctrlName,
+        );
+        continue;
+      }
+      if (allowedControls !== null && !allowedControls.has(ctrlName)) {
+        told.tell(
+          "model.reader",
+          "reference",
+          ["values", ctrlName],
+          `Control "${ctrlName}" was not requested in prepare().`,
+          ctrlName,
+        );
+        continue;
+      }
+      const ctrl: IAutoMovieGeometryPartCompiled.IControl =
+        compiled.controls[ctrlName]!;
+      if (!ctrl.writable) {
+        told.tell(
+          "model.reader",
+          "unsupported",
+          ["values", ctrlName],
+          `Control "${ctrlName}" is a ${ctrl.drive} coordinate and cannot be commanded directly.`,
+          ctrlName,
+        );
+        continue;
+      }
+      const priorControl: string | undefined = writtenTargets.get(ctrl.target);
+      if (priorControl !== undefined) {
+        told.tell(
+          "model.reader",
+          "conflict",
+          ["values", ctrlName],
+          `Conflicting drivers: "${priorControl}" and "${ctrlName}" both command "${ctrl.target}".`,
+          ctrlName,
+        );
+        continue;
+      }
+      writtenTargets.set(ctrl.target, ctrlName);
+      if (Math.abs(rawValue) === Infinity) {
+        told.tell(
+          "model.reader",
+          "range",
+          ["values", ctrlName],
+          `Non-representable coordinate value on "${ctrlName}".`,
+          null,
+        );
+        continue;
+      }
+      if (ctrl.range !== null) {
+        if (rawValue >= ctrl.range[0] && rawValue <= ctrl.range[1]) {
+          // Coordinate inside limits.
+        } else {
+          told.tell(
+            "model.reader",
+            "range",
+            ["values", ctrlName],
+            `Control "${ctrlName}" value ${rawValue} ${ctrl.unit} lies outside [${ctrl.range[0]}, ${ctrl.range[1]}] ${ctrl.unit}.`,
+            rawValue,
+          );
+        }
+      }
+      coords.set(ctrl.target, rawValue);
+      commanded.add(ctrl.target);
+    }
+
+    // Evaluate latch/brake locks: a locked joint keeps its coordinate identity but refuses motion while locked.
+    for (const latch of compiled.latches) {
+      const gateValue: number = coords.get(latch.by) ?? 0;
+      const isFree: boolean =
+        gateValue >= latch.free[0] && gateValue <= latch.free[1];
+      if (!isFree && commanded.has(latch.locked)) {
+        const home: number = compiled.jointHomes[latch.locked] ?? 0;
+        const asked: number = coords.get(latch.locked) ?? home;
+        if (asked !== home) {
+          told.tell(
+            "model.reader",
+            "conflict",
+            ["values", latch.locked],
+            `Coordinate "${latch.locked}" is locked by latch "${latch.id}" while "${latch.by}" is ${gateValue} (free range [${latch.free[0]}, ${latch.free[1]}]).`,
+            asked,
+          );
+          coords.set(latch.locked, home);
+        }
+      }
+    }
+
+    // Evaluate follower coupling laws in topological order.
+    for (const law of preparedLaws) {
+      const value: number = law.evaluate(coords);
+      const joint: IAutoMovieModelProducts.IJoint | undefined = jointById.get(
+        law.id,
+      );
+      const range = joint?.axes[0]?.range ?? null;
+      if (range !== null) {
+        if (value >= range[0] && value <= range[1]) {
+          // Follower inside limits.
+        } else {
+          told.tell(
+            "model.reader",
+            "range",
+            ["values", law.id],
+            `Coupled follower "${law.id}" reached ${value}, outside [${range[0]}, ${range[1]}].`,
+            value,
+          );
+        }
+      }
+      coords.set(law.id, value);
+    }
+
+    return coords;
+  }
+
+  function evalLink(
+    linkId: string,
+    coords: ReadonlyMap<string, number>,
+    cache: Map<string, IAutoMovieTransform>,
+  ): IAutoMovieTransform {
+    const cached: IAutoMovieTransform | undefined = cache.get(linkId);
+    if (cached !== undefined) return cached;
+    if (linkId === compiled.rootLink) {
+      const rootTransform: IAutoMovieTransform = identity();
+      cache.set(linkId, rootTransform);
+      return rootTransform;
+    }
+    const parentId: string | null = compiled.linkParents[linkId] ?? null;
+    const parentTransform: IAutoMovieTransform =
+      parentId === null ? identity() : evalLink(parentId, coords, cache);
+    const joint: IAutoMovieModelProducts.IJoint | undefined = jointById.get(linkId);
+    if (!joint) {
+      const rest: IAutoMovieTransform = compiled.linkFrames[linkId] ?? identity();
+      cache.set(linkId, rest);
+      return rest;
+    }
+    const baseFrame: IAutoMovieTransform = compose(parentTransform, joint.rest);
+    const home: number = compiled.jointHomes[linkId] ?? 0;
+    const current: number = coords.get(linkId) ?? home;
+    const delta: number = current - home;
+    if (delta === 0) {
+      cache.set(linkId, baseFrame);
+      return baseFrame;
+    }
+    const axis = joint.axes[0]!;
+    const motion: IAutoMovieTransform =
+      axis.unit === "deg"
+        ? { ...identity(), rotation: turnY(delta) }
+        : { ...identity(), translation: scale(axis.direction, delta) };
+    const result: IAutoMovieTransform = compose(baseFrame, motion);
+    cache.set(linkId, result);
+    return result;
+  }
+}
+
+interface IPreparedLaw {
+  readonly id: string;
+  readonly evaluate: (coords: ReadonlyMap<string, number>) => number;
+}
+
+function prepareLaw(law: IAutoMovieGeometryPartCompiled.ILaw): IPreparedLaw {
+  const readers: readonly ((coords: ReadonlyMap<string, number>) => number)[] =
+    law.terms.map((term) => {
+      const base: (x: number) => number =
+        term.type === "ratio"
+          ? (x: number): number => x * term.ratio
+          : prepareTableReader(term.table);
+      return (coords: ReadonlyMap<string, number>): number => {
+        const val: number = base(coords.get(term.id) ?? 0);
+        return term.times === undefined
+          ? val
+          : val * (coords.get(term.times) ?? 0);
+      };
+    });
+  return {
+    id: law.id,
+    evaluate: (coords: ReadonlyMap<string, number>): number => {
+      let sum: number = 0;
+      for (const read of readers) sum += read(coords);
+      return sum;
+    },
+  };
+}
+
+function prepareTableReader(
+  table: readonly IAutoMovieGeometryPartCompiled.ILawRow[],
+): (x: number) => number {
+  const xs: readonly number[] = table.map((r) => r.leader);
+  const ys: readonly number[] = table.map((r) => r.follower);
+  const interp = prepareInterpolateCoupling(xs, ys);
+  const low: number = xs[0]!;
+  const high: number = xs.at(-1)!;
+  return (x: number): number => interp(Math.max(low, Math.min(high, x)));
+}
+
+function invertRigid(frame: IAutoMovieTransform): IAutoMovieTransform {
+  const r = frame.rotation;
+  const invRot = { x: -r.x, y: -r.y, z: -r.z, w: r.w };
+  const t = rotateVector(invRot, frame.translation);
+  return {
+    translation: { x: -t.x, y: -t.y, z: -t.z },
+    rotation: invRot,
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
