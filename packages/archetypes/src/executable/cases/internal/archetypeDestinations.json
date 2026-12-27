@@ -31,6 +31,7 @@
 {"target":"AC13:Part.seam","owner":"AC13","variants":["default"],"uses":[]},
 {"target":"AC13:Part.slide","owner":"AC13","variants":["default"],"uses":[]},
 {"target":"AC13:Part.use","owner":"AC13","variants":["default"],"uses":[]},
+{"target":"AC15:Space.compose","owner":"AC15","variants":["default"],"uses":[]},
 {"target":"AC31:Aircraft","owner":"AC31","variants":["sizes=published","sizes=specimen"],"uses":["motions"]},
 {"target":"AC31:Bicycle","owner":"AC31","variants":["default"],"uses":["motions"]},
 {"target":"AC31:Boat","owner":"AC31","variants":["kind=canoe","kind=launch","kind=own","kind=rowboat","model=discovery169","model=minnesotaII","model=prospector16","model=specimen","model=spiritII","model=thamesSkiff","model=whitehall17","model=whitehallSkiff","oars=fitted","oars=none"],"uses":[]},
