@@ -14,20 +14,27 @@ import { trimPageArchives } from "./trimPageArchives";
 export function createPageArchiveTrimmer(
   root: string,
   limit: IStorageLimit,
+  list: () => Promise<{ readonly kept: number }> = () => trimPageArchives(root, limit),
 ): IPageArchiveTrimmer {
   /** Bytes that the last trim kept, or null before one has ended well. */
   let kept: number | null = null;
   let since: number = 0;
   let running: Promise<void> = Promise.resolve();
+  let scheduled: boolean = false;
   const trim = (): Promise<void> => {
+    // A listing already queued sees all writes up to the moment it starts.
+    if (scheduled) return running;
+    scheduled = true;
     running = running.then(async (): Promise<void> => {
       // What is stored while the files are listed counts for the next trim too.
+      scheduled = false;
       const before: number = since;
+      since = 0;
+      kept = null;
       try {
-        ({ kept } = await trimPageArchives(root, limit));
-        since -= before;
+        ({ kept } = await list());
       } catch (error) {
-        kept = null;
+        since += before;
         console.error(
           "The archive cache was not trimmed:",
           error instanceof Error ? error.message : String(error),

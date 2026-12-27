@@ -29,7 +29,7 @@ export function createPageArchiveQueue<Progress, Outcome>(): (
       }),
     };
     preparing.set(file, next);
-    tail = next.promise.then(() => undefined, () => undefined);
+    tail = next.promise.then((): void => undefined).catch((): void => undefined);
     return next;
   };
 }
