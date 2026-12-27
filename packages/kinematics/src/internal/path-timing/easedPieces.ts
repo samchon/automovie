@@ -24,7 +24,7 @@ export function easedPieces(
   const cuts: number[] = [...step.bends.map((bend: number): number => (bend / share) * duration), ...(start > 0 ? [duration / 2] : [])]
     .filter((second: number): boolean => second > 0 && second < duration)
     .sort((a: number, b: number): number => a - b);
-  const times: number[] = [0, ...cuts, duration];
+  const times: number[] = [0, ...new Set(cuts), duration];
   const way: number = length - (start * duration) / 2;
   const pace: number = share / duration;
   const scale: number = way / readEasedStep(step, share)[0];

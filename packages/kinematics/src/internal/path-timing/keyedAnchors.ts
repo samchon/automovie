@@ -36,7 +36,17 @@ export function keyedAnchors({
   ];
   for (const { at: stated, second, rate } of marks) {
     // The begin itself may be among the marks.
-    if (stated <= PLACE_ROUNDING && second === 0) continue;
+    if (Math.abs(stated) <= PLACE_ROUNDING && second === 0) {
+      if (rate !== null && Math.abs(rate - start) > DURATION_CLOSENESS * Math.max(rate, start))
+        told.push(...refusePath({
+          kind: "conflict",
+          value: rate,
+          expected: "The starting speed, or no speed at this mark",
+          reason: "The first mark and the start state two speeds. The starting speed is played.",
+          fix: "Keep one starting speed.",
+        }).errors);
+      continue;
+    }
     const at: number = Math.abs(stated - 1) <= PLACE_ROUNDING ? 1 : stated;
     const last: IKeyedAnchor = anchors[anchors.length - 1];
     if (at < last.at || at > 1 || second <= last.second) {

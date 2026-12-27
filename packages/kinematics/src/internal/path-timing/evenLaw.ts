@@ -50,6 +50,7 @@ export function evenLaw(
     value: {
       least: fixed ?? 2 * ramp,
       most: fixed,
+      ...(ramp > 0 && agrees && length / start >= 2 * ramp ? { steady: length / start } : {}),
       scales: false,
       draw: (
         duration: number,

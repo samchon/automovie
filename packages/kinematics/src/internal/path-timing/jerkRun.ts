@@ -43,10 +43,11 @@ export function jerkRun(
   if (greatest > stated.speed * (1 +
     DURATION_CLOSENESS))
     return refuseEndSpeed(along, stated, stretch);
-  const limits: IStraightLimits = fastJerkCourse(stated, stretch) === null
+  const direct = fastJerkCourse(stated, stretch);
+  const limits: IStraightLimits = direct === null
     ? slowLimits(stated, 1 / (1 + DURATION_CLOSENESS), greatest)
     : stated;
-  const fastest: IJerkCourse | null = fastJerkCourse(limits, stretch);
+  const fastest: IJerkCourse | null = direct ?? fastJerkCourse(limits, stretch);
   if (fastest === null)
     return refuseShortWay(along, { track: limits.jerkTrack, by: "jerk" }, jerkRamp(start, end, limits).way / (to - from));
   if (fastest.seconds === Infinity)

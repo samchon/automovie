@@ -9,26 +9,23 @@ export function segmentPieces(
 ): ITimingPieces {
   const times: number[] = [0];
   const coefficients: number[] = [];
-  const shortest: number = SHORTEST_SEGMENT *
-    segments.reduce((
-    sum: number,
-    { seconds }: ITimingSegment,
-  ): number => sum + seconds, 0);
   let place: number = from;
   let rate: number = start;
   for (const { seconds, acceleration, jerk } of segments) {
-    if (seconds <= shortest) continue;
-    coefficients.push(place, rate, acceleration / 2, jerk / 6);
+    if (!(seconds > 0)) continue;
+    // Even a sub-picosecond ramp can change the speed of the next
+    // segment. Integrate it even if its endpoint rounds to the start.
+    const next = times[times.length - 1]! + seconds;
+    if (next > times[times.length - 1]!) {
+      coefficients.push(place, rate, acceleration / 2, jerk / 6);
+      times.push(next);
+    }
     place +=
       seconds * (rate +
       seconds * (acceleration / 2 +
       (seconds *
       jerk) / 6));
     rate += seconds * (acceleration + (seconds * jerk) / 2);
-    times.push(times[times.length - 1] + seconds);
   }
   return { times, coefficients };
 }
-
-/** Shortest segment that is more than rounding, a share of the time of all. */
-const SHORTEST_SEGMENT = 1e-12;

@@ -20,7 +20,7 @@ import { scaleSeconds } from "./scaleSeconds";
  *   within the closeness of a duration where that is more.
  */
 export function leastLaw(
-  { least, most }: ITimingLaw,
+  { least, most, steady }: ITimingLaw,
   reach: (duration: number) => ITimingReach | null,
   guess: number,
   tolerance: number,
@@ -36,6 +36,15 @@ export function leastLaw(
   let low: number = least;
   let high: number = bounded(guess);
   let factor: number = factorAt(high);
+  // A longer time may need a sharper deceleration into the middle.
+  // Bracket from a feasible steady course before doubling past it.
+  if (steady !== undefined && steady !== high && (steady < high || factor > 1 + DURATION_CLOSENESS)) {
+    const atSpeed = factorAt(steady);
+    if (atSpeed <= 1 + DURATION_CLOSENESS) {
+      high = steady;
+      factor = atSpeed;
+    }
+  }
   for (let doublings: number = 0; factor > 1 + DURATION_CLOSENESS; ++doublings) {
     if (high === most || doublings === DOUBLINGS) return null;
     low = high;
