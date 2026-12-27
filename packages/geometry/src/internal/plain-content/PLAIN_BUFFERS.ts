@@ -1,3 +1,4 @@
+import { settlePlainDoubles } from "./settlePlainDoubles";
 import type { IPlainBufferKind } from "./IPlainBufferKind";
 
 /** The number arrays that plain content may hold, by the name under which they are written. */
@@ -39,10 +40,6 @@ export const PLAIN_BUFFERS: ReadonlyMap<string, IPlainBufferKind> = new Map<stri
   ["Float64Array", {
     width: 8,
     create: (buffer) => new Float64Array(buffer),
-    settle(view, begin, end): void {
-      for (let at: number = begin; at < end; at += 8)
-        if (Number.isNaN(view.getFloat64(at, true)))
-          view.setBigUint64(at, 0x7ff8000000000000n, true);
-    },
+    settle: settlePlainDoubles,
   }],
 ]);

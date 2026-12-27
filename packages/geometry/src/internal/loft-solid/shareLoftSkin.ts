@@ -1,3 +1,4 @@
+import { compareDoubles } from "../scalar-arithmetic/compareDoubles";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftBeside } from "./ILoftBeside";
 import type { ILoftComposition } from "./ILoftComposition";
@@ -368,39 +369,30 @@ const MAX_WELD_CHAIN: number = 16;
 function weldVerticesSorted(positions: Float64Array): Int32Array {
   const vertexCount: number = positions.length / 3;
   const same: Int32Array = new Int32Array(vertexCount);
-  const order: Int32Array = new Int32Array(vertexCount);
-  let validCount: number = 0;
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const o: number = 3 * v;
-    const x: number = positions[o]!;
-    const y: number = positions[o + 1]!;
-    const z: number = positions[o + 2]!;
-    if (Number.isNaN(x) || Number.isNaN(y) || Number.isNaN(z)) {
-      same[v] = v;
-    } else {
-      order[validCount++] = v;
-    }
-  }
-  const sortable: Int32Array = order.subarray(0, validCount);
+  const sortable: Int32Array = new Int32Array(vertexCount);
+  for (let v: number = 0; v < vertexCount; ++v) sortable[v] = v;
   sortable.sort((a: number, b: number): number => {
     const ao: number = 3 * a;
     const bo: number = 3 * b;
     const ax: number = positions[ao]! + 0;
     const bx: number = positions[bo]! + 0;
-    if (ax !== bx) return ax < bx ? -1 : 1;
+    const x: number = compareDoubles(ax, bx);
+    if (x !== 0) return x;
     const ay: number = positions[ao + 1]! + 0;
     const by: number = positions[bo + 1]! + 0;
-    if (ay !== by) return ay < by ? -1 : 1;
+    const y: number = compareDoubles(ay, by);
+    if (y !== 0) return y;
     const az: number = positions[ao + 2]! + 0;
     const bz: number = positions[bo + 2]! + 0;
-    if (az !== bz) return az < bz ? -1 : 1;
+    const z: number = compareDoubles(az, bz);
+    if (z !== 0) return z;
     return a - b;
   });
   let rep: number = -1;
   let rx: number = 0;
   let ry: number = 0;
   let rz: number = 0;
-  for (let i: number = 0; i < validCount; ++i) {
+  for (let i: number = 0; i < vertexCount; ++i) {
     const v: number = sortable[i]!;
     const o: number = 3 * v;
     const x: number = positions[o]!;

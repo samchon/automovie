@@ -142,3 +142,22 @@ test("decode round-trips every short string length 0..16 including lone surrogat
   const decoded = decodePlainContent(encodePlainContent(samples).bytes) as string[];
   assert.deepEqual(decoded, samples);
 });
+
+test("binary64 settlement respects the byte window and both fraction words", (): void => {
+  const words = [
+    0x7ff0000000000001n, 0x8000000000000000n, 0x7fefffffffffffffn,
+    0x7ff0000000000000n, 0xfff0000000000000n, 0x7ff0000000000001n,
+    0xfff1000000000000n, 0xfff0000000000001n,
+  ];
+  const view: DataView = new DataView(new ArrayBuffer(1 + 8 * words.length));
+  words.forEach((word, i) => view.setBigUint64(1 + 8 * i, word, true));
+  PLAIN_BUFFERS.get("Float64Array")!.settle!(view, 9, view.byteLength - 8);
+  const canonical: bigint = 0x7ff8000000000000n;
+  assert.deepEqual(
+    words.map((_, i) => view.getBigUint64(1 + 8 * i, true)),
+    [...words.slice(0, 5), canonical, canonical, words[7]],
+  );
+  const scalar: number = view.getFloat64(1, true);
+  const encoded: Uint8Array = encodePlainContent(scalar).bytes;
+  assert.equal(new DataView(encoded.buffer, encoded.byteOffset).getBigUint64(1, true), canonical);
+});

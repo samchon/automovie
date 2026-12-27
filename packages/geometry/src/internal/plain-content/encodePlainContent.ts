@@ -1,3 +1,4 @@
+import { settlePlainDoubles } from "./settlePlainDoubles";
 import { IS_LITTLE_ENDIAN } from "../array-archive/IS_LITTLE_ENDIAN";
 import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
 
@@ -115,8 +116,8 @@ export function encodePlainContent(
   function number(item: number): void {
     const at: number = reserve(9);
     bytes[at] = PLAIN_KINDS.number;
-    if (Number.isNaN(item)) view.setBigUint64(at + 1, 0x7ff8000000000000n, true);
-    else view.setFloat64(at + 1, item, true);
+    view.setFloat64(at + 1, item, true);
+    settlePlainDoubles(view, at + 1, at + 9);
   }
 
   function map(entries: ReadonlyMap<unknown, unknown>): void {
