@@ -184,77 +184,7 @@ test("declares physical weights and independent frame ports", () => {
   }
 
   // 3. Rig without geometry: a pose needs none.
-  const rigSource: IAutoMovieSuppliedModel = {
-    type: "supplied-model",
-    id: "rig-without-geometry",
-    source: {
-      type: "rig",
-      entity: {
-        root: { id: "post", frame: { position: { x: 0, y: 0, z: 0 }, rotation: STILL } },
-        joints: [
-          {
-            parent: "post",
-            child: "wing",
-            frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: STILL },
-            motion: {
-              type: "axes",
-              axes: [
-                {
-                  id: "swing",
-                  motion: "turn",
-                  direction: { x: 0, y: 1, z: 0 },
-                  range: { least: -90, most: 90 },
-                  rest: 0,
-                  damping: 0,
-                },
-              ],
-            },
-          },
-        ],
-        bodies: [
-          {
-            link: "wing",
-            parts: [],
-            body: { mass: 6, centerOfMass: { x: 0.5, y: 0, z: 0 } },
-            inertia: { x: 0.2, y: 0.3, z: 0.4 },
-            shapes: [
-              {
-                kind: "box",
-                id: "panel",
-                material: "wood",
-                halfExtents: { x: 0.5, y: 0.4, z: 0.02 },
-                transform: { position: { x: 0.5, y: 0, z: 0 }, rotation: STILL },
-              },
-            ],
-          },
-        ],
-        sites: [
-          {
-            id: "tip",
-            link: "wing",
-            affordance: {
-              id: "tip",
-              frame: {
-                translation: { x: 1, y: 0, z: 0 },
-                rotation: STILL,
-                scale: { x: 1, y: 1, z: 1 },
-              },
-              surface: { type: "point" },
-              extent: null,
-            },
-          },
-        ],
-      },
-    },
-  };
-  const importedRig: IAutoMoviePartImport = A.supplied({
-    source: rigSource,
-    ports: {
-      base: { ...port(0, 0, 0, "base"), link: "post" },
-      tip: { ...port(1, 0, 0, "support"), link: "wing" },
-    },
-    controls: { swing: { joint: "wing", axis: "swing" } },
-  });
+  const importedRig: IAutoMoviePartImport = undrawnRig();
 
   const rigReader = requireArchetypeFixture(
     compiler.model.prepare(importedRig.source, { tables: ["site", "solids"], sites: ["tip"] }),
@@ -393,8 +323,109 @@ test("weighs a block of 0.1 by 0.2 by 0.3 metres and 500 kg/m^3 as 3 kg", () => 
   }
 });
 
-// Open until rig-only appearance diagnostic is finalized on supplied rigs without geometry.
-test.todo("reports missing geometry only when requesting a drawing from a rig without geometry");
+test("reports missing geometry only when requesting a drawing from a rig without geometry", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    requireArchetypeFixture(compiler.parts.replace([A.model("bare-rig", A.use(undrawnRig()))]));
+    const reader = requireArchetypeFixture(
+      compiler.parts.prepare("bare-rig", { ports: ["tip"], controls: ["swing"] }),
+    );
+    try {
+      // +90 deg about +Y maps local (1, 0, 0) at pivot (0, 0.5, 0) to (0, 0.5, -1).
+      const { tip } = requireArchetypeFixture(reader.pose({ swing: 90 })).ports;
+      [0, 0.5, -1].forEach((expected, axis) =>
+        assert.equal(nclose(tip!.xyz[axis]!, expected, 1e-6), true),
+      );
+    } finally {
+      reader.close();
+    }
+    const drawn = compiler.parts.appearance("bare-rig");
+    assert.equal(drawn.success, false);
+    assert.deepEqual(
+      drawn.errors.map((error) =>
+        error.domain === "compiler" ? [error.producer, error.kind] : [error.domain],
+      ),
+      [["model.drawing", "missing"]],
+    );
+  } finally {
+    compiler.close();
+  }
+});
+
+/** A post without geometry whose wing swings about +Y at a height of 0.5 m. */
+function undrawnRig(): IAutoMoviePartImport {
+  const source: IAutoMovieSuppliedModel = {
+    type: "supplied-model",
+    id: "rig-without-geometry",
+    source: {
+      type: "rig",
+      entity: {
+        root: { id: "post", frame: { position: { x: 0, y: 0, z: 0 }, rotation: STILL } },
+        joints: [
+          {
+            parent: "post",
+            child: "wing",
+            frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: STILL },
+            motion: {
+              type: "axes",
+              axes: [
+                {
+                  id: "swing",
+                  motion: "turn",
+                  direction: { x: 0, y: 1, z: 0 },
+                  range: { least: -90, most: 90 },
+                  rest: 0,
+                  damping: 0,
+                },
+              ],
+            },
+          },
+        ],
+        bodies: [
+          {
+            link: "wing",
+            parts: [],
+            body: { mass: 6, centerOfMass: { x: 0.5, y: 0, z: 0 } },
+            inertia: { x: 0.2, y: 0.3, z: 0.4 },
+            shapes: [
+              {
+                kind: "box",
+                id: "panel",
+                material: "wood",
+                halfExtents: { x: 0.5, y: 0.4, z: 0.02 },
+                transform: { position: { x: 0.5, y: 0, z: 0 }, rotation: STILL },
+              },
+            ],
+          },
+        ],
+        sites: [
+          {
+            id: "tip",
+            link: "wing",
+            affordance: {
+              id: "tip",
+              frame: {
+                translation: { x: 1, y: 0, z: 0 },
+                rotation: STILL,
+                scale: { x: 1, y: 1, z: 1 },
+              },
+              surface: { type: "point" },
+              extent: null,
+            },
+          },
+        ],
+      },
+    },
+  };
+  return A.supplied({
+    source,
+    ports: {
+      base: { ...port(0, 0, 0, "base"), link: "post" },
+      tip: { ...port(1, 0, 0, "support"), link: "wing" },
+    },
+    controls: { swing: { joint: "wing", axis: "swing" } },
+  });
+}
 
 /** A block of 500 kg/m^3. */
 function block(
