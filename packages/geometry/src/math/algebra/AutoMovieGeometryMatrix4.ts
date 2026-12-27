@@ -8,7 +8,9 @@ import {
   compose as composeMatrix4,
   decompose as decomposeMatrix4,
   identity as identityMatrix4,
+  invert as invertMatrix4,
   multiply as multiplyMatrix4,
+  normalMatrix as normalMatrix4,
   position as positionMatrix4,
   transformDirection as transformDirectionMatrix4,
   transformPoint as transformPointMatrix4,
@@ -97,6 +99,29 @@ export namespace AutoMovieGeometryMatrix4 {
     d: IAutoMovieVector3,
   ): IAutoMovieVector3 {
     return transformDirectionMatrix4(m, d);
+  }
+
+  /**
+   * Invert a column-major four-by-four matrix into a fresh matrix.
+   *
+   * Returns `null` when the determinant is zero or the determinant, its
+   * reciprocal, or any scaled cofactor overflows binary64.
+   */
+  export function invert(m: readonly number[]): number[] | null {
+    return invertMatrix4(m);
+  }
+
+  /**
+   * Compute the row-major three-by-three normal matrix (inverse-transpose of
+   * the upper-left linear block) of a column-major four-by-four matrix.
+   *
+   * Multiply a surface normal by the returned nine-element row-major matrix
+   * (matching `AutoMovieGeometryMatrix3.apply`) to keep it perpendicular
+   * to transformed tangents. Returns `null` when the linear block is singular
+   * or any intermediate determinant or cofactor quotient overflows binary64.
+   */
+  export function normalMatrix(m: readonly number[]): number[] | null {
+    return normalMatrix4(m);
   }
 
   /**

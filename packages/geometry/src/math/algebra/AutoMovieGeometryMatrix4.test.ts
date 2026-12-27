@@ -487,3 +487,149 @@ describe("AutoMovieGeometryMatrix4.decompose collapsed axes", (): void => {
         qunit(uncertain.rotation, 1e-14), "two thin columns that shear give a rotation of unit length");
   });
 });
+
+describe("AutoMovieGeometryMatrix4.invert and normalMatrix", (): void => {
+  function assertIdentity(actual: readonly number[], tolerance: number): void {
+    const expected: number[] = AutoMovieGeometryMatrix4.identity();
+    for (let i: number = 0; i < 16; ++i)
+      assert.ok(
+        Math.abs(actual[i]! - expected[i]!) <= tolerance,
+        `entry ${i}: got ${actual[i]}, expected ${expected[i]}`,
+      );
+  }
+
+  test("invert handles sheared affine transforms, reflections, projective matrices and scales", (): void => {
+    for (const scale of [1e-3, 1, 1e3]) {
+      const parent: number[] = AutoMovieGeometryMatrix4.compose(
+        { x: 1.5 * scale, y: -2.25 * scale, z: 3.75 * scale },
+        { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+        { x: 2, y: 0.5, z: 3 },
+      );
+      const child: number[] = AutoMovieGeometryMatrix4.compose(
+        { x: -0.5 * scale, y: 4 * scale, z: 1.25 * scale },
+        { x: 0.5, y: 0.5, z: 0.5, w: 0.5 },
+        { x: 1.25, y: 2.5, z: 0.75 },
+      );
+      const sheared: number[] = AutoMovieGeometryMatrix4.multiply(parent, child);
+      const snapshot: number[] = [...sheared];
+      const inv: number[] | null = AutoMovieGeometryMatrix4.invert(sheared);
+      assert.ok(inv !== null);
+      assert.deepEqual(sheared, snapshot);
+      assertIdentity(AutoMovieGeometryMatrix4.multiply(sheared, inv), 1e-11);
+      assertIdentity(AutoMovieGeometryMatrix4.multiply(inv, sheared), 1e-11);
+    }
+
+    const mirrored: number[] = AutoMovieGeometryMatrix4.compose(
+      { x: 2, y: -3, z: 5 },
+      { x: 0, y: 0, z: 0, w: 1 },
+      { x: -2, y: 3, z: 4 },
+    );
+    const invMirrored: number[] | null = AutoMovieGeometryMatrix4.invert(mirrored);
+    assert.ok(invMirrored !== null);
+    assertIdentity(AutoMovieGeometryMatrix4.multiply(mirrored, invMirrored), 1e-12);
+    assertIdentity(AutoMovieGeometryMatrix4.multiply(invMirrored, mirrored), 1e-12);
+
+    // General non-affine (projective) 4x4 matrix with nonzero bottom row.
+    const projective: number[] = [
+      2, 0, 0, 0.25,
+      0, 3, 0, -0.5,
+      0, 0, 4, 0.125,
+      1, -2, 3, 2,
+    ];
+    const invProj: number[] | null = AutoMovieGeometryMatrix4.invert(projective);
+    assert.ok(invProj !== null);
+    assertIdentity(AutoMovieGeometryMatrix4.multiply(projective, invProj), 1e-12);
+    assertIdentity(AutoMovieGeometryMatrix4.multiply(invProj, projective), 1e-12);
+  });
+
+  test("invert returns null on singular, subnormal-determinant and overflowing matrices", (): void => {
+    const singular: number[] = [
+      1, 0, 0, 0,
+      0, 0, 0, 0,
+      0, 0, 1, 0,
+      1, 2, 3, 1,
+    ];
+    assert.equal(AutoMovieGeometryMatrix4.invert(singular), null);
+
+    const subnormal: number[] = [
+      1e-110, 0, 0, 0,
+      0, 1e-110, 0, 0,
+      0, 0, 1e-110, 0,
+      0, 0, 0, 1,
+    ];
+    assert.equal(AutoMovieGeometryMatrix4.invert(subnormal), null);
+
+    const huge: number[] = [
+      1e160, 0, 0, 0,
+      0, 1e160, 0, 0,
+      0, 0, 1e160, 0,
+      0, 0, 0, 1,
+    ];
+    assert.equal(AutoMovieGeometryMatrix4.invert(huge), null);
+  });
+
+  test("normalMatrix preserves normal-tangent orthogonality under shear and reflection and rejects singular or overflowing blocks", (): void => {
+    const parent: number[] = AutoMovieGeometryMatrix4.compose(
+      { x: 5, y: -2, z: 1 },
+      { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+      { x: -2, y: 0.5, z: 3 },
+    );
+    const child: number[] = AutoMovieGeometryMatrix4.compose(
+      { x: 1, y: 2, z: 3 },
+      { x: 0.5, y: 0.5, z: 0.5, w: 0.5 },
+      { x: 1.5, y: 2, z: 0.25 },
+    );
+    const m: number[] = AutoMovieGeometryMatrix4.multiply(parent, child);
+    const nm: number[] | null = AutoMovieGeometryMatrix4.normalMatrix(m);
+    assert.ok(nm !== null);
+    assert.equal(nm.length, 9);
+
+    // For every pair (n, t), (A^-T n) . (A t) === n . t.
+    const pairs: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[] = [
+      [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }],
+      [{ x: 0, y: 1, z: 0 }, { x: 2, y: 0, z: -3 }],
+      [{ x: 1, y: 2, z: -1 }, { x: 3, y: -1, z: 1 }],
+      [{ x: 1, y: 2, z: 3 }, { x: -2, y: 4, z: 1 }],
+    ];
+    for (const [n, t] of pairs) {
+      const tn: IAutoMovieVector3 = {
+        x: nm[0]! * n.x + nm[1]! * n.y + nm[2]! * n.z,
+        y: nm[3]! * n.x + nm[4]! * n.y + nm[5]! * n.z,
+        z: nm[6]! * n.x + nm[7]! * n.y + nm[8]! * n.z,
+      };
+      const tt: IAutoMovieVector3 = AutoMovieGeometryMatrix4.transformDirection(m, t);
+      const expected: number = n.x * t.x + n.y * t.y + n.z * t.z;
+      const actual: number = tn.x * tt.x + tn.y * tt.y + tn.z * tt.z;
+      assert.ok(Math.abs(actual - expected) <= 1e-11, `${actual} vs ${expected}`);
+    }
+
+    // Singular, subnormal and overflowing linear blocks return null.
+    assert.equal(
+      AutoMovieGeometryMatrix4.normalMatrix([
+        1, 0, 0, 0,
+        0, 0, 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1,
+      ]),
+      null,
+    );
+    assert.equal(
+      AutoMovieGeometryMatrix4.normalMatrix([
+        1e-120, 0, 0, 0,
+        0, 1e-120, 0, 0,
+        0, 0, 1e-120, 0,
+        0, 0, 0, 1,
+      ]),
+      null,
+    );
+    assert.equal(
+      AutoMovieGeometryMatrix4.normalMatrix([
+        1e160, 0, 0, 0,
+        0, 1e160, 0, 0,
+        0, 0, 1e160, 0,
+        0, 0, 0, 1,
+      ]),
+      null,
+    );
+  });
+});
