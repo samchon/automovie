@@ -33,7 +33,7 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     // woman and 24, 9, 12 and 6 on a man. The section holds them, so the back runs from the blade over the joint to the deltoid without a pit.
     { place: 1.004, girth: { axillaryArmCircumference: 1.32 }, ratio: 0.85, square: 0.06, side: 0.12, front: -0.22 },
     // Where the deltoid stands out farthest. ESTIMATE: between the joint and the armpit, whose depth it keeps.
-    { place: 1.092, girth: { axillaryArmCircumference: 1.15 }, ratio: 1.1, square: 0.02, side: -0.11, front: -0.08 },
+    { place: 1.092, girth: { axillaryArmCircumference: 1.15 }, ratio: 1.1, square: 0.02, side: -0.11, front: -0.1 },
     // At the armpit the arm is far deeper than broad, for its folds run into the chest and the back. Source: 113.6 of depth at a girth of
     // 302.4 on 46 women (Young et al. 1983, FAA-AM-83-16) and 124.9 at 319.1 on 31 men (McConville et al. 1980, AFAMRL-TR-80-119).
     // Derived: these depths, 0.376 and 0.391 of the girth, with what both folds of the armpit still add here to the corners.
