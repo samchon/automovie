@@ -16,7 +16,7 @@ export function jerkRamp(
   const change: number = Math.abs(to - from);
   if (change === 0) return { seconds: 0, way: 0, segments: [] };
   const pull: number = to > from ? gain : braking;
-  const reaches: boolean = change * jerk > pull ** 2;
+  const reaches: boolean = change * jerk > (pull * pull);
   const edge: number = reaches ? pull / jerk : Math.sqrt(change / jerk);
   const even: number = reaches ? change / pull - edge : 0;
   const push: number = to > from ? jerk : -jerk;

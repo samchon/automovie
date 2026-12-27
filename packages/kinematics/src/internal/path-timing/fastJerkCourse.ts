@@ -33,7 +33,7 @@ export function fastJerkCourse(
     greatest,
     Math.min(
       limits.speed,
-      greatest + AutoMovieGeometryMath.pow(length ** 2 * limits.jerk, 1 / 3),
+      greatest + AutoMovieGeometryMath.pow((length * length) * limits.jerk, 1 / 3),
     ),
   );
   if (jerkCourse(limits, stretch, highest).way <= length)

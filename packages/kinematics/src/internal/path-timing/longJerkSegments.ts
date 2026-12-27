@@ -30,8 +30,8 @@ export function longJerkSegments(
     return {
       segments: fastest.segments.map(({ seconds, acceleration, jerk }: ITimingSegment): ITimingSegment => ({
         seconds: seconds * longer,
-        acceleration: acceleration / longer ** 2,
-        jerk: jerk / (longer * longer ** 2),
+        acceleration: acceleration / (longer * longer),
+        jerk: jerk / (longer * (longer * longer)),
       })),
       beyond: null,
     };

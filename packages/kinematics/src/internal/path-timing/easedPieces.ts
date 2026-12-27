@@ -44,16 +44,16 @@ export function easedPieces(
       const kept: readonly number[] = early
         ? [
             passed - (2 / 3) * passed * passed * passed,
-            1 - 2 * passed ** 2,
+            1 - 2 * (passed * passed),
             -4 * passed,
             -4,
           ]
-        : [0.5 - (2 / 3) * rest * rest * rest, 2 * rest ** 2, -4 * rest, 4];
+        : [0.5 - (2 / 3) * rest * rest * rest, 2 * (rest * rest), -4 * rest, 4];
       return [
         from + start * duration * kept[0] + scale * value,
         start * kept[1] + scale * speed * pace,
-        ((start / duration) * kept[2] + scale * acceleration * pace ** 2) / 2,
-        ((start / duration ** 2) * kept[3] + scale * third * pace * pace ** 2) / 6,
+        ((start / duration) * kept[2] + scale * acceleration * (pace * pace)) / 2,
+        ((start / (duration * duration)) * kept[3] + scale * third * pace * (pace * pace)) / 6,
       ];
     },
   );

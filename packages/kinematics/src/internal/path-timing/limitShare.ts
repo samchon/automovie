@@ -36,10 +36,10 @@ export function limitShare(
   const push: number = cubicAcceleration(cubic, 0, second);
   if (by === "jerk")
     return over(
-      Math.abs(product(slope, 6 * cubic[3]) + product(change, 3 * rate * push) + product(bend, rate * rate ** 2)),
+      Math.abs(product(slope, 6 * cubic[3]) + product(change, 3 * rate * push) + product(bend, rate * (rate * rate))),
       track.jerk,
     );
-  const upward: number = product(slope, push) + product(change, rate ** 2);
+  const upward: number = product(slope, push) + product(change, (rate * rate));
   const forward: number = rises ? upward : -upward;
   return by === "acceleration"
     ? over(forward, track.gain)
