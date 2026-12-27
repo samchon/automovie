@@ -186,8 +186,8 @@ test("even steps and what goes along with them end later by a slower step, and e
   const points = (seconds: number) => {
     const walks = AutoMovieMotionPassage.steps({ ...walkHelpers.cycle({ ...gait, seconds }), id: "walks", from: STAGE_START });
     const second = secondsOf(walks);
-    // Beside the act its moments are named without it.
-    return walkHelpers.goes({ ...gait, begins: "begin", stops: "end" }).map(({ at, shift }) => [second(at ?? assert.fail("no moment")), numberOf(shift?.z ?? 0)] as const);
+    // Within the act its moments have the label of its builder.
+    return walkHelpers.goes({ ...gait, begins: "@Passage/begin", stops: "@Passage/end" }).map(({ at, shift }) => [second(at ?? assert.fail("no moment")), numberOf(shift?.z ?? 0)] as const);
   };
   // Behind the 0.35 s of the load a foot lands each half second, 0.05 s before the middle of the time in which both bear.
   const [quick, slow] = [points(0.5), points(0.7)];
