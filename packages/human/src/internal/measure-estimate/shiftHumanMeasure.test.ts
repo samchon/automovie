@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import { HUMAN_MEASURE_EDGE } from "./HUMAN_MEASURE_EDGE";
 import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
+import { HUMAN_STATURE_GROWTH } from "./HUMAN_STATURE_GROWTH";
 import type { HumanMeasureName } from "./HumanMeasureName";
 import { estimateHumanMeasures } from "./estimateHumanMeasures";
 import { shiftHumanMeasure } from "./shiftHumanMeasure";
@@ -16,6 +17,10 @@ const CHILDREN: Readonly<Partial<Record<HumanMeasureName, readonly (readonly [st
   // Snyder et al. 1977, both sexes.
   suprasternaleHeight: [[1014, 784], [1083, 843], [1146, 906], [1212, 964]],
   axillaHeight: [[1014, 720], [1083, 782], [1146, 838], [1212, 889]],
+  // Two seated bodies of ADA037547, whose team took none of the surveys above.
+  chestCircumference: [[965, 510], [1168, 594]],
+  chestDepth: [[965, 129], [1168, 143]],
+  bicristalBreadth: [[965, 165], [1168, 198]],
 };
 
 /** What a line through all statures may miss of one mean. Each of these means has a standard deviation of 39 to 56. */
@@ -24,6 +29,7 @@ const MISS: number = 18;
 describe.each(["female", "male"] as const)("the heights of a small %s person", (sex): void => {
   const heights: readonly HumanMeasureName[] =
     ["cervicaleHeight", "sideNeckPointHeight", "suprasternaleHeight", "acromialHeight", "axillaHeight", "waistHeight", "backNeckToWaist"];
+  const measures: readonly HumanMeasureName[] = [...Object.keys(HUMAN_STATURE_GROWTH) as HumanMeasureName[], "sideNeckPointHeight", "faceWidth"];
   const [tall, run]: readonly number[] = HUMAN_MEASURE_TABLE[sex].stature;
   const edge: number = tall! - HUMAN_MEASURE_EDGE[sex] * run!;
 
@@ -51,7 +57,18 @@ describe.each(["female", "male"] as const)("the heights of a small %s person", (
     }
   });
 
+  test("grow with every other measure without a jump", (): void => {
+    for (let stature: number = 900; stature < edge + 20; stature += 10) {
+      const [low, high] = [stature, stature + 10].map((one) => estimateHumanMeasures({ stature: one }, sex)) as [
+        ReturnType<typeof estimateHumanMeasures>, ReturnType<typeof estimateHumanMeasures>];
+      for (const name of measures) {
+        const share: number = high[name].value / low[name].value - 1;
+        assert.ok(share > 0 && share < 0.08, `${name} grows by ${share.toFixed(3)} from ${stature} to ${stature + 10}`);
+      }
+    }
+  });
+
   test("are those of the adults from the smallest of these on", (): void => {
-    for (const stature of [edge + 1e-9, tall!, tall! + run!]) for (const name of heights) assert.equal(shiftHumanMeasure(name, sex, stature), 0, name);
+    for (const stature of [edge + 1e-9, tall!, tall! + run!]) for (const name of measures) assert.equal(shiftHumanMeasure(name, sex, stature), 0, name);
   });
 });
