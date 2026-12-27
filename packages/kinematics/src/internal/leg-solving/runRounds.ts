@@ -16,7 +16,8 @@ const REPAIRS: number = 2;
  *
  * Each repair begins at the movement before it and knows everything that this one has shown. All
  * that is missed counts together, so a repair that breaks something stronger is not taken and ends
- * the work. What is still open then is told. A movement that shows that the work has to begin in another
+ * the work. What is still open then is told. So it is where a repair gained something else alone and nothing of
+ * any kind for which it was made, because the next one would ask the same again. A movement that shows that the work has to begin in another
  * way is no repair and counts none.
  *
  * @template Round What one time of work has made.
@@ -44,7 +45,13 @@ export function runRounds<Round extends IRound>(props: {
     }
     if (isRetimed(next.value)) return { success: true, value: next.value };
     if (compareScores(next.value.score, best.score) >= 0) break;
+    const before: Round = best;
     best = next.value;
+    const isNearer: boolean = best.open.some(({ kind, misses }) => {
+      const known: IRound.IOpen | undefined = before.open.find((one) => one.kind === kind);
+      return known === undefined || compareScores(misses, known.misses) < 0;
+    });
+    if (!isNearer && best.isRenewed !== true && before.isRenewed !== true) break;
   }
   return {
     success: true,
@@ -53,7 +60,7 @@ export function runRounds<Round extends IRound>(props: {
       round: best,
       ended: best.score.length === 0
         ? []
-        : best.open.map((kind) => ({ kind, rounds })),
+        : best.open.map(({ kind }) => ({ kind, rounds })),
     },
   };
 }

@@ -18,10 +18,12 @@ import type { IMovementScore } from "./IMovementScore";
  * What an addition misses counts nothing, because an addition gives way to every wish.
  *
  * @param checked What the check of the movement has found.
+ * @param isCounted Which misses count. Absent, all of them do.
  */
 export function scoreMovement(
   { statements }: Pick<IAutoMovieResolvedStaging, "statements">,
   { answers }: Pick<AutoMovieKinematicsBaseChecking.IChecked, "answers">,
+  isCounted: (miss: IMiss) => boolean = () => true,
 ): IMovementScore {
   const found: Map<AutoMovieStagingRank, number[]> = new Map();
   for (
@@ -30,6 +32,7 @@ export function scoreMovement(
   )
     for (const { violations } of list)
       for (const miss of violations) {
+        if (!isCounted(miss)) continue;
         const rank: AutoMovieStagingRank | null = rankOf(statements, miss);
         if (rank === null) continue;
         // A cell is allowed to miss by its tolerance.

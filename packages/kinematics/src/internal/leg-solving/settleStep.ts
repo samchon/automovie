@@ -18,6 +18,7 @@ import { findTipped } from "../mass-leading/findTipped";
 import { SPAN_GROWTHS } from "../span-correcting/SPAN_GROWTHS";
 import { correctSpans } from "../span-correcting/correctSpans";
 import { isTooNear } from "../span-correcting/isTooNear";
+import { isUnborne } from "../span-correcting/isUnborne";
 import { uniteSpans } from "../span-correcting/uniteSpans";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import type { ICorrected } from "./ICorrected";
@@ -189,8 +190,8 @@ export function settleStep(
           isLedAnew,
         },
         open: [
-          ...(isMoved || isAsked ? ["momentum" as const] : []),
-          ...(pairs.grown ? ["clearance" as const] : []),
+          ...(isMoved || isAsked ? [{ kind: "momentum", misses: scoreMovement(timed.staging, checked, isUnborne) } as const] : []),
+          ...(pairs.grown ? [{ kind: "clearance", misses: scoreMovement(timed.staging, checked, (miss) => isTooNear(timed.staging, miss)) } as const] : []),
         ],
         isRenewed: isLedAnew,
         corrected: corrected.value,

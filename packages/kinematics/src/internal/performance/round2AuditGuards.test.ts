@@ -221,7 +221,7 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
         if (best === null)
           return {
             success: true,
-            value: { score: [{ rank: 0, misses: [2] }], open: ["momentum"] },
+            value: { score: [{ rank: 0, misses: [2] }], open: [{ kind: "momentum", misses: [{ rank: 0, misses: [2] }] }] },
           };
         return { success: true, value: { type: "again", timed: {} as never, state: {} as never } };
       },
