@@ -20,6 +20,7 @@ import type { IExportAppearance } from "../admission/IExportAppearance";
 import { exportError } from "../admission/exportError";
 import { reportExportFields } from "../admission/reportExportFields";
 import { GLTF_FILTERS } from "./GLTF_FILTERS";
+import { GLTF_FLOAT } from "./GLTF_FLOAT";
 import { GLTF_WRAPS } from "./GLTF_WRAPS";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
@@ -374,7 +375,7 @@ export function prepareGltfMaterial(
      */
     function absorb(color: IAutoMovieMaterial["baseColor"]): number[] {
       // The smallest normal binary32 number survives every reader.
-      const least: number = 2 ** -126;
+      const least: number = GLTF_FLOAT.smallest;
       if (Math.min(color.r, color.g, color.b) < least)
         outcomes.push({
           source: ["volumeAttenuation"],

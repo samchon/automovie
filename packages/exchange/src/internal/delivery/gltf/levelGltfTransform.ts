@@ -28,7 +28,7 @@ export function levelGltfTransform(
       rotation: { x: x / length, y: y / length, z: z / length, w: w / length },
     },
     notes:
-      Math.abs(length - 1) <= 2 ** -20
+      Math.abs(length - 1) <= 1 / (1 << 20)
         ? []
         : [
             {

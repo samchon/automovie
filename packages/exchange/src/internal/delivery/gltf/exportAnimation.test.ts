@@ -1069,7 +1069,7 @@ function checkMeasured(report: IAutoMovieExportReport, budgets: readonly IAutoMo
     assert.ok(evidence.type === "measured" && evidence.bound === null, JSON.stringify(outcome));
     const budget: IAutoMovieExportOptions.IBudget | undefined = budgets.find(
       (item: IAutoMovieExportOptions.IBudget): boolean => item.metric === evidence.metric);
-    assert.ok(budget && Number.isFinite(evidence.maximum) && evidence.maximum >= 0 && evidence.maximum <= budget.maximum,
+    assert.ok(budget && evidence.maximum >= 0 && evidence.maximum <= budget.maximum,
       JSON.stringify(outcome));
   }
 }

@@ -1,3 +1,8 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
+const LOW: number = AutoMovieGeometryMath.pow(2, -511);
+const HIGH: number = AutoMovieGeometryMath.pow(2, 510);
+
 /**
  * Length of a vector without an avoidable overflow or underflow.
  *
@@ -8,7 +13,7 @@
  */
 export function measureLength3(x: number, y: number, z: number): number {
   const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
-  if (largest >= 2 ** -511 && largest <= 2 ** 510)
+  if (largest >= LOW && largest <= HIGH)
     return Math.sqrt(x * x + y * y + z * z);
   // Zero, overflow and NaN are their own length.
   const scalable: boolean = largest > 0 && largest < Infinity;

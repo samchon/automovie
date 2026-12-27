@@ -30,6 +30,6 @@ export function convertBvhScale(
   );
   return {
     scale: { x: element("x", "x"), y: element("y", "y"), z: element("z", "z") },
-    exact: rest <= 2 ** -20 * Math.max(Math.abs(x), Math.abs(y), Math.abs(z)),
+    exact: rest <= (1 / (1 << 20)) * Math.max(Math.abs(x), Math.abs(y), Math.abs(z)),
   };
 }

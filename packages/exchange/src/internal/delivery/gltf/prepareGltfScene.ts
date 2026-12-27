@@ -15,6 +15,7 @@ import { ENVIRONMENT_FIELDS } from "../admission/ENVIRONMENT_FIELDS";
 import { EXPORT_FALLBACKS } from "../admission/EXPORT_FALLBACKS";
 import { exportError } from "../admission/exportError";
 import { reportExportFields } from "../admission/reportExportFields";
+import { GLTF_FLOAT } from "./GLTF_FLOAT";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfCamera } from "./IGltfCamera";
 import type { IGltfLight } from "./IGltfLight";
@@ -49,8 +50,7 @@ export function prepareGltfScene(
   film: IAutoMovieCompilerFilm,
 ): void {
   /** The largest and the smallest normal binary32 number. */
-  const largest: number = (2 - 2 ** -23) * 2 ** 127;
-  const smallest: number = 2 ** -126;
+  const { largest, smallest } = GLTF_FLOAT;
   const file: string = `scene.${request.target.format}`;
   const aspect: number | undefined = request.aspectRatio;
   if (request.crop) {

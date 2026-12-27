@@ -55,13 +55,16 @@ export function readCubeLook(
     else ++before.count;
   }
   function numbers(words: readonly string[], count: number): number[] | null {
-    const read: number[] = words.map((word: string): number =>
-      NUMBER.test(word) ? Number(word) : Infinity,
-    );
-    return read.length === count &&
-      read.every((value: number): boolean => Math.abs(value) !== Infinity)
-      ? read
-      : null;
+    if (words.length !== count) return null;
+    const read: number[] = [];
+    for (const word of words) {
+      if (!NUMBER.test(word)) return null;
+      const value: number = Number(word);
+      // A decimal exponent can overflow binary64.
+      if (Math.abs(value) === Infinity) return null;
+      read.push(value);
+    }
+    return read;
   }
   function range(name: string, value: readonly number[]): void {
     if (ranges.has(name)) tell(`${name} stands there again and was ignored.`);
@@ -95,7 +98,7 @@ export function readCubeLook(
     if (tables.some((table: ICubeTable): boolean => table.name === name))
       return tell(`${word} stands there again and was ignored.`);
     tables.push({ name, size });
-    room += 3 * (name === "LUT_1D" ? size : size ** 3);
+    room += 3 * (name === "LUT_1D" ? size : size * size * size);
   }
   for (const raw of text.replace(/^\uFEFF/, "").split(/\r\n|\n|\r/)) {
     ++line;
@@ -171,7 +174,9 @@ export function readCubeLook(
         reason: `The range of the table does not rise in ${flat.join(", ")}. The range from 0 to 1 was taken.`,
       });
     }
-    const entries: number = name === "LUT_1D" ? size : size ** 3;
+    // Red advances every entry, green every row and blue every plane.
+    const strides: readonly number[] = [1, size, size * size];
+    const entries: number = name === "LUT_1D" ? size : size * size * size;
     const present: number = Math.min(
       entries,
       Math.max(0, (values.length - from) / 3),
@@ -193,7 +198,7 @@ export function readCubeLook(
       const place: number =
         name === "LUT_1D"
           ? entry
-          : Math.floor(entry / size ** component) % size;
+          : Math.floor(entry / strides[component]!) % size;
       const first: number = minimum?.[channels[component]!] ?? 0;
       const last: number = maximum?.[channels[component]!] ?? 1;
       filled[index] = first + ((last - first) * place) / (size - 1);

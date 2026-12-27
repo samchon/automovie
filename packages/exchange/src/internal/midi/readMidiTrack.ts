@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import { ImportFault } from "../fault/ImportFault";
 import { takePart } from "../fault/takePart";
@@ -137,7 +138,7 @@ export function readMidiTrack(
       result.meters.push({
         tick,
         numerator: data[0]!,
-        denominator: 2 ** data[1]!,
+        denominator: AutoMovieGeometryMath.pow(2, data[1]!),
       });
   }
 

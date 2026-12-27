@@ -39,7 +39,7 @@ export function splitNodeMatrix(matrix: readonly number[]): ISplitNodeMatrix {
     transform.scale,
   );
   const limit: number =
-    2 ** -20 *
+    (1 / (1 << 20)) *
     Math.max(...[a, b, c, d, e, f, g, h, i].map((value): number => Math.abs(value!)));
   return {
     transform,
