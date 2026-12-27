@@ -1,4 +1,5 @@
 import type { IAutoMovieRigCoupling } from "../../rig/IAutoMovieRigCoupling";
+import type { IAutoMovieModelCouplingFormula } from "./IAutoMovieModelCouplingFormula";
 import type { IAutoMovieModelCouplingLine } from "./IAutoMovieModelCouplingLine";
 import type { IAutoMovieModelCouplingLinkage } from "./IAutoMovieModelCouplingLinkage";
 import type { IAutoMovieModelCouplingPassing } from "./IAutoMovieModelCouplingPassing";
@@ -6,8 +7,8 @@ import type { IAutoMovieModelCouplingPickup } from "./IAutoMovieModelCouplingPic
 import type { IAutoMovieModelCouplingStroke } from "./IAutoMovieModelCouplingStroke";
 
 /**
- * A coupling as a model states it: one of its rig, or a mechanism between two of its joints
- * that is measured on its parts. The compiled model publishes the measured one as a `table`,
+ * A coupling as a model states it: one of its rig, a formula, or a mechanism between two of its
+ * joints that is measured on its parts. The compiled model publishes the last two as a `table`,
  * and a `stroke` as a `sum`, so a rig knows its own forms alone.
  *
  * A pose of the model follows a `table`, and a `sum` that keeps one value of 0, where they
@@ -22,6 +23,7 @@ import type { IAutoMovieModelCouplingStroke } from "./IAutoMovieModelCouplingStr
  */
 export type IAutoMovieModelCoupling =
   | IAutoMovieRigCoupling
+  | IAutoMovieModelCouplingFormula
   | IAutoMovieModelCouplingLinkage
   | IAutoMovieModelCouplingLine
   | IAutoMovieModelCouplingPassing

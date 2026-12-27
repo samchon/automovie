@@ -1,0 +1,112 @@
+import type {
+  IAutoMovieModelCouplingFormula,
+  IAutoMovieModelJoint,
+  IAutoMovieModelRig,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IJointLaw } from "../articulated-rig/IJointLaw";
+import { assembleTestModel } from "../test/model/assembleTestModel";
+import type { IModelRecord } from "./IModelRecord";
+import { formulaRows } from "./formulaRows";
+import { modelAttempt } from "./modelAttempt";
+import { readFormula } from "./readFormula";
+
+type Term = IAutoMovieModelCouplingFormula.ITerm;
+
+/** The turn of a wheel that stands 0.75 m beside the middle of an axle 2.7 m before the other. */
+const steered: Term = {
+  type: "atan",
+  of: {
+    type: "/",
+    left: { type: "tan", of: "leader" },
+    right: { type: "-", left: 1, right: { type: "*", left: 0.75 / 2.7, right: { type: "tan", of: "leader" } } },
+  },
+};
+
+/** What a roll of 40 mm on a core of 20 mm sinks by the share of its area that has left. */
+const sunk: Term = {
+  type: "-",
+  left: 0.04,
+  right: { type: "sqrt", of: { type: "-", left: 0.0016, right: { type: "*", left: "leader", right: 0.0012 } } },
+};
+
+/** The straight way between two rows. */
+function between(rows: readonly IJointLaw.IRow[], leader: number): number {
+  const next: number = Math.max(1, rows.findIndex((row) => row.leader >= leader));
+  const [a, b] = [rows[next - 1]!, rows[next]!];
+  return a.follower + ((b.follower - a.follower) * (leader - a.leader)) / (b.leader - a.leader);
+}
+
+/** A block on a slide that hangs on a frame, tied by a rig. */
+function tied(joints: readonly IAutoMovieModelJoint[], rig: IAutoMovieModelRig): IModelRecord {
+  return assembleTestModel({
+    id: "tied", name: "tied", family: "case", dimensions: {}, stands: false,
+    provenance: { bands: {}, models: {}, figures: {}, units: {} },
+    parts: ["dial", "block"].map((id) => ({ id, shape: { type: "sphere", radius: 0.01 } })),
+    connections: ["dial", "block"].map((part) => ({ child: { part }, parent: { part: null } })),
+    joints: [...joints], rig, sites: [], physics: null, materials: [], images: [], fragments: [], lines: [],
+  });
+}
+
+const slide = (travel?: number): IAutoMovieModelJoint =>
+  ({ id: "settle", kind: "slider", at: { part: null }, carries: ["block"], rides: null, ...(travel !== undefined && { travel }) });
+const dial: IAutoMovieModelJoint =
+  { id: "turn", kind: "hinge", at: { part: null }, carries: ["dial"], rides: null, travel: 40, reverse: 40 };
+
+test("the rows lie no farther from the formula than stated, with fewer rows where more is allowed", (): void => {
+  const counts: number[] = [0.1, 0.01, 0.001].map((within) => {
+    const rows = formulaRows({ value: steered, within }, [-40, 40]);
+    for (let leader: number = -40; leader <= 40; leader += 0.37)
+      // The search compares three places of each part, and the greatest miss lies near the middle one.
+      assert.ok(Math.abs(between(rows, leader) - readFormula(steered, leader)) <= 1.05 * within);
+    assert.ok(rows.some(({ leader, follower }) => leader === 0 && follower === 0));
+    return rows.length;
+  });
+  assert.ok(counts[0]! < counts[1]! && counts[1]! < counts[2]!);
+});
+
+test("a straight formula has a row at its ends and at rest alone", (): void => {
+  const value: Term = { type: "*", left: 2, right: "leader" };
+  assert.deepEqual(formulaRows({ value }, [-1, 3]), [-1, 0, 3].map((leader) => ({ leader, follower: 2 * leader })));
+  assert.equal(formulaRows({ value }, [0, 3]).length, 2);
+});
+
+test("both wheels of a steered axle turn about one centre", (): void => {
+  // The middle of the axle turns by 30 degrees, so the centre lies 2.7 / tan(30) aside.
+  const aside: number = 2.7 / Math.tan(Math.PI / 6);
+  assert.ok(Math.abs(readFormula(steered, 30) - (Math.atan(2.7 / (aside - 0.75)) * 180) / Math.PI) < 1e-10);
+});
+
+test("a joint follows a joint and a channel by a formula", (): void => {
+  const by = (leader: string): IAutoMovieModelCouplingFormula => ({
+    type: "formula", id: "sinking", leader: { of: leader }, follower: { of: "settle" },
+    value: leader === "turn" ? { type: "*", left: 0.001, right: "leader" } : sunk,
+  });
+  const joint = tied([dial, slide()], { couplings: [by("turn")] });
+  assert.deepEqual(joint.joints.find(({ id }) => id === "settle")!.axes[0]!.range, [-0.04, 0.04]);
+  assert.equal(joint.laws!.length, 1);
+  const channel = tied([slide(0.02)], {
+    channels: [{ id: "unwound", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+    couplings: [by("unwound")],
+  });
+  const [table] = channel.statedRig?.couplings ?? [];
+  assert.ok(table?.type === "table");
+  assert.ok(Math.abs(table.rows.at(-1)!.follower - 0.02) < 1e-15);
+});
+
+test("a leader without a range and a formula without a value are told, and the follower is released", (): void => {
+  const fail = (value: Term, joints: readonly IAutoMovieModelJoint[]): string => {
+    const result = modelAttempt("model.assembly", () => tied(joints, {
+      couplings: [{ type: "formula", id: "sinking", leader: { of: "turn" }, follower: { of: "settle" }, value }],
+    }));
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ segments }) => segments), [["rig", "couplings", 0]]);
+    return result.errors[0]!.reason;
+  };
+  const endless: IAutoMovieModelJoint = { id: "turn", kind: "hinge", at: { part: null }, carries: ["dial"], rides: null, endless: true };
+  assert.match(fail("leader", [endless, slide()]), /must be a joint or a channel with a range/);
+  assert.match(fail({ type: "sqrt", of: "leader" }, [dial, slide()]), /has no sqrt/);
+  assert.match(fail({ type: "+", left: 1, right: "leader" }, [dial, slide()]), /does not preserve rest/);
+});

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModelCoupling,
+  IAutoMovieModelCouplingFormula,
   IAutoMovieModelCouplingStroke,
   IAutoMovieModelPlaceJoint,
   IAutoMovieModelProducts,
@@ -16,6 +17,7 @@ import type { ILineDrive } from "./ILineDrive";
 import { LeftOut } from "./LeftOut";
 import type { ModelIssues } from "./ModelIssues";
 import { fitRows } from "./fitRows";
+import { formulaRows } from "./formulaRows";
 import { mechanismRows } from "./mechanismRows";
 import { pickupRows } from "./pickupRows";
 import type { placeModel } from "./placeModel";
@@ -59,7 +61,7 @@ export function modelCouplings(
   for (const { source, tie } of ties) {
     if (!tie) continue;
     if ([tie.follower, ...tie.leaders].some((id) => rigged.has(id) || (slots.has(id) && !byId.has(id)))) {
-      if (tie.spec) issues.tell("model.assembly", "unsupported", layout.path(source),
+      if (tie.spec && tie.spec.type !== "formula") issues.tell("model.assembly", "unsupported", layout.path(source),
         `${tie.follower} and ${tie.leaders.join(", ")} need one axis each and a place in this model for a ${tie.spec.type}`, tie.follower);
       continue;
     }
@@ -102,6 +104,16 @@ export function modelCouplings(
             return rows && [leader, follower];
           },
         });
+      else if (spec.type === "formula")
+        pending.push({
+          follower, missing: `Missing travel on the leader ${leader.id} of ${follower.id}`,
+          step: () => {
+            const ends = reach(leader);
+            if (!ends) return null;
+            transmit(leader, follower, formulaRows(spec, rangeOf(leader.id, ends)), !spec.holds);
+            return [leader, follower];
+          },
+        });
       else transmit(leader, follower, mechanismRows(
         spec, leader, follower, layout, owners, (id) => parents.get(id), drives, (reason) => note(follower, reason)), !spec.holds);
     });
@@ -135,10 +147,31 @@ export function modelCouplings(
     couplings: ties.flatMap(({ source, tie }): IAutoMovieRigCoupling[] => {
       const law: IJointLaw | undefined = tie && sources.get(tie.follower) === source ? laws.get(tie.follower) : undefined;
       if (law && law !== tie?.law) return [writeJointLaw(source.id, law, "holds" in source && source.holds !== undefined)];
+      if (source.type === "formula" && sources.get(source.follower.of) !== source) return tabulate(source);
       // One that could not hold is told, and nothing follows by it.
       return isMeasured(source) || (!law && tie && sources.get(tie.follower) === source) ? [] : [source];
     }),
   };
+
+  /** The table of a formula that the rig alone reads, or none where a joint follows something already. */
+  function tabulate(source: IAutoMovieModelCouplingFormula): IAutoMovieRigCoupling[] {
+    const { type: _, value, within, id, ...rest } = source;
+    if (![source.leader, source.follower].some(({ of }) => rigged.has(of) || (slots.has(of) && !byId.has(of)))) return [];
+    const table = issues.attempt("model.assembly", layout.path(source), (): IAutoMovieRigCoupling => {
+      const joint: IAutoMovieModelPlaceJoint | undefined = byId.get(source.leader.of);
+      const range = layout.input.rig?.channels?.find((channel) => channel.id === source.leader.of)?.range;
+      const ends: readonly number[] = joint ? (reach(joint) ?? []) : range ? [range.least, range.most] : [];
+      return { type: "table", id, ...rest, rows: formulaRows({ value, within }, rangeOf(source.leader.of, ends)) };
+    });
+    return table ? [table] : [];
+  }
+
+  /** Both ends that a formula is read between. */
+  function rangeOf(leader: string, [least, greatest]: readonly number[]): readonly [number, number] {
+    if (least === undefined || greatest === undefined || !(least < greatest))
+      throw new RangeError(`${leader} leads by a formula and must be a joint or a channel with a range`);
+    return [least, greatest];
+  }
 
   /** Check a follower against its leaders, and then those. Whoever closes a ring of them is told with its members. */
   function settle(member: IAutoMovieModelPlaceJoint, path: readonly string[]): void {
@@ -418,5 +451,5 @@ export function modelCouplings(
 function isMeasured(
   coupling: IAutoMovieModelCoupling,
 ): coupling is Exclude<IAutoMovieModelCoupling, IAutoMovieRigCoupling> {
-  return ["line", "linkage", "passing", "pickup", "stroke"].includes(coupling.type);
+  return ["formula", "line", "linkage","passing", "pickup", "stroke"].includes(coupling.type);
 }

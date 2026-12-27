@@ -103,6 +103,10 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       if (templates.has(name) && !owners.has(name)) owners.set(name, row);
       else issues.tell("model.assembly", "reference", [...at, "parts", j], `Missing or repeated template ${name}`, name);
     }
+    for (const [name, colors] of Object.entries(spec.colors ?? {}))
+      if (!spec.parts?.includes(name) || !colors.length)
+        issues.tell("model.assembly", "reference", [...at, "colors", name],
+          colors.length ? `The repeat has no part ${name} to color` : `No color is stated for ${name}`, name);
     if (spec.mass !== undefined && spec.mass < 0)
       issues.tell("model.assembly", "range", [...at, "mass"], "Negative copy mass", spec.mass);
     else if (spec.mass !== undefined)
@@ -132,11 +136,13 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     const row = owners.get(element.id);
     if (!row || issues.blocked.has(element.id)) continue;
     const from: number = issues.errors.length;
+    const { [element.id]: colors = [] } = row.spec.colors ?? {};
     for (let k: number = 0; k < row.course.count; ++k) {
       const id = partName(row, element.id, k);
+      const color: string | undefined = colors[k % colors.length] ?? element.color;
       const node = stopped(from)
         ? undefined
-        : attempt({ ...element, id }, MODEL_ELEMENT_FIELD, row, k, [
+        : attempt({ ...element, id, ...(color !== undefined && { color }) }, MODEL_ELEMENT_FIELD, row, k, [
             "parts",
             indexOfPart(i),
           ]);
@@ -192,7 +198,9 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       for (const [n, site] of (row.spec.sites ?? []).entries())
         contact(site, MODEL_SITE_FIELD, sites, row, k, [...row.path, "sites", n], failed);
       for (const [n, coupling] of (row.spec.couplings ?? []).entries())
-        contact(coupling, MODEL_COUPLING_FIELD, copied, row, k, [...row.path, "couplings", n], failed);
+        contact(coupling, MODEL_COUPLING_FIELD, copied, row, k, [...row.path, "couplings", n], failed, (value) =>
+          !coordinatesOf(coupling).some(({ copy }) => copy !== undefined) ||
+          new Set(coordinatesOf(value).map(({ of, axis }) => JSON.stringify([of, axis]))).size === coordinatesOf(value).length);
     }
   }
   couplings.push(...copied);
@@ -308,6 +316,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   }
   function contact<T extends { readonly id: string }>(
     node: T, field: ModelField<T>, output: T[], row: Row, k: number, at: Path, failed: Set<object>,
+    holds: (value: T) => boolean = () => true,
   ): void {
     if (failed.has(node)) return;
     const from: number = issues.errors.length;
@@ -318,7 +327,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       k,
       at,
     );
-    if (value) output.push(value);
+    if (value && holds(value)) output.push(value);
     if (stopped(from)) failed.add(node);
   }
   function copy<T extends object>(
@@ -367,7 +376,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
         field,
         value,
       );
-      const own: unknown = fields && Object.hasOwn(fields, "part")
+      const own: unknown = fields && (Object.hasOwn(fields, "part") || Object.hasOwn(fields, "copy"))
         ? "copy" in value
           ? value.copy
           : undefined
@@ -375,12 +384,10 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       const node: Record<string, unknown> = {};
       for (const [key, item] of Object.entries(value)) {
         const stated: IModelField.Reference | undefined = fields?.[key];
+        const text: IModelField["text"] = readModelField(stated ?? {}).text;
+        if (text === "which") continue;
         node[key] = rewrite(item, (field.entries ?? stated)!, own);
-        if (
-          row &&
-          item === "copy" &&
-          readModelField(stated ?? {}).text === "copy"
-        )
+        if (row && item === "copy" && text === "copy" && fields && Object.hasOwn(fields, "count"))
           node["count"] = row.course.count;
       }
       if (row && "part" in value && value.part === null)
@@ -403,14 +410,22 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       if (field.text === "copy" && row && item === "copy") return k;
       if (field.text === "contact")
         return row?.contacts.has(item) ? contactName(row, item, k) : item;
+      if (field.text === "joint") {
+        if (row?.contacts.has(item)) return copyOf(row, contactName);
+        if (which !== undefined) throw new RangeError(`${item} is no joint of this repeat and has no copies here`);
+        return item;
+      }
       const owner = field.text === "part" ? owners.get(item) : undefined;
-      if (!owner) return item;
-      const index = indexOf(owner, which);
-      if (index < 0)
-        throw new RangeError("A named part cannot select the course base");
-      if (index < owner.course.count) return partName(owner, item, index);
-      absent = true;
-      return item;
+      return owner ? copyOf(owner, partName) : item;
+
+      function copyOf(owner: Row, named: typeof partName): string {
+        const index = indexOf(owner, which);
+        if (index < 0)
+          throw new RangeError("A named part cannot select the course base");
+        if (index < owner.course.count) return named(owner, item, index);
+        absent = true;
+        return item;
+      }
     }
 
     function indexOf(owner: Row, which: unknown): number {
@@ -426,6 +441,13 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
         : k;
     }
   }
+}
+
+/** The coordinates that a coupling ties to each other. */
+function coordinatesOf(coupling: IAutoMovieModelRepeat.ICoupling): readonly IAutoMovieModelRepeat.ICoordinate[] {
+  return coupling.type === "sum"
+    ? coupling.terms.flatMap(({ coordinate, times }) => (times ? [coordinate, times] : [coordinate]))
+    : [coupling.leader, coupling.follower];
 }
 
 /** Whether a repeat may state this coupling too, so its names are read by the one table of both. */

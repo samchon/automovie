@@ -17,6 +17,7 @@ export const MODEL_REPEAT_FIELD: ModelField.IRecord<IAutoMovieModelRepeat> = {
     joints: { list: MODEL_JOINT_FIELD },
     sites: { list: MODEL_SITE_FIELD },
     couplings: { list: MODEL_COUPLING_FIELD },
+    colors: { entries: MODEL_PLACE.words },
     at: MODEL_ANCHOR_FIELD,
     course: {
       types: {

@@ -22,6 +22,7 @@ export function readTie(coupling: IAutoMovieModelCoupling): ITie | null {
     case "loop":
     case "latch":
       return null;
+    case "formula":
     case "line":
     case "linkage":
     case "passing":

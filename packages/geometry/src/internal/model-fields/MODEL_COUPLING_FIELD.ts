@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelCouplingFormula,
   IAutoMovieModelCouplingStroke,
   IAutoMovieModelRepeat,
   IAutoMovieRigCouplingTie,
@@ -6,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
-import { MODEL_COORDINATE_FIELD } from "./MODEL_COORDINATE_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
 import { modelAxesField } from "./modelAxesField";
@@ -15,18 +15,31 @@ const RANGE: ModelField.IRecord<IAutoMovieRigRange> = {
   fields: { least: MODEL_PLACE.own, most: MODEL_PLACE.own },
 };
 
-const TIE: ModelField.Fields<IAutoMovieRigCouplingTie> = {
-  while: { list: { fields: { coordinate: MODEL_COORDINATE_FIELD, range: RANGE } } },
+const COORDINATE: ModelField.IRecord<IAutoMovieModelRepeat.ICoordinate> = {
+  fields: { of: { text: "joint" }, axis: MODEL_PLACE.word, copy: { text: "which" } },
+};
+
+const TIE: ModelField.Fields<IAutoMovieRigCouplingTie<IAutoMovieModelRepeat.ICoordinate>> = {
+  while: { list: { fields: { coordinate: COORDINATE, range: RANGE } } },
   at: MODEL_PLACE.fixed,
   oneWay: { fields: { toward: MODEL_PLACE.fixed, pitch: MODEL_PLACE.own } },
 };
 
-const PAIR: ModelField.Fields<Omit<IAutoMovieModelCouplingStroke, "travel">> = {
+const PAIR: ModelField.Fields<IPair> = {
   type: MODEL_PLACE.fixed,
   id: MODEL_PLACE.word,
-  leader: MODEL_COORDINATE_FIELD,
-  follower: MODEL_COORDINATE_FIELD,
+  leader: COORDINATE,
+  follower: COORDINATE,
   holds: MODEL_PLACE.fixed,
+};
+
+const term = (): ModelField.ISlots<IAutoMovieModelCouplingFormula.ITerm> => TERM;
+
+/** A formula, whose numbers are read without their units. */
+const TERM: ModelField.ISlots<IAutoMovieModelCouplingFormula.ITerm> = {
+  number: null,
+  text: "copy",
+  fields: { type: MODEL_PLACE.fixed, left: term, right: term, of: term },
 };
 
 /** What ties the joints of a model, whose ids its coordinates name. */
@@ -39,7 +52,7 @@ export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelRepeat.ICoup
       terms: {
         list: {
           fields: {
-            coordinate: MODEL_COORDINATE_FIELD,
+            coordinate: COORDINATE,
             factor: MODEL_PLACE.own,
             table: {
               fields: {
@@ -47,12 +60,12 @@ export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelRepeat.ICoup
                 repeats: MODEL_PLACE.fixed,
               },
             },
-            times: MODEL_COORDINATE_FIELD,
+            times: COORDINATE,
           },
         },
       },
       range: RANGE,
-      holds: MODEL_COORDINATE_FIELD,
+      holds: COORDINATE,
     },
     table: {
       ...TIE,
@@ -81,5 +94,12 @@ export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelRepeat.ICoup
       gap: MODEL_PLACE.metres,
     },
     stroke: { ...PAIR, travel: MODEL_PLACE.own },
+    formula: { ...PAIR, value: TERM, within: MODEL_PLACE.own },
   },
 };
+
+/** What all couplings of two coordinates state. */
+interface IPair extends Omit<IAutoMovieModelCouplingStroke, "follower" | "leader" | "travel"> {
+  readonly leader: IAutoMovieModelRepeat.ICoordinate;
+  readonly follower: IAutoMovieModelRepeat.ICoordinate;
+}
