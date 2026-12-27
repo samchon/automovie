@@ -6,6 +6,7 @@ import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePose } from "./IClearancePose";
 import type { IClearanceWalk } from "./IClearanceWalk";
 import type { IPartBounds } from "./IPartBounds";
+import { boundAxisGap } from "./boundAxisGap";
 import { boundPairWidth } from "./boundPairWidth";
 import { boundPartBend } from "./boundPartBend";
 import { boundPartTravel } from "./boundPartTravel";
@@ -326,6 +327,15 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     if (!bends.known) bend(span.from.at[0]!, span.to.at[0]!, rates);
     bends.known = true;
     const acceleration: number = accelerations.of(index);
+    const time: number = span.to.at[0]! - span.from.at[0]!;
+    const along: number = width - (time * time * acceleration) / 8;
+    // Try a separating axis once for the entire sweep. A rotating hull
+    // may have constant reach even where its bending bound is large.
+    if (along < 0 && span.from === start && span.to.at[0] === to &&
+        first.breach === null && second.breach === null) {
+      const separated = boundAxisGap(pair, links, one, other, moves, rates);
+      if (separated >= 0) return separated;
+    }
     if (short) {
       if (acceleration !== 0) return -Infinity;
       passing ??= new Float64Array(3);
@@ -333,8 +343,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       if (across >= -slack || first.near < -slack || second.near < -slack) return across;
       return boxesStayApart(pair, one, other, pair.gap - slack, passing, scratch) ? -slack : across;
     }
-    const time: number = span.to.at[0]! - span.from.at[0]!;
-    return width - (time * time * acceleration) / 8;
+    return along;
   }
 
   function place(at: number): IClearancePose {
