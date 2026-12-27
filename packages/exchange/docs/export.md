@@ -30,7 +30,7 @@ export async function writeModel(
 
 The request follows from the model. It requires every feature the model has and sets no limit of size. The skin stays within 0.5 mm of the source. State another distance as `request: { surfaceTolerance }`, and any other field of the request in the same place.
 
-`surfaceTolerance` is one bound for all sampled channels of a clip. Exchange measures how far each joint carries the surface, divides the bound between the channels and places keys until each keeps its share. Joints near the root get the smallest errors, since they carry the most. The shares are listed in the `budgets` of the report. They hold for links that keep the length they have at rest.
+`surfaceTolerance` is one bound for all sampled channels of a clip. Exchange measures how far each joint carries the surface. From these measures the compiler divides the bound between the channels and places keys until each keeps its share. Joints near the root get the smallest errors, since they carry the most. The shares are listed in the `budgets` of the report. They hold for links that keep the length they have at rest.
 
 [Compare recipient formats](#compare-recipient-formats) before choosing a container, weight limit or external conversion.
 

@@ -27,4 +27,4 @@ Say in the result what was not calculated, never as zero or as success. Propagat
 - Expose the entire public SDK through `src/index.ts`. Never export a package subpath.
 - Install a family's queries and initialize its tables on its first request, never on import.
 - Import implementation packages statically and only through their public roots. They never import this package. From highest to lowest they are `film`, `kinematics`, `physics`, `geometry`, then `interface`, and each may import lower ones. None of these imports `human`. This package imports `human` only to install its queries, and holds no branch or rule naming a person, skin, wearer or dressing.
-- Import no `node:` module in shipped source, so that the SDK runs in a browser, and never depend on Node built-ins without a browser-identical path.
+- Import no `node:` module in shipped source, so that the SDK runs in a browser, and [reach no Node built-in by another way](../../.agents/skills/development/implementation.md#determinism).
