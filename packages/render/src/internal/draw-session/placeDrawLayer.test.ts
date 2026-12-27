@@ -36,6 +36,7 @@ const CUT: IAutoMoviePlaybackTimeline = {
  */
 test("places each layer on its own entry's clock before delegating", async (): Promise<void> => {
   const seeks: number[] = [];
+  const entries: (string | undefined)[] = [];
   const shotSeeks: [string, number, number][] = [];
   const film: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seek"> = {
     cut: CUT,
@@ -55,7 +56,9 @@ test("places each layer on its own entry's clock before delegating", async (): P
       shot: string,
       local: number,
       output: number,
+      entryId?: string,
     ): Promise<void> => {
+      entries.push(entryId);
       shotSeeks.push([shot, local, output]);
     },
   };
@@ -120,6 +123,7 @@ test("places each layer on its own entry's clock before delegating", async (): P
       previous,
     );
     assert.deepEqual(shotSeeks[1], ["old", 4, 1]);
+    assert.deepEqual(entries, ["play-0", "play-0"]);
   } finally {
     placement.restore();
   }

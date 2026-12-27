@@ -20,6 +20,10 @@ export function frameSamples(
     const incoming: IAutoMovieCompilerFilm.ISource | undefined = frame.sources.at(-1);
     if (incoming === undefined)
       return { ...address, shot: null, shotTimeSeconds: null, blend: null };
+    const weights = frame.weights;
+    const slots = new Map<string, number>();
+    if (weights) for (const [index, entry] of frame.entries.entries())
+      if (!slots.has(entry)) slots.set(entry, index);
     return {
       ...address,
       shot: incoming.shotId,
@@ -30,11 +34,11 @@ export function frameSamples(
         alpha: frame.transition.progress,
         kind: frame.transition.kind,
       },
-      ...(frame.weights === undefined ? {} : {
+      ...(weights === undefined ? {} : {
         layers: frame.sources.map((
           { entryId, shotId, shotSecond },
         ): IAutoMovieSequenceRenderFrame.ILayer => ({
-          shot: shotId, shotTimeSeconds: shotSecond, weight: frame.weights![frame.entries.indexOf(entryId)]!,
+          shot: shotId, shotTimeSeconds: shotSecond, weight: weights[slots.get(entryId)!]!,
         })),
       }),
     };
