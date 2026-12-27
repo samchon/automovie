@@ -71,8 +71,10 @@ export function frameMotion(
     side,
   );
   if (!pose.success) return pose;
+  // Keep the line readers on the placement side of the plan. The staging itself is also a record key.
+  const scene: typeof staging = frames.some(projects) ? passes.prepareSurfaces(staging) : staging;
   const kept: ReturnType<typeof keptFrames> = keptFrames(
-    { passes, staging, schedule, tracks },
+    { passes, staging: scene, schedule, tracks },
     frames,
     second,
     side,
@@ -82,7 +84,7 @@ export function frameMotion(
   if (!kept.success) return kept;
   const placed: ReturnType<typeof placeFramesIn> = placeFramesIn({
     passes,
-    staging,
+    staging: scene,
     pose: pose.value,
     frames,
     relations: relationsRead(staging, schedule.seconds, frames, second),
@@ -95,4 +97,9 @@ export function frameMotion(
     success: true,
     value: placed.value.map(({ at, velocity }) => ({ at, velocity: velocity! })),
   };
+}
+
+/** Whether placing a frame or one of its parts needs the surfaces of the stage. */
+function projects(frame: IAutoMovieResolvedFrame): boolean {
+  return frame.type === "derived" && (frame.rule.type === "projected" || frame.of.some(projects));
 }
