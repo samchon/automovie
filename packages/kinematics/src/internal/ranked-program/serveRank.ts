@@ -21,6 +21,7 @@ export function serveRank(
   start: number,
   end: number,
   damp: boolean = false,
+  sides?: Int8Array,
 ): "exact" | "met" | "rounds" {
   const {
     rows,
@@ -86,6 +87,16 @@ export function serveRank(
       enterRow(state, row, 0, softness);
     }
   }
+  // Re-enter ordinary inequalities after the equalities. Their multipliers
+  // start at zero so a side that no longer presses can leave immediately.
+  if (sides !== undefined && !damp)
+    for (let row: number = start; row < end; ++row) {
+      const edge: number = sides[row - start] ?? 0;
+      if (status[row] !== 0 || edge === 0 || rowLast[row]! < settled) continue;
+      if (edge < 0 ? least[row] === -Infinity : most[row] === Infinity) continue;
+      side[row] = edge;
+      enterRow(state, row, 0, softness);
+    }
   if (leastDistance(state, end, softness) !== "met") {
     if (centre !== null) move(centre, 1);
     return "rounds";

@@ -147,6 +147,9 @@ function solveComponents(
       cRanks.push({
         kind: "rows",
         rows: cMatrix,
+        ...(spec.kind === "rows" && spec.sides !== undefined
+          ? { sides: Int8Array.from(localRows, (row) => spec.sides![row]!) }
+          : {}),
         lower: cLower,
         upper: cUpper,
         weights: cRowWeights,
@@ -223,7 +226,8 @@ function solveComponents(
         const ended: "exact" | "met" | "none" | "rounds" =
           r === 0 && rank0Apart
             ? leastDistance(state, end)
-            : serveRank(state, start, end, spec.kind === "rows" && spec.damp?.(comp.cols, end - start));
+            : serveRank(state, start, end, spec.kind === "rows" && spec.damp?.(comp.cols, end - start),
+                sidesOf(comp.props.ranks[r]!));
         totalChanges += state.changes - prevChanges;
         endedByComp[c] = ended;
         if (ended === "none") {
@@ -413,7 +417,7 @@ function solveSingleComponent(
       const spec: IStructuredRank = ranks[rank]!;
       ended = rank === 0
         ? leastDistance(state, end)
-        : serveRank(state, start, end, spec.kind === "rows" && spec.damp?.(columns, end - start));
+        : serveRank(state, start, end, spec.kind === "rows" && spec.damp?.(columns, end - start), sidesOf(spec));
       if (ended === "none") {
         const { changes } = state;
         state = loadStructuredRanks(props, false);
@@ -693,6 +697,10 @@ function finalizeEmpty(
     0,
     "settled",
   );
+}
+
+function sidesOf(rank: IStructuredRank): Int8Array | undefined {
+  return rank.kind === "rows" ? rank.sides : undefined;
 }
 
 interface IStructuredProps {
