@@ -27,6 +27,7 @@ export function prepareNearestSurfacePoint(
     typeof buildRayHierarchy
   > = buildRayHierarchy(positions, indices);
   const weights: Float64Array = new Float64Array(3);
+  let previous = -1;
   let openNodes: Int32Array = new Int32Array(64);
   let openDists: Float64Array = new Float64Array(64);
 
@@ -65,6 +66,65 @@ export function prepareNearestSurfacePoint(
     let bestA: number = 0;
     let bestB: number = 0;
     let bestC: number = 0;
+
+    // A previous witness is only a candidate. Remeasure it with the
+    // current point and limits, then visit every box that can tie it.
+    const seed = previous;
+    if (seed >= 0) consider(seed);
+
+    function consider(k: number): void {
+      const at: number = 9 * k;
+      const ax: number = corner[at]!;
+      const ay: number = corner[at + 1]!;
+      const az: number = corner[at + 2]!;
+      const bx: number = corner[at + 3]!;
+      const by: number = corner[at + 4]!;
+      const bz: number = corner[at + 5]!;
+      const cx: number = corner[at + 6]!;
+      const cy: number = corner[at + 7]!;
+      const cz: number = corner[at + 8]!;
+      if (hasFacing) {
+        const ux: number = bx - ax;
+        const uy: number = by - ay;
+        const uz: number = bz - az;
+        const vx: number = cx - ax;
+        const vy: number = cy - ay;
+        const vz: number = cz - az;
+        const nx: number = uy * vz - uz * vy;
+        const ny: number = uz * vx - ux * vz;
+        const nz: number = ux * vy - uy * vx;
+        const length: number = hypotBinary64(nx, ny, nz);
+        if (!(length > 0 && nx * fnx + ny * fny + nz * fnz >= fcos * length))
+          return;
+      }
+      const squared: number = closestPointOnTriangle(
+        x,
+        y,
+        z,
+        ax,
+        ay,
+        az,
+        bx,
+        by,
+        bz,
+        cx,
+        cy,
+        cz,
+        weights,
+      );
+      const tri: number = order[k]!;
+      if (
+        squared > least ||
+        (squared === least && bestTriangle !== -1 && tri > bestTriangle)
+      )
+        return;
+      least = squared;
+      bestTriangle = tri;
+      bestAt = at;
+      bestA = weights[0]!;
+      bestB = weights[1]!;
+      bestC = weights[2]!;
+    }
 
     let top: number = 1;
     openNodes[0] = 0;
@@ -139,59 +199,10 @@ export function prepareNearestSurfacePoint(
       const start: number = first[node]!;
       const end: number = start + span[node]!;
       for (let k: number = start; k < end; ++k) {
-        const at: number = 9 * k;
-        const ax: number = corner[at]!;
-        const ay: number = corner[at + 1]!;
-        const az: number = corner[at + 2]!;
-        const bx: number = corner[at + 3]!;
-        const by: number = corner[at + 4]!;
-        const bz: number = corner[at + 5]!;
-        const cx: number = corner[at + 6]!;
-        const cy: number = corner[at + 7]!;
-        const cz: number = corner[at + 8]!;
-        if (hasFacing) {
-          const ux: number = bx - ax;
-          const uy: number = by - ay;
-          const uz: number = bz - az;
-          const vx: number = cx - ax;
-          const vy: number = cy - ay;
-          const vz: number = cz - az;
-          const nx: number = uy * vz - uz * vy;
-          const ny: number = uz * vx - ux * vz;
-          const nz: number = ux * vy - uy * vx;
-          const length: number = hypotBinary64(nx, ny, nz);
-          if (!(length > 0 && nx * fnx + ny * fny + nz * fnz >= fcos * length))
-            continue;
-        }
-        const squared: number = closestPointOnTriangle(
-          x,
-          y,
-          z,
-          ax,
-          ay,
-          az,
-          bx,
-          by,
-          bz,
-          cx,
-          cy,
-          cz,
-          weights,
-        );
-        const tri: number = order[k]!;
-        if (
-          squared > least ||
-          (squared === least && bestTriangle !== -1 && tri > bestTriangle)
-        )
-          continue;
-        least = squared;
-        bestTriangle = tri;
-        bestAt = at;
-        bestA = weights[0]!;
-        bestB = weights[1]!;
-        bestC = weights[2]!;
+        if (k !== seed) consider(k);
       }
     }
+    previous = bestTriangle === -1 ? -1 : bestAt / 9;
     if (bestTriangle === -1) return null;
     return {
       triangle: bestTriangle,

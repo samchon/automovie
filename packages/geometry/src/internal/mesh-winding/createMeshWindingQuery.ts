@@ -189,6 +189,12 @@ function hashEdgePair(u: number, v: number): number {
   return Math.imul(u, 0x9e3779b1) ^ Math.imul(v, 0x85ebca6b);
 }
 
+type Classification = Pick<IAutoMovieMeshWinding, "surface" | "inside">;
+
+/** Classify the point without computing a winding number on the surface. */
+export function createMeshWindingQuery(
+  mesh: IAutoMovieMesh, classify: true,
+): (point: readonly number[]) => Classification;
 /**
  * Prepare a reusable generalized winding-number and surface-containment query
  * over a triangle mesh.
@@ -201,7 +207,10 @@ function hashEdgePair(u: number, v: number): number {
  */
 export function createMeshWindingQuery(
   mesh: IAutoMovieMesh,
-): (point: readonly number[]) => IAutoMovieMeshWinding {
+): (point: readonly number[]) => IAutoMovieMeshWinding;
+export function createMeshWindingQuery(
+  mesh: IAutoMovieMesh, classify = false,
+): (point: readonly number[]) => Classification | IAutoMovieMeshWinding {
   const indices: ArrayLike<number> = triangleIndicesOf(
     mesh,
     "Mesh winding queries",
@@ -427,7 +436,7 @@ export function createMeshWindingQuery(
   const boxMaxZ: number = maxZ + rounding;
 
   if (keptTris <= EXACT_TRIANGLE_LIMIT) {
-    return (point: readonly number[]): IAutoMovieMeshWinding => {
+    return (point: readonly number[]): Classification | IAutoMovieMeshWinding => {
       if (point.length !== 3)
         throw new Error("Mesh winding queries require XYZ coordinates.");
       const px: number = point[0]!;
@@ -496,7 +505,10 @@ export function createMeshWindingQuery(
               scaledSlack,
             )
           )
+          {
+            if (classify) return { surface: true, inside: false };
             surface = true;
+          }
         }
 
         // Van Oosterom and Strackee: tan(omega / 2) = [u v w] / (|u||v||w| +
@@ -545,7 +557,8 @@ export function createMeshWindingQuery(
   }
 
   // Pack unique referenced vertices into a dense local buffer for the BVH.
-  const localSlots: Int32Array = new Int32Array(3 * keptTris);
+  const angles = !classify || !isClosed;
+  const localSlots: Int32Array = new Int32Array(angles ? 3 * keptTris : 0);
   const slotOf: Map<number, number> = new Map();
   for (let i: number = 0; i < localSlots.length; ++i) {
     const v: number = keptIndices[i]!;
@@ -587,9 +600,30 @@ export function createMeshWindingQuery(
 
   const bvh = buildFastWindingBvh(keptTris, triBounds);
   const nodeBounds: Float64Array = new Float64Array(6 * bvh.nodeCount);
-  const fwn: Float64Array = new Float64Array(FWN_STRIDE * bvh.nodeCount);
-  const leafTri: Float64Array = new Float64Array(bvh.maxLeafCount * 12);
-  refitFastWindingNodes(bvh, localSlots, localPositions, nodeBounds, fwn, leafTri);
+  const fwn = new Float64Array(angles ? FWN_STRIDE * bvh.nodeCount : 0);
+  if (angles) {
+    const leafTri = new Float64Array(bvh.maxLeafCount * 12);
+    refitFastWindingNodes(bvh, localSlots, localPositions, nodeBounds, fwn, leafTri);
+  } else {
+    // For a closed shell, the ray and surface queries need boxes alone.
+    // Children follow their parent, and the leaves already have triangle bounds.
+    for (let i = bvh.nodeCount - 1; i >= 0; --i) {
+      const count = bvh.count[i]!;
+      const start = bvh.start[i]!;
+      const source = count ? triBounds : nodeBounds;
+      for (let a = 0; a < 3; ++a) {
+        let low = Infinity;
+        let high = -Infinity;
+        for (let j = 0; j < (count || 2); ++j) {
+          const id = count ? bvh.order[start + j]! : j ? bvh.right[i]! : bvh.left[i]!;
+          low = Math.min(low, source[6 * id + a]!);
+          high = Math.max(high, source[6 * id + a + 3]!);
+        }
+        nodeBounds[6 * i + a] = low;
+        nodeBounds[6 * i + a + 3] = high;
+      }
+    }
+  }
 
   let stack: Int32Array = new Int32Array(64);
   const directions: Float64Array = new Float64Array(3 * localCount);
@@ -793,7 +827,7 @@ export function createMeshWindingQuery(
     return sum;
   }
 
-  return (point: readonly number[]): IAutoMovieMeshWinding => {
+  return (point: readonly number[]): Classification | IAutoMovieMeshWinding => {
     if (point.length !== 3)
       throw new Error("Mesh winding queries require XYZ coordinates.");
     const px: number = point[0]!;
@@ -810,6 +844,7 @@ export function createMeshWindingQuery(
       return { winding: 0, surface: false, inside: false };
     }
     const surface: boolean = mayTouch ? onSurface(px, py, pz) : false;
+    if (classify && surface) return { surface, inside: false };
     if (isClosed && !surface) {
       const winding: number = closedWinding(px, py, pz);
       return {

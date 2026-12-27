@@ -403,3 +403,26 @@ describe("createMeshWindingQuery", () => {
     assert.ok(Math.abs(actual.winding - brute) < 1e-6, `${actual.winding} vs ${brute}`);
   });
 });
+
+test("boundary classification keeps the answers of open and closed shells on either side of the direct limit", () => {
+  for (const count of [1, 3, 6]) for (const open of [true, false]) {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let i = 0; i < count; ++i) {
+      positions.push(...CUBE.map((v, k) => k % 3 === 0 ? v + 3 * i : v));
+      indices.push(...CUBE_INDICES.slice(open ? 6 : 0).map((v) => v + 8 * i));
+    }
+    const shell = mesh(positions, indices);
+    const classify = createMeshWindingQuery(shell, true);
+    const read = createMeshWindingQuery(shell);
+    for (const point of [[0, 0, 0], [0.5, 0.5, 0.5], [1, 0.4, 0.7], [1.5, 0, 1], [3 * count, 0, 0]]) {
+      const answer = classify(point);
+      const full = read(point);
+      assert.equal(answer.inside, full.inside);
+      assert.equal(answer.surface, full.surface);
+      if (full.surface) assert.equal("winding" in answer, false);
+    }
+    assert.equal(classify([1, 0.4, 0.7]).surface, true);
+    assert.equal(classify([0.5, 0.5, 0.5]).inside, true);
+  }
+});

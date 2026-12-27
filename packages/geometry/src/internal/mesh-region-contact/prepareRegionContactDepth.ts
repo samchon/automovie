@@ -315,12 +315,17 @@ export function prepareRegionContactDepth(
    * left adds the share of the sphere that its material fills, between none and all.
    */
   function prepareOutside(positions: ArrayLike<number>): (v: number) => number {
+    const turns = new Map<number, number>();
     let wind: ReturnType<typeof createMeshWindingQuery> | undefined;
     return (v: number): number => {
+      const known = turns.get(v);
+      if (known !== undefined) return known;
       wind ??= createMeshWindingQuery({
         positions: Array.from(positions), normals: null, uvs: null, indices: solid, skin: null,
       });
-      return Math.floor(wind([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]).winding);
+      const value = Math.floor(wind([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]).winding);
+      turns.set(v, value);
+      return value;
     };
   }
 
