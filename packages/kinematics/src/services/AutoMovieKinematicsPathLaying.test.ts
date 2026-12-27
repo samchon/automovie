@@ -720,6 +720,19 @@ describe("Ways of every kind", (): void => {
     assert.equal(kind(twice), "conflict");
     met(twice, 0.5, [1, 0, 0]);
     near(drawn(twice).farthest, 4, 1e-9);
+    // A point stated again at its second and place is one point. It contradicts only by what it adds.
+    const velocity = { x: 1, y: 0, z: 0 };
+    const again = (first: Partial<Point>, second: Partial<Point>): AutoMovieKinematicsPathLaying.IWay =>
+      through([onLine(1, first), onLine(1, second), onLine(2)], [1, 1, 2]);
+    for (const [first, second] of [[{}, {}], [{ velocity }, {}], [{ velocity }, { velocity }], [{ corner: true }, { corner: true }]] as const) {
+      const alone = acceptStaged(lay(through([onLine(1, first), onLine(2)], [1, 2])));
+      assert.deepEqual(assumed(again(first, second)), []);
+      assert.deepEqual(drawn(again(first, second)).place, alone.place);
+      assert.deepEqual(drawn(again(first, second)).passes, Float64Array.of(0.5, 0.5, 1));
+      near(drawn(again(first, second)).farthest, 0, 1e-9);
+    }
+    for (const [first, second] of [[{}, { velocity }], [{ velocity }, { velocity: { x: 2, y: 0, z: 0 } }], [{}, { corner: true }]] as const)
+      assert.equal(kind(again(first, second)), "conflict");
     // A frame that is elsewhere at the begin goes to the next point.
     const late = through([onLine(1), onLine(2)], [0, 1]);
     assert.equal(kind(late), "missed");
