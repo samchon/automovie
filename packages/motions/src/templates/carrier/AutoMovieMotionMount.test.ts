@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { ZERO } from "../../internal/statement/ZERO";
 import { bounded } from "../../internal/statement/bounded";
 import { onPart } from "../../internal/statement/onPart";
+import { shifted } from "../../internal/statement/shifted";
 import { sum } from "../../internal/statement/sum";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
@@ -54,15 +55,15 @@ test("seating and landing approach their contact patches from outside the outlin
   // either destination without any constraint from a second hand, foot or joint.
   // The mount and what the rider lands on are two bodies, as a horse and its ground are.
   const body = { id: "pad", names: { seat: "bottom", leftSole: "bottom", rightSole: "bottom" } } as const;
-  const check = (landing: boolean, scale: number, beside: boolean, limited: boolean) => {
+  const check = (landing: boolean, scale: number, beside: boolean, limited: boolean, reverse = scale !== 1, nearFoot = false, back = 0) => {
     const base = {
       id: "traverse", body, from: STAGE_START, side: "left" as const, holds: [...HOLDS, ...HOLDS],
-      step: STEP, rests: RESTS, passes: PASSES, clears: 0.1, mount: "mount", seatHold: seatHoldOf(body), on: onPart("mount", "top"),
+      step: STEP, rests: RESTS, passes: PASSES, clears: 0.1, mount: "mount", seatHold: seatHoldOf(body), on: back === 0 ? onPart("mount", "top") : shifted(onPart("mount", "top"), { z: -back }),
     };
     const contact = landing
       ? findStatement(AutoMovieMotionMount.dismount({
-        ...base, times: DISMOUNT_TIMES, footHold: footHoldOf(body), onto: ["ground"], landing: { ...LANDING, out: 0, otherAhead: 0 },
-      }), "way/goes/way/touch4", "relation")
+        ...base, times: DISMOUNT_TIMES, footHold: footHoldOf(body), onto: ["ground"], landing: { ...LANDING, out: 0, otherAhead: 0, sideAhead: nearFoot ? 0 : LANDING.sideAhead! },
+      }), nearFoot ? "way/goes/way/touch6" : "way/goes/way/touch4", "relation")
       : findStatement(AutoMovieMotionMount.mount({ ...base, times: STEP_MOUNT_TIMES }), "way/goes/way/touch8", "relation");
     const from = { ...STAGE_START, offset: 1 };
     const pad = placeBox({
@@ -78,7 +79,7 @@ test("seating and landing approach their contact patches from outside the outlin
       ? [placeBox({ id: "mount", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, at: { x: 0, y: 3 * scale, z: 0 } })]
       : [];
     const { played, errors } = drawActs({
-      seconds: 1.5, gravity: 0, bodies: scale === 1 ? [pad, under, ...above] : [...above, under, pad],
+      seconds: 1.5, gravity: 0, bodies: reverse ? [...above, under, pad] : [pad, under, ...above],
       statements: [{
         ...contact,
         during: { type: "interval", from, to: null },
@@ -87,17 +88,21 @@ test("seating and landing approach their contact patches from outside the outlin
         ...(limited ? {} : { hold: { ...contact.hold, x: ZERO, z: ZERO } }),
       }],
     });
-    const positions = [1, 1.25, 1.5].map((t) => played.frame("pad", "bottom", t, "left").position);
-    return { landing, scale, beside, limited, positions, errors: errors.map(({ reason }) => reason) };
+    const positions = [1, 1.25, 1.5].flatMap((t) => (["left", "right"] as const).map((side) => played.frame("pad", "bottom", t, side).position));
+    return { landing, scale, beside, limited, reverse, nearFoot, back, positions, errors: errors.map(({ reason }) => reason) };
   };
   const rows = [true, false].flatMap((landing) => [1, 2].flatMap((scale) => [true, false].flatMap((beside) =>
     [true, false].map((limited) => check(landing, scale, beside, limited)))));
+  // Swap only the body order at the same scale. Exercise both landing contacts
+  // and the 9 cm seat offset independently of the order and scale changes.
+  for (const landing of [true, false]) rows.push(check(landing, 1, true, false, true));
+  rows.push(check(true, 1, true, false, false, true), check(false, 1, true, false, false, false, 0.09));
   const detail: string = JSON.stringify(rows);
-  for (const { scale, limited, positions, errors } of rows) {
+  for (const { scale, limited, back, positions, errors } of rows) {
     assert.deepEqual(errors, [], detail);
     for (const { x, y, z } of positions) {
       const width = limited ? 0.027 * scale : 0;
-      assert.ok(Math.abs(x) <= width + 0.001 && Math.abs(z) <= width + 0.001, detail);
+      assert.ok(Math.abs(x) <= width + 0.001 && Math.abs(z + back) <= width + 0.001, detail);
       assertNear(y, 0, detail);
     }
   }

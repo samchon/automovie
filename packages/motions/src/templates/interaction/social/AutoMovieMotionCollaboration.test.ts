@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -201,13 +201,6 @@ describe("Work of several bodies", (): void => {
     }
   });
 
-  test("covers a two-change relay line, bearings/balanced stance, carry, returns, and closing members", (): void => {
-    const { played, detail } = playTwoChanges();
-    assertNear(distanceOf(played.frame("bucket", "middle", 4.3).position, { x: 0, y: 0.64, z: 1.75 }), 0, `bucket passed across 2 changes to goal, ${detail}`);
-    assertNear(distanceOf(played.frame("one", "tip", 2.2).position, BACK1), 0, `first holder returned, ${detail}`);
-    assertNear(distanceOf(played.frame("three", "tip", played.second("relay/end")).position, BACK3), 0, `last holder returned, ${detail}`);
-  });
-
   test("a holder comes at the asked second, whether or not a member closes behind it, it carries the thing on and its begin is free", (): void => {
     const choices: readonly (readonly [closing: boolean, carrying: boolean, free: boolean])[] = [false, true].flatMap((free) =>
       [false, true].flatMap((carrying) => [false, true].map((closing) => [closing, carrying, free] as const)));
@@ -222,44 +215,65 @@ describe("Work of several bodies", (): void => {
       const { limits, rounds } = played.report;
       return {
         closing, carrying, free, contact: played.second("lifts/contact"), lifts: played.second("lifts/lifts"),
+        gaps: [0.6, 0.75, ...(carrying ? [1.15] : [])].flatMap((second) =>
+          (["left", "right"] as const).map((side) => distanceOf(
+            played.frame("one", "tip", second, side).position, played.frame("bucket", "top", second, side).position,
+          ))),
         errors: errors.map(({ reason }) => reason), rounds, limits: limits.filter(({ answer }) => answer.outcome.type !== "met"),
       };
     });
     // The far bar of the finger starts 10 degrees below level and meets the edge of the bucket at 37.1. From rest to
     // rest in 0.15 s that needs at least 4 * 27.1 / 0.15^2 = 4818 of the 7200 degrees per second squared of its joint.
     const detail: string = JSON.stringify(rows);
-    for (const { contact, lifts } of rows) {
+    for (const { contact, lifts, gaps, errors, limits } of rows) {
       assertNear(contact, 0.6, `contact, ${detail}`);
       assertNear(lifts, 0.75, `lift, ${detail}`);
+      assert.deepEqual(errors, [], detail);
+      assert.deepEqual(limits, [], detail);
+      for (const gap of gaps) assertNear(gap, 0, `the hand holds the bucket, ${detail}`);
     }
   });
 
-  test("an arm that gives a thing away goes on from its pose, within its joint speed, and returns when its own return ends", (): void => {
-    const { played, detail } = playTwoChanges();
-    const { motion, reader } = played;
-    const secondOf = (...path: readonly string[]): number => {
-      const found = motion.instants.filter(({ statement }): boolean => statement.path.slice(-path.length).join("/") === path.join("/"));
-      assert.equal(found.length, 1, `${path.join("/")} is one moment, ${detail}`);
-      return found[0]!.second ?? assert.fail(`${path.join("/")} has no second, ${detail}`);
-    };
-    const back: number = secondOf("returns0", "end");
-    const index: number = motion.bodies.findIndex(({ id }): boolean => id === "one");
-    const rows = [secondOf("item0Step1", "offered"), secondOf("item0Step1", "leaves"), back].map((second: number) => {
-      const [before, after] = (["left", "right"] as const).map((side) => {
-        const state = reader.read({ second, side, rates: true }).bodies[index];
-        assert.ok(state?.type === "present" && state.rates !== null);
-        return { values: [...state.values], rates: [...state.rates], miss: distanceOf(played.frame("one", "tip", second, side).position, BACK1) };
-      });
-      return { second, before: before!, after: after! };
+  describe("Two changes of holder", () => {
+    let two: ReturnType<typeof playTwoChanges>;
+    beforeAll(() => {
+      two = playTwoChanges();
     });
-    const trace: string = JSON.stringify(rows);
-    for (const { second, before, after } of rows)
-      for (const [place, { of }] of motion.bodies[index]!.rig.coordinates.entries()) {
-        // The staging of these acts states half a degree, and every joint of a reacher 720 degrees per second.
-        assertNear(after.values[place]!, before.values[place]!, `${of} at ${second}, ${trace}`, 0.5);
-        for (const { rates } of [before, after]) assert.ok(Math.abs(rates[place]!) <= 720, `speed of ${of} at ${second}, ${trace}`);
-      }
-    for (const { miss } of [rows[2]!.before, rows[2]!.after]) assertNear(miss, 0, `first holder at the end of its own return, ${trace}`);
+
+    test("covers a two-change relay line, bearings/balanced stance, carry, returns, and closing members", (): void => {
+      const { played, detail } = two;
+      assertNear(distanceOf(played.frame("bucket", "middle", 4.3).position, { x: 0, y: 0.64, z: 1.75 }), 0, `bucket passed across 2 changes to goal, ${detail}`);
+      assertNear(distanceOf(played.frame("one", "tip", 2.2).position, BACK1), 0, `first holder returned, ${detail}`);
+      assertNear(distanceOf(played.frame("three", "tip", played.second("relay/end")).position, BACK3), 0, `last holder returned, ${detail}`);
+    });
+
+    test("an arm that gives a thing away goes on from its pose, within its joint speed, and returns when its own return ends", (): void => {
+      const { played, detail } = two;
+      const { motion, reader } = played;
+      const secondOf = (...path: readonly string[]): number => {
+        const found = motion.instants.filter(({ statement }): boolean => statement.path.slice(-path.length).join("/") === path.join("/"));
+        assert.equal(found.length, 1, `${path.join("/")} is one moment, ${detail}`);
+        return found[0]!.second ?? assert.fail(`${path.join("/")} has no second, ${detail}`);
+      };
+      const back: number = secondOf("returns0", "end");
+      const index: number = motion.bodies.findIndex(({ id }): boolean => id === "one");
+      const rows = [secondOf("item0Step1", "offered"), secondOf("item0Step1", "leaves"), back].map((second: number) => {
+        const [before, after] = (["left", "right"] as const).map((side) => {
+          const state = reader.read({ second, side, rates: true }).bodies[index];
+          assert.ok(state?.type === "present" && state.rates !== null);
+          return { values: [...state.values], rates: [...state.rates], miss: distanceOf(played.frame("one", "tip", second, side).position, BACK1) };
+        });
+        return { second, before: before!, after: after! };
+      });
+      const trace: string = JSON.stringify(rows);
+      for (const { second, before, after } of rows)
+        for (const [place, { of }] of motion.bodies[index]!.rig.coordinates.entries()) {
+          // The staging of these acts states half a degree, and every joint of a reacher 720 degrees per second.
+          assertNear(after.values[place]!, before.values[place]!, `${of} at ${second}, ${trace}`, 0.5);
+          for (const { rates } of [before, after]) assert.ok(Math.abs(rates[place]!) <= 720, `speed of ${of} at ${second}, ${trace}`);
+        }
+      for (const { miss } of [rows[2]!.before, rows[2]!.after]) assertNear(miss, 0, `first holder at the end of its own return, ${trace}`);
+    });
   });
 });
 

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieFrameOffset, IAutoMovieQuaternion, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -62,7 +62,7 @@ describe("One reach on bodies of every kind", (): void => {
   test.each([4, 5])("the teeth of an excavator come to a place with a pitch, asked for at %d s", (arrives): void => {
     const [radius, height, pitch, swing] = [7, 1, -60, 25];
     const aside: number = (swing * Math.PI) / 180;
-    const place: IAutoMovieVector3 = { x: radius * Math.sin(aside), y: height, z: radius * Math.cos(aside) };
+    const place: IAutoMovieVector3 = { x: radius * AutoMovieGeometryMath.sin(aside), y: height, z: radius * AutoMovieGeometryMath.cos(aside) };
     // Turned by the swing first and then lifted by the pitch, as the bucket is.
     const [about, across]: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion] = [rotatedBy("y", swing), rotatedBy("x", -pitch)];
     const target: IAutoMovieFrameOffset = {
@@ -114,13 +114,17 @@ describe("One reach on bodies of every kind", (): void => {
     });
     const [still, moving] = arrivals;
     assert.ok(still !== undefined && moving !== undefined);
-    const course: string = JSON.stringify([still, moving].map((played) => ({
+    const course = (): string => JSON.stringify([still, moving].map((played) => ({
       lift: Array.from({ length: 16 }, (_, step) => Number(played.value("arm", "lift", step / 10).toFixed(3))),
       ahead: [0, 0.25, 0.5, 1].map((second) => played.frame("box", null, second).position.z - played.frame("arm", null, second).position.z),
       arrival: played.second("goes/arrival"),
     })));
     for (const second of [0.25, 0.5, 0.75, 1, 1.4]) {
-      for (const joint of ["turn", "lift", "bend"]) assertNear(moving.value("arm", joint, second), still.value("arm", joint, second), `${joint} at ${second}: ${course}`, 0.1);
+      for (const joint of ["turn", "lift", "bend"]) {
+        const actual = moving.value("arm", joint, second);
+        const expected = still.value("arm", joint, second);
+        if (!(Math.abs(actual - expected) <= 0.1)) assertNear(actual, expected, `${joint} at ${second}: ${course()}`, 0.1);
+      }
     }
   });
 

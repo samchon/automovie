@@ -32,16 +32,16 @@ const PLACE: IAutoMovieVector3 = { x: 0, y: 3, z: 7 };
 const [HALF, ARRIVES, SECONDS] = [0.3, 6.5, 8] as const;
 
 /** Hand a load from hook to hook, with this hold of the receiver. */
-function pass(hold?: IAutoMovieDirections): ReturnType<typeof drawActs> {
+function pass(hold?: IAutoMovieDirections, fixed: boolean = false, seconds: number = SECONDS): ReturnType<typeof drawActs> {
   const thing: IAutoMovieStagingBody = {
     ...placeBox({ id: "load", half: { x: HALF, y: HALF, z: HALF }, mass: 0.3, at: ORIGIN }),
     // Its top lies on the site of the giver, face to face.
     start: { in: GIVER, place: { position: { x: 0, y: HALF, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } } },
   };
   return drawActs({
-    seconds: SECONDS, bodies: [...HOOKS, thing],
+    seconds, bodies: [...HOOKS, thing],
     statements: [AutoMovieMotionContact.handOver({
-      id: "pass", from: STAGE_START, arrives: ARRIVES, overlap: 0.2, lasts: null, stance: UNSTATED,
+      id: "pass", from: STAGE_START, arrives: fixed ? { ...STAGE_START, offset: ARRIVES } : ARRIVES, overlap: 0.2, lasts: null, stance: UNSTATED,
       giver: { a: GIVER, b: { type: "offset", from: onPart("load", "top"), by: { position: ORIGIN, rotation: { x: 0, y: 0, z: 1, w: 0 } } } },
       receiver: { a: RECEIVER, b: onPart("load", "bottom"), ...(hold === undefined ? {} : { hold }) },
       place: { frame: onPart("load", "middle"), target: worldAt(PLACE) },
@@ -49,9 +49,10 @@ function pass(hold?: IAutoMovieDirections): ReturnType<typeof drawActs> {
   });
 }
 
-test("a load goes from hook to hook without a gap", (): void => {
+test.each([["preferred", 5], ["fixed", 1], ["fixed", 5], ["preferred", SECONDS - ARRIVES]] as const)(
+  "a load goes from hook to hook without a gap on a %s clock with %d seconds remaining", (clock, after): void => {
   const kept = { type: "kept", at: { type: "instant", id: "pass/contact" } } as const;
-  const { played, errors } = pass({ turnX: kept, turnY: kept, turnZ: kept });
+  const { played, errors } = pass({ turnX: kept, turnY: kept, turnZ: kept }, clock === "fixed", ARRIVES + after);
   assert.deepEqual(errors.map(({ reason }) => reason), []);
   const [contact, parts] = [played.second("pass/contact"), played.second("pass/parts")];
   assertNear(contact, ARRIVES, "the receiver has it");
@@ -60,19 +61,23 @@ test("a load goes from hook to hook without a gap", (): void => {
   const gap = (hook: IAutoMovieFrameBody, face: string, second: number, side: "left" | "right"): number =>
     distanceOf(played.frame(hook.body, hook.frame!, second, side).position, played.frame("load", face, second, side).position);
   // The giver has it from the begin on and the receiver to the end.
-  for (const [second, side] of [[0, "right"], [2, "left"], [contact, "right"], [parts, "left"]] as const)
+  for (const [second, side] of [[0, "right"], [2, "left"]] as const)
     assertNear(gap(GIVER, "top", second, side), 0, `giver at ${second}`);
-  for (const [second, side] of [[contact, "right"], [parts, "left"], [parts, "right"], [SECONDS, "left"]] as const)
-    assertNear(gap(RECEIVER, "bottom", second, side), 0, `receiver at ${second}`);
+  assertNear(gap(RECEIVER, "bottom", ARRIVES + after, "left"), 0, "receiver at the end");
+  for (const second of [contact, parts])
+    for (const edge of ["left", "right"] as const) {
+      assertNear(gap(GIVER, "top", second, edge), 0, `giver at ${second} on the ${edge}`);
+      assertNear(gap(RECEIVER, "bottom", second, edge), 0, `receiver at ${second} on the ${edge}`);
+    }
   // The load is at one place on both sides of each change.
   for (const second of [contact, parts])
     assertNear(distanceOf(played.frame("load", null, second, "left").position, played.frame("load", null, second).position), 0, `change at ${second}`);
 });
 
-test("two hooks that cannot come to one attitude are told", (): void => {
+test.each([["preferred", SECONDS], ["preferred", ARRIVES + 5], ["fixed", ARRIVES + 5]] as const)("two hooks that cannot come to one attitude are told on a %s clock ending at %d s", (clock, end): void => {
   // A hold that is not stated keeps all six directions, so both hooks need one heading. The machines face each
   // other, so one of them would have to reach the load from 6 m behind itself.
-  const reasons: readonly string[] = pass().errors.map(({ reason }) => reason);
+  const reasons: readonly string[] = pass(undefined, clock === "fixed", end).errors.map(({ reason }) => reason);
   for (const name of ["given", "taken"])
     assert.ok(reasons.some((reason) => reason.startsWith(`The relation pass/way/${name} is missed by`)), JSON.stringify(reasons));
 });
