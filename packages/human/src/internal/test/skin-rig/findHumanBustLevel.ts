@@ -35,7 +35,7 @@ export function findHumanBustLevel({ cut, stated, neck, low, high, owner, axisAt
   readonly owner?: (face: number) => string;
   /** For separate sketches the trunk alone carries the chest. */
   readonly belongs?: (face: number) => boolean;
-  readonly record?: (height: number, face: number, length: number) => void;
+  readonly record?: (height: number, face: number, length: number, side: IAutoMovieVector3, point: IAutoMovieVector3) => void;
 }): number {
   const round: ReturnType<typeof findHumanSkinTape> = findHumanSkinTape(cut(neck, UP), neck, { left: LEFT, front: FRONT, up: UP });
   if (round === null) throw new Error(`No neck skin at ${JSON.stringify(neck)}.`);
@@ -96,7 +96,7 @@ export function findHumanBustLevel({ cut, stated, neck, low, high, owner, axisAt
   }
   const found = accepted.find(({ point }) => point.y === value);
   if (!found) throw new Error(`No tape within ${TAPE} mm at height ${value}.`);
-  record?.(value, found.face, found.length);
+  record?.(value, found.face, found.length, side, found.point);
   return value;
 }
 

@@ -78,17 +78,20 @@ export function readHumanSkinMeasures(input: {
 
   // The index of each crossed triangle stays with its chord. Read only the
   // final sections, never another cut or a second search for a maximum.
+  function describe(name: string, section: string): void {
+    if (!input.sections) return;
+    const prior = input.sections.get(name);
+    input.sections.set(name, prior ? `${prior} / ${section}` : section);
+  }
   function record(name: Measure, height: number, faces: readonly number[]): void {
     if (!input.surface || !input.sections) return;
     const { owners, coordinates } = input.surface;
-    const { sections } = input;
     const names = new Set<string>();
     for (const face of faces)
       for (let corner = 0; corner < 3; ++corner)
         names.add(owners[coordinates[3 * indices[3 * face + corner]!]!]!);
     const section = `y=${height.toFixed(2)}, ${faces.length} chords, ${[...names].join("+")}`;
-    const prior = sections.get(name);
-    sections.set(name, prior ? `${prior} / ${section}` : section);
+    describe(name, section);
   }
   /** Tape round the skin nearest to a point, across a way. That of a limb leaves out the outlines that reach over the median, as the trunk's does. */
   function tape(point: IAutoMovieVector3, normal: IAutoMovieVector3, name?: Measure, limb: boolean = false): ISection {
@@ -224,8 +227,8 @@ export function readHumanSkinMeasures(input: {
   const crotch: number = Math.min(...median.map(([a]) => a.y).filter((y) => y > knee!.y));
   if (input.sections) {
     record("inseam", crotch, median.filter(([a]) => a.y === crotch).map(([, , face]) => face));
-    if (neckBack) input.sections.set("neckBaseCircumference",
-      `back y=${neckBack.y.toFixed(2)}, side y=${(low + stated.sideNeckPointHeight).toFixed(2)}`);
+    if (neckBack) describe("neckBaseCircumference",
+      `back y=${neckBack.y.toFixed(2)}, side y=${(low + stated.sideNeckPointHeight).toFixed(2)}, z=${neckBack.z}, cut=${JSON.stringify(base)}`);
   }
   // Thigh girth is taken on one separated thigh strictly below the crotch (ANSUR II #88).
   const thighMid: number = mix(knee!, at("leftUpperLeg"), 0.5).y;
@@ -253,13 +256,32 @@ export function readHumanSkinMeasures(input: {
   const heelIn = (plane: IHumanMeasurePlane, name?: Measure): number => {
     const ways: number[] = tapeIn(plane, name).points
       .map((point) => V.subtract(point, ankle!)).filter((off) => V.dot(off, footUnit) <= 0).map((off) => V.dot(off, acrossFoot));
-    return Math.max(...ways) - Math.min(...ways);
+    const far: number = Math.max(...ways);
+    const near: number = Math.min(...ways);
+    if (name && input.sections) describe("heel jaws", `level ${plane.point[1]}, across ${near} to ${far} mm, ${ways.length} points behind the ankle`);
+    return far - near;
   };
   const heel = read("heelBreadth", () => heelIn(seekHumanMeasure(HUMAN_MEASURE_RANGES.heelBreadth({ ...stance, floor: low }), heelIn), "heelBreadth"));
 
   // Before the parts are joined the foot has an outline of its own inside that of the leg. The jaws close on both.
   const ankles: readonly IHumanSkinContour[] = cut(ankle!, UP).filter(({ points }) => points.every(({ x }) => x > 0));
   record("bimalleolarBreadth", ankle!.y, ankles.flatMap(({ faces }) => [...faces]));
+  const jaws = (degrees: number, first: IAutoMovieVector3, last: IAutoMovieVector3): void => {
+    const owner = (point: IAutoMovieVector3): string => {
+      const line = ankles.find(({ points }) => points.includes(point));
+      if (!line) return "joint";
+      if (!surface) return `contour ${ankles.indexOf(line)}`;
+      const index = line.points.indexOf(point);
+      const names = new Set<string>();
+      for (const [i, chord] of line.chords.entries()) {
+        if (!chord.includes(index)) continue;
+        const face = line.faces[i]!;
+        for (let j = 0; j < 3; ++j) names.add(surface.owners[surface.coordinates[3 * indices[3 * face + j]!]!]!);
+      }
+      return [...names].join("+");
+    };
+    describe("ankle jaws", `${degrees} degrees, ${owner(first)} ${JSON.stringify(first)}, ${owner(last)} ${JSON.stringify(last)}`);
+  };
 
   const seatSection = seat === undefined ? undefined : read("hipCircumference", () => hipAt(seat, "hipCircumference"));
 
@@ -304,7 +326,7 @@ export function readHumanSkinMeasures(input: {
     calfCircumference: calf === undefined ? undefined : read("calfCircumference", () => leg(calf, "calfCircumference").girth),
     calfHeight: calf === undefined ? undefined : calf - low,
     ankleCircumference: read("ankleCircumference", () => leg(findHumanLevel(ankle!.y, mix(ankle!, knee!, 0.5).y, (y) => -leg(y).girth), "ankleCircumference").girth),
-    bimalleolarBreadth: read("bimalleolarBreadth", () => readHumanMalleoli(ankles.flatMap(({ points }) => points), ankle!)),
+    bimalleolarBreadth: read("bimalleolarBreadth", () => readHumanMalleoli(ankles.flatMap(({ points }) => points), ankle!, input.sections && jaws)),
     heelBreadth: heel,
     ballOfFootCircumference: read("ballOfFootCircumference", () => tapeIn(ball, "ballOfFootCircumference").girth),
     ballOfFootLength: NO_BONE,
@@ -335,16 +357,20 @@ export function readHumanSkinMeasures(input: {
   const bust = read("sideNeckToBustPoint", () => findHumanBustLevel({
     owner: surface && ((face) => [0, 1, 2].map((corner) => surface.owners[surface.coordinates[3 * indices[3 * face + corner]!]!]).join("+")),
     belongs: surface && input.separateTrunk ? (face) => surface.owners[surface.coordinates[3 * indices[3 * face]!]!] === "trunk" : undefined,
-    record: (y, face, length) => {
+    record: (y, face, length, side, point) => {
       input.onBust?.(y, face, surface?.owners[surface.coordinates[3 * indices[3 * face]!]!], length);
       record("sideNeckToBustPoint", y, [face]);
-      input.sections?.set("bust tape", `face=${face}, length=${length}, error=${length - stated.sideNeckToBustPoint} mm`);
+      if (input.sections) describe("bust tape", `face=${face}, length=${length}, error=${length - stated.sideNeckToBustPoint} mm, ${JSON.stringify(side)} to ${JSON.stringify(point)}`);
     },
     cut, stated, neck: neckAxisAt(ground + stated.sideNeckPointHeight), axisAt: neckAxisAt, low: spine.y, high: at("leftUpperArm").y,
   }));
   const waist = bust === undefined ? undefined : read("waist", () => findHumanWaistLevel(
     (height) => trunk(height).girth, mix(hips!, spine, 0.5).y, Math.min(at("chest").y, bust), stated, ground));
   const chest = bust === undefined ? undefined : read("chest", () => trunk(bust, "bustPointWidth"));
+  if (input.sections && chest) {
+    const front = chest.points.reduce((a, b) => b.z > a.z ? b : a);
+    describe("chest section", `front=${JSON.stringify(front)}, girth=${chest.girth}, width=${span(chest, "x")}, depth=${span(chest, "z")}`);
+  }
   const middle = waist && read("waistBreadth", () => trunk(waist.height, "waistBreadth"));
   const readings = {
     ...independent,

@@ -25,10 +25,15 @@ function read(cervicale: number, shoulder: number, segments: number = SEGMENTS, 
     return [a, b, b + segments, a, b + segments, a + segments];
   }).flat());
   const neckBack: IAutoMovieVector3 = { x: 0, y: cervicale, z: -RADIUS };
-  return readHumanNeckBaseGirth({
+  const tape = readHumanNeckBaseGirth({
     cut: prepareHumanSkinContours({ positions: Float64Array.from(positions), indices: Uint32Array.from(indices) }),
     neckBack, sideNeckCenter: { x: 0, y: SIDE, z: 0 },
-  }).girth;
+  });
+  assert.ok(tape.included > 0);
+  assert.ok(tape.left.x > 0 && tape.right.x < 0);
+  assert.ok(Math.abs(tape.left.y - SIDE) < 1e-9 && Math.abs(tape.right.y - SIDE) < 1e-9);
+  assert.ok(Math.abs(tape.left.z) < 1e-9 && Math.abs(tape.right.z) < 1e-9);
+  return tape.girth;
 }
 
 function near(drawn: number, expected: number): void {

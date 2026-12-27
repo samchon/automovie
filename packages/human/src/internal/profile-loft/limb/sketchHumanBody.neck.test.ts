@@ -61,6 +61,7 @@ interface INeck {
   readonly joints: Readonly<Record<string, AutoMovieVector3Tuple>>;
   readonly body: IAutoMovieHumanBodyMeasures;
   readonly trunk: IHumanSkinSketch;
+  readonly unseated: IHumanSkinSketch;
   readonly head: IHumanSkinSketch;
   /** Height at which the floor under the chin meets the throat. */
   readonly cervical: number;
@@ -121,7 +122,7 @@ function draw(params: IAutoMovieHumanParameters): INeck {
     return `face ${index} S=${sign}: ${corners.join(" | ")}`;
   };
   return {
-    joints, body, trunk, head, notes, skin, describeFace, cervical: face.landmarks.cervical[1],
+    joints, body, trunk, unseated: face.sketches.head!, head, notes, skin, describeFace, cervical: face.landmarks.cervical[1],
     chin: face.landmarks.menton[1], cut: prepareHumanSkinContours(skin),
   };
 }
@@ -223,14 +224,17 @@ function turnsOf(levels: readonly number[], read: (level: number, index: number)
 interface IStep {
   readonly level: number;
   readonly step: number;
+  readonly ends: readonly [IExtent, IExtent];
 }
 
 /** The greatest way that the back runs forward or back within one rise, from the back neck point up to the atlas. */
 function stepOf(neck: INeck): IStep {
   const { joints: { atlas }, body: { cervicaleHeight } } = neck;
-  const course: IStep[] = Array.from({ length: Math.floor(atlas![1] - cervicaleHeight) + 1 }, (_, i) =>
-    ({ level: cervicaleHeight + i, step: around(neck, cervicaleHeight + i).back }));
-  return course.slice(0, -RISE).map(({ level, step }, i): IStep => ({ level, step: Math.abs(course[i + RISE]!.step - step) }))
+  const course = Array.from({ length: Math.floor(atlas![1] - cervicaleHeight) + 1 }, (_, i) =>
+    around(neck, cervicaleHeight + i));
+  return course.slice(0, -RISE).map((start, i): IStep => ({
+    level: cervicaleHeight + i, step: Math.abs(course[i + RISE]!.back - start.back), ends: [start, course[i + RISE]!],
+  }))
     .reduce((most, one) => (one.step > most.step ? one : most));
 }
 
@@ -238,7 +242,7 @@ function stepOf(neck: INeck): IStep {
 const levelsOf = (from: number, to: number, steps: number): number[] =>
   Array.from({ length: steps + 1 }, (_, i) => from + i * (to - from) / steps);
 
-function tell(neck: INeck): string {
+function tell(neck: INeck, samples: readonly (readonly [number, IExtent])[] = []): string {
   const { joints, body, trunk, head, cervical, notes } = neck;
   const print = (extent: IExtent | null): string =>
     extent ? `${extent.side.toFixed(1)} [${extent.back.toFixed(1)}, ${extent.front.toFixed(1)}]` : "none";
@@ -246,6 +250,10 @@ function tell(neck: INeck): string {
     ...["neck", "atlas"].map((name) => `${name} ${joints[name]!.map((one) => one.toFixed(1)).join(" ")}`),
     `cervicale ${body.cervicaleHeight.toFixed(1)}, side neck ${body.sideNeckPointHeight.toFixed(1)}, suprasternale ${body.suprasternaleHeight.toFixed(1)}, under the chin ${cervical.toFixed(1)}`,
     `neck ${body.neckCircumference.toFixed(1)}, base ${body.neckBaseCircumference.toFixed(1)}`,
+    ...samples.map(([level, skin]) => {
+      const parts = [trunk, neck.unseated, head].map(({ rows }) => extentOf(sliceHumanSkin(level, [rows], [])));
+      return `y ${level}: trunk, original head, seated head, joined (side [back, front] mm) ${JSON.stringify([...parts, skin])}`;
+    }),
     ...levelsOf(body.suprasternaleHeight, joints.atlas![1], 12).map((level) => {
       const [low, high] = [trunk, head].map(({ rows }) => extentOf(sliceHumanSkin(level, [rows], [])));
       return `y ${level.toFixed(1)}: skin ${print(around(neck, level))}, trunk ${print(low!)}, head ${print(high!)}`;
@@ -280,11 +288,18 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
     const neck: INeck = drawOnce();
     const { joints: { atlas }, body } = neck;
     // From the back neck point to the atlas the nape is one hollow, and the sides from the side neck points on are another.
-    const sweep = (from: number, read: (one: IExtent) => number): string[] =>
-      turnsOf(levelsOf(from, atlas![1], 32), (level) => read(around(neck, level)));
+    const samples: [number, IExtent][] = [];
+    const sweep = (from: number, read: (one: IExtent) => number): string[] => {
+      const levels = levelsOf(from, atlas![1], 32);
+      const course = levels.map((level) => around(neck, level));
+      const extrema: number[] = [];
+      const turns = turnsOf(levels, (level, i) => read(course[i]!), extrema);
+      if (turns.length > 1) for (const i of extrema) samples.push([levels[i]!, course[i]!]);
+      return turns;
+    };
     const sides: string[] = sweep(body.sideNeckPointHeight, ({ side }) => side);
     const nape: string[] = sweep(body.cervicaleHeight, ({ back }) => -back);
-    assert.ok(sides.length <= 1 && nape.length <= 1, sides.length <= 1 && nape.length <= 1 ? undefined : `sides turn at ${sides.join(", ")}; nape turns at ${nape.join(", ")}\n${tell(neck)}`);
+    assert.ok(sides.length <= 1 && nape.length <= 1, sides.length <= 1 && nape.length <= 1 ? undefined : `sides turn at ${sides.join(", ")}; nape turns at ${nape.join(", ")}\n${tell(neck, samples)}`);
   });
 
   test("carries no roll before or behind its sides", (): void => {
@@ -316,8 +331,8 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
 
   test("has no shelf in the nape", (): void => {
     const neck: INeck = drawOnce();
-    const { level, step }: IStep = stepOf(neck);
-    assert.ok(step <= SHELF, step <= SHELF ? undefined : `the back runs ${step.toFixed(1)} mm in ${RISE} mm of height at ${level.toFixed(1)}\n${tell(neck)}`);
+    const { level, step, ends }: IStep = stepOf(neck);
+    assert.ok(step <= SHELF, step <= SHELF ? undefined : `the back runs ${step.toFixed(1)} mm in ${RISE} mm of height at ${level.toFixed(1)}\n${tell(neck, [[level, ends[0]], [level + RISE, ends[1]]])}`);
   });
 
   test("runs the throat straight up from the notch", (): void => {
@@ -326,13 +341,18 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
     // The throat ends at the middle of the neck, or below it where the join begins to round the corner to the floor under the chin.
     const high: number = Math.min(placeHumanNeckMiddle(root!, atlas!)[1], cervical - widthOf(head));
     const [from, to]: [number, number] = [around(neck, low).front, around(neck, high).front];
+    const samples: [number, IExtent][] = [];
     const off: string[] = levelsOf(low, high, 24).flatMap((level) => {
-      const { front } = around(neck, level);
+      const skin = around(neck, level);
+      const { front } = skin;
       const straight: number = from + (to - from) * (level - low) / (high - low);
-      return Math.abs(front - straight) > BUDGET || front < Math.min(from, to) - HIDDEN
-        ? [`${(front - straight).toFixed(1)} at ${level.toFixed(1)}`] : [];
+      if (Math.abs(front - straight) > BUDGET || front < Math.min(from, to) - HIDDEN) {
+        samples.push([level, skin]);
+        return [`${(front - straight).toFixed(1)} at ${level.toFixed(1)}`];
+      }
+      return [];
     });
-    assert.deepEqual(off, [], off.length ? tell(neck) : undefined);
+    assert.deepEqual(off, [], off.length ? tell(neck, samples) : undefined);
   });
 
   test("buries each end of the join more than two of its radii deep", (): void => {
@@ -368,7 +388,9 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
       }
       turned.push(`${points[0]![1] >= root![1] ? "over" : "under"} the root: ${describeFace(i)}`);
     }
-    assert.deepEqual({ turned, crossing }, { turned: [], crossing: [] });
+    assert.deepEqual({ turned, crossing }, { turned: [], crossing: [] }, turned.length || crossing.length
+      ? [`${turned.length} turned, ${crossing.length} crossing of ${skin.indices.length / 3} faces`, ...turned, ...crossing].join("\n")
+      : undefined);
   });
 
   test("has the stated girth of its base", (): void => {

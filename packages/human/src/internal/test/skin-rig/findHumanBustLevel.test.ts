@@ -62,9 +62,14 @@ test.each([false, true])("the bracket and accepted end use two pairs of cuts, re
   const marks: number[] = [];
   assert.equal(findHumanBustLevel({
     ...skin, cut, high: 52, stated: { ...stated, sideNeckToBustPoint: 52 },
-    record: (y, _, length) => marks.push(y, length),
+    record: (y, _, length, side, point) => {
+      marks.push(y, length);
+      assert.deepEqual(side, { x: 20, y: 100, z: 0 });
+      assert.deepEqual(point, { x: 8, y: 52, z: 16 });
+    },
   }), 52);
   assert.equal(cuts, 5);
+  assert.equal(marks.length, 2);
   assert.equal(marks[0], 52);
   assert.ok(Math.abs(marks[1]! - 52) <= 0.1);
   cuts = 0;
