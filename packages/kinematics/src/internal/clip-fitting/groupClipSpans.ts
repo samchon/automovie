@@ -11,31 +11,55 @@ export function groupClipSpans(
   touches: readonly IClipTouch[],
   spans: readonly IClipSpan[],
 ): readonly (readonly number[])[] {
-  const bearing = ({ entry }: IClipTouch): string => JSON.stringify([
-    entry.a,
-    entry.stands,
-    entry.support,
-    entry.scale ?? null,
-  ]);
-  const joins = (one: number, other: number): boolean => {
-    const a: IClipSpan = spans[one]!;
-    const b: IClipSpan = spans[other]!;
-    return touches[a.contact]!.link === touches[b.contact]!.link &&
-      a.during.start <= b.during.end && b.during.start <= a.during.end &&
-      bearing(touches[a.contact]!) === bearing(touches[b.contact]!);
-  };
-  const open: Set<number> = new Set(spans.keys());
-  const groups: (readonly number[])[] = [];
-  for (const first of open) {
-    const group: number[] = [first];
-    open.delete(first);
-    for (const one of group)
-      for (const other of open)
-        if (joins(one, other)) {
-          group.push(other);
-          open.delete(other);
-        }
-    groups.push(group);
+  const onSupport: Map<string, number[]> = new Map();
+  const ofTouch: (number[] | undefined)[] = [];
+  spans.forEach(({ contact }, index) => {
+    let list = ofTouch[contact];
+    if (!list) {
+      const { link, entry } = touches[contact]!;
+      const key = JSON.stringify([link, entry.a, entry.stands, entry.support, entry.scale ?? null]);
+      list = onSupport.get(key) ?? [];
+      onSupport.set(key, list);
+      ofTouch[contact] = list;
+    }
+    list.push(index);
+  });
+
+  // A gap separates groups even if the declarations were out of order.
+  const groups: number[][] = [];
+  for (const list of onSupport.values()) {
+    list.sort((a, b) => spans[a]!.during.start - spans[b]!.during.start);
+    let last = -Infinity;
+    let group: number[] = [];
+    for (const index of list) {
+      const { start, end } = spans[index]!.during;
+      if (start > last) {
+        group = [];
+        groups.push(group);
+      }
+      group.push(index);
+      last = Math.max(last, end);
+    }
   }
-  return groups;
+
+  // The first site supplies the plane's direction. Keep the original order of
+  // discovery within it, including ties, for every sum over the samples.
+  for (const group of groups) {
+    if (group.length < 2) continue;
+    group.sort((a, b) => a - b);
+    const open = new Set(group);
+    open.delete(group[0]!);
+    group.length = 1;
+    for (const one of group) {
+      if (!open.size) break;
+      const a = spans[one]!.during;
+      for (const other of open) {
+        const b = spans[other]!.during;
+        if (a.start > b.end || b.start > a.end) continue;
+        group.push(other);
+        open.delete(other);
+      }
+    }
+  }
+  return groups.sort((a, b) => a[0]! - b[0]!);
 }

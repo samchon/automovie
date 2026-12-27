@@ -21,9 +21,9 @@ import { measureFrameRate } from "./measureFrameRate";
  * Read the recording at its own seconds and between them until cubics through the samples
  * follow it.
  *
- * An interval is halved while its middle is off by more than half of an error at any
- * link that is read, and never into parts shorter than the error of time. A dense recording gets nothing here, and one with a key in each
- * second as many samples as its own interpolation needs.
+ * An interval is halved while an interior sample misses by more than half the error.
+ * A cubic can cross its chord in the middle and turn on both sides. Check the middle
+ * of each half then, and keep those readings for the children of a split.
  *
  * @param read Reads the recording at a second.
  * @param error Greatest errors in the lengths of the recording. The keys take the other half.
@@ -35,9 +35,17 @@ export function sampleClip(
   seconds: readonly IClipSecond[],
   error: IAutoMovieTolerance,
 ): readonly IClipFrame[] {
+  const cubic = (track: IClipLink["translation"]): boolean =>
+    track?.interpolation === "cubicspline" && track.times.length > 1;
+  const curved: boolean = numbers.some(({ track }) => cubic(track)) ||
+    links.some(({ used, translation, rotation, scale }) =>
+      used && (cubic(translation) || cubic(rotation) || cubic(scale)),
+    );
   let stretches: readonly IStretch[] = seconds.map(({ time, jumps }) => ({
     frame: read(time, jumps),
     middle: null,
+    left: null,
+    right: null,
     dirty: true,
   }));
   for (;;) {
@@ -56,29 +64,31 @@ export function sampleClip(
       const { frame } = stretch;
       const to: IClipFrame | undefined = frames[index + 1];
       const half: number = to ? (to.time - frame.time) / 2 : 0;
-      if (!to || frame.jumps || half < error.time) {
-        next.push({ frame, middle: stretch.middle, dirty: false });
+      const middle: number = frame.time + half;
+      if (!to || frame.jumps || half < error.time || middle <= frame.time || middle >= to.time) {
+        stretch.dirty = false;
+        next.push(stretch);
         splitPrev = false;
         return;
       }
-      if (!stretch.dirty) {
-        next.push({ frame, middle: stretch.middle, dirty: splitPrev });
+      const misses = (sample: IClipFrame): boolean =>
+        differs(links, numbers, frame, rate(index), sample, to, rate(index + 1), error);
+      if (!stretch.dirty || !(
+        misses(stretch.middle ??= read(middle, false)) ||
+        (curved && (
+          misses(stretch.left ??= read(frame.time + (middle - frame.time) / 2, false)) ||
+          misses(stretch.right ??= read(middle + (to.time - middle) / 2, false))
+        ))
+      )) {
+        stretch.dirty = splitPrev;
+        next.push(stretch);
         splitPrev = false;
         return;
       }
-      stretch.middle ??= read(frame.time + half, false);
-      if (
-        !differs(links, numbers, frame, rate(index), stretch.middle, to, rate(index + 1), error)
-      ) {
-        next.push({ frame, middle: stretch.middle, dirty: splitPrev });
-        splitPrev = false;
-        return;
-      }
-      // Splitting invalidates this stretch's two children plus its immediate left and right neighbours.
       if (next.length > 0) next[next.length - 1]!.dirty = true;
       next.push(
-        { frame, middle: null, dirty: true },
-        { frame: stretch.middle, middle: null, dirty: true },
+        { frame, middle: stretch.left, left: null, right: null, dirty: true },
+        { frame: stretch.middle, middle: stretch.right, left: null, right: null, dirty: true },
       );
       splitPrev = true;
     });
@@ -91,10 +101,12 @@ export function sampleClip(
 interface IStretch {
   readonly frame: IClipFrame;
   middle: IClipFrame | null;
+  left: IClipFrame | null;
+  right: IClipFrame | null;
   dirty: boolean;
 }
 
-/** Whether the cubics between two samples miss the one in their middle. */
+/** Whether the cubics between two samples miss a reading between them. */
 function differs(
   links: readonly IClipLink[],
   numbers: readonly IClipNumber[],
