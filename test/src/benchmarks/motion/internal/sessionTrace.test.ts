@@ -454,9 +454,10 @@ test("session accounting compares publication before finding the first differenc
   assert.match(compareSessions(run(true), run(false))[0]!, /publication\[0\]\.success/u);
 });
 
-test("session accounting observes actual published requests through equal origins, a failed edit and closure", () => {
+/** A free root must move to reach the chosen target. No rig lookup is needed. */
+function stageChoices(): IAutoMovieStaging {
   const zero = { x: 0, y: 0, z: 0 };
-  const staging: IAutoMovieStaging = {
+  return {
     type: "staging", id: "choices",
     gravity: { x: 0, y: -9.81, z: 0 }, clearance: null,
     tolerance: { distance: 0.001, time: 0.001, angle: 1 },
@@ -480,11 +481,20 @@ test("session accounting observes actual published requests through equal origin
       ] },
     ],
   };
+}
+
+test("session accounting observes actual published requests through equal origins, a failed edit and closure", () => {
+  const staging = stageChoices();
   const owner = new compiler.AutoMovieCompiler();
   const readers = keepSessionReaders();
   let retained: ReturnType<typeof readSession>["read"];
   let first: IMotionRow | undefined;
-  const request = (session: compiler.AutoMovieCompiler, value: sessionRequests.Value, add: boolean) => {
+  const request = (
+    session: compiler.AutoMovieCompiler,
+    value: sessionRequests.Value,
+    add: boolean,
+    alternatives: string[] = [staging.id],
+  ) => {
     const input = editSession(staging, "limb", value, sdkTrot);
     const trace = sessionTrace();
     trace.record("input", input);
@@ -496,6 +506,7 @@ test("session accounting observes actual published requests through equal origin
       assert.deepEqual(read.findings, [...read.result.errors, ...(read.result.warnings ?? [])]);
       if (value === "unpublished") {
         assert.equal(read.result.value, null);
+        assert.deepEqual(read.result.errors[0]?.feasible, { kind: "alternatives", values: alternatives });
         assert.equal(read.read, undefined);
         assert.deepEqual(trace.reads("reader"), []);
       } else {
@@ -510,8 +521,23 @@ test("session accounting observes actual published requests through equal origin
     for (const value of ["first", "other", "detached", "moved", "missing", "unpublished", "first"] as const) {
       const fresh = new compiler.AutoMovieCompiler();
       try {
+        // A failed motion still publishes its declaration. An unknown name
+        // exposes the other names in the session, in declaration order.
+        let empty: IMotionRow | undefined;
+        if (value === "unpublished") {
+          const blank = new compiler.AutoMovieCompiler();
+          try {
+            empty = request(blank, value, true, []).row;
+          } finally {
+            blank.close();
+          }
+          const added = fresh.add(editSession(staging, "limb", "missing", sdkTrot));
+          assert.ok(added.success && added.value);
+        }
         const reference = request(fresh, value, true);
         const current = request(owner, value, first === undefined);
+        if (empty)
+          assert.match(compareSessions(empty, current.row, "fresh")[0]!, /answer\.errors\[0\]\.feasible\.values/u);
         assert.deepEqual(compareSessions(reference.row, current.row, "fresh"), []);
         if (value === "other") assert.deepEqual(compareSessions(first!, current.row, "reader"), []);
         assert.deepEqual(current.findings, reference.findings);
