@@ -13,6 +13,7 @@ import type {
   IAutoMovieHumanProducts,
   IAutoMovieMesh,
   IAutoMovieModel,
+  IAutoMovieRigJoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { afterAll, beforeAll, describe, test } from "vitest";
@@ -242,13 +243,59 @@ describe("the polygon man as a model of its own", () => {
     }
   });
 
+  test("a face adds marks that follow the eyes and the weights of the same person", () => {
+    const bare = read(person);
+    const drawn = read(person, { face: true });
+    assert.deepEqual(drawn.parts.slice(0, bare.parts.length), bare.parts);
+    const marks = drawn.parts.slice(bare.parts.length);
+    assert.equal(marks.length, 8);
+    assert.ok(marks.every(({ id, attachedBone }) => id.startsWith("face.") && attachedBone === "head"));
+    const rig = compiler.model.product(person, { type: "rig" });
+    assert.ok(rig.success);
+    // A staging plays the rig of the person, so whatever a mark follows is the same in both.
+    for (const own of [drawn.rig!.rig, rig.value]) {
+      const named: ReadonlySet<string> = new Set([
+        ...own.channels!.map(({ id }) => id),
+        ...own.joints!.flatMap(({ id, motion }) => motion.type === "axes" ? motion.axes.map((axis) => `${id}.${axis.id}`) : []),
+      ]);
+      for (const { geometry } of marks) {
+        assert.ok(geometry.type === "mesh");
+        for (const { weight } of geometry.mesh.targets ?? [])
+          for (const { coordinate: { of, axis } } of weight!.factors)
+            assert.ok(named.has(axis === undefined ? of : `${of}.${axis}`), `${of} ${axis}`);
+      }
+    }
+    for (const eye of ["leftEye", "rightEye"]) {
+      const own: IAutoMovieRigJoint = drawn.rig!.rig.joints!.find(({ id }) => id === eye)!;
+      const whole: IAutoMovieRigJoint = rig.value.joints!.find(({ id }) => id === eye)!;
+      assert.deepEqual(own.motion, whole.motion);
+      assert.ok(V.distance(own.frame.position, whole.frame.position) < 1e-12);
+    }
+    // The pupil stands ahead of the eye that it shows.
+    const middle = (id: string): IAutoMovieVector3 => {
+      const { corners } = placePolygonPart(drawn, id);
+      return V.scale(corners.reduce((sum, one) => V.add(sum, one), { x: 0, y: 0, z: 0 }), 1 / corners.length);
+    };
+    const joints = compiler.model.product(person, { type: "humanoid" });
+    assert.ok(joints.success);
+    for (const side of ["left", "right"]) {
+      const [x, y] = joints.value.joints.find(({ bone }) => bone === `${side}Eye`)!.position;
+      const pupil = middle(`face.pupil.${side}`);
+      assert.ok(Math.abs(pupil.x - x) < 2e-3 && Math.abs(pupil.y - y) < 1e-3, `${side} ${pupil.x - x} ${pupil.y - y}`);
+    }
+    // The marks lie in the head and may no more enter a hand than the head does.
+    assert.ok(drawn.fits!.some(({ parts, depth }) => depth === undefined && parts.includes("head") && parts.includes("face.nose")));
+    assert.ok(drawn.fits!.some(({ parts, depth }) => depth !== undefined && parts.includes("face.nose") && parts.includes("leftHand")));
+  });
+
   test("a body whose contacts are unknown is drawn without fits", () => {
     const { value } = humanPolygonModel({
       bones: model.rig!.rig.links.slice(0, 1).map(({ id }) => ({
         bone: id, parent: null,
         rest: { translation: { x: 0, y: 1, z: 0 }, rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 } },
       })),
-      modules: [], attachments: [], figure: { pressed: "chest", head: "head" }, depth: 0.2, contacts: null, look: undefined,
+      modules: [], attachments: [], figure: { pressed: "chest", head: "head" }, depth: 0.2, contacts: null,
+      eyeTurn: undefined, look: undefined,
     });
     assert.deepEqual([value.fits, value.outputs, value.rig!.rig.channels], [undefined, undefined, undefined]);
     assert.equal(value.rig!.root.position.y, 1);

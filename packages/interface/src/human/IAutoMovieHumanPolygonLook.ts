@@ -1,6 +1,6 @@
 /**
  * How the polygon man of a person is dressed for a picture. Nothing here changes the
- * body, its joints or what it touches. Omitted, it is bald and of light clay.
+ * body or its joints. Omitted, it is bald, without a face and of light clay.
  */
 export interface IAutoMovieHumanPolygonLook {
   /**
@@ -8,6 +8,12 @@ export interface IAutoMovieHumanPolygonLook {
    * the clay. A name that no part has colours nothing, and a warning tells it.
    */
   readonly colors?: Readonly<Record<string, string>>;
+
+  /**
+   * Whether the head has a drawn face: eyes, brows, a nose and a mouth. They follow the
+   * weights of the face and the turns of the eyes in the rig of the person. Omitted, none.
+   */
+  readonly face?: boolean;
 
   /** Coarse hair on the head. Omitted, none. */
   readonly hair?: IAutoMovieHumanPolygonLook.IHair;

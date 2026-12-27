@@ -409,7 +409,7 @@ export function installHumanModel(
   >({
     name: "human.polygonModel",
     execute: (context, key) => {
-      const { look, ...profile } = key.input;
+      const { look, eyeTurn, ...profile } = key.input;
       const drawn = polygonParts(context, profile);
       if (!drawn.success) return drawn;
       const { person, bones, parts, extra } = drawn.value;
@@ -426,6 +426,7 @@ export function installHumanModel(
         // A ring states half of its depth.
         depth: 2 * sections.find(({ bone }) => bone === figureParts.pressed)!.rings[0]!.depth,
         contacts: met.success ? met.value : null,
+        eyeTurn,
         look,
       });
       return { success: true, value, warnings: [
@@ -1024,8 +1025,12 @@ export function installHumanModel(
                 ...drawing(member, rig.value),
                 branches: branches?.length ? branches : undefined,
                 jointRanges: member.child("parameters")?.child("body")?.child("jointRanges")?.value,
-                look: look?.colors || look?.hair ? {
+                // Only the marks of a face follow the eyes.
+                eyeTurn: look?.face
+                  ? member.child("parameters")?.child("head")?.child("face")?.child("eyeTurn")?.value : undefined,
+                look: look?.colors || look?.hair || look?.face ? {
                   ...(look.colors && { colors: look.colors }), ...(look.hair && { hair: look.hair }),
+                  ...(look.face && { face: true }),
                 } : undefined,
               } });
               return draw.success
@@ -1269,6 +1274,7 @@ interface IPolygonParts {
 }
 
 interface IPolygonModel extends IPolygonProfile {
+  readonly eyeTurn: IAutoMovieHumanEyeTurn | undefined;
   readonly look: IAutoMovieHumanPolygonLook | undefined;
 }
 

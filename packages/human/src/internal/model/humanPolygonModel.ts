@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModelProvider,
+  IAutoMovieHumanEyeTurn,
   IAutoMovieHumanPolygonLook,
   IAutoMovieHumanProducts,
   IAutoMovieMaterial,
@@ -16,7 +17,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { figureFace } from "../figure-face/figureFace";
 import { chestChannel } from "../figure-rig/chestChannel";
+import { eyeAxes } from "../figure-rig/eyeAxes";
+import { figureChannels } from "../figure-rig/figureChannels";
 import type { IHumanFigureParts } from "./IHumanFigureParts";
 import type { IHumanPolygonContacts } from "./IHumanPolygonContacts";
 import { facetHumanPolygon } from "./facetHumanPolygon";
@@ -32,7 +36,7 @@ import { humanPolygonHair } from "./humanPolygonHair";
  * presses has its frame at its back, which stays where it is while the front gives way.
  */
 export function humanPolygonModel(
-  { bones, modules, attachments, figure, depth, contacts, look }: humanPolygonModel.IInput,
+  { bones, modules, attachments, figure, depth, contacts, eyeTurn, look }: humanPolygonModel.IInput,
 ): humanPolygonModel.IOutput {
   const warnings: humanPolygonModel.IOutput["warnings"] = [];
   const frames: Map<string, IAutoMovieRigidTransform> = new Map();
@@ -79,6 +83,19 @@ export function humanPolygonModel(
   const head: IAutoMovieModelPart | undefined = parts.find(
     ({ id }) => id === figure.head,
   );
+  const eyes: ReadonlyMap<string, IAutoMovieVector3> = new Map(
+    EYES.flatMap((eye) => {
+      const frame = frames.get(eye);
+      return frame === undefined || head === undefined ? [] : [[
+        eye, R.prepareLocalPoint(frames.get(head.attachedBone!)!)(frame.position),
+      ]];
+    }),
+  );
+  const [left, right] = EYES.map((eye) => eyes.get(eye));
+  const face = look?.face && head?.geometry.type === "mesh"
+    ? figureFace(head.geometry.mesh, left && right ? { left, right } : null)
+    : null;
+  if (face) parts.push(...face.parts);
   if (look?.hair && head?.geometry.type === "mesh") {
     let hair: IAutoMovieHumanPolygonLook.IHair = look.hair;
     if (hair.bun && !(hair.bun.radius > 0)) {
@@ -100,6 +117,10 @@ export function humanPolygonModel(
   const channel: IAutoMovieRigChannel | undefined = front && chestChannel(
     Array.from(front.positions).filter((_, i) => i % 3 === 2),
   );
+  const channels: readonly IAutoMovieRigChannel[] = [
+    ...(face ? figureChannels(left !== undefined && right !== undefined) : []),
+    ...(channel ? [channel] : []),
+  ];
   return {
     warnings,
     value: {
@@ -107,7 +128,7 @@ export function humanPolygonModel(
       name: "human",
       origin: "generated",
       parts,
-      materials: [...materials.values()],
+      materials: [...materials.values(), ...face?.materials ?? []],
       rig: {
         root: frames.get(bones.find(({ parent }) => parent === null)!.bone)!,
         rig: {
@@ -117,9 +138,10 @@ export function humanPolygonModel(
           joints: bones.flatMap(({ bone, parent, rest }) => parent === null ? [] : [{
             id: bone, parent, child: bone,
             frame: { position: rest.translation, rotation: rest.rotation },
-            motion: { type: "axes" as const, axes: [] },
+            // What a mark of the face follows has to be named in the rig that carries it.
+            motion: { type: "axes" as const, axes: face && isEye(bone) ? eyeAxes(bone, eyeTurn) : [] },
           }]),
-          ...(channel && { channels: [channel] }),
+          ...(channels.length && { channels }),
         },
       },
       ...(channel && {
@@ -129,7 +151,9 @@ export function humanPolygonModel(
           to: { type: "scale" as const, part: figure.pressed, axis: "z" as const },
         }],
       }),
-      ...(contacts && { fits: fitsOf(contacts, parts.map(({ id }) => id), free) }),
+      ...(contacts && {
+        fits: [...fitsOf(contacts, parts.map(({ id }) => id), free), ...face?.fits ?? []],
+      }),
       body: null,
       asset: null,
     },
@@ -201,7 +225,10 @@ export namespace humanPolygonModel {
     /** Which parts may meet, or `null` where the body has no solids to tell. */
     readonly contacts: IHumanPolygonContacts | null;
 
-    /** Colours and hair, where any are asked for. */
+    /** How far the eyes of the person turn, where that is known. */
+    readonly eyeTurn: IAutoMovieHumanEyeTurn | undefined;
+
+    /** Colours, face and hair, where any are asked for. */
     readonly look: IAutoMovieHumanPolygonLook | undefined;
   }
 
@@ -250,6 +277,12 @@ function fitsOf(
     ...ids.flatMap((id, i) => ids.slice(i + 1).flatMap((other) =>
       free.has(id) || free.has(other) ? [{ parts: [id, other] }] : [])),
   ];
+}
+
+const EYES = ["leftEye", "rightEye"] as const;
+
+function isEye(bone: string): bone is (typeof EYES)[number] {
+  return EYES.some((eye) => eye === bone);
 }
 
 /** Own: the matte light clay in which the polygon man has always been drawn. */
