@@ -19,10 +19,17 @@ export function askBefore(
   },
   spans: readonly Pick<IAutoMovieResolvedSpan, "unknowns" | "violations">[],
 ): readonly AutoMovieKinematicsBaseChecking.IViolation[] {
-  const posed: readonly Pick<IAutoMovieResolvedSpan, "unknowns">[] = spans.filter((one) =>
-    one.violations.some((index: number): boolean => !isRateLimit(checked.violations[index]!)));
-  return violations.filter((one, index) =>
-    needsTime(one) && !posed.some(({ unknowns }) => unknowns.some(
-      ({ body, coordinates: open }) => one.bodies.includes(body) && open.includes(coordinates[index]!),
-    )));
+  // The fault interval can be shorter than its cubic. Both ends of that cubic count
+  // even if the second at which a pose moves falls outside the reported fault.
+  const posed = new Map<number, Set<number>>();
+  for (const span of spans) {
+    if (!span.violations.some((index) => !isRateLimit(checked.violations[index]!))) continue;
+    for (const { body, coordinates: open } of span.unknowns) {
+      let joined = posed.get(body);
+      if (joined === undefined) posed.set(body, joined = new Set());
+      for (const coordinate of open) joined.add(coordinate);
+    }
+  }
+  return violations.filter((one, index) => needsTime(one) &&
+    !one.bodies.some((body) => posed.get(body)?.has(coordinates[index]!)));
 }

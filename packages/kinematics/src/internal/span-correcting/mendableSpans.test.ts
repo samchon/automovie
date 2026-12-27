@@ -5,7 +5,9 @@ import { describe, test } from "vitest";
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IMovement } from "../leg-solving/IMovement";
 import { playSteps } from "../leg-solving/playSteps";
+import { layBase } from "../root-carrying/layBase";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
+import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -15,6 +17,7 @@ import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
+import { correctSpans } from "./correctSpans";
 import { mendableSpans } from "./mendableSpans";
 
 type Violation = AutoMovieKinematicsBaseChecking.IViolation;
@@ -60,6 +63,23 @@ const opens = (
 ): boolean => mendableSpans([SPAN], [miss], { masses }, targets, TOLERANCE).length > 0;
 
 describe("mendableSpans", (): void => {
+  test("many misses of one statement inspect the two bracketing answers without scanning distant poses", (): void => {
+    for (const count of [16, 32]) {
+      let visited = 0;
+      const targets = Array.from({ length: count }, (_, index) => ({
+        ...posed(index, [nearest(0.5)]),
+        get second() {
+          ++visited;
+          return index;
+        },
+      }));
+      const misses = Array.from({ length: count }, () => missed(0.5, 2.5));
+      const spans = mendableSpans([{ ...SPAN, violations: Int32Array.from(misses.keys()) }], misses, { masses: [] }, targets, TOLERANCE);
+      assert.deepEqual(spans, []);
+      assert.ok(visited <= (Math.log2(count) + 2) * count);
+    }
+  });
+
   test("a miss that a pose has left as it is opens nothing, and one that the movement adds does", (): void => {
     const left = [posed(2, [nearest(0.5)])];
     assert.equal(opens(missed(0.505), left), false);
@@ -84,6 +104,22 @@ describe("mendableSpans", (): void => {
     assert.equal(opens(missed(0.5), [posed(1, [nearest(0.4)]), posed(3, [nearest(0.4)])]), true);
     assert.equal(opens(missed(0.5), [posed(1, [nearest(0.5)])]), true);
     assert.equal(opens(missed(0.5), [posed(3, [nearest(0.5)])]), true);
+  });
+
+  test("one whole reach proof on two axes leaves a larger interior miss open", (): void => {
+    const proof: IAutoMovieStagingOutcome = {
+      type: "impossible", remains: { value: 0.5, unit: "m" }, against: [],
+      reason: "The tip of the metre arm is asked to reach (0.9, 0, 1.2).",
+    };
+    const sides = (answers: readonly IAutoMovieStagingOutcome[]) =>
+      [posed(1, answers), posed(3, answers)];
+    for (const answers of [[proof], [proof, { ...proof }], [{ ...proof }, proof, { ...proof }]]) {
+      assert.equal(opens(missed(0.5), sides(answers)), false);
+      assert.equal(opens(missed(0.6), sides(answers)), true);
+    }
+    assert.equal(opens(missed(0.6), sides([nearest(0.3), nearest(0.4)])), true);
+    // Equal errors of two independent axes are still two components.
+    assert.equal(opens(missed(0.6), sides([nearest(0.5), nearest(0.5)])), false);
   });
 
   test("a body that tips over waits for the movement of its mass, and only one whose mass does not lead its root asks its joints", (): void => {
@@ -124,12 +160,16 @@ describe("mendableSpans", (): void => {
       });
       let looks: number = 0;
       const solves: [before: number, behind: number] = [0, 0];
+      const answers: IAutoMovieStagingOutcome[] = [];
       const played = playSteps({
         ...timed, passes: {
           ...timed.passes,
           solvePose: (unit, props) => {
             ++solves[looks === 0 ? 0 : 1];
-            return timed.passes.solvePose(unit, props);
+            const solved = timed.passes.solvePose(unit, props);
+            for (const answer of solved.value?.answers ?? [])
+              if (answer.statement >= 0) answers.push(answer.outcome);
+            return solved;
           },
           checkBase: (unit, props) => {
             ++looks;
@@ -138,15 +178,59 @@ describe("mendableSpans", (): void => {
         },
       }, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
       assert.ok(played.type === "played");
-      return { solves, looks, missed: played.checked.violations.map(({ remains }) => Math.abs(remains.value)), held: played.held };
+      return { solves, looks, answers, missed: played.checked.violations.map(({ remains }) => Math.abs(remains.value)), held: played.held };
     };
     const far = play({ x: 0.9, y: 0, z: 1.2 });
-    assert.ok(far.solves[0] > 0);
+    assert.equal(far.solves[0], 1);
     assert.equal(far.solves[1], 0, JSON.stringify(far));
     assert.equal(far.looks, 1);
     // The miss is told as before, 0.5 m beyond the arm.
     assert.ok(far.missed.length === 1 && Math.abs(far.missed[0]! - 0.5) <= 0.001, JSON.stringify(far));
     assert.ok(far.held.some(({ type }) => type === "impossible" || type === "nearest"));
+    const beside = [posed(1, far.answers), posed(3, far.answers)];
+    assert.equal(opens(missed(0.5), beside), false);
+    assert.equal(opens(missed(0.6), beside), true);
     assert.deepEqual(play({ x: 0.45, y: 0, z: 0.6 }).missed, []);
+  });
+
+  test("one whole check per distinct movement, including the one that mends the tip", (): void => {
+    for (const repair of [false, true]) {
+      const place = repair ? { x: 0.64, y: 0, z: 0.52 } : { x: 0, y: 0, z: 1 };
+      const timed = timeStaging({
+        ...TRIAL_SETTING, id: "look", end: atMoment("end"),
+        bodies: [placeBody("arm", createReachRig("arm", ["y", "y"], 0.5, 0), { place: TRIAL_ORIGIN }, true)],
+        statements: [
+          momentAt("start", 0), momentAt("middle", 1), momentAt("end", 2),
+          goalOnPlace("reach", atMoment("middle"), onBody("arm", "tip"), place),
+        ],
+      });
+      const start: IMovement = { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] };
+      const questions: AutoMovieKinematicsBaseChecking.IProps[] = [];
+      const misses: number[][] = [];
+      const result = acceptStaged(correctSpans({
+        ...timed,
+        passes: {
+          ...timed.passes,
+          checkBase: (unit, props) => {
+            questions.push(props);
+            const answer = timed.passes.checkBase(unit, props);
+            misses.push(acceptStaged(answer).violations.map(({ remains }) => Math.abs(remains.value)));
+            return answer;
+          },
+        },
+      }, start, 0, [], { growths: 0, known: [] }));
+      assert.equal(questions.length, repair ? 2 : 1);
+      assert.equal(questions[0]!.pieces, start.pieces);
+      assert.equal(questions.at(-1)!.pieces, result.movement.pieces);
+      for (const question of questions) assert.deepEqual(question.interval, { start: 0, end: 2 });
+      if (repair) {
+        assert.equal(misses[0]!.length, 1);
+        assert.ok(Math.abs(misses[0]![0]! - 0.8) <= TRIAL_SETTING.tolerance.distance);
+        assert.notDeepEqual(start.pieces, result.movement.pieces);
+        assert.equal(result.works.length, 1);
+      } else assert.equal(result.works.length, 0);
+      assert.deepEqual(misses.at(-1), []);
+      assert.deepEqual(result.look.checked.violations, []);
+    }
   });
 });

@@ -2,6 +2,7 @@ import type { IAutoMovieResolvedSpan } from "@automovie/interface";
 
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { statementBodies } from "../movement-plan/statementBodies";
 import type { ISpanReach } from "./ISpanReach";
 
 /**
@@ -23,20 +24,9 @@ export function readSpanReach(
     if (seenStatements.has(number)) return;
     seenStatements.add(number);
     const resolved = staging.statements[number];
-    if (resolved !== undefined) {
-      for (const body of resolved.bodies) bodies.add(body);
-      for (const set of resolved.sets)
-        for (const part of set.parts) bodies.add(part.body);
-    }
     const read = reads.statements[number];
-    if (read === undefined) return;
-    for (const one of read.unknowns) bodies.add(one.body);
-    for (const one of read.may) bodies.add(one.body);
-    for (const body of read.changes) bodies.add(body);
-    for (const body of read.loose) bodies.add(body);
-    for (const body of read.masses) bodies.add(body);
-    for (const body of read.carried) bodies.add(body);
-    for (const end of read.ends) bodies.add(end.body);
+    if (read !== undefined && resolved !== undefined)
+      for (const body of statementBodies(resolved, read)) bodies.add(body);
   };
   for (const { body, root, coordinates } of span.unknowns) {
     bodies.add(body);
@@ -116,7 +106,8 @@ export function readSpanReach(
     for (const number of meetings.get(body) ?? []) addStatement(number);
   }
 
-  let end: number = Math.max(span.interval.end, span.violated.end, ...span.seconds);
+  let end: number = Math.max(span.interval.end, span.violated.end);
+  for (const second of span.seconds) end = Math.max(end, second);
   for (const number of seenStatements) {
     const read = reads.statements[number];
     if (read === undefined) continue;

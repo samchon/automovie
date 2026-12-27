@@ -181,6 +181,8 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
       const statements: IAutoMovieResolvedReads["statements"] = Array.from(
         { length: n },
         (_, i) => ({
+          reads: new Int32Array(0),
+          moves: Int32Array.from({ length: i + 1 }, (__, c) => c + 1),
           ends: [],
           world: false,
           unknowns: [],

@@ -32,6 +32,22 @@ export function mendableSpans(
   targets: readonly Pick<IPosedTarget, "second" | "knot">[],
   tolerance: Pick<IAutoMovieTolerance, "distance" | "angle">,
 ): readonly IAutoMovieResolvedSpan[] {
+  // Index the ordered poses only if a statement miss actually needs a witness.
+  type Target = (typeof targets)[number];
+  let byStatement: Map<number, Target[]> | undefined;
+  const posesOf = (statement: number): readonly Target[] => {
+    if (byStatement === undefined) {
+      byStatement = new Map();
+      for (const target of targets)
+        for (const part of target.knot.asked)
+          for (const number of part.statements) {
+            const list = byStatement.get(number);
+            if (list === undefined) byStatement.set(number, [target]);
+            else if (list.at(-1) !== target) list.push(target);
+          }
+    }
+    return byStatement.get(statement) ?? [];
+  };
   const isLost = (miss: IViolation, unknowns: IAutoMovieResolvedSpan["unknowns"]): boolean => {
     if (isUnborne(miss))
       return !masses.some(
@@ -39,10 +55,15 @@ export function mendableSpans(
           leads === false && start <= miss.worst && miss.worst <= end && bodies.some((body) => miss.bodies.includes(body)),
       );
     if (miss.statement < 0) return false;
-    const asked: readonly Pick<IPosedTarget, "second" | "knot">[] = targets.filter(({ knot }) =>
-      knot.asked.some(({ statements }) => statements.includes(miss.statement)));
-    const after: number = asked.findIndex(({ second }) => second >= miss.worst);
-    if (after < 0) return false;
+    const asked = posesOf(miss.statement);
+    let after = 0;
+    let end = asked.length;
+    while (after < end) {
+      const middle = Math.floor((after + end) / 2);
+      if (asked[middle]!.second < miss.worst) after = middle + 1;
+      else end = middle;
+    }
+    if (after === asked.length) return false;
     const sides: readonly Pick<IPosedTarget, "second" | "knot">[] = asked[after]!.second === miss.worst
       ? [asked[after]!]
       : asked.slice(Math.max(0, after - 1), after + 1);
@@ -84,13 +105,19 @@ function leftAtRest(
     const solved: AutoMovieKinematicsPoseSolve.ISolved | undefined = parts[index];
     if (solved === undefined || !unknowns.every((one) => opens(part, one))) return null;
     let squared: number = 0;
+    let lower: number = 0;
     for (const { statement: of, outcome } of solved.answers) {
       if (of !== statement || outcome.type === "met") continue;
       if (outcome.type !== "nearest" && outcome.type !== "impossible") return null;
-      // The directions of one place or turn are missed together, as the check counts them.
-      if (outcome.remains.unit === unit) squared += outcome.remains.value * outcome.remains.value;
+      if (outcome.remains.unit !== unit) continue;
+      const { value } = outcome.remains;
+      // Each impossible answer bounds the entire miss. A single reach proof
+      // can occur on several axes. Only nearest answers measure components.
+      if (outcome.type === "impossible") lower = Math.max(lower, Math.abs(value));
+      else squared += value * value;
     }
-    if (squared > 0) left = Math.max(left ?? 0, Math.sqrt(squared));
+    if (lower > 0 || squared > 0)
+      left = Math.max(left ?? 0, lower, Math.sqrt(squared));
   }
   return left;
 }
