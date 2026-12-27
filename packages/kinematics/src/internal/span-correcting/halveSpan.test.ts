@@ -222,6 +222,34 @@ describe("Dividing the time between solved seconds", (): void => {
     }, [missOf(0, 0.04, 1)], IDS).work.between, [0.01]);
   });
 
+  test("a time beside a stretched chain is divided at the quarter nearest to it, and only for the place that was let go", (): void => {
+    const allowed = { distance: 0.001, angle: 1 };
+    const work = (...stretched: readonly number[]): ISpanWork => ({
+      ...spanOf([0, 1]),
+      knots: [0, 1].map((second) => ({ ...knotAt(second), ...(stretched.includes(second) ? { yields: Int32Array.of(3) } : {}) })),
+    });
+    const wide = missOf(0, 1, 1);
+    const chosen = (from: ISpanWork, miss: AutoMovieKinematicsBaseChecking.IViolation = wide): readonly number[] =>
+      halveSpan(from, [miss], IDS, allowed).work.between;
+    assert.deepEqual([chosen(work(0)), chosen(work(1))], [[0.25], [0.75]]);
+    assert.deepEqual(chosen(work(0), { ...wide, remains: { value: 20, unit: "deg" } }), [0.25]);
+    // Neither side or both sides tell no direction, and another statement or a rate is no way that was let go.
+    const plain = chosen(work());
+    assert.equal(plain.length, 5);
+    assert.deepEqual(chosen(work(0, 1)), plain);
+    assert.deepEqual(chosen(work(0), { ...wide, statement: 4 }), plain);
+    assert.deepEqual(chosen(work(0), rateOf("acceleration", 0, 1, 0.5, 0)), [0.5]);
+    // What a cubic beside the chain errs by is a share of its time, so three divisions leave a 64th of it.
+    let now: ISpanWork = work(0);
+    for (let first: number = 1; first > 1 / 64; ) {
+      now = halveSpan(now, [missOf(0, first, 0.053 * first)], IDS, allowed).work;
+      first = now.between[0]!;
+      now = { ...now, knots: [now.knots[0]!, ...now.between.map((second) => knotAt(second)), now.knots.at(-1)!] };
+    }
+    assert.deepEqual(now.between, [1 / 64, 1 / 16, 1 / 4]);
+    assert.equal(halveSpan(now, [missOf(0, 1 / 64, 1)], IDS, allowed).ended.length, 1);
+  });
+
   test("a corner of what is tied is gone around between its two seconds, and that is one of the three halvings", (): void => {
     const asked: unknown[][] = [];
     const cornersOf = (...props: readonly unknown[]): readonly number[] => (asked.push([...props]), [0.29, 0.31]);

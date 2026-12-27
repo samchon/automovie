@@ -42,6 +42,10 @@ const ROOM: number = 1 / 4;
  * A corner of what a statement ties is gone around between the two seconds that are given for it. It moves
  * with the movement that is read there, so it counts as one of the three.
  *
+ * Beside a second at which a chain stands at its full length the chain bends like a root, and a cubic errs there
+ * by a fixed share of the way of its ends, however short its time is. So the time is divided as near to that second
+ * as the room allows. The piece beside it falls to a quarter each time, and the one behind it follows a smooth way.
+ *
  * Else each time gets one second at a check, whatever is missed in it. Another miss there is seen by the
  * next check, if that second has not taken it away. Only a miss that spreads over all of a time like the
  * error of a cubic tells more at once. It takes every bend that the time would be divided at. Where none
@@ -124,13 +128,17 @@ export function halveSpan(
     const bends: readonly IBend[] = work.span.bends ?? [];
     const bend: number | null = nearestBend(bends, gap, violation.worst);
     const beside: boolean = around === null;
-    const asked: number = beside || tolerance === undefined
+    const stretched: "start" | "end" | null = bend === null && !beside
+      ? stretchedSide(work, violation, gap)
+      : null;
+    const asked: number = beside || stretched !== null || tolerance === undefined
       ? 1
       : countPieces(violation, gap, tolerance);
-    const preferred: number = Math.min(
-      end - room,
-      Math.max(start + room, violation.worst),
-    );
+    const preferred: number = stretched === "start"
+      ? start + room
+      : stretched === "end"
+        ? end - room
+        : Math.min(end - room, Math.max(start + room, violation.worst));
     // A quarter can round back to the endpoint even when the middle is still representable.
     const second: number = bend ??
       (asked > 1 ? (start + end) / 2 : middle || preferred <= start || preferred >= end ? start + (end - start) / 2 : preferred);
@@ -160,7 +168,7 @@ export function halveSpan(
       Math.max(asked, 2),
       1 << (HALVINGS - divided),
     );
-    const corners: readonly number[] = bend === null && !beside && violation.statement >= 0
+    const corners: readonly number[] = bend === null && stretched === null && !beside && violation.statement >= 0
       ? (cornersOf?.(violation.statement, gap, violation.worst) ?? [])
       : [];
     const candidates: readonly number[] = bend !== null && asked > 2
@@ -242,6 +250,23 @@ interface IHalving {
 
   /** Misses that stay, because their time was divided as often as it may be. */
   readonly ended: readonly IAutoMovieStagingReportRound[];
+}
+
+/**
+ * The end of a time at which the rates let go the very place that is missed, or `null` where both ends or neither did.
+ *
+ * Only a way that is missed counts. A speed or an acceleration gains nothing from a shorter piece.
+ */
+function stretchedSide(
+  { knots }: ISpanWork,
+  { of, statement, remains: { unit } }: IViolation,
+  { start, end }: IAutoMovieMotionInterval,
+): "start" | "end" | null {
+  if (of.type !== "statement" || (unit !== "m" && unit !== "deg")) return null;
+  const lets = (second: number): boolean =>
+    knots.some((knot) => knot.second === second && knot.yields?.includes(statement) === true);
+  const [first, last] = [lets(start), lets(end)];
+  return first === last ? null : first ? "start" : "end";
 }
 
 /** The bend nearest to a second that one cubic over a time cannot follow, or `null` when there is none. */

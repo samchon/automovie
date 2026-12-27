@@ -135,6 +135,59 @@ for (const [name, length] of [["a leg", 0.4375], ["a boom", 3]] as const)
       }
     });
 
+// The hip already moves where the limb is straight, as at a takeoff and a landing. The bend then follows a root.
+for (const [name, length] of [["a leg", 0.4375], ["a boom", 3]] as const)
+  for (const way of ["leaves", "reaches"] as const)
+    for (const gains of [0, 1.5])
+      test(`${name} that ${way} its full length at speed keeps its foot, with a gain of ${gains}`, (): void => {
+        const open = { type: "open" } as const;
+        const until: number = 1 / 30;
+        const timed = timeStaging({
+          ...TRIAL_SETTING, id: "at-speed", end: atMoment("end"),
+          bodies: [placeBody("limb", createReachRig("limb", ["x", "x"], length, 0), {}, true)],
+          statements: [momentAt("begin", 0), momentAt("end", until), {
+            type: "relation", id: "plant", meet: "frames", a: { type: "world" }, b: onBody("limb", "tip"), during: spanOf(atMoment("begin")),
+            hold: { turnX: open, turnY: open, turnZ: open },
+          }],
+        });
+        // The hip sinks by a twentieth of a link in this time.
+        const sinks: number = length / 20;
+        const [leaves, sign] = [way === "leaves", way === "leaves" ? -1 : 1];
+        const highAt = (over: number): number => 2 * length - sinks * (over + gains * over * over) / (1 + gains);
+        const speedAt = (over: number): number => sign * sinks * (1 + 2 * gains * over) / (1 + gains) / until;
+        const [first, last] = leaves ? [0, 1] : [1, 0];
+        const coefficients: Float64Array = new Float64Array(12);
+        Cubic.writeCubicPiece(coefficients, 8, until, -highAt(first!), -speedAt(first!), -highAt(last!), -speedAt(last!));
+        const interval = { start: 0, end: until };
+        const base = acceptStaged(layBase(timed));
+        const below: IMovement = acceptStaged(playMovement(timed, {
+          ...base, led: [{ body: 0, interval }], corrections: [], masses: [],
+          stated: base.stated.map((one) => ({
+            ...one,
+            place: { kind: "place", width: 3, times: Float64Array.of(0, until), coefficients },
+            attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+          })),
+        }));
+        const plant: number = timed.staging.statements.findIndex((one) => one.statement.id === "plant");
+        const work = acceptStaged(solveSpan(timed, below, {
+          span: {
+            interval, violated: interval, violations: new Int32Array(0), worst: 1, seconds: Float64Array.of(0, until),
+            statements: Int32Array.of(plant), unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+          },
+          between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+        }, []));
+        const { pieces } = acceptStaged(playMovement(timed, { ...below, corrections: work.corrections }));
+        const frames = timed.staging.statements[plant]!.frames.filter((frame) => frame.type === "fixed" && frame.body === 0);
+        let most: number = 0;
+        for (let share: number = 0; share <= 64; ++share) {
+          const pose = acceptStaged(readPose({ ...timed, pieces, bodies: [0], second: (until * share) / 64, side: share === 64 ? "left" : "right" }));
+          const { x, y, z } = acceptStaged(placeFramesIn({ ...timed, pose, frames, relations: [] }))[0]!.at.position;
+          most = Math.max(most, Math.sqrt(x * x + y * y + z * z));
+        }
+        // The parabola of the bend itself strays by 0.136 of the way at a steady speed.
+        assert.ok(most <= 0.055 * sinks, `${most / sinks}`);
+      });
+
 test("a first split of a stretched limb reuses its prior endpoint join without repeating bendStretched", (): void => {
   const open = { type: "open" } as const;
   const length: number = 0.4375;

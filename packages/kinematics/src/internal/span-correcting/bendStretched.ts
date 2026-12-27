@@ -10,8 +10,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovieKinematicsCoordinateTolerance";
+import { holdOf } from "../contact-resting/holdOf";
 import { activeAt } from "../frame-moving/activeAt";
+import { frameMotion } from "../frame-moving/frameMotion";
 import { readPose } from "../frame-moving/readPose";
+import { relativeMotion } from "../frame-moving/relativeMotion";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { findPieces } from "../pose-joining/findPieces";
@@ -36,8 +39,8 @@ import { solvedPrefix } from "./solvedPrefix";
  * Inside a hold that goes on nothing happens that could change a rate at once, so one rate serves both sides.
  * It is that of a monotone cubic through the three values, which is 0 where the chain only touches its full
  * length. Where only one of the seconds beside it lies in the hold, and for each side by itself at the first and
- * the last second of a hold and where the rates of both sides were found apart, it is that of the parabola
- * through both values that has the rate of the other second there. Where that
+ * the last second of a hold and where the rates of both sides were found apart, it follows from the value and
+ * the rate of the other second and from how fast the ends already come nearer, as `leaveStraight` tells. Where that
  * would first bend to the other side, or both seconds have the same stretched pose, it has no rate. A rate that
  * moves no value by more than a joint may pass its range stays.
  *
@@ -76,10 +79,11 @@ export function bendStretched(
       left: knots[index - 1] ?? begins.value,
       right: knots[index + 1] ?? ends.value,
     };
-    const [left, right] = (["left", "right"] as const).map((side) =>
-      heldToward(knot, others[side], side),
-    ) as [IHeld, IHeld];
-    const [towardLeft, towardRight] = [rowsOf(left, null), rowsOf(right, null)];
+    const left: IAutoMovieStagingResult<IHeld> = heldToward(knot, others.left, "left");
+    if (!left.success) return left;
+    const right: IAutoMovieStagingResult<IHeld> = heldToward(knot, others.right, "right");
+    if (!right.success) return right;
+    const [towardLeft, towardRight] = [rowsOf(left.value, null), rowsOf(right.value, null)];
     const isKnown = (
       rows: readonly IBend[],
       { body, coordinate }: IBend,
@@ -90,7 +94,7 @@ export function bendStretched(
         isKnown(towardRight, row)) ||
         goesOn(knot, row.body, row.coordinate));
     const shared: readonly IBend[] = [
-      ...rowsOf(right, left).filter(isOne),
+      ...rowsOf(right.value, left.value).filter(isOne),
       ...towardLeft.filter((row) => isOne(row) && !isKnown(towardRight, row)),
     ];
     const [ownLeft, ownRight] = [towardLeft, towardRight].map((rows) =>
@@ -178,9 +182,9 @@ export function bendStretched(
     knot: ISolvedKnot,
     other: IKnown | undefined,
     side: AutoMovieCompilerSide,
-  ): IHeld {
+  ): IAutoMovieStagingResult<IHeld> {
     const held: Map<number, Map<number, IToward>> = new Map();
-    if (other === undefined || knot.yields === undefined) return held;
+    if (other === undefined || knot.yields === undefined) return { success: true, value: held };
     const { second } = knot;
     const here: IAutoMovieResolvedPose = side === "right"
       ? knot.pose
@@ -197,8 +201,10 @@ export function bendStretched(
         end < other.second
       )
         continue;
+      const closing: IAutoMovieStagingResult<number> = closingOf(statement, second, side, here, there, other.second - second);
+      if (!closing.success) return closing;
       for (const { body, coordinates } of reads.statements[statement]!.may) {
-        const now: IAutoMovieResolvedPose.IBody | undefined = here.bodies.find(
+        const now:IAutoMovieResolvedPose.IBody | undefined = here.bodies.find(
           (one) => one.body === body,
         );
         const next: IAutoMovieResolvedPose.IBody | undefined = there.bodies.find(
@@ -217,12 +223,68 @@ export function bendStretched(
             time,
             mean: (next.values[coordinate]! - now.values[coordinate]!) / time,
             end: next.rates[coordinate]!,
+            closing: closing.value,
           });
         }
         if (own.size > 0) held.set(body, own);
       }
     }
-    return held;
+    return { success: true, value: held };
+  }
+
+  /**
+   * How fast the ends of a stretched chain come nearer at its second, in parts of their mean rate until another one.
+   *
+   * No joint of the chain moves its end that way, so what the relation misses of its speed is that rate. How
+   * far the end comes that way by the joints of the other second alone is what they come nearer until then.
+   */
+  function closingOf(
+    statement: number,
+    second: number,
+    side: AutoMovieCompilerSide,
+    here: IAutoMovieResolvedPose,
+    there: IAutoMovieResolvedPose,
+    time: number,
+  ): IAutoMovieStagingResult<number> {
+    const { statement: stated, frames } = staging.statements[statement]!;
+    if (stated.type !== "relation" || stated.meet !== "frames")
+      return { success: true, value: 0 };
+    const { may } = reads.statements[statement]!;
+    const bent: IAutoMovieResolvedPose = {
+      bodies: here.bodies.map((one): IAutoMovieResolvedPose.IBody => {
+        const next: IAutoMovieResolvedPose.IBody | undefined = there.bodies.find(({ body }) => body === one.body);
+        if (next === undefined) return one;
+        const values: Float64Array = one.values.slice();
+        for (const { body, coordinates } of may)
+          if (body === one.body)
+            for (const coordinate of coordinates) values[coordinate] = next.values[coordinate]!;
+        return { ...one, values };
+      }),
+    };
+    const places: ReturnType<typeof relativeMotion>["place"][] = [];
+    for (const pose of [here, bent]) {
+      const placed = frameMotion(timed, pieces, frames.slice(0, 2), second, side, undefined, pose);
+      if (!placed.success) return placed;
+      const [a, b] = placed.value;
+      if (!a?.velocity || !b?.velocity) return { success: true, value: 0 };
+      places.push(relativeMotion({ at: a.at, velocity: a.velocity }, { at: b.at, velocity: b.velocity }).place);
+    }
+    const hold: ReturnType<typeof holdOf> = holdOf(staging, statement);
+    const [now, then] = places as [typeof places[number], typeof places[number]];
+    let missed: number = 0;
+    let comes: number = 0;
+    for (const [index, name] of (["x", "y", "z"] as const).entries()) {
+      const direction: (typeof hold)[typeof name] = hold[name];
+      if (direction !== undefined && direction.type !== "held" && direction.type !== "kept") continue;
+      const speed: number = now.rates[index]!;
+      missed += speed * speed;
+      comes -= speed * (then.values[index]! - now.values[index]!);
+    }
+    const goes: number = missed * time;
+    return {
+      success: true,
+      value: goes * comes <= 0 ? 0 : Math.min(CLOSING, goes / comes),
+    };
   }
 
   /** The pose with other rates of some coordinates, or `null` where all of them stay. */
@@ -417,7 +479,7 @@ export function bendStretched(
 /** The rates by the seconds beside, by both of them where `before` names the ways to the earlier one. */
 function rowsOf(held: IHeld, before: IHeld | null): readonly IBend[] {
   return [...held].flatMap(([body, own]) => [...own].map((
-    [coordinate, { time, mean, end }],
+    [coordinate, { time, mean, end, closing }],
   ): IBend => {
     const other: IToward | undefined = before?.get(body)?.get(coordinate);
     if (other !== undefined)
@@ -425,10 +487,30 @@ function rowsOf(held: IHeld, before: IHeld | null): readonly IBend[] {
         body, coordinate, time: Math.max(-other.time, time),
         rate: AutoMovieGeometryPchip64.fromSecants([-other.time, time], [other.mean, mean])[1]!,
       };
-    const parabola: number = 2 * mean - end;
-    return { body, coordinate, time: Math.abs(time), rate: parabola * mean > 0 ? parabola : 0 };
+    return { body, coordinate, time: Math.abs(time), rate: mean === 0 ? 0 : mean * leaveStraight(end / mean, closing) };
   }));
 }
+
+/**
+ * The rate with which a bend sets out from the straight chain, in parts of its mean rate.
+ *
+ * The ends of the chain come nearer with the square of its bend, so that square goes as evenly as they do.
+ * With `s` from 0 to 1 it is the cubic that is 0 and rises by `closing` at the one end, and is 1 and
+ * rises by twice `end` at the other. Where the ends already come nearer at the straight chain, the bend sets
+ * out as steeply as a root, which no cubic does. The one whose rate this is meets the root of that square at a
+ * third of the way, and its own square then strays by about a twentieth of the way of the ends at most.
+ * Where the square would first fall below 0 there is no such rate.
+ *
+ * @param end Rate of the bend at the other second, in parts of the mean rate.
+ * @param closing Rate at which the ends come nearer at the straight chain, in parts of its mean until the other second.
+ */
+function leaveStraight(end: number, closing: number): number {
+  const third: number = (4 * closing + 7 - 4 * end) / 27;
+  return third <= 0 ? 0 : Math.max(0, (27 * Math.sqrt(third) - 7 + 2 * end) / 4);
+}
+
+/** Greatest `closing` whose square only rises to a value that it reaches at rest. A greater one comes of ends that turn about each other. */
+const CLOSING: number = 3;
 
 /** A second whose pose is known. */
 type IKnown = Pick<ISolvedKnot, "second" | "pose" | "before">;
@@ -446,6 +528,9 @@ interface IToward {
 
   /** Its rate at the other second. */
   readonly end: number;
+
+  /** Rate at which the ends of its chain already come nearer, in parts of their mean rate on that way. */
+  readonly closing: number;
 }
 
 /** The rate that one coordinate takes. */
