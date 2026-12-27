@@ -166,10 +166,11 @@ describe("The three-step limb walk", (): void => {
             Vector.distance(holds ? stood[index]! : Vector.add(wanted, turned(stood[index]!)), both.frame("a", foot, second, side).position));
           return { second, side, root, yaw, ankles };
         });
+        const { distance } = both.staging.tolerance;
         assert.ok(
           plain.findings.length === 0 && both.findings.length === 0 &&
-          samples.every(({ root, yaw, ankles }) => root < 1e-9 && Math.abs(yaw - (action === "turn" ? 20 : 0)) <= 1e-6 &&
-            ankles.every((distance) => distance < 1e-6)),
+          samples.every(({ root, yaw, ankles }) => root <= distance && Math.abs(yaw - (action === "turn" ? 20 : 0)) <= 1e-6 &&
+            ankles.every((miss) => miss <= distance)),
           JSON.stringify({ plain: plain.findings, layered: both.findings, samples }),
         );
       });
