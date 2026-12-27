@@ -20,7 +20,7 @@ import { statementFaults } from "./statementFaults";
 
 test("one pose and the cubic extrema settle a translation inside a fixed window", () => {
   const interval = { start: 0, end: 2 };
-  const ask = (speed: number, turn: number) => {
+  const ask = (speed: number, turn: number, free: boolean = false) => {
     const { staging, motion, schedule, numberOf } = playStated({
       end: 2,
       bodies: [{
@@ -29,7 +29,10 @@ test("one pose and the cubic extrema settle a translation inside a fixed window"
       }],
       statements: [{
         type: "goal", id: "travel", when: spanOf(atMoment("start"), atMoment("last")),
-        aim: { type: "frame", frame: onBody("cart"), in: TRIAL_WORLD, hold: { x: { type: "bounded", most: 1 } } },
+        aim: {
+          type: "frame", frame: onBody("cart"), in: TRIAL_WORLD,
+          hold: { x: { type: "bounded", most: 1 }, ...(free && { turnY: { type: "open" as const } }) },
+        },
       }],
     });
     let poses = 0;
@@ -48,9 +51,18 @@ test("one pose and the cubic extrema settle a translation inside a fixed window"
   assert.equal(peak.faults[0]?.worst, 1);
   assert.equal(peak.faults[0]?.remains.value, 0.5);
   assert.ok(peak.poses > 1);
-  const turning = ask(1.5, 0.01);
+  // With the default hold the same turn exceeds 0.1 degrees and peaks
+  // at twice the angle whose tangent is 0.02.
+  const fixed = ask(1.5, 0.01);
+  assert.ok(fixed.poses > 1);
+  assert.equal(fixed.faults.length, 1);
+  assert.equal(fixed.faults[0]!.worst, 2);
+  assert.equal(fixed.faults[0]!.remains.unit, "deg");
+  assert.ok(Math.abs(fixed.faults[0]!.remains.value) > 2.29);
+  const turning = ask(1.5, 0.01, true);
   assert.equal(turning.faults.length, 0);
   assert.ok(turning.poses > 1);
+  assert.deepEqual(ask(1.5, 0, true), { poses: 1, faults: [] });
 });
 
 test("statement sampling prepares a kept pose once across cuts and verdict changes", (): void => {

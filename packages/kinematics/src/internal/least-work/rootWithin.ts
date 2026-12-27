@@ -23,6 +23,8 @@ export function rootWithin(
   first: ISampled,
 ): boolean {
   if (statement.type !== "goal" || statement.aim.type !== "frame" || hasCurve(statement.aim.hold)) return false;
+  // A direction kept from this instant has no row here, but can have one later.
+  if (Object.values(statement.aim.hold ?? {}).some((direction) => direction?.type === "kept")) return false;
   const [axes, target] = frames;
   if (axes?.type !== "fixed" || axes.body !== -1 || target?.type !== "fixed" || target.link !== 0) return false;
   const { x, y, z, w } = axes.transform.rotation;
@@ -39,8 +41,12 @@ export function rootWithin(
   const end = part.end - times[index]!;
   let squared = 0;
   for (const row of first.rows) {
+    if (row.leastRate !== 0 || row.mostRate !== 0) return false;
+    // The attitude is constant. The first reading has already checked the
+    // entire rotation vector, including axes held at zero by default.
+    if (row.unit === "deg" && (row.part === "turnX" || row.part === "turnY" || row.part === "turnZ")) continue;
     const axis = row.part === "x" ? 0 : row.part === "y" ? 1 : row.part === "z" ? 2 : -1;
-    if (axis < 0 || row.unit !== "m" || row.leastRate !== 0 || row.mostRate !== 0) return false;
+    if (axis < 0 || row.unit !== "m") return false;
     const at = 12 * index + 4 * axis;
     const range = Cubic.cubicRange(coefficients, at, begin, end);
     const a = coefficients[at]!, b = coefficients[at + 1]!, c = coefficients[at + 2]!, d = coefficients[at + 3]!;
@@ -52,7 +58,8 @@ export function rootWithin(
     const error = 128 * Number.EPSILON * (scale + Math.abs(offset) + Math.abs(origin.x) + Math.abs(origin.y)
       + Math.abs(origin.z) + Math.abs(local.x) + Math.abs(local.y) + Math.abs(local.z));
     const outside = Math.max(0, row.least - (offset + range.least), offset + range.greatest - row.most);
-    squared += ((outside + error) / row.tolerance) ** 2;
+    const weight = (outside + error) / row.tolerance;
+    squared += weight * weight;
   }
   return squared < 1;
 
