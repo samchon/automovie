@@ -98,7 +98,7 @@ export function fitTurning(
       if (sampleTime >= end) return { success: true, value: d };
       return read(sampleTime, "right");
     };
-    const lookTimes: readonly number[] = LOOKS.map(
+    const lookTimes: number[] = LOOKS.map(
       (share) => start + share * length,
     );
     const looks: IMassState[] = [];
@@ -152,7 +152,21 @@ export function fitTurning(
       AutoMovieGeometryVector3.length(one.turning)));
     let worst: number = 0;
     let worstRaw: number = 0;
-    for (let look: number = 0; look < looks.length; ++look) {
+    // Six complete turns can agree at every sixth. Check a non-uniform
+    // instant before accepting an original interval, and again if a split
+    // still looks constant. The thirds used by either child stay unchanged.
+    for (let look: number = 0; look <= LOOKS.length; ++look) {
+      if (look === LOOKS.length) {
+        if (linear || worst > 1) break;
+        if (depth > 0 && states.some(({ turning }) =>
+          AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(turning, a.turning)) >
+            Math.max(scale, a.mass * pull * tolerance * length / (18 * GREATEST)))) break;
+        const at: number = start + (Math.SQRT2 - 1) * length;
+        const extra = readInside(at);
+        if (!extra.success) return extra;
+        lookTimes.push(at);
+        looks.push(extra.value);
+      }
       const { turning, mass } = looks[look]!;
       const sampleTime: number = lookTimes[look]!;
       const u: number =

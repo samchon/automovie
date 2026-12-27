@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
-import { fitCurve } from "../curve-writing/fitCurve";
 import { fitTurning } from "../curve-writing/fitTurning";
 import { joinInstants } from "../curve-writing/joinInstants";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IMassState } from "./IMassState";
+import { fitMassWay } from "./fitMassWay";
 
 /**
  * Tell with which force a thing on a known way lies on what bears it.
@@ -34,6 +34,7 @@ export function forceOfBurden(props: {
   readonly gravity: IAutoMovieVector3;
   readonly fall: number;
   readonly tolerance: number;
+  readonly contacts?: readonly AutoMovieKinematicsMassMovement.IContact[];
   readonly shortest?: number;
   readonly tell: IPasses["tell"];
 }): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IApplied> {
@@ -42,23 +43,8 @@ export function forceOfBurden(props: {
   const first: IAutoMovieStagingResult<IMassState> = read(seconds[0]!, "right");
   if (!first.success) return first;
   const { mass } = first.value;
-  const at: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
-    kind: "place",
-    seconds,
-    read: (second, side) => {
-      const one: IAutoMovieStagingResult<IMassState> = read(second, side);
-      if (!one.success) return one;
-      const { centre, velocity } = one.value;
-      return {
-        success: true,
-        value: {
-          values: Float64Array.of(centre.x, centre.y, centre.z),
-          rates: Float64Array.of(velocity.x, velocity.y, velocity.z),
-        },
-      };
-    },
-    tolerance,
-    shortest,
+  const at: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitMassWay({
+    ...props, seconds, read, shortest,
     name: "The mass of a thing that is borne",
     tell,
   });

@@ -61,7 +61,7 @@ export function weighPhase(
   const read = massOver(timed, pieces, bodies, massOf);
   const secondsOf = (ones: readonly number[], led: number | null = null): readonly number[] => secondsWithin(
     interval,
-    bendsOf(staging, pieces, ones, led),
+    bendsOf(staging, pieces, ones, led, interval),
   );
 
   const first: IAutoMovieStagingResult<IMassState> = read(
@@ -94,6 +94,7 @@ export function weighPhase(
         relation: burden.relation,
         seconds: secondsOf(burden.bodies),
         read: readBurden,
+        contacts,
         gravity,
         fall,
         tolerance: tolerance.distance,

@@ -65,3 +65,42 @@ interface ICarried {
   /** Along X. */
   readonly speedAt: (time: number, side: AutoMovieCompilerSide) => number;
 }
+
+test("a sub-millimetre orbit still loads the bearer through both derivatives", (): void => {
+  const radius = 0.0003;
+  for (const duration of [0.1, 0.2]) {
+    const omega = 8 * Math.PI / duration;
+    const spin = 12 * Math.PI / duration;
+    for (const count of [1, 7, 13]) {
+      const load = forceOfBurden({
+        relation: 0, seconds: Array.from({ length: count + 1 }, (_, i) => duration * i / count),
+        gravity: { x: 0, y: -9.81, z: 0 }, fall: 9.81, tolerance: 0.001,
+        tell: ({ reason }) => assert.fail(reason),
+        read: (second) => {
+          const x = radius * Math.cos(omega * second);
+          const y = radius * Math.sin(omega * second);
+          return {
+            success: true,
+            value: {
+              mass: 1, centre: { x, y: 1 + y, z: 0 },
+              velocity: { x: -omega * y, y: omega * x, z: 0 },
+              turning: { x: 0.02 * Math.cos(spin * second), y: 0.02 * Math.sin(spin * second), z: 1 },
+            },
+          };
+        },
+      });
+      assert.ok(load.success);
+      for (let i = 0; i <= 128; ++i) {
+        const second = duration * i / 128;
+        const side = i === 128 ? "left" : "right";
+        const force = readFrameCurves(load.value.force, null, second, side).at.position;
+        const moment = readFrameCurves(load.value.moment, null, second, side).at.position;
+        const radial = radius * omega ** 2;
+        assert.ok(Math.abs(force.x - radial * Math.cos(omega * second)) <= 0.00981);
+        assert.ok(Math.abs(force.y + 9.81 - radial * Math.sin(omega * second)) <= 0.00981);
+        assert.ok(Math.abs(moment.x - 0.02 * spin * Math.sin(spin * second)) <= 0.00981);
+        assert.ok(Math.abs(moment.y + 0.02 * spin * Math.cos(spin * second)) <= 0.00981);
+      }
+    }
+  }
+});

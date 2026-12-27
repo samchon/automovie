@@ -90,3 +90,33 @@ function readX(curve: IAutoMovieStagedCurve, time: number, side: AutoMovieCompil
   AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, time, side, value, rate);
   return { value: value[0]!, rate: rate[0]! };
 }
+
+test("six turns between bends exert the same torque as the subdivided motion", (): void => {
+  for (const count of [1, 7, 13]) {
+    const zero = { x: 0, y: 0, z: 0 };
+    const omega = 12 * Math.PI;
+    const curve = fitTurning(
+      Array.from({ length: count + 1 }, (_, i) => i / count),
+      (second) => ({
+        success: true,
+        value: {
+          mass: 10, centre: zero, velocity: zero,
+          turning: { x: 0.2 * Math.cos(omega * second), y: 0.2 * Math.sin(omega * second), z: 1 },
+        },
+      }),
+      9.81, 0.001, ({ reason }) => assert.fail(reason),
+    );
+    assert.ok(curve.success);
+    const value = new Float64Array(3);
+    const rate = new Float64Array(3);
+    for (let i = 0; i <= 400; ++i) {
+      const second = i / 400;
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve.value, second, i === 400 ? "left" : "right", value, rate);
+      assert.ok(Math.hypot(
+        rate[0]! + 0.2 * omega * Math.sin(omega * second),
+        rate[1]! - 0.2 * omega * Math.cos(omega * second),
+        rate[2]!,
+      ) <= 10 * 9.81 * 0.001);
+    }
+  }
+});

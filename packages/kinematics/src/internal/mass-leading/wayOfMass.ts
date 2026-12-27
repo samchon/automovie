@@ -5,13 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { chainCurves } from "../curve-writing/chainCurves";
-import { fitCurve } from "../curve-writing/fitCurve";
 import { joinInstants } from "../curve-writing/joinInstants";
 import { bendsOf } from "../frame-owners/bendsOf";
 import type { ITimed } from "../leg-solving/ITimed";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import type { IMassGroup } from "./IMassGroup";
-import type { IMassState } from "./IMassState";
+import { fitMassWay } from "./fitMassWay";
 import { massOver } from "./massOver";
 import { prepareMassReaders } from "./prepareMassReaders";
 
@@ -24,27 +23,14 @@ export function wayOfMass(
 ): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
   const { staging } = timed;
   const curves: IAutoMovieStagedCurve[] = [];
-  for (const { interval, bodies } of phases) {
+  for (const { interval, bodies, contacts } of phases) {
     // Whoever bears the mass reads its acceleration from this way.
     const { seconds, read } = joinInstants(
-      secondsWithin(interval, bendsOf(staging, pieces, bodies)),
+      secondsWithin(interval, bendsOf(staging, pieces, bodies, null, interval)),
       massOver(timed, pieces, bodies, massOf),
     );
-    const curve: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
-      kind: "place",
-      seconds,
-      read: (second, side) => {
-        const state: IAutoMovieStagingResult<IMassState> = read(second, side);
-        if (!state.success) return state;
-        const { centre, velocity } = state.value;
-        return {
-          success: true,
-          value: {
-            values: Float64Array.of(centre.x, centre.y, centre.z),
-            rates: Float64Array.of(velocity.x, velocity.y, velocity.z),
-          },
-        };
-      },
+    const curve: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitMassWay({
+      seconds, read, contacts, gravity: staging.staging.gravity,
       tolerance: staging.staging.tolerance.distance,
       name: `The mass of ${staging.bodies[body]!.id}`,
       tell: timed.passes.tell,
