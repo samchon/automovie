@@ -251,6 +251,13 @@ describe("A frame of a law that a rule places from others", (): void => {
     assert.deepEqual(prepareFrameLoad(frame, bodies, 0).links, []);
   });
 
+  test("keeps the first missing nested carrier and ignores a zero share in a mean", (): void => {
+    const nested: IFrame = made([[on(11, 0), 0], [on(12, 0), 2]]);
+    const frame: IFrame = made([[nested, 1], [on(13, 0), 1]]);
+    assert.equal(prepareFrameReader(frame, bodies), 12);
+    assert.deepEqual(prepareFrameLoad(frame, bodies, 0).links, []);
+  });
+
   test("tells where its members have no nearest attitude", (): void => {
     const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
     const told: (readonly [second: number, doubt: string])[] = [];

@@ -1,6 +1,7 @@
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { IFrameLoad } from "./IFrameLoad";
 import { addWrench } from "./addWrench";
+import { prepareFrameReader } from "./prepareFrameReader";
 import { prepareMade } from "./prepareMade";
 
 /** What no link of the body carries. */
@@ -33,7 +34,9 @@ export function prepareFrameLoad(
     };
   }
   if (frame.type !== "made") return NONE;
-  const made: ReturnType<typeof prepareMade> = prepareMade(frame, bodies);
+  const made: ReturnType<typeof prepareMade> = prepareMade(frame, (member) =>
+    prepareFrameReader(member, bodies),
+  );
   if (typeof made === "number") return NONE;
   const loads: readonly IFrameLoad[] = made.members.map(
     ({ frame: own, weight }) =>

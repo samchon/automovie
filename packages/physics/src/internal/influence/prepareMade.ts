@@ -6,7 +6,6 @@ import type { IFrameReader } from "./IFrameReader";
 import type { IFrameRule } from "./IFrameRule";
 import type { IFrameShares } from "./IFrameShares";
 import { placeFrame } from "./placeFrame";
-import { prepareFrameReader } from "./prepareFrameReader";
 import { prepareFrameRule } from "./prepareFrameRule";
 import { writeStillFrame } from "./writeStillFrame";
 
@@ -17,7 +16,7 @@ import { writeStillFrame } from "./writeStillFrame";
  */
 export function prepareMade(
   { rule, at, undecided, members: stated }: AutoMoviePhysicsInfluencePreparing.IFrameMade,
-  bodies: readonly AutoMoviePhysicsInfluencePreparing.IBody[],
+  prepare: (frame: AutoMoviePhysicsInfluencePreparing.IFrame) => IFrameReader | number,
 ): IMade | number {
   const placing: IFrameRule = prepareFrameRule(
     rule,
@@ -27,7 +26,7 @@ export function prepareMade(
     placing.members.map((member) => stated[member]);
   const readers: IFrameReader[] = [];
   for (const { frame } of members) {
-    const reader: IFrameReader | number = prepareFrameReader(frame, bodies);
+    const reader: IFrameReader | number = prepare(frame);
     if (typeof reader === "number") return reader;
     readers.push(reader);
   }

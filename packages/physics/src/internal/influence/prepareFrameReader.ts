@@ -27,7 +27,9 @@ export function prepareFrameReader(
       return null;
     };
   if (frame.type === "made") {
-    const made: ReturnType<typeof prepareMade> = prepareMade(frame, bodies);
+    const made: ReturnType<typeof prepareMade> = prepareMade(frame, (member) =>
+      prepareFrameReader(member, bodies),
+    );
     return typeof made === "number" ? made : made.read;
   }
   // Whoever moves a loose part tells where its points are.
