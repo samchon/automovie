@@ -1,4 +1,5 @@
 import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -87,6 +88,47 @@ describe("What passes between partners", (): void => {
     for (const second of [0.6, 1.3]) assertNear(distanceOf(declined.frame("taker", "tip", second).position, declined.frame("taker", "tip", 0).position), 0, `the partner does nothing at ${second}`);
   });
 
+  test("the shared stance sets the receiving pose when a partner stops short", () => {
+    const stance = (value: number) => ({
+      ...UNSTATED,
+      joints: [{
+        body: "member", ramp: 1, pace: { type: "keyed" as const },
+        keys: [{ before: 0, values: [{ of: "bend", value }] }] as const,
+      }],
+    });
+    const played = playActs({
+      seconds: 2, bodies: [...both, cube, placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionExchange.handOver({
+        ...offers, receives: stance(-60), returns: [],
+        answer: { type: "stops", place: { end: takerTip, target: worldAt({ x: 0, y: 0.8, z: 0.8 }), stance: stance(-40) } },
+      })],
+    });
+    assertNear(played.value("member", "bend", 1), -60, "receiving stance", 0.5);
+  });
+
+  test("a shake without a wait starts and ends at the shared meetings", () => {
+    const played = playActs({
+      seconds: 2, bodies: both,
+      statements: [AutoMovieMotionExchange.handshake({
+        id: "greets", from: STAGE_START, arrives: 1, receives: UNSTATED, bearings: [], balanced: [], returns: [],
+        offers: { end: giverTip, target: worldAt(MEETS), arrives: 0.5, stance: UNSTATED },
+        answer: {
+          type: "shakes", clasp: { a: giverTip, b: takerTip, hold: OPEN }, closes: [], loads: 0, dwell: 0,
+          shake: { frames: [giverTip, takerTip], along: { x: 0, y: 1, z: 0 }, amplitude: 0.03, period: 0.4, lasts: 0.4, ramp: 0.1 },
+        },
+      })],
+    });
+    for (const name of ["contact", "closed", "way/offers/arrival", "way/offers/end"])
+      assertNear(played.second(`greets/${name}`), 1, name);
+    for (const name of ["shaken", "leaves", "way/offersAfter/arrival", "way/offersAfter/end"])
+      assertNear(played.second(`greets/${name}`), 1.4, name);
+    for (const second of [1, 1.1, 1.3, 1.4]) for (const side of ["left", "right"] as const) {
+      const tip = played.frame("giver", "tip", second, side).position;
+      assertNear(distanceOf(tip, played.frame("taker", "tip", second, side).position), 0, `shake at ${second} ${side}`);
+      assertNear(tip.y, MEETS.y + (second === 1.1 ? 0.03 : second === 1.3 ? -0.03 : 0), "shared wave", 0.002);
+    }
+  });
+
   test("two ends meet, stay together through the shake and part", (): void => {
     const played = playActs({
       seconds: 3.5, bodies: both,
@@ -146,6 +188,68 @@ describe("What passes between partners", (): void => {
       assertNear(distanceOf(played.frame("taker", "tip", second, "left").position, played.frame("cube", "middle", second, "left").position), 0.08, `held at ${second}`);
   });
 
+  test.each([0, 0.5])("a jaw takes the cube and holds it for %d seconds after the giver releases it", (holds): void => {
+    const jaw = { body: "taker", of: "jaw" };
+    // Each round tip stands 20 mm clear of its face. The jaw reaches 50 mm beyond the tip.
+    const middle = onPart("cube", "middle");
+    const offset = (y: number, z: number) => ({
+      type: "offset" as const, from: middle, by: { position: { x: 0, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    const origin = { x: 0, y: 0, z: 0 };
+    const played = playActs({
+      seconds: 2.2, gravity: 0,
+      bodies: [
+        both[0]!,
+        placeJawedReacher({ id: "taker", length: 0.45, at: { ...origin, z: 1.2 }, facing: 180, values: { turn: 20, lift: 55, bend: -110 } }),
+        placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { ...start, y: start.y - 0.06 } }),
+      ],
+      statements: [
+        AutoMovieMotionContact.hold({
+          id: "external", from: STAGE_START, a: giverTip, b: offset(0.06, 0), hold: OPEN,
+          lasts: { type: "instant", id: "gives/leaves" }, stance: UNSTATED,
+        }),
+        AutoMovieMotionExchange.handOver({
+          ...offers, grip: null, returns: [],
+          bearings: [{ type: "stays", end: onPart("giver"), on: worldAt(origin) }],
+          answer: {
+            type: "takes", grip: { a: takerTip, b: offset(0, 0.06), hold: OPEN }, holds, opens: null,
+            closes: {
+              on: { bodies: ["cube"] }, depth: 0, opens: [{ coordinate: jaw, value: 0.1 }], parts: null,
+              members: [{ solid: { body: "taker", part: "jaw" }, by: [jaw], later: 0, spread: 0.001 }],
+            },
+          },
+        }),
+      ],
+    });
+    assert.ok(played.report.statements.some(({ statement }) => statement.path.join("/") === "gives/bearing0"));
+    const end = played.second("gives/way/passes/end");
+    assertNear(end, 1.3 + holds, "the taker lets go");
+    assert.equal(played.second("gives/way/closes/end"), end);
+    assert.equal(played.second("gives/way/closes/closed"), played.second("gives/leaves"));
+    const gap = readClosingGap(played, "taker", ["jaw"], "cube");
+    const approach = gap(1, 1.3, 60);
+    assert.ok(approach.first.least > 0.001 && approach.shown.shown.least >= 0);
+    assertNear(approach.last.least, 0, () => JSON.stringify(approach), 0.001);
+    if (holds > 0) {
+      const closed = gap(1.3, end, 50);
+      assert.ok(closed.shown.shown.least >= 0);
+      assertNear(closed.last.least, 0, () => JSON.stringify(closed), 0.001);
+    }
+    for (const second of [1, 1.1, 1.2061, 1.2088, 1.3, 1.3 + holds / 2, end]) {
+      const left = played.frame("cube", "middle", second, "left");
+      for (const side of ["left", "right"] as const) {
+        const frame = played.frame("cube", "middle", second, side);
+        assertNear(distanceOf(played.frame("giver", null, second, side).position, origin), 0, "bearing");
+        assertNear(distanceOf(frame.position, left.position), 0, `continuous at ${second}`);
+        const a = frame.rotation;
+        const b = left.rotation;
+        assertNear(Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w), 1, `cube rotation at ${second}`, 1e-10);
+        if (second <= 1.3) assertNear(distanceOf(frame.position, MEETS), 0, `offered at ${second}`);
+        assertNear(distanceOf(played.frame("taker", "tip", second, side).position, frame.position), 0.06, `taken at ${second} ${side}`);
+      }
+    }
+  });
+
   test("two ends that nobody offers clasp and part without a shake while a jaw of one closes on the other", (): void => {
     // Each tip begins on its own side, and the open jaw looks away from the other arm. The clasp is 0.85 m from both posts,
     // where both bars are level enough for the jaw to stand beside the other bar and not below it.
@@ -172,8 +276,17 @@ describe("What passes between partners", (): void => {
     for (const [name, second] of [["clasps/contact", 0.8], ["clasps/closed", 0.95], ["clasps/shaken", 0.95], ["clasps/leaves", 1.25], ["clasps/end", 1.25]] as const) {
       assertNear(played.second(name), second, name);
     }
-    const closed = readClosingGap(played, "giver", ["jaw"], "taker")(0.95, 1.25, 18);
-    for (const { least } of [closed.first, closed.last]) assertNear(least, 0, `the jaw touches the taker ${JSON.stringify(closed)}`, 0.002);
+    let reads = 0;
+    const closed = readClosingGap({ ...played, reader: {
+      read(request) { ++reads; return played.reader.read(request); },
+      batch(requests) { reads += requests.length; return played.reader.batch(requests); },
+    } }, "giver", ["jaw"], "taker")(0.95, 1.25, 18);
+    for (const { least } of [closed.first, closed.last]) assertNear(least, 0, () => `the jaw touches the taker ${JSON.stringify(closed)}`, 0.002);
+    assert.equal(reads, 19, "success reads the displayed samples once");
+    const comparison = closed.linear;
+    assert.equal(reads, 19 + 17, "only the interior needs another read");
+    assert.equal(closed.linear, comparison);
+    assert.equal(reads, 19 + 17);
     for (const second of [0.8, 0.95, 1.1, 1.25]) for (const side of ["left", "right"] as const)
       assertNear(distanceOf(played.frame("giver", "tip", second, side).position, played.frame("taker", "tip", second, side).position), 0, `clasped at ${second}, ${side}`);
   });

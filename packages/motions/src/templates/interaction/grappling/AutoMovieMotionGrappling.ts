@@ -52,7 +52,7 @@ export namespace AutoMovieMotionGrappling {
      */
     readonly stance: IAutoMovieMotionStance;
 
-    /** Where ends go when the holds are over. Empty, further statements or nobody say it. */
+    /** Where ends go when the holds are over. A hold to the end has no return. */
     readonly returns: readonly AutoMovieMotionReach.IThrough.IPlace[];
   }
 
@@ -92,17 +92,17 @@ export namespace AutoMovieMotionGrappling {
     const { location } = props;
     return act(props, ({ holds, arrives, loads, lasts, stance, returns }) => {
       const leaves: IAutoMovieInstantReference | null = lasts === null ? null : at("leaves");
-      const back = returned(location, at("leaves"), returns);
+      const back = leaves === null ? null : returned(location, leaves, returns);
       return {
         moments: [
           comes("contact", at("begin"), arrives), follows("closed", at("contact"), loads),
-          ...(lasts === null ? [] : [comes("leaves", at("closed"), lasts), back.end]),
+          ...(lasts === null || back === null ? [] : [comes("leaves", at("closed"), lasts), back.end]),
         ],
         lasting: borne(stance, lasts === null ? null : at("end")),
         way: [
           ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: () => leaves }),
           ...stood(leading("contact", arrives, leaves), at("contact"), stance),
-          ...back.way,
+          ...(back?.way ?? []),
         ],
       };
     });

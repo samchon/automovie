@@ -39,7 +39,7 @@ const bodies = [
 ];
 
 /** The holder comes to where the partner is, and back. */
-const takes = (lasts: number | IAutoMovieInstantNamed) => AutoMovieMotionGrappling.hold({
+const takes = (lasts: number | IAutoMovieInstantNamed | null) => AutoMovieMotionGrappling.hold({
   id: "takes", from: STAGE_START, holds: [{ grip: { a: tip("holder"), b: tip("partner"), hold: OPEN, lead: 0 }, closes: null }], arrives: 1, loads: 0.2, lasts, stance: UNSTATED,
   returns: [{ end: tip("holder"), target: worldAt(BACK), arrives: 0.5, stance: UNSTATED }],
 });
@@ -53,6 +53,20 @@ function assertHeld(played: IPlayed, one: string, other: string, seconds: readon
 }
 
 describe("Ends that hold each other or a thing", (): void => {
+  test("an open-ended hold cannot start its return at another act's leaves", () => {
+    const hold = takes(null);
+    const way = hold.statements.find(({ id }) => id === "way");
+    assert.ok(way?.type === "group");
+    assert.ok(way.statements.every(({ id }) => id !== "returns0"));
+    const played = playActs({
+      seconds: 2.5, bodies,
+      statements: [hold, { type: "instant", id: "leaves", at: { type: "second", second: 1.5 } }],
+    });
+    assertHeld(played, "holder", "partner", [1, 1.2, 1.5, 2, 2.5]);
+    assert.ok(played.motion.instants.every(({ statement }) =>
+      !["takes/end", "takes/leaves"].includes(statement.path.join("/"))));
+  });
+
   test("a hold leaves the partner where it is and lets go", (): void => {
     const played = playActs({ seconds: 2.5, bodies, statements: [takes(0.6)] });
     assertSeconds(played, { "takes/contact": 1, "takes/closed": 1.2, "takes/leaves": 1.8, "takes/end": 2.3 });
@@ -146,12 +160,13 @@ describe("Ends that hold each other or a thing", (): void => {
   test.each(["first", "both"] as const)("a pull without release reaches its two targets with %s ends", (kind): void => {
     const { middle, played, first, last, bars, told } = pulls(kind);
     const gaps = (kind === "first" ? ["front"] : ["front", "back"]).map((id) => readClosingGap(played, id, ["far"], "bar")(first, last, 30));
-    const evidence = JSON.stringify({ kind, bars, gaps, told });
-    assert.deepEqual(told, [], evidence);
+    const evidence = () => JSON.stringify({ kind, bars, gaps, told });
+    if (told.length) assert.deepEqual(told, [], evidence());
     for (const [index, z] of [0.5, 0.7].entries()) assertNear(distanceOf(bars[index]!, { ...middle, z }), 0, evidence);
     for (const { first: begins, last: ends, shown } of gaps) {
       for (const { least } of [begins, ends]) assertNear(least, 0.001, evidence);
-      assert.ok(shown.shown.least >= 0, evidence);
+      if (shown.shown.least >= 0) continue;
+      assert.fail(evidence());
     }
   });
 
@@ -166,7 +181,15 @@ describe("Ends that hold each other or a thing", (): void => {
 
   test("two ends that lock a thing between them tell what their joints cannot do", (): void => {
     // In the plane of both posts the bar has a place and a turn. Each arm has two joints there and holds all three, and each pull states the place.
-    assert.ok(pulls("locked").told.some((one) => one.startsWith("missed at")), "a miss is told");
+    const { played, told } = pulls("locked");
+    const unmet = played.report.statements.flatMap(({ statement, answers }) => {
+      const path = statement.path.join("/");
+      if (!["grasps/way/grips0/way/holds", "grasps/way/grips1/way/holds"].includes(path)) return [];
+      return answers.flatMap(({ outcome }) => outcome.type === "nearest" && outcome.remains.value > 0
+        ? [{ path, remains: outcome.remains }] : []);
+    });
+    assert.ok(told.some((one) => one.startsWith("missed at")), "a miss is told");
+    assert.ok(unmet.length > 0, JSON.stringify({ told, unmet }));
   });
 
   test("a thing that two hold goes to and fro and ends where the author says", (): void => {
@@ -230,33 +253,73 @@ describe("Ends that hold each other or a thing", (): void => {
     for (const second of [2, 2.2, 2.7, 3.2]) assertNear(distanceOf(played.frame("cube", "bottom", second).position, played.frame("taker", "tip", second).position), 0, `the thing is with the new holder at ${second}`);
   });
 
-  test("a thing comes to a holder that leads, whose jaw closes on it and keeps it to the end", (): void => {
-    // The holder leads, so the cube comes to it. It comes from below, where neither the arm nor its open jaw is in the way.
-    const cube = placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.2, at: { x: 0, y: 0.35, z: reacherTip(0.5, { turn: 0, lift: 40, bend: -80 }).z } });
-    const jaw = { body: "holder", of: "jaw" };
+  for (const [name, bearing, separate] of [
+    ["a thing comes to a holder that leads, whose jaw closes on it and keeps it to the end", false, false],
+    ["the holder keeps its bearing as its jaw takes the cube", true, false],
+    ["hold covers lasts: null, non-null closes, stance bearings, and lead: 1", true, true],
+  ] as const) test(name, (): void => {
+    const origin = { x: 0, y: 0, z: 0 };
+    const holder = { id: "holder", length: 0.5, at: origin };
+    // The holder's own jaw takes the cube from below. A separate arm starts beside it.
+    const cube = placeBox({
+      id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.2,
+      at: separate ? { x: 0, y: 0.85, z: 0.6 } : { x: 0, y: 0.35, z: reacherTip(0.5, { turn: 0, lift: 40, bend: -80 }).z },
+    });
+    const jaw = separate ? { body: "finger", of: "bend" } : { body: "holder", of: "jaw" };
+    const grips = AutoMovieMotionGrappling.hold({
+      id: "grips", from: STAGE_START, arrives: 0.6, loads: 0.2, lasts: null, returns: [],
+      stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("holder"), on: worldAt(origin) }] } : UNSTATED,
+      holds: [{
+        grip: { a: tip("holder"), b: onPart("cube", "top"), hold: OPEN, lead: 1 },
+        closes: {
+          on: { bodies: ["cube"] }, depth: 0, opens: [{ coordinate: jaw, value: separate ? -50 : 0.1 }], parts: null,
+          members: [{ solid: { body: jaw.body, part: separate ? "far" : "jaw" }, by: [jaw], later: 0, spread: separate ? 0.5 : 0.001 }],
+        },
+      }],
+    });
+    // The post is fixed even without a bearing. Its position alone cannot tell if the hold stated one.
+    const stay = grips.statements.filter(({ id }) => id === "bearing0");
+    assert.equal(stay.length, bearing ? 1 : 0);
+    assert.ok(grips.statements.every(({ id }) => id !== "leaves" && id !== "end"));
+    if (bearing) {
+      const relation = stay[0]!;
+      assert.ok(relation.type === "relation");
+      assert.deepEqual(relation.during, { type: "interval", from: at("begin"), to: null });
+      assert.deepEqual(relation.a, worldAt(origin));
+      assert.ok(relation.b.type === "offset");
+      assert.deepEqual(relation.b.from, onPart("holder"));
+      const kept = { type: "kept", at: at("begin") };
+      assert.deepEqual(relation.hold, { x: kept, y: kept, z: kept, turnX: kept, turnY: kept, turnZ: kept });
+    }
     const played = playActs({
       seconds: 2, gravity: 0,
-      bodies: [placeJawedReacher({ id: "holder", length: 0.5, at: { x: 0, y: 0, z: 0 } }), cube],
+      bodies: separate ? [
+        placeReacher(holder), cube,
+        placeReacher({ id: "finger", length: 0.4, at: { x: 0.65, y: 0.25, z: 0.6 }, facing: -90, values: { lift: 40, bend: -50 } }),
+      ] : [placeJawedReacher(holder), cube],
       statements: [
-        AutoMovieMotionGrappling.hold({
-          id: "grips", from: STAGE_START, arrives: 0.6, loads: 0.2, lasts: null, returns: [], stance: UNSTATED,
-          holds: [{
-            grip: { a: tip("holder"), b: onPart("cube", "top"), hold: OPEN, lead: 1 },
-            closes: {
-              on: { bodies: ["cube"] }, depth: 0, opens: [{ coordinate: jaw, value: 0.1 }], parts: null,
-              members: [{ solid: { body: "holder", part: "jaw" }, by: [jaw], later: 0, spread: 0.001 }],
-            },
-          }],
-        }),
+        grips,
         AutoMovieMotionReach.bring({ id: "moves", from: at("grips/closed"), end: tip("holder"), target: worldAt({ x: 0.15, y: 0.9, z: 0.55 }), arrives: 0.6, stance: UNSTATED }),
       ],
     });
     assertSeconds(played, { "grips/contact": 0.6, "grips/closed": 0.8 });
-    for (const second of [0.8, 1.4, 2]) {
+    assert.equal(played.report.statements.some(({ statement }) => statement.path.join("/") === "grips/bearing0"), bearing);
+    const gap = readClosingGap(played, jaw.body, [separate ? "far" : "jaw"], "cube");
+    // The separate arm asks to be within 0.5 m. The attached jaw asks for a millimetre.
+    const spread = separate ? 0.5 : 0.001;
+    for (const [begin, end] of [[0.8, 1.1], [1.1, 1.4], [1.4, 2]] as const) {
+      const interval = gap(begin, end, 18);
+      assert.ok(interval.shown.shown.least >= 0, JSON.stringify(interval.shown));
+      for (const { least } of [interval.first, interval.last]) assertNear(least, 0, "member to cube", spread);
+    }
+    for (const second of [0.8, 1.1, 1.4, 2]) {
+      assertNear(distanceOf(played.frame("holder", null, second).position, origin), 0, `the holder stays at ${second}`);
       assertNear(distanceOf(played.frame("holder", "tip", second).position, played.frame("cube", "top", second).position), 0, `held at ${second}`);
-      // Half the cube is 0.04 m, and 0.057 m across its corners.
-      const value: number = played.value("holder", "jaw", second);
-      assert.ok(value >= 0.039 && value <= 0.058, `the jaw stands ${value} m from the middle at ${second}`);
+      if (!separate) {
+        // Half the cube is 0.04 m, and 0.057 m across its corners.
+        const value: number = played.value("holder", "jaw", second);
+        assert.ok(value >= 0.039 && value <= 0.058, `the jaw stands ${value} m from the middle at ${second}`);
+      }
     }
     assertNear(distanceOf(played.frame("cube", "top", 1.4).position, { x: 0.15, y: 0.9, z: 0.55 }), 0, "it goes with its holder");
   });

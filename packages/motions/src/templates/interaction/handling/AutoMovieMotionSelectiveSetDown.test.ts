@@ -31,10 +31,14 @@ const takes = (id: string, x: number, carried: IAutoMovieVector3) => ({
 function playSort(props: Parameters<typeof drawActs>[0]) {
   const { played, errors } = drawActs(props);
   const cuts = [0.8, 1.6, 2.4, 2.5, 3.3, 4, 4.1, 4.9, 5, 5.2, 5.5];
-  const positions = cuts.map((time) => [time, ...(["left", "right"] as const).map((side) =>
-    [played.frame("palm", "tip", time, side).position, played.frame("kept", "bottom", time, side).position,
-      played.frame("arm", "tip", time, side).position, played.frame("put", "top", time, side).position,
-      played.frame("put", null, time, side).position])]);
+  const positions = cuts.map((time) => [time, ...(["left", "right"] as const).map((side) => {
+    const at = played.reader.read({ second: time, side });
+    const put = played.pose("put", at);
+    return [
+      played.pose("palm", at)("tip").position, played.pose("kept", at)("bottom").position,
+      played.pose("arm", at)("tip").position, put("top").position, put(null).position,
+    ];
+  })]);
   const detail = JSON.stringify({
     positions, errors: errors.map(({ reason, path }) => [path, reason]),
     spans: played.motion.bodies.filter(({ id }) => id === "kept" || id === "put")

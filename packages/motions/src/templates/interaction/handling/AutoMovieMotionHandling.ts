@@ -25,6 +25,7 @@ import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { follows } from "../../../internal/statement/follows";
 import { joined } from "../../../internal/statement/joined";
+import { keptFrom } from "../../../internal/statement/keptFrom";
 import { lasts } from "../../../internal/statement/lasts";
 import { shifted } from "../../../internal/statement/shifted";
 import { standing } from "../../../internal/statement/standing";
@@ -348,7 +349,7 @@ export namespace AutoMovieMotionHandling {
     /** Where that frame lies until it is taken. `null`, a statement of the author holds it, at least until `takes`. */
     readonly rest: IAutoMovieFrameReference | null;
 
-    /** Where it is left. Its way is stated in the axes of this frame. */
+    /** The frame in whose axes it travels and keeps the place reached at `home`. */
     readonly into: IAutoMovieFrameReference;
 
     /** The member that moves it: a joint, such as a slide, a bolt or a wheel, or a direction of a relation. */
@@ -419,7 +420,7 @@ export namespace AutoMovieMotionHandling {
           joined("rides", during(at("takes"), at("home")), into, thing, { hold, lead: 1 }),
           ...moves.filter(({ rows }) => rows.length > 1).map(({ direction, rows }): StatementDraft =>
             followed(`by ${direction}`, during(at("takes"), at("home")), { relation: "rides", direction }, by, rows)),
-          ...(stays === 0 ? [] : [joined("stays", during(at("home"), end), into, thing, { lead: 1 })]),
+          ...(stays === 0 ? [] : [joined("stays", during(at("home"), end), into, thing, { hold: keptFrom(at("home")), lead: 1 })]),
         ],
       };
     });
