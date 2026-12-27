@@ -218,6 +218,28 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     }
   }, SLOW);
 
+  it.each([1, 10])("reads the rounded distance of a tree in order, in the frame of the caller with %i steps per side", (n) => {
+    const side = (f: (v: number) => AutoMovieVector3Tuple): AutoMovieVector3Tuple[] =>
+      Array.from({ length: n }, (_, i) => f(10 * i / n - 5));
+    const square: Assembly.ISketch = post(0.5, (y) => [
+      ...side((v) => [5, y, v]), ...side((v) => [-v, y, 5]), ...side((v) => [-5, y, -v]), ...side((v) => [v, y, -5]),
+    ], [0, n, 2 * n, 3 * n]);
+    const box = (name: string, x: number, z: number): Assembly.IPart =>
+      part(name, square, { origin: [x, 2, z], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] });
+    const [a, b, c] = [box("first", 0, 0), box("across", 5, -5), box("parallel", 0, 0)];
+    const mirror: Assembly.IPlane = { point: [0, 2, 0], normal: [0, 1, 0] };
+    const radius: number = 2;
+    const at: AutoMovieVector3Tuple = [5, 2, 0];
+    const join = (...children: Assembly.INode[]): number =>
+      Assembly.prepareDistance({ type: "union", radius, children }, mirror)(at);
+    // The compact cubic deepens a square crossing by R/6 and leaves parallel skins level.
+    expect.soft(join(a, b)).toBeCloseTo(-radius / 6, 9);
+    expect.soft(join(a, c)).toBeCloseTo(0, 9);
+    expect.soft(join(a, c, b)).toBeCloseTo(-radius / 6, 9);
+    expect.soft(join(a, b, c)).toBeLessThan(-radius / 6);
+    expect.soft(Assembly.prepareDistance({ type: "difference", radius, children: [a, b] })(at)).toBeCloseTo(radius / 6, 9);
+  });
+
   it("reads the signed distance of a part", () => {
     // The lift follows the skin over the foot on the flat sample. A place away from the skin has that foot up
     // to r from the middle of the sample, where the way to it leans by r / 2 over the radius and over the place.

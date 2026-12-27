@@ -340,9 +340,15 @@ function settleSkin(
     const width: number = Math.min(others[v]!.width, 1 / folds[v]!);
     const scale: number = Math.max(width, others[v]!.cell);
     const beside: number = 1 - ease(band / scale - 1);
-    const sine: number = width && beside &&
+    // A straight side can span the whole join in one edge. As the two samples leave
+    // the join their distances cease to tell its slope. Read the angle of the two
+    // gradients there instead (Gourmel et al., A Gradient-Based Implicit Blend, 2013).
+    const across: number = width && beside &&
       (others[clear!.from[v]!]!.far + depth(buried!.from[v]!, CROSSING.to * band)) / (band || 1);
-    const crossing: number = width && ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from)) * beside;
+    const cosine: number = others[v]!.cosine ?? 1;
+    const local: number = width && beside < 1 ? Math.sqrt(Math.max(0, 1 - cosine * cosine)) : 0;
+    const steep = (sine: number): number => ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from));
+    const crossing: number = beside * steep(across) + (1 - beside) * steep(local);
     return whole * (crossing + (1 - crossing) * ease(inside / (band || 1)));
   });
   return { holds, folds };

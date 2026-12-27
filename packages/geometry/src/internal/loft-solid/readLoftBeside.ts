@@ -89,8 +89,9 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
       if (Math.abs(reading.distance) < joined && joined > fold) fold = joined;
       if (!(reading.distance < skin)) continue;
       const [ox, oy, oz] = turnLoftFrame(other.frame, ...reading.normal);
-      if (reading.distance < -1e-6 * cell || nx * ox + ny * oy + nz * oz > 0)
-        best = { far: reading.distance, cell, width: joined, fold };
+      const cosine: number = nx * ox + ny * oy + nz * oz;
+      if (reading.distance < -1e-6 * cell || cosine > 0)
+        best = { far: reading.distance, cell, width: joined, fold, cosine };
     }
     if (best) result[v] = { ...best, fold };
     else if (fold > 0) result[v] = { ...open, fold };

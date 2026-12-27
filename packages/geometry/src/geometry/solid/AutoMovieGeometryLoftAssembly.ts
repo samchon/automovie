@@ -12,10 +12,12 @@ import type { ILoftSolid } from "../../internal/loft-solid/ILoftSolid";
 import type { ILoftSolidSketch } from "../../internal/loft-solid/ILoftSolidSketch";
 import { composeLoftNodes } from "../../internal/loft-solid/composeLoftNodes";
 import { contourLoftComposition } from "../../internal/loft-solid/contourLoftComposition";
+import { enterLoftFrame } from "../../internal/loft-solid/enterLoftFrame";
 import { faceLoftPlane } from "../../internal/loft-solid/faceLoftPlane";
 import { leaveLoftFrame } from "../../internal/loft-solid/leaveLoftFrame";
 import { meshLoftGrid } from "../../internal/loft-solid/meshLoftGrid";
 import { prepareLoftSolid } from "../../internal/loft-solid/prepareLoftSolid";
+import { readLoftComposition } from "../../internal/loft-solid/readLoftComposition";
 import { readLoftSolid } from "../../internal/loft-solid/readLoftSolid";
 import { reduceLoftSketch } from "../../internal/loft-solid/reduceLoftSketch";
 import { reflectAcrossPlane } from "../../internal/loft-solid/reflectAcrossPlane";
@@ -132,14 +134,21 @@ export namespace AutoMovieGeometryLoftAssembly {
     return { ...cut, turned: { ...turned, at: turned.at && leaveLoftFrame(view, ...turned.at) } };
   }
 
-  /** Prepare the signed distance of points to one part, negative inside. */
+  /**
+   * Prepare the signed distance to a sketch or a tree, negative inside.
+   * Points and distances use the coordinates and units of the drawing. A tree
+   * has the same joins, cuts and optional plane of symmetry as in {@link mesh}.
+   */
   export function prepareDistance(
-    sketch: ISketch,
-  ): (
-    point: AutoMovieVector3Tuple,
-  ) => number {
-    const solid: ILoftSolid = prepareLoftSolid(sketch);
-    return ([x, y, z]) => readLoftSolid({ solid, root: 0 }, x, y, z)!.distance;
+    tree: ISketch | INode, mirror?: IPlane,
+  ): (point: AutoMovieVector3Tuple) => number {
+    if (!("type" in tree)) {
+      const solid: ILoftSolid = prepareLoftSolid(tree);
+      return ([x, y, z]) => readLoftSolid({ solid, root: 0 }, x, y, z)!.distance;
+    }
+    const view: ILoftFrame | null = mirror ? faceLoftPlane(mirror) : null;
+    const body: ILoftComposition = shareLoftSkin(composeLoftNodes(tree, view), mirror !== undefined);
+    return (point) => readLoftComposition(body, ...enterLoftFrame(view, ...point))!.distance;
   }
 
   /**

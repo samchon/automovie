@@ -8,6 +8,8 @@ export interface ILoftBeside {
   readonly cell: number;
   /** Width of the join with it here. */
   readonly width: number;
+  /** Cosine between the skin normals where the other skin was read. */
+  readonly cosine?: number;
   /** Widest active join within reach of this vertex, for fold narrowing. */
   readonly fold: number;
 }
