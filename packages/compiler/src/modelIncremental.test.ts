@@ -1,9 +1,14 @@
 import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { nclose } from "@automovie/config";
 import type {
   IAutoMovieColor,
   IAutoMovieCompilerSharedStore,
   IAutoMovieMaterial,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartModel,
+  IAutoMoviePartPort,
+  IAutoMoviePartPose,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -81,6 +86,98 @@ function paintedModel(
         shape: { type: "box", width, height: 2, depth: 3 },
       },
     ],
+  };
+}
+
+function framePort(x: number, y: number): IAutoMoviePartPort {
+  return { frame: { xyz: [x, y, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" };
+}
+
+/** A wheel whose port `rim` lies one radius above its `hub`. */
+function wheelPart(radius: number): IAutoMoviePartModel {
+  return {
+    type: "part-model",
+    id: "wheel",
+    root: {
+      draw: { family: "wheel", units: { radius: "m" }, fixed: { radius } },
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "tube",
+            stations: [
+              { y: 0, outer: { dimension: "radius" } },
+              { y: 0.1, outer: { dimension: "radius" } },
+            ],
+          },
+          weight: { type: "measured", kg: 3 },
+        },
+        ports: {
+          hub: framePort(0, 0),
+          rim: {
+            frame: { xyz: [0, { dimension: "radius" }, 0], xyzw: [0, 0, 0, 1] },
+            accepts: "both",
+          },
+        },
+      },
+    },
+  };
+}
+
+/**
+ * A deck on two wheels with a tray that slides up from it. Its port `grip` belongs to the deck or
+ * to the tray, 0.1 m above the hubs in both cases while the tray rests.
+ */
+function cartPart(id: string, width: number, grip: "deck" | "tray" = "deck"): IAutoMoviePartModel {
+  const wheel = { part: { type: "reference", target: "part-model", id: "wheel" } } as const;
+  const block = (size: number, ports: Readonly<Record<string, IAutoMoviePartPort>>): IAutoMoviePartUse => ({
+    part: {
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: size, height: 0.1, depth: 0.5 },
+        weight: { type: "density", kgPerM3: 500 },
+      },
+      ports,
+    },
+  });
+  const turns = (side: "left" | "right") =>
+    ({
+      type: "hinge",
+      from: { use: "deck", name: side },
+      to: { use: side, name: "hub" },
+      range: "endless",
+    }) as const;
+  return {
+    type: "part-model",
+    id,
+    root: {
+      part: {
+        type: "assembly",
+        base: "deck",
+        uses: {
+          deck: block(width, {
+            left: framePort(-width / 2, 0),
+            right: framePort(width / 2, 0),
+            grip: framePort(0, 0.1),
+          }),
+          left: wheel,
+          right: wheel,
+          tray: block(0.2, { grip: framePort(0, 0) }),
+        },
+        joins: {
+          left: turns("left"),
+          right: turns("right"),
+          lift: {
+            type: "slide",
+            from: { use: "deck", name: "grip" },
+            to: { use: "tray", name: "grip" },
+            range: [0, 1],
+          },
+        },
+        ports: { grip: { use: grip, name: "grip" }, rim: { use: "left", name: "rim" } },
+        controls: { tray: { joint: "lift" } },
+      },
+    },
   };
 }
 
@@ -470,6 +567,134 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       assert.deepEqual(compiler.model.product("cart-a", { type: "restExtent" }), extentA2);
       assert.deepEqual(compiler.model.product("cart-b", { type: "restExtent" }), extentB3);
       assert.deepEqual(executes, []);
+    } finally {
+      compiler.close();
+      fresh.close();
+    }
+  });
+
+  test("tracks equal frame rebinding without redoing sibling work", (): void => {
+    const executes: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe(event) {
+        if (event.type === "execute") executes.push(event.name);
+      },
+    });
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    /** How many models were compiled since the last call. */
+    const compiled = (): number =>
+      executes.splice(0).filter((name) => name === "partModel.compile").length;
+    const submit = (...models: readonly IAutoMoviePartModel[]): void => {
+      for (const model of models)
+        for (const session of [compiler, fresh]) assert.ok(session.parts.update(model).success);
+    };
+    /** Read a cart at two places of its tray, alike in both sessions. */
+    const look = (id: string): readonly IAutoMoviePartPose[] => {
+      const [warm, cold] = [compiler, fresh].map((session) => {
+        const reader = session.parts.prepare(id, { ports: ["grip", "rim"], controls: ["tray"] });
+        assert.ok(reader.success, JSON.stringify(reader.success ? null : reader.errors));
+        const before: number = executes.length;
+        const poses = [0, 0.5].map((tray) => {
+          const pose = reader.value.pose({ tray });
+          assert.ok(pose.success);
+          return pose.value;
+        });
+        // A pose moves frames alone.
+        assert.equal(executes.length, before);
+        reader.value.close();
+        return poses;
+      });
+      assert.deepEqual(warm, cold);
+      assert.deepEqual(
+        compiler.model.product({ type: "reference", target: "part-model", id }, { type: "properties" }),
+        fresh.model.product({ type: "reference", target: "part-model", id }, { type: "properties" }),
+      );
+      return warm!;
+    };
+    const height = (pose: IAutoMoviePartPose, name: string): number => pose.ports[name]!.xyz[1];
+    const near = (actual: number, expected: number): void =>
+      assert.ok(nclose(actual, expected, 1e-9), `${actual} against ${expected}`);
+    try {
+      const all: readonly IAutoMoviePartModel[] = [wheelPart(0.3), cartPart("a", 1.2), cartPart("b", 1.6)];
+      for (const session of [compiler, fresh]) assert.ok(session.parts.replace(all).success);
+      const a = look("a");
+      const b = look("b");
+      assert.equal(compiled(), 3);
+      for (const [rest, moved] of [a, b]) {
+        near(height(rest!, "rim"), 0.3);
+        near(height(rest!, "grip"), 0.1);
+        near(height(moved!, "grip"), 0.1);
+      }
+
+      // The deck of one cart is of no concern to the other cart or to the wheel.
+      submit(cartPart("b", 2.4));
+      look("b");
+      assert.equal(compiled(), 1);
+      assert.deepEqual(look("a"), a);
+      assert.equal(compiled(), 0);
+
+      // Both frames coincide while the tray rests, and only one of them goes with it.
+      submit(cartPart("a", 1.2, "tray"));
+      const [rest, moved] = look("a");
+      assert.equal(compiled(), 1);
+      assert.deepEqual(rest, a[0]);
+      near(height(moved!, "grip"), 0.6);
+      submit(cartPart("a", 1.2));
+      assert.deepEqual(look("a"), a);
+      assert.ok(compiled() <= 1);
+      assert.deepEqual(look("b"), look("b"));
+      assert.equal(compiled(), 0);
+
+      // What the carts share reaches both of them, through one wheel.
+      submit(wheelPart(0.4));
+      for (const id of ["a", "b"]) near(height(look(id)[0]!, "rim"), 0.4);
+      assert.equal(compiled(), 3);
+
+      // Without its wheel a cart is refused, and it recovers with the wheel alone.
+      const carts = [cartPart("a", 1.2), cartPart("b", 1.6)];
+      for (const session of [compiler, fresh]) {
+        assert.ok(session.parts.replace(carts).success);
+        assert.ok(!session.parts.prepare("a", { ports: ["grip"], controls: [] }).success);
+        assert.ok(session.parts.replace([wheelPart(0.3), ...carts]).success);
+      }
+      assert.deepEqual([look("a"), look("b")], [a, b]);
+      compiled();
+
+      // Twice the occurrences of one model are twice the places and no more models.
+      const row = (count: number): number => {
+        const model: IAutoMoviePartModel = {
+          type: "part-model",
+          id: "row",
+          root: {
+            part: {
+              type: "assembly",
+              base: "floor",
+              uses: {
+                floor: { part: { type: "frame", ports: { foot: framePort(0, 0) } } },
+                wheel: {
+                  part: { type: "reference", target: "part-model", id: "wheel" },
+                  copies: Array.from({ length: count }, (_, i) => ({
+                    key: `${i}`,
+                    frame: { xyz: [i, 0, 0], xyzw: [0, 0, 0, 1] },
+                  })),
+                },
+              },
+              joins: {},
+            },
+          },
+        };
+        for (const session of [compiler, fresh])
+          assert.ok(session.parts.replace([...all, model]).success);
+        const drawn = compiler.parts.appearance("row");
+        assert.ok(drawn.success);
+        assert.deepEqual(drawn, fresh.parts.appearance("row"));
+        assert.deepEqual(
+          drawn.value.parts.map((part) => part.transform!.translation.x),
+          Array.from({ length: count }, (_, i) => i),
+        );
+        return compiled();
+      };
+      assert.deepEqual([row(4), row(8)], [1, 1]);
     } finally {
       compiler.close();
       fresh.close();
