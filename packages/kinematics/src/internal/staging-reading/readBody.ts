@@ -25,7 +25,7 @@ export function readBody(
   reading: IReading,
   body: IAutoMovieStagingBody,
   index: number,
-  changes: readonly IAutoMovieResolvedStatement[],
+  changes: readonly IChange[],
   begins: ReadonlySet<string>,
 ): IAutoMovieResolvedBody | null {
   const { report, rigs } = reading;
@@ -43,16 +43,12 @@ export function readBody(
     ? null
     : readStart(reading, reader, index, start);
   let [begun, ended]: [boolean, boolean] = [false, false];
-  for (const { statement, frames, from: moment } of changes) {
-    if (statement.type !== "replace") continue;
-    if (statement.ends.includes(id)) {
+  for (const { moment, frame } of changes) {
+    if (frame === undefined) {
       if (ended) twice("ends");
       else [to, ended] = [moment, true];
+      continue;
     }
-    const place: number = statement.begins.findIndex(
-      (one): boolean => one.body === id,
-    );
-    if (place < 0) continue;
     if (begun) {
       twice("begins");
       continue;
@@ -60,7 +56,7 @@ export function readBody(
     [from, begun] = [moment, true];
     if (rig !== null)
       begin =
-        { in: frames[place]!, place: Reading.IDENTITY, velocity: null, values: restValues(rig), rates: new Float64Array(rig.coordinates.length) };
+        { in: frame, place: Reading.IDENTITY, velocity: null, values: restValues(rig), rates: new Float64Array(rig.coordinates.length) };
   }
   // A change in a group that nobody has taken begins the body never, or not yet.
   if (
@@ -120,5 +116,33 @@ export function readBody(
       reason: `Two changes state "${id}" in ${what}. The first one counts.`,
       fix: "Give what comes later a body of its own.",
     });
+  }
+}
+
+/** An end has no frame. A begin has the first frame named for it in that change. */
+interface IChange {
+  readonly moment: number;
+  readonly frame?: IAutoMovieResolvedStatement["frames"][number];
+}
+
+/** Visit changes in author order, keeping repeated changes for the duplicate findings. */
+export function indexChanges(statements: readonly IAutoMovieResolvedStatement[]): ReadonlyMap<string, readonly IChange[]> {
+  const byId = new Map<string, IChange[]>();
+  for (const { statement, from: moment, frames } of statements) {
+    if (statement.type !== "replace") continue;
+    for (const id of new Set(statement.ends)) add(id, { moment });
+    const seen = new Set<string>();
+    statement.begins.forEach(({ body }, index) => {
+      if (seen.has(body)) return;
+      seen.add(body);
+      add(body, { moment, frame: frames[index]! });
+    });
+  }
+  return byId;
+
+  function add(id: string, change: IChange): void {
+    const known = byId.get(id);
+    if (known) known.push(change);
+    else byId.set(id, [change]);
   }
 }

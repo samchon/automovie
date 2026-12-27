@@ -24,14 +24,14 @@ import { checkPlaced } from "./checkPlaced";
 import { checkWishes } from "./checkWishes";
 import { choiceMoment } from "./choiceMoment";
 import { coordinateTracks } from "./coordinateTracks";
-import { countPasses } from "./countPasses";
+import { countPasses, prepareBounds } from "./countPasses";
 import { createReading } from "./createReading";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
 import { listNodes } from "./listNodes";
 import { listStagingRemedies } from "./listStagingRemedies";
 import { listStatements } from "./listStatements";
-import { readBody } from "./readBody";
+import { indexChanges, readBody } from "./readBody";
 import { readChoices } from "./readChoices";
 import { readDecisions } from "./readDecisions";
 import { readEntries } from "./readEntries";
@@ -107,16 +107,14 @@ function readText(
     const statements: readonly IAutoMovieResolvedStatement[] = readEntries(
       reading,
     );
-    const changes: readonly IAutoMovieResolvedStatement[] = statements.filter(
-      ({ statement }): boolean => statement.type === "replace",
-    );
+    const changes = indexChanges(statements);
     const bodies: readonly IAutoMovieResolvedBody[] = staging.bodies.flatMap(
       (body, index: number): readonly IAutoMovieResolvedBody[] => {
         const read: IAutoMovieResolvedBody | null = readBody(
           reading,
           body,
           index,
-          changes,
+          changes.get(body.id) ?? [],
           begins,
         );
         return read === null ? [] : [read];
@@ -144,8 +142,12 @@ function readText(
     if (report.errors.length === 0) {
       warnUnused(reading, bodies, statements, choices, end);
       boundMoments(reading, bodies, statements, end);
-      const counted: boolean = cycles.filter((entry: IReadingEntry): boolean => count(reading, entry, needed)).length >
-        0;
+      let counted: boolean = false;
+      if (cycles.length) {
+        const distances = prepareBounds(reading);
+        for (const entry of cycles)
+          if (count(reading, entry, needed, distances)) counted = true;
+      }
       if (counted && report.errors.length === 0) continue;
       refuseRings(reading, statements, choices);
       shiftTimes(reading, statements);
@@ -183,10 +185,11 @@ function count(
   reading: IReading,
   entry: IReadingEntry,
   needed: Map<string, number>,
+  distances: ReturnType<typeof prepareBounds>,
 ): boolean {
   const key: string = addressKey(entry.address);
   if (needed.has(key) || entry.node.type !== "cycle") return false;
-  const passes: number | null = countPasses(reading, entry, entry.node);
+  const passes: number | null = countPasses(reading, entry, entry.node, distances);
   if (passes !== null) needed.set(key, passes);
   return passes !== null;
 }
@@ -223,6 +226,6 @@ function writeCycle(
     address,
     until: findStop(reading, entry),
     passes: inside.length,
-    begins: Int32Array.of(from, ...cycle!.begins.slice(0, inside.length)),
+    begins: Int32Array.from([from, ...cycle!.begins.slice(0, inside.length)]),
   };
 }

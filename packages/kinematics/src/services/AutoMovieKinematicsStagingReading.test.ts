@@ -234,6 +234,35 @@ describe("Reading of a staging", (): void => {
     }
   });
 
+  test("a group missing from another pass puts the finding on later", () => {
+    for (const later of [-1, 1]) {
+      const choice: IAutoMovieStagingStatement = {
+        type: "choice", id: "c", at: at("start"),
+        groups: [
+          { id: "taken", when: stands, statements: [
+            { type: "group", id: "g", statements: [
+              { type: "instant", id: "t", at: at("start") },
+              asks("test", { type: "instant", id: "t", later }),
+            ] },
+          ] },
+          { id: "other", statements: [] },
+        ],
+      };
+      const staging = stageSixLegged([START, {
+        type: "cycle", id: "steps", from: at("start"), until: { type: "passes", count: 2 },
+        period: { least: 1, most: 1 }, members: [{ phase: 0, statements: [choice] }],
+      }]);
+      const decisions = (groups: readonly number[]): IAutoMovieResolvedDecision[] =>
+        groups.map((group, pass) => ({ type: "taken", address: { path: ["steps", "c"], passes: [pass] }, groups: [group] }));
+      const errors = refuseStaged(readStaged(staging, decisions(later > 0 ? [0, 1] : [1, 0])));
+      const missing = errors.filter((error) => error.segments.at(-1) === "later");
+      assert.equal(missing.length, 1);
+      assert.equal(missing[0]!.kind, "unsupported");
+      assert.deepEqual(missing[0]!.remedy?.at, missing[0]!.segments);
+      acceptStaged(readStaged(staging, decisions([0, 0])));
+    }
+  });
+
   test("a pass is named from either end, and one that does not run gives the edge of the cycle", (): void => {
     const cycle: IAutoMovieStagingStatement = {
       type: "cycle", id: "steps", from: at("start"), until: { type: "passes", count: 3 }, period: { prefers: 1 },

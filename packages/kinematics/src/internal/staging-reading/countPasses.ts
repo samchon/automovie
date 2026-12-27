@@ -19,8 +19,9 @@ export function countPasses(
   reading: IReading,
   entry: IReadingEntry,
   { from, period: { least } }: IAutoMovieStagingCycle,
+  distances = prepareBounds(reading),
 ): number | null {
-  const { report, moments, entries } = reading;
+  const { report } = reading;
   const { segments, node } = entry;
   if (least === undefined) {
     Reading.addFinding(report, {
@@ -37,12 +38,7 @@ export function countPasses(
   const until: number = findStop(reading, entry);
   const begin: number = findMoment(reading, entry, from, [...segments, "from"]);
   // What only a later pass asks for says nothing about the time, because that pass may never run.
-  const isUnsure = prepareUnsurePass(entries);
-  const unsure: readonly boolean[] = moments.map(({ statement }) => isUnsure(statement));
-  const durations = reading.durations.filter((
-    { from: first, to: last, statement },
-  ): boolean => !unsure[first] && !unsure[last] && !isUnsure(statement));
-  const greatest: number = -leastDistances(moments, durations, until)[begin]!;
+  const greatest: number = -distances(until)[begin]!;
   if (greatest === Infinity) {
     Reading.addFinding(report, {
       kind: "missing",
@@ -79,3 +75,32 @@ export function countPasses(
 
 /** Maximum number of cycle passes that can be unrolled into explicit statement entries. */
 const MAX_CYCLE_PASSES: number = 100_000;
+
+/** All open cycles in one reading use its final bounds. New offsets may add moments while counting. */
+export function prepareBounds(reading: IReading): (until: number) => Float64Array {
+  const isUnsure = prepareUnsurePass(reading.entries);
+  const { moments, durations } = reading;
+  const doubtful: boolean[] = [];
+  const fixed: IReading["durations"] = [];
+  let next: number = 0;
+  // Keep two alternating bounds without retaining one distance table per stop.
+  const known = new Map<number, Float64Array>();
+  return (until) => {
+    if (doubtful.length !== moments.length || next !== durations.length) {
+      for (let i = doubtful.length; i < moments.length; ++i)
+        doubtful.push(isUnsure(moments[i]!.statement));
+      for (; next < durations.length; ++next) {
+        const duration = durations[next]!;
+        if (!doubtful[duration.from] && !doubtful[duration.to] && !isUnsure(duration.statement))
+          fixed.push(duration);
+      }
+      known.clear();
+    }
+    const previous = known.get(until);
+    if (previous) return previous;
+    const distances = leastDistances(moments, fixed, until);
+    if (known.size === 2) known.delete(known.keys().next().value!);
+    known.set(until, distances);
+    return distances;
+  };
+}

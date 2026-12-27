@@ -39,3 +39,18 @@ test("the entries are looked through once, however many addresses are asked", ()
   for (let pass: number = 0; pass < 50; ++pass) assert.equal(isUnsure(addressOf("walks/step", pass)), pass > 0);
   assert.equal(looked, counted.length);
 });
+
+test("a nonmember does not walk each of the open cycles", () => {
+  for (const count of [32, 64]) {
+    let reads = 0;
+    const entries = Array.from({ length: count }, (_, index) =>
+      entryOf("cycle", true, { get path() { ++reads; return ["outer", String(index)]; }, passes: [3] }));
+    const unsure = prepareUnsurePass(entries);
+    for (let i = 0; i < count; ++i) {
+      assert.equal(unsure(addressOf("outer/other", 3, 1)), false);
+      assert.equal(unsure(addressOf("outer/0/step", 2, 1)), false);
+      assert.equal(unsure(addressOf("outer/0/step", 3, 1)), true);
+    }
+    assert.equal(reads, count);
+  }
+});

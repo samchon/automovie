@@ -45,7 +45,7 @@ export function readChoices(
     ): boolean => pass === 0)
     )
       node.groups.forEach(({ id }, group: number): void => {
-        const taken: string | undefined = Array.from(inside[0]?.entries.values() ?? [])[0]?.address.path[address.path.length];
+        const taken: string | undefined = inside[0]?.entries.values().next().value?.address.path[address.path.length];
         if (id !== taken) readTrial(reading, entry, node, group);
       });
     return [];
