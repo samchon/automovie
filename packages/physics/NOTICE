@@ -37,7 +37,7 @@ SOFTWARE.
 (https://github.com/maria-korosteleva/GarmentCode, revision d449629979).
 
   Files: internal/garment-wear/levelGarment, placeGarment,
-  raiseGarmentHood, standGarment and wearGarment
+  prepareGarmentPlacement, raiseGarmentHood and wearGarment
   From: pygarment/meshgen/boxmeshgen.py, garment.py and simulation.py, and
   assets/garment_programs/collars.py
   Changes: rewritten in TypeScript. The solver of all loose parts replaces the
