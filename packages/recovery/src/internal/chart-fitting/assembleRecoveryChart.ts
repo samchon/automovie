@@ -179,7 +179,7 @@ export function assembleRecoveryChart(
           const which: number = locateCanonicalSpan(a);
           const start: number = canonicalKnots[which]!,
             end: number = canonicalKnots[which + 1]!;
-          if (!(a >= start && b <= end && b > a))
+          if (a < start || b > end || b <= a)
             return refuse(
               boundaryPath,
               { id: binding.id, interval, start: a, end: b },

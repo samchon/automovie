@@ -216,10 +216,10 @@ export function approximateRecoveryConicsGhosh(
       const projection: number = v[0] * direction[0] + v[1] * direction[1];
       maximum =
         Math.max(maximum, Math.abs(crossRecoveryConicDirections(direction, v)));
-      if (!(projection >= previous && projection <= length &&
-            maximum <= roundoff * length && maximum <= options.toleranceMm) ||
-          !forward(t, t === a ? "right" : t === b ? "left" : undefined))
-        return undefined;
+      const straight: boolean = projection >= previous && projection <= length &&
+        maximum <= roundoff * length && maximum <= options.toleranceMm &&
+        forward(t, t === a ? "right" : t === b ? "left" : undefined);
+      if (!straight) return undefined;
       previous = projection;
     }
     diagnostics.add(

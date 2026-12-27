@@ -58,7 +58,8 @@ export async function buildMpfb(
       for (const [name, weight] of fixed) weights[slots.get(name)!] = weight;
       for (let i: number = 0; i < axes.length; ++i) {
         const value: number = parameters[i];
-        if (!(value >= 0 && value <= 1))
+        const inside: boolean = value >= 0 && value <= 1;
+        if (!inside)
           throw new Error(`HM08 parameter ${i} must be in [0, 1].`);
         // Adjacent segments share their end label. In a gap, hold that
         // label at unit weight. A blank label means no displacement.

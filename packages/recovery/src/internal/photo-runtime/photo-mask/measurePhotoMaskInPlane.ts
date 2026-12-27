@@ -85,12 +85,11 @@ function measure(
   const upward: AutoMovieVector3Tuple = cross(c!, a!);
   const horizon: AutoMovieVector3Tuple = cross(a!, b!);
   const determinant: number = dot(horizon, c!);
-  // Below the rounding of the triple product, the plane is edge-on.
-  if (
-    !(Math.abs(determinant) >
-    16 * Number.EPSILON * AutoMovieGeometryMath.norm(a!) * AutoMovieGeometryMath.norm(b!) * AutoMovieGeometryMath.norm(c!))
-  )
-    return null;
+  // Below the rounding of the triple product, the plane is edge-on. Parallel
+  // axes of the plane give no direction and fail the acceptance as well.
+  const open: boolean = Math.abs(determinant) >
+    16 * Number.EPSILON * AutoMovieGeometryMath.norm(a!) * AutoMovieGeometryMath.norm(b!) * AutoMovieGeometryMath.norm(c!);
+  if (!open) return null;
   const low: [number, number] = [Infinity, Infinity];
   const high: [number, number] = [-Infinity, -Infinity];
   for (let row: number = 0; row < height; ++row) {
@@ -107,7 +106,9 @@ function measure(
       for (const y of [row - 0.5, row + 0.5]) {
         const pixel: AutoMovieVector3Tuple = [x, y, 1];
         const depth: number = dot(horizon, pixel) / determinant;
-        if (!(depth > 0)) return null;
+        // A depth that overflowed fails the acceptance.
+        const ahead: boolean = depth > 0;
+        if (!ahead) return null;
         for (const [axis, inverse] of [across, upward].entries()) {
           const value: number = dot(inverse, pixel) / determinant / depth;
           low[axis] = Math.min(low[axis]!, value);

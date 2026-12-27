@@ -296,7 +296,9 @@ export function createRecoveryColumnRank(
       );
       const next: number = 1 / Math.sqrt(inverse) / largest;
       if (weak.length === 0) ratio = next;
-      if (!(next <= tolerance)) break;
+      // A solution that overflowed names no further direction.
+      const dependent: boolean = next <= tolerance;
+      if (!dependent) break;
       weak.push(next);
       for (const column of name(direction)) unresolved.add(column);
       let sumSq: number = 0;
@@ -352,8 +354,8 @@ function iterate(
     map(x);
     let next: number = 0;
     for (let i: number = 0; i < n; i++) next += before[i]! * x[i]!;
-    if (!(next > value * 1.01)) return Math.max(next, value);
-    value = next;
+    if (next > value * 1.01) value = next;
+    else return Math.max(next, value);
   }
 }
 

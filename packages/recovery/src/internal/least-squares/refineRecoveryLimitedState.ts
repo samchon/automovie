@@ -41,11 +41,10 @@ export function refineRecoveryLimitedState<State>(
         const residuals: readonly number[] | null = problem.residuals(state);
         if (residuals === null) return null;
         const limits: readonly number[] = problem.limits(state);
+        // A limit that overflowed in the caller's arithmetic fails the acceptance.
+        if (!limits.every((value: number): boolean => value < 0)) return null;
         let barrier: number = 0;
-        for (const value of limits) {
-          if (!(value < 0)) return null;
-          barrier -= AutoMovieGeometryMath.log(-value);
-        }
+        for (const value of limits) barrier -= AutoMovieGeometryMath.log(-value);
         const objective: number = residuals.reduce((
           sum: number,
           r: number,

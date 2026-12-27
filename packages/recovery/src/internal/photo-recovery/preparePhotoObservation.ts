@@ -23,9 +23,7 @@ export function preparePhotoObservation(
     const path: string = `$input.visible[${JSON.stringify(id)}]`;
     if (
       !id.trim() ||
-      !(confidence === null ||
-      (confidence >= 0 &&
-      confidence <= 1))
+      (confidence !== null && (confidence < 0 || confidence > 1))
     ) {
       errors.push(
         recoveryFinding(

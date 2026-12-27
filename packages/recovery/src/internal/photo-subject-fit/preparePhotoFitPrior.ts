@@ -33,16 +33,16 @@ export function preparePhotoFitPrior(
     const row: number[] = [];
     for (let k: number = 0; k <= i; k++) {
       let value: number = covariance[i]![k]!;
-      // Plain rejection of an unequal pair also rejects NaN.
-      if (
-        !(Math.abs(value - covariance[k]![i]!) <=
-        known.length * Number.EPSILON * Math.sqrt(covariance[i]![i]! * covariance[k]![k]!))
-      )
-        return null;
+      // Variances of opposite sign give the pair no bound and fail the acceptance.
+      const paired: boolean = Math.abs(value - covariance[k]![i]!) <=
+        known.length * Number.EPSILON * Math.sqrt(covariance[i]![i]! * covariance[k]![k]!);
+      if (!paired) return null;
       for (let s: number = 0; s < k; s++)
         value -= row[s]! * (root[k] ??
         row)[s]!;
-      if (k === i && !(value > 0 && value < Infinity)) return null;
+      // A pivot that overflowed fails the acceptance.
+      const definite: boolean = value > 0 && value < Infinity;
+      if (k === i && !definite) return null;
       row.push(k === i ? Math.sqrt(value) : value / root[k]![k]!);
     }
     root.push(row);

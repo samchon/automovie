@@ -222,11 +222,11 @@ export function transportRecoveryChart(
         );
     }
     unwrapped.push(phases.at(-1)!);
-    return unwrapped.some(
-      (u: number, i: number): boolean => i > 0 && !(u > unwrapped[i - 1]!),
+    return unwrapped.every(
+      (u: number, i: number): boolean => i === 0 || u > unwrapped[i - 1]!,
     )
-      ? undefined
-      : { direction, indices, unwrapped };
+      ? { direction, indices, unwrapped }
+      : undefined;
   }
   /** Summed squared distance to the previous contour at equal phase. */
   function departure(laying: ILaying): number {

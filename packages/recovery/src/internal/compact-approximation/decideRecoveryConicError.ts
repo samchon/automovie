@@ -92,9 +92,10 @@ export function decideRecoveryConicError(
         square += speed * speed;
       }
       const step: number = along / square;
-      if (!(Math.abs(step) < last)) return Math.min(to, Math.max(from, u));
-      last = Math.abs(step);
-      u += step;
+      if (Math.abs(step) < last) {
+        last = Math.abs(step);
+        u += step;
+      } else return Math.min(to, Math.max(from, u));
     }
   }
 

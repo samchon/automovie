@@ -111,10 +111,10 @@ function fit(
     if (
       u === undefined ||
       v === undefined ||
-      !(u >= 0 &&
-      u <= 1 &&
-      v >= 0 &&
-      v <= 1)
+      u < 0 ||
+      u > 1 ||
+      v < 0 ||
+      v > 1
     )
       return refuseRecoveryAdmission(
         `$input.parameters[${index}]`,

@@ -80,10 +80,10 @@ export function measurePhotoPart<Condition extends string>(
   ): boolean {
     const value: number = pixels * scale!.mmPerPixel;
     const range: { readonly minimum: number; readonly maximum: number } | undefined = limits?.[field];
-    // Detects arithmetic overflow and underflow of the scaled length.
-    if (!(value > 0 && value < Infinity)) return false;
-    if (range && !(value >= range.minimum &&
-      value <= range.maximum))
+    // A scaled length that overflows or underflows fails the acceptance.
+    const representable: boolean = value > 0 && value < Infinity;
+    if (!representable) return false;
+    if (range && (value < range.minimum || value > range.maximum))
       return false;
     estimates.push({
       field,

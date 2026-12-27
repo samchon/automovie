@@ -104,7 +104,7 @@ async function main(): Promise<void> {
   console.log("Face synthetic MAE in mm", JSON.stringify({
     axes: face.axes, enabled: face.model.enabled, ...face.report,
   }, null, 2));
-  if (!(heldOut.fitted.reduce(sum) < heldOut.projected.reduce(sum)) ||
+  if (heldOut.fitted.reduce(sum) >= heldOut.projected.reduce(sum) ||
       !heldOut.fitted.every((error: number, axis: number): boolean =>
       !face.model.enabled[axis] || (heldOut.applied[axis] > 0 && error < heldOut.projected[axis])))
     throw new Error("Each enabled face correction must improve on projection on the reserved synthetic faces.");
@@ -126,7 +126,7 @@ function sum(a: number, b: number): number {
 function mae(targets: number[][], predicted: (number[] | null)[]): number[] {
   return targets[0].map((_, axis) => targets.reduce((total, row, i) => {
     const value = predicted[i]?.[axis];
-    if (value === undefined || !(value >= 0 && value <= 1))
+    if (value === undefined || value < 0 || value > 1)
       throw new Error(`Invalid synthetic prediction at row ${i}, axis ${axis}.`);
     return total + Math.abs(value - row[axis]);
   }, 0) / targets.length);

@@ -64,7 +64,7 @@ export const FISHEYE_PHOTO_LENS_MODEL: IRecoveryPhotoLensModel = {
    * that is attained.
    */
   slope(radius: number, c: readonly number[]): number {
-    if (!(radius >= 0) || radius === Infinity) return 0;
+    if (radius < 0 || radius === Infinity) return 0;
     const edgeAngle = AutoMovieGeometryMath.atan2(radius, 1);
     const end = edgeAngle * edgeAngle;
     const terms: number[] = slopes(c).map((value: number, k: number): number => value * AutoMovieGeometryMath.pow(end, k));
@@ -86,7 +86,9 @@ export const FISHEYE_PHOTO_LENS_MODEL: IRecoveryPhotoLensModel = {
       const { from, to, controls } = pending.pop()!;
       const attained: number = Math.min(shrink(from * end) * controls[0]!, shrink(to * end) * controls[4]!);
       const lower: number = shrink(to * end) * (Math.min(...controls) - rounding);
-      if (!(attained > 0)) return 0;
+      // A slope whose terms overflowed fails the acceptance.
+      const rising: boolean = attained > 0;
+      if (!rising) return 0;
       if (lower >= attained / 2) {
         bound = Math.min(bound, lower);
         continue;

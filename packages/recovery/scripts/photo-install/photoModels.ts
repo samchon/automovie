@@ -39,10 +39,11 @@ const { values: flags, positionals } = parseArgs({
   allowPositionals: true,
   options: { models: { type: "string" }, idle: { type: "string" } },
 });
+if (flags.idle !== undefined &&
+    (!/^(\d+\.?\d*|\.\d+)$/u.test(flags.idle) || Number(flags.idle) === 0))
+  throw new Error("--idle takes a positive decimal number of seconds");
 const idle: number | undefined =
   flags.idle === undefined ? undefined : Number(flags.idle) * 1000;
-if (idle !== undefined && !(idle > 0))
-  throw new Error("--idle takes a positive number of seconds");
 const set: IPhotoModelSet = flags.models === undefined
   ? PHOTO_MODEL_SET
   : readPhotoModelSet(JSON.parse(fs.readFileSync(flags.models, "utf8")));

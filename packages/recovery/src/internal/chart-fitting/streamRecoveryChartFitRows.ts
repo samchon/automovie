@@ -37,7 +37,7 @@ export function* streamRecoveryChartFitRows(
       "Correct the correspondence or express its derivative in representable units.",
     );
   }
-  if (!(sample.u >= 0 && sample.u <= 1 && sample.v >= 0 && sample.v <= 1)) {
+  if (sample.u < 0 || sample.u > 1 || sample.v < 0 || sample.v > 1) {
     yield refuse(path, sample, "Unit-chart position observations are required");
     return;
   }

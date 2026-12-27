@@ -73,8 +73,9 @@ export function estimatePhotoPartPose(
   const b: number = u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!;
   const c: number = v[0]! * v[0]! + v[1]! * v[1]! + v[2]! * v[2]!;
   const det: number = a * c - b * b;
-  // Plain positive acceptance rejects degenerate and overflowed cameras.
-  if (!(det > 0 && det < Infinity)) return null;
+  // A degenerate or overflowed camera fails the acceptance.
+  const spans: boolean = det > 0 && det < Infinity;
+  if (!spans) return null;
   const d: number = Math.sqrt(det);
   const k: number = 1 / (d * Math.sqrt(a + c + 2 * d));
   function row(

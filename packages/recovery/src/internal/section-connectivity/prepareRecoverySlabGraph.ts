@@ -209,7 +209,7 @@ export function prepareRecoverySlabGraph(
 
       // Join clipped edges; pack `(ownerTriangle * 4 + clampedCount)` to avoid
       // per-edge wrapper object allocation.
-      if (!(Math.max(h0, h1) <= beforeMm || Math.min(h0, h1) >= afterMm)) {
+      if (Math.max(h0, h1) > beforeMm && Math.min(h0, h1) < afterMm) {
         const key: number = keyRecoveryMeshEdge(c0, c1);
         const packed: number | undefined = edgeOwner.get(key);
         if (packed === undefined) edgeOwner.set(key, ti * 4 + 1);
@@ -221,7 +221,7 @@ export function prepareRecoverySlabGraph(
           if (nextCount > 2) markInvalid(ti);
         }
       }
-      if (!(Math.max(h1, h2) <= beforeMm || Math.min(h1, h2) >= afterMm)) {
+      if (Math.max(h1, h2) > beforeMm && Math.min(h1, h2) < afterMm) {
         const key: number = keyRecoveryMeshEdge(c1, c2);
         const packed: number | undefined = edgeOwner.get(key);
         if (packed === undefined) edgeOwner.set(key, ti * 4 + 1);
@@ -233,7 +233,7 @@ export function prepareRecoverySlabGraph(
           if (nextCount > 2) markInvalid(ti);
         }
       }
-      if (!(Math.max(h2, h0) <= beforeMm || Math.min(h2, h0) >= afterMm)) {
+      if (Math.max(h2, h0) > beforeMm && Math.min(h2, h0) < afterMm) {
         const key: number = keyRecoveryMeshEdge(c2, c0);
         const packed: number | undefined = edgeOwner.get(key);
         if (packed === undefined) edgeOwner.set(key, ti * 4 + 1);

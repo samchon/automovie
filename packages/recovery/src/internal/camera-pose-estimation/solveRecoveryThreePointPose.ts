@@ -131,10 +131,11 @@ export function solveRecoveryThreePointPose(
       ) as AutoMovieVector3Tuple;
       const after: AutoMovieVector3Tuple = measure(next);
       const length: number = AutoMovieGeometryMath.norm(after);
-      if (!(length < size)) break;
-      d = next;
-      left = after;
-      size = length;
+      if (length < size) {
+        d = next;
+        left = after;
+        size = length;
+      } else break;
     }
     // Each residual sums four terms of the size of the squared distances.
     const rounding: number = 4 *

@@ -139,7 +139,7 @@ export function locatePhotoCamera(
     looseness = null;
   }
   const weighed: boolean = looseness !== null || stated.length > 0;
-  if (weighed && !(common !== null && common > 0))
+  if (weighed && (common === null || common === 0))
     for (const [i, { uncertaintyPx }] of anchors.entries())
       if (uncertaintyPx === undefined)
         tell(`$input.anchors[${i}].uncertaintyPx`,

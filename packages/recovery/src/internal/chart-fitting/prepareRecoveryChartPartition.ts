@@ -176,8 +176,8 @@ export function prepareRecoveryChartPartition(
     const lower: number = 2 * request.axis,
       upper: number = lower + 1;
     if (
-      !(request.parameter > parent.bounds[lower]! &&
-        request.parameter < parent.bounds[upper]!)
+      request.parameter <= parent.bounds[lower]! ||
+      request.parameter >= parent.bounds[upper]!
     )
       return refuse("$input.request.parameter", request, "A closure split is not representably inside its leaf");
     if (leaves.size >= input.maxLeaves)

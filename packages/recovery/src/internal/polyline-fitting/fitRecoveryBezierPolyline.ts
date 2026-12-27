@@ -451,7 +451,9 @@ function improve(
     br += weight * dot(b, r);
   }
   const determinant: number = aa * bb - ab * ab;
-  if (!(determinant > 64 * Number.EPSILON * aa * bb)) return null;
+  // Handles that move the curve alike, or whose products overflowed, fail the acceptance.
+  const independent: boolean = determinant > 64 * Number.EPSILON * aa * bb;
+  if (!independent) return null;
   const da: number = (ar * bb - br * ab) / determinant,
     db: number = (br * aa - ar * ab) / determinant;
   // Handles that reach zero length or beyond would reverse the end tangents.
