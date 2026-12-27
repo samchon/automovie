@@ -45,6 +45,30 @@ test("two places name both goals only beyond the reach of the whole chain and bo
   }
 });
 
+test("turning a short return link outward must not prove a reachable goal impossible", () => {
+  const length = 2147483648;
+  const gap = 1 / 256;
+  const rig = drawChain("arm", [
+    { length }, { length: gap }, { length: -gap, freedom: { range: { least: -180, most: 180 } } },
+  ]);
+  const goals = [
+    wishFrame({ id: "origin", of: onBody("arm", "base"), hold: { x: 0, y: 0, z: 0 } }),
+    wishFrame({ id: "endThere", of: onBody("arm", "tip"), hold: { x: 0, y: length + 2 * gap, z: 0 } }),
+  ];
+  for (const statements of [goals, [...goals].reverse()]) {
+    const asked = askPose(stateBodies({ bodies: [{ rig }], statements }));
+    let calls = 0;
+    assert.equal(proveTargets({ passes: {
+      tell: (finding) => assert.fail(finding.reason),
+      boundReach: (props) => {
+        ++calls;
+        return AutoMovieKinematicsReach.bound(props);
+      },
+    } }, asked), false);
+    assert.equal(calls, 1);
+  }
+});
+
 test("a slide extends a chain beyond the sum of its fixed translations in either direction", () => {
   const rig = drawChain("arm", [{ length: 1 }, {
     length: 1,

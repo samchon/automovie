@@ -1,4 +1,3 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
@@ -18,20 +17,15 @@ import { extendReach } from "./extendReach";
 export function boundChain(
   { from, to, steps, turn }: IReachChain,
 ): AutoMovieKinematicsReach.IReach {
-  const { subtract, length } = AutoMovieGeometryVector3;
   const points: IReachPoint[] = [{ at: from, turns: [], slides: [] }];
   let slides: IReachPoint["slides"] = [];
-  const size: number = steps.reduce(
-    (sum: number, step): number => sum + (step.type === "slide" ? 0 : length(subtract(step.centre, from))),
-    length(subtract(to, from)),
-  );
   for (const step of steps) {
     const last: IReachPoint = points.at(-1)!;
     if (step.type === "slide") slides.push(step);
     else if (
       slides.length === 0 &&
       last.turns.length > 0 &&
-      length(subtract(step.centre, last.at)) <= WIDENING * size
+      step.centre.x === last.at.x && step.centre.y === last.at.y && step.centre.z === last.at.z
     )
       last.turns.push(step);
     else {
