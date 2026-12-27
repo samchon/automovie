@@ -41,10 +41,17 @@ export function restedCoordinates(
     ),
   );
 
-  /** Mass behind the joint of a link, and its longest lever about it. */
-  const behind = (
-    link: number,
-  ): { readonly heavy: number; readonly lever: number } => {
+  const loads: Map<number, ILoad> = new Map();
+  /** Read it once for all coordinates of a joint. */
+  const behind = (link: number): ILoad => {
+    let load: ILoad | undefined = loads.get(link);
+    if (load === undefined) {
+      load = weighBehind(link);
+      loads.set(link, load);
+    }
+    return load;
+  };
+  const weighBehind = (link: number): ILoad => {
     const reach: Map<number, number> = new Map([[link, slides[link]!]]);
     let [heavy, lever]: [number, number] = [0, 0];
     for (let at: number = link; at <= links[link]!.last; ++at) {
@@ -94,4 +101,10 @@ export function restedCoordinates(
     rested.add(coordinate);
   }
   return rested;
+}
+
+/** Mass behind the joint of a link, and its longest lever about it. */
+interface ILoad {
+  readonly heavy: number;
+  readonly lever: number;
 }
