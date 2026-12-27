@@ -69,7 +69,8 @@ function carry(from: ILoftComposition, to: ILoftComposition, symmetric: boolean 
   const reference = judge(mesh, mesh.indices);
   const now = judge(carried, net.indices);
   const left: number = miss(to, carried);
-  const allowed: number = miss(to, contourLoftComposition(to, symmetric));  assert.deepEqual(carried.lost, []);
+  const allowed: number = miss(to, contourLoftComposition(to, symmetric));
+  assert.deepEqual(carried.lost, []);
   assert.equal(reference.turned, 0, "the contour turns faces over that the net then keeps");
   assert.equal(now.turned, 0);
   assert.ok(now.sharpest >= reference.sharpest / 2, `${now.sharpest} instead of ${reference.sharpest} degrees`);

@@ -1,3 +1,4 @@
+import { findLoftInterval } from "./findLoftInterval";
 import type { ILoftChart } from "./ILoftChart";
 import type { ILoftPlace } from "./ILoftPlace";
 import { standOnLoft } from "./standOnLoft";
@@ -15,8 +16,8 @@ export function placeOnLoft(chart: ILoftChart, station: number, turn: number): I
   const round: number = turn - Math.floor(turn);
   const along: number = period ? station - period * Math.floor(station / period)
     : Math.min(stations[rows]!, Math.max(stations[0]!, station));
-  const row: number = intervalOf(stations, along);
-  const column: number = intervalOf(turns, round);
+  const row: number = findLoftInterval(stations, along);
+  const column: number = findLoftInterval(turns, round);
   const p: number = (along - stations[row]!) / (stations[row + 1]! - stations[row]!);
   const q: number = (round - turns[column]!) / (turns[column + 1]! - turns[column]!);
 
@@ -33,16 +34,4 @@ export function placeOnLoft(chart: ILoftChart, station: number, turn: number): I
   return q >= p
     ? standOnLoft(chart, cell, [at(ring, left), at(ring, right), at(ring + 1, right)], [1 - q, q - p, p])
     : standOnLoft(chart, cell, [at(ring, left), at(ring + 1, right), at(ring + 1, left)], [1 - p, q, p - q]);
-}
-
-/** Last interval that starts at or before a value. */
-function intervalOf(ends: Float64Array, value: number): number {
-  let low: number = 0;
-  let high: number = ends.length - 2;
-  while (low < high) {
-    const middle: number = (low + high + 1) >> 1;
-    if (ends[middle]! <= value) low = middle;
-    else high = middle - 1;
-  }
-  return low;
 }

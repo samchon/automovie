@@ -30,6 +30,16 @@ export namespace ILoftSkinNet {
     readonly on: readonly IPlaceOn[];
     /** The skins meet there. Otherwise the first part lies on the others. */
     readonly meets: boolean;
+    /** The one of two parts that comes out of the other all the way round, or null for none. */
+    readonly comes: IComing | null;
+  }
+  export interface IComing {
+    /** Number of the part in `on`. */
+    readonly which: 0 | 1;
+    /** 1 where it comes out along its sketches, and -1 against them. */
+    readonly ahead: 1 | -1;
+    /** 1 where it shows outside of the other part, and -1 within it. */
+    readonly side: 1 | -1;
   }
   export interface IPlaceOn {
     readonly part: number;

@@ -3,10 +3,12 @@ import type { ILoftComposition } from "../loft-solid/ILoftComposition";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
+import { leaveLoftStand } from "./leaveLoftStand";
 import { listLoftStands } from "./listLoftStands";
 import { meetLoftStands } from "./meetLoftStands";
 import { openLoftFaces } from "./openLoftFaces";
 import { placeOnStand } from "./placeOnStand";
+import { prepareLoftSlide } from "./prepareLoftSlide";
 import { spreadLoftShifts } from "./spreadLoftShifts";
 import { walkLoftComposition } from "./walkLoftComposition";
 import { walkOnStand } from "./walkOnStand";
@@ -14,14 +16,17 @@ import { walkOnStand } from "./walkOnStand";
 /** Share of the finest cell within which a vertex lies on the skin. */
 const LANDED: number = 0.01;
 
-/** Most steps that bring a vertex onto the skin. A blend is steeper or flatter than a distance by a part only, so each leaves a part of the way. */
-const STEPS: number = 4;
+/** Most steps that bring a vertex onto the skin. A blend is steeper or flatter than a distance by a part only, so two or three do nearly everywhere. ESTIMATE for a narrow pit, where steps are halved. */
+const STEPS: number = 12;
 
 /** Most times that the crossings are looked for. ESTIMATE: the shift spreads far with each, so what stays lost after a few does not meet. */
 const PASSES: number = 8;
 
 /** Share of the finest cell by which the shifts change at most once the crossings stay. ESTIMATE: landing closes a far wider gap. */
 const SETTLED: number = 0.1;
+
+/** Way to a tip, in the cells of its part, within which a vertex stays. ESTIMATE: at least one ring of vertices lies there. */
+const TIP: number = 1.5;
 
 type Vector = [number, number, number];
 
@@ -37,8 +42,9 @@ const inner = ([a, b, c]: Readonly<Vector>, [x, y, z]: Readonly<Vector>): number
  * Carry a net over the same composition with parts of other sizes and places.
  *
  * The crossings are found anew from their places on the parts. Their shifts spread over
- * the vertices beside them, and every vertex lands on the skin that joins the parts. The
- * triangles stay, and no part is searched from the whole of it.
+ * the vertices beside them, along and round the skin of each part, and every vertex lands
+ * on the skin that joins the parts. The triangles stay, and no part is searched from the
+ * whole of it.
  *
  * @returns The vertices, and the crossings at which the skins no longer meet.
  */
@@ -66,6 +72,13 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
   const feet: ILoftPlace[] = Array.from({ length: count }, (_, id) => placeOf(starts[id]!));
   feet.forEach(({ at }, id) => positions.set(at, 3 * id));
   reflect();
+  const slides = stands.map(prepareLoftSlide);
+  const alongOf = (id: number): number => places[4 * starts[id]!]!;
+  const girths: Float64Array = Float64Array.from(feet, (_, id) => slides[owners[id]!]!.girth(alongOf(id)));
+  const ways: Float64Array = Float64Array.from(feet.flatMap(({ turn }, id) => slides[owners[id]!]!.ways(alongOf(id), turn).flat()));
+  /** Vertices beside the tips of their owners, where a skin has nowhere to go. */
+  const tips: readonly number[] = Array.from(feet.keys()).filter((id) =>
+    slides[owners[id]!]!.range(alongOf(id)).some((length) => Math.abs(length) < TIP * stands[owners[id]!]!.part.solid.detail));
 
   /**
    * Shift the vertices beside some crossings, and look for the crossings again from there until they
@@ -84,21 +97,29 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
   const pass = (known: readonly ILoftSkinNet.ICrossing[], ahead: Float64Array | null): IShifted => {
     const left: ILoftSkinNet.ICrossing[] = [];
     // All are summed by weight.
-    const asked: Float64Array = new Float64Array(3 * count);
-    const holds: Float64Array = new Float64Array(6 * count);
+    const asked: Float64Array = new Float64Array(2 * count);
+    const holds: Float64Array = new Float64Array(3 * count);
     const sums: Float64Array = new Float64Array(count);
     const times: Uint32Array = new Uint32Array(count);
     for (const crossing of known) {
-      const { vertices, on, meets } = crossing;
+      const { vertices, on, meets, comes } = crossing;
       const own: ILoftStand[] = on.map(({ part }) => stands[part]!);
-      const before: ILoftPlace[] = on.map(({ station, turn }, i) => placeOnStand(own[i]!, station, turn));
-      const base: Readonly<Vector> = before[0]!.at;
-      const lead: number = vertices.find((id) => owners[id] === on[0]!.part)!;
-      // A reflected vertex goes the reflected way.
-      const flip: number = lead < count ? 1 : -1;
-      const way = (a: number): number => (ahead ? ahead[3 * (lead % count) + a]! : 0);
-      const from: Vector = [base[0] + flip * way(0), base[1] + way(1), base[2] + way(2)];
-      const found = meets ? meetLoftStands({ stands: own, cells: before.map(({ cell }) => cell), from }) : null;
+      // Each part goes with its vertex, and a reflected one on the same part turns the other way round.
+      const ways = on.map(({ part, station, turn }) => {
+        const lead: number = vertices.find((id) => owners[id] === part)!;
+        const id: number = lead % count;
+        const flip: number = lead >= count && owners[lead] === owners[id] ? -1 : 1;
+        return { along: station, turn, length: ahead ? ahead[2 * id]! : 0, share: ahead ? flip * ahead[2 * id + 1]! / girths[id]! : 0 };
+      });
+      const before: ILoftPlace[] = ways.map(({ along, turn, length, share }, i) => slides[on[i]!.part]!.slide(along, turn, length, share));
+      // What comes out of another part all the way round does so once on every line along it. Elsewhere the closest place counts.
+      const out = comes && leaveLoftStand({
+        ...comes, slide: slides[on[comes.which]!.part]!, from: ways[comes.which]!,
+        other: own[1 - comes.which]!, cell: before[1 - comes.which]!.cell, near: LANDED * unit,
+      });
+      const start: readonly ILoftPlace[] = out ? comes.which === 0 ? [out.own, out.other] : [out.other, out.own] : before;
+      const from: Readonly<Vector> = (out ? out.own : before[0]!).at;
+      const found = meets ? meetLoftStands({ stands: own, cells: start.map(({ cell }) => cell), from }) : null;
       if (meets && !found) {
         left.push(crossing);
         continue;
@@ -107,31 +128,39 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
         if (id >= count) continue;
         const i: number = on.findIndex(({ part }) => part === owners[id]);
         // The flatter two skins cross, the farther a small height moves the place and the less it is seen.
+        // Where a part comes out of another it moves alike on the lines beside each other, however flatly.
         // A part that lies on others asks for nothing, and they follow it as far as they look the same way.
         const facing: number = found || i === 0 ? 0 : Math.max(0, inner(before[0]!.normal, before[i]!.normal));
-        const weight: number = found ? found.volume * found.volume : facing * facing;
+        const weight: number = found ? out ? 1 : found.volume * found.volume : facing * facing;
         if (weight === 0) continue;
-        const now: Readonly<Vector> = (found ? found.places[i]! : walkOnStand(own[i]!, before[i]!.cell, ...from)).at;
-        const [x, y, z]: Readonly<Vector> = before[i]!.at;
-        const move: Vector = [now[0] - x, now[1] - y, now[2] - z];
+        const now: ILoftPlace = found ? found.places[i]! : walkOnStand(own[i]!, before[i]!.cell, ...from);
+        const { part, station, turn } = on[i]!;
+        const [length, share] = slides[part]!.between(station, turn, now);
+        const round: number = share * girths[id]!;
         // Two skins meet along a line, and a vertex beside it can go anywhere along that.
-        const line: Readonly<Vector> = found?.line ?? [0, 0, 0];
-        const along: number = inner(move, line);
+        const [a, b] = found?.line ? slides[part]!.split(now, found.line) : [0, 0];
         ++times[id]!;
         sums[id]! += weight;
-        let entry: number = 6 * id;
-        for (let a: number = 0; a < 3; ++a)
-          for (let b: number = a; b < 3; ++b) holds[entry++]! += weight * ((a === b ? 1 : 0) - line[a]! * line[b]!);
+        holds[3 * id]! += weight * (1 - a * a);
+        holds[3 * id + 1]! -= weight * a * b;
+        holds[3 * id + 2]! += weight * (1 - b * b);
         // The net knows a crossing to this on either part, so a smaller way is none.
-        if (hypotBinary64(...move) > 2 * LANDED * unit) move.forEach((v, a) => {
-          asked[3 * id + a]! += weight * (v - along * line[a]!);
-        });
+        if (hypotBinary64(length, round) <= 2 * LANDED * unit) continue;
+        const free: number = length * a + round * b;
+        asked[2 * id]! += weight * (length - free * a);
+        asked[2 * id + 1]! += weight * (round - free * b);
       }
     }
+    for (const id of tips) {
+      ++times[id]!;
+      ++sums[id]!;
+      ++holds[3 * id]!;
+      ++holds[3 * id + 2]!;
+    }
     const shifts: Float64Array = spreadLoftShifts({
-      indices, owners, positions, count, least: LANDED * unit, start: ahead,
-      wishes: asked.map((v, i) => v / (sums[Math.floor(i / 3)]! || 1)),
-      holds: holds.map((v, i) => v / (sums[Math.floor(i / 6)]! || 1)),
+      indices, owners, positions, girths, ways, count, least: LANDED * unit, start: ahead,
+      wishes: asked.map((v, i) => v / (sums[i >> 1]! || 1)),
+      holds: holds.map((v, i) => v / (sums[Math.floor(i / 3)]! || 1)),
       weights: sums.map((sum, id) => sum / (times[id]! || 1)),
     });
     return { shifts, left };
@@ -144,7 +173,7 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
   const shifts: Float64Array = meeting.length === crossings.length ? met : pass(crossings, met).shifts;
 
   /** Vertices that leave the place that the net knows, by a shift or because the join beside them has become another. */
-  const moved: Uint8Array = Uint8Array.from({ length: count }, (_, id) => (shifts[3 * id] || shifts[3 * id + 1] || shifts[3 * id + 2] ? 1 : 0));
+  const moved: Uint8Array = Uint8Array.from({ length: count }, (_, id) => (shifts[2 * id] || shifts[2 * id + 1] ? 1 : 0));
 
   /** Bring a vertex from a place near its foot onto the joined skin. */
   const land = (id: number, from: Readonly<Vector>): { readonly point: Vector; readonly normal: Vector } => {
@@ -159,26 +188,33 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
         }];
       }),
     );
-    for (let step: number = 0; step < STEPS; ++step) {
+    // In a narrow pit between two skins a whole step can pass the other one, and is halved until it comes closer.
+    let left: number = Infinity;
+    let last: Vector = point;
+    let way: Vector = [0, 0, 0];
+    for (let step: number = 0; step < STEPS && left >= LANDED * unit; ++step) {
       const reading: ILoftComposition.IReading = walkLoftComposition(tree, beside, ...point)!;
-      const slope: Vector = [0, 0, 0];
-      for (const { weight, reading: { normal } } of reading.parts)
-        for (let a: number = 0; a < 3; ++a) slope[a]! += weight * normal[a]!;
-      const size: number = hypotBinary64(...slope) || 1;
-      const way: number = reading.distance / size;
-      point = [point[0] - way * slope[0], point[1] - way * slope[1], point[2] - way * slope[2]];
-      normal = [slope[0] / size, slope[1] / size, slope[2] / size];
-      if (Math.abs(reading.distance) < LANDED * unit) break;
+      if (Math.abs(reading.distance) >= left) way = [way[0] / 2, way[1] / 2, way[2] / 2];
+      else {
+        const slope: Vector = [0, 0, 0];
+        for (const { weight, reading: { normal } } of reading.parts)
+          for (let a: number = 0; a < 3; ++a) slope[a]! += weight * normal[a]!;
+        const size: number = hypotBinary64(...slope) || 1;
+        const share: number = -reading.distance / size;
+        way = [share * slope[0], share * slope[1], share * slope[2]];
+        normal = [slope[0] / size, slope[1] / size, slope[2] / size];
+        last = point;
+        left = Math.abs(reading.distance);
+      }
+      point = [last[0] + way[0], last[1] + way[1], last[2] + way[2]];
     }
     // A vertex past the plane would turn the faces across it over. A hundredth of a cell is not seen.
     if (total > count) point[0] = Math.max(point[0], LANDED * unit);
     return { point, normal };
   };
   for (let id: number = 0; id < count; ++id) {
-    if (moved[id]) {
-      const { cell, at } = feet[id]!;
-      feet[id] = walkOnStand(stands[owners[id]!]!, cell, at[0] + shifts[3 * id]!, at[1] + shifts[3 * id + 1]!, at[2] + shifts[3 * id + 2]!);
-    }
+    const k: number = 4 * starts[id]!;
+    if (moved[id]) feet[id] = slides[owners[id]!]!.slide(places[k]!, places[k + 1]!, shifts[2 * id]!, shifts[2 * id + 1]! / girths[id]!);
     const { at, normal: out } = feet[id]!;
     const height: number = heights[id]!;
     const from: Vector = [at[0] + height * out[0], at[1] + height * out[1], at[2] + height * out[2]];

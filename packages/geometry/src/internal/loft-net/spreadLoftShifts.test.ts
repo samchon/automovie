@@ -16,37 +16,45 @@ const INDICES: Uint32Array = Uint32Array.from(Array.from({ length: (SIDE - 1) **
   return [a, b, c, a, c, d, c, b, a, d, c, a];
 }).flat());
 
-/** Shifts along x that these vertices of the net end up with, where some wish for one, and some leave x free. */
+/** Shifts along the owner that these vertices of the net end up with, where some wish for one, and some leave that way free. */
 function spread(
   wished: Readonly<Record<number, readonly [shift: number, weight: number]>>, owners: Int32Array = new Int32Array(COUNT), free: readonly number[] = [],
 ): number[] {
-  const wishes: Float64Array = new Float64Array(3 * COUNT);
+  const wishes: Float64Array = new Float64Array(2 * COUNT);
   const weights: Float64Array = new Float64Array(COUNT);
   for (const [id, [shift, weight]] of Object.entries(wished)) {
-    wishes[3 * Number(id)] = shift;
+    wishes[2 * Number(id)] = shift;
     weights[Number(id)] = weight;
   }
   const shifts: Float64Array = spreadLoftShifts({
     indices: INDICES, owners, count: COUNT, wishes, weights, least: 1e-3, start: null,
-    holds: Float64Array.from({ length: 6 * COUNT }, (_, i) => [free.includes(Math.floor(i / 6)) ? 0 : 1, 0, 0, 1, 0, 1][i % 6]!),
+    girths: new Float64Array(COUNT).fill(1),
+    ways: Float64Array.from({ length: 6 * COUNT }, (_, i) => [1, 0, 0, 0, 0, 1][i % 6]!),
+    holds: Float64Array.from({ length: 3 * COUNT }, (_, i) => [free.includes(Math.floor(i / 3)) ? 0 : 1, 0, 1][i % 3]!),
     positions: Float64Array.from({ length: 3 * COUNT }, (_, i) => [Math.floor(i / 3 / SIDE), 0, Math.floor(i / 3) % SIDE][i % 3]!),
   });
-  for (let i: number = 0; i < shifts.length; ++i) if (i % 3) assert.equal(shifts[i], 0);
-  return Array.from({ length: COUNT }, (_, id) => shifts[3 * id]!);
+  for (let i: number = 0; i < shifts.length; ++i) if (i % 2) assert.equal(shifts[i], 0);
+  return Array.from({ length: COUNT }, (_, id) => shifts[2 * id]!);
 }
 
-/** Greatest difference of the shifts between neighbours, for each length between them. */
-const steepest = (shifts: readonly number[]): number => INDICES.reduce((most, from, i) => {
-  const to: number = INDICES[i % 3 === 2 ? i - 2 : i + 1]!;
-  const length: number = Math.sqrt((Math.floor(from / SIDE) - Math.floor(to / SIDE)) ** 2 + (from % SIDE - to % SIDE) ** 2);
-  return Math.max(most, Math.abs(shifts[from]! - shifts[to]!) / length);
-}, 0);
+/** Least size of a face after the shifts over its size before, which is negative where it is turned over. */
+const smallest = (shifts: readonly number[]): number => {
+  let least: number = Infinity;
+  for (let f: number = 0; f < INDICES.length; f += 3) {
+    const size = (moved: 0 | 1): number => {
+      const [a, b, c] = Array.from(INDICES.subarray(f, f + 3), (id) => [Math.floor(id / SIDE) + moved * shifts[id]!, id % SIDE]) as [number[], number[], number[]];
+      return (b[0]! - a[0]!) * (c[1]! - a[1]!) - (c[0]! - a[0]!) * (b[1]! - a[1]!);
+    };
+    least = Math.min(least, size(1) / size(0));
+  }
+  return least;
+};
 
 test("two neighbours that wish for shifts farther apart than they are turn no face over", (): void => {
   const [one, other]: [number, number] = [at(MIDDLE, MIDDLE), at(MIDDLE + 1, MIDDLE)];
   const shifts: number[] = spread({ [one]: [2, 1], [other]: [0, 1] });
-  // Half of the distance is allowed.
-  assert.ok(steepest(shifts) <= 0.5 + 1e-3, `${steepest(shifts)}`);
+  // A face may be pressed to a half.
+  assert.ok(smallest(shifts) >= 0.5 - 1e-3, `${smallest(shifts)}`);
   assert.ok(shifts[one]! > shifts[other]!);
 });
 
@@ -71,7 +79,7 @@ test("a wish for a place on a line goes along it as if it wished for nothing", (
 
 test("a single vertex gets a shift of many lengths, and the net round it goes along without a fold", (): void => {
   const shifts: number[] = spread({ [at(MIDDLE, MIDDLE)]: [4, 1] });
-  assert.ok(steepest(shifts) <= 0.5 + 1e-3, `${steepest(shifts)}`);
+  assert.ok(smallest(shifts) >= 0.5 - 1e-3, `${smallest(shifts)}`);
   assert.ok(shifts[at(MIDDLE, MIDDLE)]! > 3, `${shifts[at(MIDDLE, MIDDLE)]}`);
 });
 
