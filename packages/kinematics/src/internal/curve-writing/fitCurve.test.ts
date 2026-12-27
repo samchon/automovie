@@ -42,6 +42,23 @@ function missedBy(curve: IAutoMovieStagedCurve): number {
 }
 
 describe("A curve of a movement that is known at every second", (): void => {
+  test("a movement at rest at both ends and the middle can still miss by two millimetres", (): void => {
+    const fitted = fitCurve({
+      kind: "scalar", seconds: [0, 1], tolerance: 0.001, name: "Two rises", tell: ({ reason }) => assert.fail(reason),
+      read: (t) => {
+        const q: number = t * (1 - t) * (t - 0.5);
+        const rate: number = (1 - 2 * t) * (t - 0.5) + t * (1 - t);
+        return { success: true, value: { values: Float64Array.of(q * q), rates: Float64Array.of(2 * q * rate) } };
+      },
+    });
+    assert.ok(fitted.success);
+    for (const t of [0.25, 0.75]) {
+      const value = new Float64Array(1);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(fitted.value, t, "right", value, new Float64Array(1), 0);
+      assert.ok(Math.abs(value[0]! - 9 / 4096) <= 0.001);
+    }
+  });
+
   test("is read anew only between the seconds in which it moves otherwise than before", (): void => {
     const reads: number[] = [];
     // An attitude that turns slowly, and between the first and the second second `turns` whole times more.

@@ -22,6 +22,7 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
+import { flightsOf } from "./flightsOf";
 import { timeFlights } from "./timeFlights";
 
 type Point = readonly [number, number, number];
@@ -73,6 +74,30 @@ function ask(props: {
 
 describe("The time of a flight that nobody states", (): void => {
   const { time } = TRIAL_SETTING.tolerance;
+
+  test("two flights read each holder once after finding the open root", (): void => {
+    withTimed({
+      ...TRIAL_SETTING, id: "free", end: atMoment("end"), bodies: [placeBody("ball", BALL)],
+      statements: [momentAt("begin", 0), momentAt("end", 6)],
+    }, (timed) => {
+      let visits: number = 0;
+      const phases = Array.from({ length: 32 }, (_, phase) => ({
+        ...timed.schedule.phases[0]!, from: phase, to: phase + 1,
+        interval: { start: phase * 6 / 32, end: (phase + 1) * 6 / 32 },
+      }));
+      const holders = phases.flatMap((_, phase) => phase === 15 ? [] : [{
+        ...timed.holders[0]!, phase, get body(): number { ++visits; return 0; },
+      }]).reverse();
+      const input = { ...timed, schedule: { ...timed.schedule, phases }, holders };
+      assert.deepEqual(flightsOf(input, []), []);
+      assert.equal(visits, 0);
+      assert.deepEqual(flightsOf(input, [{ body: 0, interval: LIFE, by: "rest", holder: -1, depth: 0 }]), [
+        { body: 0, phase: 0, from: 0, to: 15, interval: { start: 0, end: 15 * 6 / 32 } },
+        { body: 0, phase: 16, from: 16, to: 32, interval: { start: 3, end: 6 } },
+      ]);
+      assert.equal(visits, 2 * holders.length);
+    });
+  });
 
   test.each([true, false])("root preparation follows the free clock (fixed %s)", (fixed): void => {
     const arrives = fixed ? momentAt("arrives", 1) : later("arrives", atMoment("begin"));

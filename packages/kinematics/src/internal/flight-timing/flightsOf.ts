@@ -29,13 +29,24 @@ export function flightsOf(
       (moment) => seconds[moment] === second,
     )!;
   };
-  return findLed(timed, sections).flatMap((
+  const led = findLed(timed, sections);
+  if (led.length === 0) return [];
+  // The same body can fly more than once. Read its free phases once, in any holder order.
+  const free: Map<number, Set<number>> = new Map();
+  for (const { body, phase, relations } of holders) {
+    if (relations.length !== 0) continue;
+    const own = free.get(body);
+    if (own === undefined) free.set(body, new Set([phase]));
+    else own.add(phase);
+  }
+  return led.flatMap((
     { body, interval: led },
   ): readonly IFlightAsked[] => {
     const flights: IFlightAsked[] = [];
+    const own = free.get(body);
+    if (own === undefined) return flights;
     for (const [phase, one] of phases.entries()) {
-      const isFree: boolean = holders.some((held) => held.body === body && held.phase === phase && held.relations.length === 0);
-      if (!isFree || !overlapInTime(one.interval, led)) continue;
+      if (!own.has(phase) || !overlapInTime(one.interval, led)) continue;
       const start: number = Math.max(one.interval.start, led.start);
       const end: number = Math.min(one.interval.end, led.end);
       if (!(start < end)) continue;
