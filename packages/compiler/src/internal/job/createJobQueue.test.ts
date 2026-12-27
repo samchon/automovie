@@ -170,3 +170,82 @@ test("another name and another SDK have results of their own, and damaged bytes 
   assert.equal((await enqueue("", { ...job, maximumBytes: 2 })).value?.bytes[0], 4);
   assert.equal(builds, 4);
 });
+
+test("emits typed storage warnings naming refused stored size or verification failure on rebuild", async (): Promise<void> => {
+  const enqueue: ReturnType<typeof createJobQueue> = createJobQueue(createDatabase());
+  const storage: ReturnType<typeof memory> = memory();
+  let builds: number = 0;
+  const base: IAutoMovieCompilerJobRequest = {
+    name: "toy",
+    identity: "one",
+    sdkIdentity: "sdk",
+    maximumBytes: 2,
+    verify: oneByte,
+    storage,
+    async run(): ReturnType<IAutoMovieCompilerJobRequest["run"]> {
+      return { identity: "one", bytes: new Uint8Array([++builds]) };
+    },
+  };
+  const seeded = await enqueue("", base);
+  assert.ok(seeded.success && seeded.warnings === undefined);
+  const [address, entry] = [...storage.kept.entries()][0]!;
+
+  // 1. Mismatched stored metadata size vs actual byte length.
+  storage.kept.set(address, { ...entry, size: 5, bytes: new Uint8Array([9, 8]) });
+  const sizeMismatch = await enqueue("", base);
+  assert.ok(sizeMismatch.success);
+  assert.equal(sizeMismatch.value.bytes[0], 2);
+  assert.equal(sizeMismatch.warnings?.length, 1);
+  assert.deepEqual(
+    [sizeMismatch.warnings![0]!.kind, sizeMismatch.warnings![0]!.severity, sizeMismatch.warnings![0]!.segments],
+    ["storage", "warning", ["toy"]],
+  );
+  assert.match(sizeMismatch.warnings![0]!.reason, /5.*2/);
+
+  // 2. Stored size exceeding maximumBytes.
+  const latestEntry = storage.kept.get(address)!;
+  storage.kept.set(address, { ...latestEntry, size: 4, bytes: new Uint8Array([1, 2, 3, 4]) });
+  const oversized = await enqueue("", base);
+  assert.ok(oversized.success);
+  assert.equal(oversized.value.bytes[0], 3);
+  assert.equal(oversized.warnings?.length, 1);
+  assert.equal(oversized.warnings![0]!.kind, "storage");
+  assert.equal(oversized.warnings![0]!.severity, "warning");
+  assert.match(oversized.warnings![0]!.reason, /4.*2/);
+
+  // 3. Stored bytes refused by verify preserves exact refusal text and isolates warnings across shared callers.
+  const refusalText: string = "Checksum header mismatch at byte 0.";
+  const afterOversized = storage.kept.get(address)!;
+  storage.kept.set(address, { ...afterOversized, size: 1, bytes: new Uint8Array([77]) });
+  const strictVerify = (bytes: Uint8Array): string | null =>
+    bytes[0] === 77 ? refusalText : null;
+  const strictJob: IAutoMovieCompilerJobRequest = { ...base, verify: strictVerify };
+  const [first, shared] = await Promise.all([enqueue("", strictJob), enqueue("", strictJob)]);
+  assert.ok(first.success && shared.success);
+  assert.equal(first.value.bytes[0], 4);
+  assert.equal(shared.value.bytes[0], 4);
+  assert.equal(first.warnings?.length, 1);
+  assert.equal(first.warnings![0]!.kind, "storage");
+  assert.equal(first.warnings![0]!.severity, "warning");
+  assert.ok(first.warnings![0]!.reason.includes(refusalText));
+  assert.deepEqual(shared.warnings, first.warnings);
+  assert.notEqual(shared.warnings, first.warnings);
+
+  // 4. Stored verification refusal followed by a failed rebuild still carries the storage warning.
+  const afterRefusal = storage.kept.get(address)!;
+  storage.kept.set(address, { ...afterRefusal, size: 1, bytes: new Uint8Array([77]) });
+  const failedRebuild = await enqueue("", {
+    ...strictJob,
+    run: async () => ({ stage: "encode", message: "encoder crashed" }),
+  });
+  assert.ok(!failedRebuild.success);
+  assert.equal(failedRebuild.errors[0]!.kind, "run");
+  assert.equal(failedRebuild.warnings?.length, 1);
+  assert.equal(failedRebuild.warnings![0]!.kind, "storage");
+  assert.ok(failedRebuild.warnings![0]!.reason.includes(refusalText));
+
+  // 5. Explicit replace: true bypasses stored bytes without emitting a storage warning.
+  const replaced = await enqueue("", { ...base, replace: true });
+  assert.ok(replaced.success);
+  assert.equal(replaced.warnings, undefined);
+});
