@@ -15,11 +15,15 @@ interface IEnds {
   readonly gonion: AutoMovieVector3Tuple;
   readonly menton: AutoMovieVector3Tuple;
   readonly cervical: AutoMovieVector3Tuple;
+  /** Station on the trunk's neck where the submental line meets it. */
+  readonly throatPlace: number;
 }
 /** The straight floor under the jaw in one direction, between the end of the neck and the border of the jaw. */
 interface IFloor {
   readonly places: readonly [neck: number, border: number];
   readonly neck: AutoMovieVector3Tuple;
+  /** Displacement left where the shortest floor ends inside the neck. */
+  readonly shift: AutoMovieVector3Tuple;
   /** Level passed to the neck parameterization, before its slope changes it. */
   readonly height: number;
   readonly past: AutoMovieVector3Tuple;
@@ -101,6 +105,10 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
   const placeAt = (height: number, { foot, high }: IHeights): number => hollow.place * (height - foot) / (high - foot);
   const neckAt = (height: number, direction: number, own: IHeights): AutoMovieVector3Tuple => nape(placeAt(height, own), direction);
   const beneath: IHeights = heightsAt(0);
+  const front: IHeights = heightsAt(90);
+  // neckAt expects the linear station coordinate, not the skin's height.
+  const endLevel: number = front.foot + (front.high - front.foot) * ends.throatPlace / hollow.place;
+  const endShift: AutoMovieVector3Tuple = V.sub(cervical, nape(ends.throatPlace, 90));
   /** Heights between which the side passes from the neck to the breadth of the jaw. */
   const leave: number = skin(LEAVE * jaw.place, 0)[1];
   /**
@@ -154,8 +162,10 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
   const floorOf = (direction: number, own: IHeights, carry: ICarry): IFloor => {
     const { place, throatward, border: over }: ReturnType<typeof borderHumanJaw> = borderHumanJaw(direction);
     const border: AutoMovieVector3Tuple = carry(faced(over, direction));
-    const height: number = border[1] - drop - throatward * (menton[1] - cervical[1] - drop);
-    const neck: AutoMovieVector3Tuple = neckAt(height, direction, own);
+    const median: number = U.smoothstepBetween(...FRONT, direction);
+    const height: number = (1 - median) * (border[1] - drop - throatward * (menton[1] - cervical[1] - drop)) + median * endLevel;
+    const shift: AutoMovieVector3Tuple = V.scale(endShift, median);
+    const neck: AutoMovieVector3Tuple = V.add(neckAt(height, direction, own), shift);
     const [low, high]: [number, number] = [skin(0, direction)[1], skin(LEAVE * place, direction)[1]];
     // Up to its last part the neck keeps the heights of the form. That part is long enough for the round.
     const least: number = low + CROWDED * (height - low);
@@ -165,7 +175,7 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
     const share: number = Math.min(1, (from - low) / (high - low));
     const start: number = low + share * (high - low);
     return {
-      places: [place, over], border, neck, height, past, low, share, start,
+      places: [place, over], border, neck, height, shift, past, low, share, start,
       slopes: [Math.min(STEEP, (height - start) / ((1 - LEAVE) * place * long)), Math.min(STEEP, V.norm(V.sub(past, border)) / (NEXT * long))],
     };
   };
@@ -174,14 +184,22 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
     const { places: [end, over], neck, border, low, start, slopes: [first, last] } = floor;
     if (place >= over) return carry(faced(place, direction));
     if (place <= LEAVE * end) return neckAt(low + floor.share * (skin(place, direction)[1] - low), direction, own);
-    if (place <= end) return neckAt(start + (place / end - LEAVE) / (1 - LEAVE) * (floor.height - start), direction, own);
+    if (place <= end) {
+      const t: number = (place / end - LEAVE) / (1 - LEAVE);
+      return V.add(neckAt(start + t * (floor.height - start), direction, own), V.scale(floor.shift, U.smoothstep(t)));
+    }
     // A place runs over both folds as fast as before them, so that each round lies as much on the floor as beside it.
     const way: number = (place - end) / (over - end);
     const back: number = 1 - way;
     const share: number = way * (way * (3 - 2 * way) + back * (first * back - last * way));
     const on: AutoMovieVector3Tuple = V.combine([[1 - share, neck], [share, border]]);
+    // The median segment is already the measured floor. Projecting it
+    // back onto a tilted neck can collapse several field sites into one.
+    const median: number = U.smoothstepBetween(...FRONT, direction);
+    if (median === 1) return on;
     const laid: AutoMovieVector3Tuple = neckAt(on[1], direction, own);
-    return V.add(laid, kept(laid, V.sub(on, laid), direction, share));
+    const outside: AutoMovieVector3Tuple = V.add(laid, kept(laid, V.sub(on, laid), direction, share));
+    return V.combine([[median, on], [1 - median, outside]]);
   };
   /**
    * A skin with its folds rounded: the mean of its points over a way that is widest on a fold. Between the folds the skin is smooth, so
@@ -276,8 +294,13 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
     const out: number = 1 + 4 * square * cos * cos * sin * sin;
     const skull: AutoMovieVector3Tuple = [wide * cos * out, y, heart - deep * sin * out];
     // Down to the hollow the section takes the shape of the neck's.
-    const [neckAside, , neckAhead]: AutoMovieVector3Tuple = neckAt(hollow.up, direction, own);
-    const shaped: AutoMovieVector3Tuple = [wide * neckAside / sideNeck[0], y, heart - deep * (sideNeck[2] - neckAhead) / deepNeck];
+    const [neckAside, neckUp, neckAhead]: AutoMovieVector3Tuple = neckAt(hollow.up, direction, own);
+    // A section cuts a sloping neck at different heights across its
+    // width. Keep its own elevation until the skull takes over. Otherwise
+    // the first row above the hollow jumps back to the median height.
+    const shaped: AutoMovieVector3Tuple = [
+      wide * neckAside / sideNeck[0], neckUp + (y - hollow.up), heart - deep * (sideNeck[2] - neckAhead) / deepNeck,
+    ];
     const share: number = U.smoothstepBetween(hollow.up, tragion[1], y);
     return V.combine([[1 - share, shaped], [share, skull]]);
   };

@@ -17,8 +17,9 @@ import { floorHumanChin } from "./floorHumanChin";
 
 type ISites = Omit<IHumanHead["landmarks"], "pronasale" | "alare">;
 
-/** Places of the neck above its middle, between which its front runs straight. */
-const THROAT: readonly [number, number] = [1, 1.5];
+/** Search the neck from its root to the atlas, to a millionth of a neck station. */
+const THROAT: readonly [number, number] = [0, 2];
+const SECTION: number = 1e-6;
 
 /** Place of the face beside the midline: its height over the subnasale as a share of the way to the eye, and its depth behind it as a share of the way back to the tragion, women then men. */
 interface IBeside {
@@ -163,6 +164,7 @@ export function measureHumanHead(
   measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity, notes: IAutoMovieConstructionDiagnostic[],
 ): {
   readonly goals: Partial<ISites>; readonly stomion: number; readonly pronasale: AutoMovieVector3Tuple; readonly tragion: AutoMovieVector3Tuple;
+  readonly throat: number;
 } {
   const height: number = eye[1] + landmarks.nasion[1] - joints.eyes.left.centre[1];
   const ahead: number = eye[2] + landmarks.nasion[0] - joints.eyes.left.centre[0];
@@ -188,10 +190,20 @@ export function measureHumanHead(
     labraleInferius[2] + 0.48 * slDz + slDepth * (slDy / slLen),
   ];
   const [, up, forward] = put(landmarks.tragion);
-  // The floor under the chin ends where it meets the front of the neck.
-  const [low, high]: AutoMovieVector3Tuple[] = THROAT.map((place) => neck.at(place, 90)) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple];
-  const [rise, lean]: [number, number] = [high[1] - low[1], high[2] - low[2]];
-  const meet: number = ((low[1] - menton[1]) * lean - (low[2] - menton[2]) * rise) / (way[1] * lean - way[2] * rise);
+  // The throat is straight in the frame of a section. The sections
+  // themselves lean, so intersect the drawn neck in the median plane.
+  const offset = (place: number): number => {
+    const [, y, z] = V.sub(neck.at(place, 90), menton);
+    return z * way[1] - y * way[2];
+  };
+  const low: number = offset(THROAT[0]);
+  const high: number = offset(THROAT[1]);
+  const throat: number = low >= 0 ? THROAT[0] : high <= 0 ? THROAT[1] : AutoMovieGeometryMath.bracketedRoot(offset, ...THROAT, SECTION);
+  if (low > 0 || high < 0) notes.push({
+    node: "head", contract: "a throat meeting the floor under the chin",
+    detail: `The floor misses the neck at its ends by ${low} and ${high} mm. The nearer end was projected onto the floor.`,
+  });
+  const meet: number = V.dot(V.sub(neck.at(throat, 90), menton), way);
   const floor: number = Math.max(meet, shortest);
   if (meet < shortest) notes.push({
     node: "head", contract: "a chin before the throat",
@@ -289,6 +301,11 @@ export function measureHumanHead(
   /** How high a place lies over the plane through the subnasale and both ears, in which the tape under the nose lies. */
   const over = ([, y, z]: AutoMovieVector3Tuple): number => y - subnasale[1] - (up - subnasale[1]) * (subnasale[2] - z) / (subnasale[2] - forward);
   // That tape is stretched over the hollow beside the wing and lies on the cheek where it passes under the cheekbone.
+  // The zygions constrain breadth. A subnasale arc constrains the
+  // projection of the tissue between them only under this contact
+  // assumption. It gives no separate malar depth or jaw width. Without
+  // the arc, keep the profile estimate at the held points. The section
+  // between them is still a template, even with local reliefs removed.
   const bone: AutoMovieVector3Tuple = cheekbone(1);
   const soft: AutoMovieVector3Tuple = between(bone, jawMiddle);
   const share: number = AutoMovieGeometryMath.clamp(over(bone) / (over(bone) - over(soft)), 0, 1);
@@ -301,7 +318,7 @@ export function measureHumanHead(
   const buccal: AutoMovieVector3Tuple = between(cheekbone(flat), jawMiddle);
   const chinSide: AutoMovieVector3Tuple = between(mouthSide, jawFront, ...FOLD);
   const noseSide: AutoMovieVector3Tuple = [SIDE * nose.width / 2, (sellion[1] + pronasale[1]) / 2, sellion[2] / 3 + 2 * alarBase(flat)[2] / 3];
-  return { stomion: stomionPoint[1], pronasale, tragion, goals: {
+  return { stomion: stomionPoint[1], pronasale, tragion, throat, goals: {
     // The form's vault already has the length, the breadth and the height of the person's head.
     vertex: own.vertex, opisthocranion: own.opisthocranion, eurion: own.eurion,
     glabella, nasion: [0, height, ahead], sellion, subnasale,

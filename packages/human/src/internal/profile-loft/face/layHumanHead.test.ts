@@ -25,22 +25,28 @@ test("swapping the fissures preserves the common cheek and orbit and names both 
   const skeleton = humanHeadJointsOf(body, identity);
   const landmarks = humanHeadLandmarksOf(body, identity, skeleton);
   const vault = { vertex: joints.head!, opisthocranion: joints.head!, eurion: joints.head! };
-  const measure = (left: number, right: number) => {
+  const measure = (left: number, right: number, tape = true) => {
     const notes: IAutoMovieConstructionDiagnostic[] = [];
     const eyePair = {
       left: { ...identity.face.eyePair.left, palpebralFissureLength: left },
       right: { ...identity.face.eyePair.right, palpebralFissureLength: right },
     };
+    const rest = { ...identity };
+    delete rest.bitragionSubnasaleArc;
     const { goals } = measureHumanHead(vault, joints.leftEye!, joints.rightEye!, skeleton, landmarks, neck, body, {
-      ...identity, bitragionMentonArc: 1, bitragionSubnasaleArc: 1000, face: { ...identity.face, eyePair },
+      ...rest, bitragionMentonArc: 1, ...(tape && { bitragionSubnasaleArc: 1000 }), face: { ...identity.face, eyePair },
     }, notes);
     assert.deepEqual(notes.filter(({ contract }) => contract.startsWith("bitragion")).map(({ contract }) => contract),
-      ["bitragionMentonArc", "bitragionSubnasaleArc"]);
+      tape ? ["bitragionMentonArc", "bitragionSubnasaleArc"] : ["bitragionMentonArc"]);
     return goals;
   };
   const a = measure(28, 32);
   const b = measure(32, 28);
   const c = measure(28, 28);
+  const untaped = measure(28, 32, false);
+  assert.notEqual(a.cheekbone![2], untaped.cheekbone![2]);
+  for (const site of ["zygion", "gonion", "orbitale"] as const)
+    assert.deepEqual(a[site], untaped[site]);
   for (const site of ["orbitale", "subpupil", "cheekbone", "orbitSide"] as const) assert.deepEqual(a[site], b[site]);
   assert.equal(a.cheekbone![0] - c.cheekbone![0], 2);
   assert.ok(Math.abs(a.orbitSide![0] - c.orbitSide![0] - 2 * 1.17) < 1e-9);

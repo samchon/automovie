@@ -134,12 +134,18 @@ export function layHumanHead(
     noteHumanGirths(notes, "head"),
   );
   const skin: IHumanLimbTube["at"] = (place, turn) => vault(sections.at(place, turn));
+  // The bone ends behind the centre of the vault. Hold the ellipsoid's
+  // pole, rather than the point on a fixed section close to that pole.
+  const vertex: AutoMovieVector3Tuple = [0, eye[1] + above, back.middle];
   const sitesOn = (at: IHumanLimbTube["at"]): ISites =>
-    Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks).map(([name, { place, direction }]) => [name, at(place, direction)])) as ISites;
-  const { goals, stomion, pronasale, tragion } = measureHumanHead(
+    Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks).map(([name, { place, direction }]) =>
+      [name, name === "vertex" ? vertex : at(place, direction)])) as ISites;
+  const { goals, stomion, pronasale, tragion, throat: throatPlace } = measureHumanHead(
     sitesOn(skin), eye, readHumanJoint(joints, "rightEye"), skeleton, points, neck, measures, head, notes,
   );
-  const closed: ReturnType<typeof closeHumanHead> = closeHumanHead(skin, back, { tragion, gonion: goals.gonion!, menton: goals.menton!, cervical: goals.cervical! });
+  const closed: ReturnType<typeof closeHumanHead> = closeHumanHead(skin, back, {
+    tragion, gonion: goals.gonion!, menton: goals.menton!, cervical: goals.cervical!, throatPlace,
+  });
   const tube: IHumanLimbTube = { ...sections, at: closed((point) => point) };
   const own: ISites = sitesOn(tube.at);
   const along = (place: number, turn: number): number | undefined =>
@@ -221,7 +227,21 @@ function prepareCarry(pairs: readonly IPair[], reach: number, notes: IAutoMovieC
   const prepared = AutoMovieGeometryScatteredFieldOperations.prepareScatteredField({ places, reach });
   const solved = prepared.success ? prepared.value.solve(places.map((_, i) => i), shifts) : prepared;
   if (solved.success) return (point) => V.add(point, solved.value.at(point));
-  notes.push(...solved.errors.map(({ reason }) => ({ node: "head", contract: "a map from the form to the person", detail: `${reason} The form is drawn without the map.` })));
+  // Only a refused solve needs the closest pair. Record the requested
+  // shifts too, since coincident sites can prescribe different motions.
+  let closest: number = Infinity;
+  let pair: string = "";
+  for (let i = 1; i < places.length; ++i) for (let j = 0; j < i; ++j) {
+    const gap = V.norm(V.sub(places[i]!, places[j]!));
+    if (gap < closest) {
+      closest = gap;
+      pair = `${places[j]} and ${places[i]}, shifts ${shifts[j]} and ${shifts[i]}`;
+    }
+  }
+  notes.push(...solved.errors.map(({ reason }) => ({
+    node: "head", contract: "a map from the form to the person",
+    detail: `${reason} The form is drawn without the map. Reach ${reach} mm, closest sites ${closest} mm apart: ${pair}.`,
+  })));
   return (point) => point;
 }
 
