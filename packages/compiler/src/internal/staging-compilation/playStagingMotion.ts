@@ -100,6 +100,7 @@ export function playStagingMotion(
         timed,
         played,
         measured,
+        missedEvents: whole.value.missedEvents,
         loose,
       },
       legs,

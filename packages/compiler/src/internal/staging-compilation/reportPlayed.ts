@@ -112,6 +112,8 @@ export function reportPlayed(
     held: played.held,
     rounds: played.rounds,
     measured,
+    missedEvents: reportBasis.missedEvents,
+    ranges: played.checked.ranges,
     untested: played.checked.untested,
     violations: played.checked.violations,
     assumed: [
@@ -131,10 +133,18 @@ export function reportPlayed(
       ? tellMissed({ staging, report: report.value })
       : report.errors),
   );
+  const result: IAutoMovieStagingReport = report.success
+    ? report.value
+    : AutoMovieKinematicsStepPlaying.untested(staging, motion);
+  const simulated = loose.flatMap((run) =>
+    (run.simulated ?? []).map(({ body, part, interval }) => ({
+      body: staging.bodies[body]!.id,
+      part,
+      interval,
+    })),
+  );
   return {
-    report: report.success
-      ? report.value
-      : AutoMovieKinematicsStepPlaying.untested(staging, motion),
+    report: simulated.length ? { ...result, simulated } : result,
     findings: findings.map((finding) => ({
       ...finding,
       segments: AutoMovieKinematicsStagingReading.locate({
@@ -149,15 +159,21 @@ export function reportPlayed(
 function listAddedFrames(
   { added, moved }: AutoMovieKinematicsStepPlaying.IMovement,
 ): AutoMovieKinematicsStepPlaying.IMovement["added"]["frames"] {
+  type Target = typeof moved[number]["targets"][number];
+  let byStatement: Map<number, Map<number, Target>> | undefined;
   return added.frames.flatMap((one) => {
     if (one.moving === undefined) return [one];
-    const found = moved
-      .flatMap(({ targets }) => targets)
-      .find(
-        ({ statement, target }) =>
-          statement === one.addition && target === one.target,
-      );
+    if (!byStatement) {
+      byStatement = new Map();
+      for (const { targets } of moved)
+        for (const item of targets) {
+          let own = byStatement.get(item.statement);
+          if (!own) byStatement.set(item.statement, (own = new Map()));
+          if (!own.has(item.target)) own.set(item.target, item);
+        }
+    }
     const { addition, target } = one;
+    const found = byStatement.get(addition)?.get(target);
     return found === undefined
       ? []
       : [{ addition, target, move: found.move, turn: found.turn }];

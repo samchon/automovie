@@ -9,6 +9,7 @@ import type {
   AutoMovieKinematicsClearanceMeasuring,
   AutoMovieKinematicsLooseStopping,
   AutoMovieKinematicsStepPlaying,
+  AutoMovieKinematicsStagingReporting,
 } from "@automovie/kinematics";
 
 import type { IEditionLeg } from "./IEditionLeg";
@@ -53,6 +54,7 @@ export namespace IPlayedStaging {
     readonly type: "played";
     readonly timed: AutoMovieKinematicsStepPlaying.ITimed;
     readonly played: AutoMovieKinematicsStepPlaying.IPlayed;
+    readonly missedEvents?: AutoMovieKinematicsStagingReporting.IProps["missedEvents"];
     readonly measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[];
     readonly loose: readonly AutoMovieKinematicsLooseStopping.ILooseRun[];
   }

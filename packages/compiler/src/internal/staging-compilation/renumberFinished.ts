@@ -55,6 +55,7 @@ export function renumberFinished(
     ...run,
     pieces: movePieces(run.pieces),
     loose: move(run.loose),
+    ...(run.simulated === undefined ? {} : { simulated: move(run.simulated) }),
     loads: move(run.loads).map((one) => ({
       ...one,
       statement: numberOf(one.statement),
