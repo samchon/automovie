@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
+import { shareReach } from "../test/shareReach";
 import { stateBodies } from "../test/stateBodies";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { onBody } from "../test/trial/onBody";
@@ -13,6 +14,23 @@ import { readState } from "./readState";
 import { searchPose } from "./searchPose";
 import { stateProblem } from "./stateProblem";
 import { tryDirect } from "./tryDirect";
+
+test("the steps to a pose far from its begin fall by squares and do not swing about it", (): void => {
+  // Two bars that rise by 55 degrees and fold back by 110 reach 0.52 m ahead of the shoulder, and 0.85 m is wanted.
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [{
+      rig: drawChain("arm", [{ length: 0.45 }, { length: 0.45, freedom: { range: { least: 5, most: 160 }, rest: 80 } }]), fixed: true,
+      values: [{ of: "joint-1", value: 35 }, { of: "joint-2", value: 110 }],
+    }],
+    statements: [wishFrame({ id: "ahead", of: onBody("arm", "tip"), hold: { z: 0.85 } })],
+  });
+  const problem = stateProblem(askPose(stated, { rounds: 20 }));
+  const { state, rounds } = tryDirect(problem, readState(problem, beginPose(problem), undefined, true), 20);
+  assert.ok(state !== null && rounds <= 8, `${rounds} rounds`);
+  const [lift, bend] = state.pose.bodies[0]!.values;
+  const nearest = shareReach(0.45, 0.85, 35, 110);
+  assert.ok(Math.abs(lift! - nearest.lift) <= 0.1 && Math.abs(bend! - nearest.bend) <= 0.1, `${lift} and ${bend} for ${JSON.stringify(nearest)}`);
+});
 
 describe("tryDirect early exit on conflicting or stagnant unmet poses", (): void => {
   test("exits early instead of burning 12 rounds when a lower-rank bend rule conflicts with a higher-rank wish", (): void => {

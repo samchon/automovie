@@ -29,7 +29,8 @@ const RADIAN: number = Math.PI / 180;
  * the curve of what it misses, and the parts are counted again from there. Where nothing tells to which side it
  * has to bend and one side leads to no pose, the other one is followed as well.
  *
- * All parts before the last share half of the rounds, and what they leave belongs to it.
+ * All parts before the last share half of the rounds, and what they leave belongs to it. A part that comes fast to its
+ * end may pass this half, since the rounds that it has taken would be lost otherwise.
  */
 export function followBase(
   problem: IPoseProblem,
@@ -103,7 +104,7 @@ export function followBase(
         ),
       );
       const here: IPoseState = readState(asked, state.pose, spared, true);
-      const tried = tryDirect(asked, here, half - rounds, spared);
+      const tried = tryDirect(asked, here, limit - rounds, spared, half - rounds);
       rounds += tried.rounds;
       followed = tried.state !== null;
       const reached: IPoseState | null = tried.state ?? tried.nearest ?? null;

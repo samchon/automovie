@@ -1,7 +1,10 @@
-import type { IAutoMovieRig } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { moveFrameColumns } from "../statement-measuring/moveFrameColumns";
+import { acceptStaged } from "../test/acceptStaged";
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
@@ -87,14 +90,34 @@ test("the curve of what two hands miss of each other is the change of its slope"
   // The slope of a pull that stays, beside this pose. The length of an arm gives its size.
   const [far, scale] = [1e-4, Math.max(...pulls.map(Math.abs)) / stated.staging.staging.tolerance.distance];
   const half: number = size / 2;
+  // The hand of the first arm carries the point that the place of the second one meets, and is pulled the other way.
+  const held = problem.ground.asks.get(stated.numbers.get("held")!)![0]!;
+  assert.ok(held.type === "hold");
+  const handAt = (step: Float64Array): IAutoMovieRigidTransform => acceptStaged(moveFrameColumns(readState(problem, movePose(problem, bent, step)).scene, held.a)).at;
+  const [hand, tip] = [held.a, held.b].map((frame) => acceptStaged(moveFrameColumns(here.scene, frame)).at) as [IAutoMovieRigidTransform, IAutoMovieRigidTransform];
+  const point: IAutoMovieVector3 = Q.rotateVector(Q.inverse(hand.rotation), V.subtract(tip.position, hand.position));
+  const [x, y, z] = (["x", "y", "z"] as const).map((part) => pulls[here.rows[rank]!.findIndex((row) => row.part === part)]!) as [number, number, number];
+  const back: IAutoMovieVector3 = V.scale(Q.rotateVector(hand.rotation, { x, y, z }), -1 / stated.staging.staging.tolerance.distance);
+  const carried = (one: number, way: number, other: number, on: number): number => {
+    const step: Float64Array = new Float64Array(size);
+    step[one] = way;
+    step[other] = step[other]! + on;
+    const { position, rotation } = handAt(step);
+    return V.dot(back, V.add(position, Q.rotateVector(rotation, point)));
+  };
   for (let unknown: number = 0; unknown < size; ++unknown) {
     const [behind, ahead] = [slopeAt(unknown, -far), slopeAt(unknown, far)];
     for (let other: number = 0; other < size; ++other) {
-      const wanted: number = (ahead[other]! - behind[other]!) / (2 * far);
       const told: number = curves.reduce((sum, row) => sum + row[unknown]! * row[other]!, 0);
-      // The place counts in the hand of the first arm, so only the second one has its curve.
-      if (unknown < half || other < half) assert.equal(told, 0);
-      else assert.ok(Math.abs(told - wanted) <= 1e-5 * scale, `${unknown} and ${other}: ${told} in place of ${wanted}`);
+      // Where the hands have met, no turn of one arm changes how the other one bends.
+      if (unknown < half !== other < half) {
+        assert.ok(Math.abs(told) <= 1e-9 * scale, `${unknown} and ${other}: ${told}`);
+        continue;
+      }
+      const wanted: number = unknown < half
+        ? (carried(unknown, far, other, far) - carried(unknown, far, other, -far) - carried(unknown, -far, other, far) + carried(unknown, -far, other, -far)) / (4 * far * far)
+        : (ahead[other]! - behind[other]!) / (2 * far);
+      assert.ok(Math.abs(told - wanted) <= 1e-5 * scale, `${unknown} and ${other}: ${told} in place of ${wanted}`);
     }
   }
 });

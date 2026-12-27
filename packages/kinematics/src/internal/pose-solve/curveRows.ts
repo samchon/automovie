@@ -21,9 +21,10 @@ import { placeOfAsk } from "./placeOfAsk";
  * and counted as a pull it would bend the end of a long chain aside.
  *
  * A turn carries along everything that hangs behind it, so the second derivative of a place by two
- * unknowns is the turn of the first one across the way that the second one gives. An unknown that also
- * moves the frame in whose axes the place counts has no such row, and neither has a way of the unknowns along
- * which the pull drives on instead of holding.
+ * unknowns is the turn of the first one across the way that the second one gives. The frame in whose axes the
+ * place counts can hang on a chain too. The point of it that lies at the place is pulled back by as much, and
+ * bends as the other one does. An unknown that moves both of them has no such row, and neither has a way of the
+ * unknowns along which the pull drives on instead of holding.
  *
  * @param pulls The pull of each row in its tolerances: above 0 toward a smaller value.
  * @reference [Pfeiffer, Escande, Gergondet and Kheddar 2023](https://arxiv.org/abs/2303.04428): equation 15, the residuals of a rank and the loads of all stronger ones times the second derivatives of their rows, beside the square of the slopes.
@@ -37,7 +38,7 @@ export function curveRows(
   pulls: Iterable<readonly [IPoseRow, number]>,
 ): readonly Float64Array[] {
   const size: number = freedoms.length;
-  const { dot, scale } = AutoMovieGeometryVector3;
+  const { dot, scale, subtract } = AutoMovieGeometryVector3;
   const pulled: Map<StatementAsk, IPulledPlace> = new Map();
   for (const [{ ask, statement, part, tolerance }, pull] of pulls) {
     if (ask === undefined || pull === 0) continue;
@@ -55,10 +56,10 @@ export function curveRows(
     const whole: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(from.value.at.rotation, pull);
     const toward: IAutoMovieVector3 | null = beyond?.get(statement) ?? null;
     while (matrix.length < size) matrix.push(new Float64Array(size));
-    addCurve(
-      matrix, freedoms, from.value.columns, to.value.columns,
-      toward === null ? whole : scale(toward, dot(whole, toward) / dot(toward, toward)),
-    );
+    const own: IAutoMovieVector3 = toward === null ? whole : scale(toward, dot(whole, toward) / dot(toward, toward));
+    addCurve(matrix, freedoms, from.value.columns, to.value.columns, own);
+    const way: IAutoMovieVector3 = subtract(to.value.at.position, from.value.at.position);
+    addCurve(matrix, freedoms, to.value.columns, movePoint(from.value.columns, size, way), scale(own, -1));
   }
   return matrix.length === 0 ? [] : factorCurve(matrix);
 }
@@ -72,6 +73,19 @@ interface IPulledPlace {
 
   /** In the axes of the frame in which the place counts. */
   readonly pull: IAutoMovieVector3;
+}
+
+/** The columns of a frame for the point that lies at an offset from it, which has the axes of the world. */
+function movePoint(columns: Float64Array, size: number, { x, y, z }: IAutoMovieVector3): Float64Array {
+  const count: number = size + 1;
+  const moved: Float64Array = columns.slice();
+  for (let unknown: number = 0; unknown < size; ++unknown) {
+    const [u, v, w] = [columns[3 * count + unknown]!, columns[4 * count + unknown]!, columns[5 * count + unknown]!];
+    moved[unknown] = moved[unknown]! + v * z - w * y;
+    moved[count + unknown] = moved[count + unknown]! + w * x - u * z;
+    moved[2 * count + unknown] = moved[2 * count + unknown]! + u * y - v * x;
+  }
+  return moved;
 }
 
 /** Add the second derivatives of the place of `b` along a pull, which has the axes of the world. */

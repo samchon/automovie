@@ -7,7 +7,9 @@ import { MET } from "./MET";
 import { SETTLED } from "./SETTLED";
 import { SMALL } from "./SMALL";
 import { compareMisses } from "./compareMisses";
+import { curveRows } from "./curveRows";
 import { isBeyondRoot } from "./isBeyondRoot";
+import { isMet } from "./isMet";
 import { keyRows } from "./keyRows";
 import { linesToward } from "./linesToward";
 import { movePose } from "./movePose";
@@ -28,6 +30,17 @@ import { rowError } from "./rowError";
  * bend by more the nearer the next solved second is. A pose that stands there already comes back to
  * the last bit.
  *
+ * Near the answer the steps fall by squares and need slopes alone. Where the rows pull hard on a pose that has gone
+ * far from its begin, their curve changes the departure as much as its own cost does. Steps by the slopes alone then
+ * fall evenly or swing from side to side, and such a step is taken again with this curve.
+ *
+ * With `spared` the pose is only a part of the way to another one, which counts its departure from the same begin. So
+ * the part ends with the first pose that meets its wishes, and what is still to ease there is eased on the way.
+ *
+ * @param limit Greatest number of rounds.
+ * @param share Rounds after which each further one has to halve the greatest miss. Absent, all of them.
+ * @reference [HomotopyContinuation.jl](https://github.com/JuliaHomotopyContinuation/HomotopyContinuation.jl/blob/main/src/tracking/state_and_options.jl): `newton_tol` ends the steps at each point of the way, and only the last point gets the further ones of `final_newton`.
+ * @reference [Pfeiffer, Escande, Gergondet and Kheddar 2023](https://arxiv.org/abs/2303.04428): equation 15, the loads of the rows times their second derivatives beside the cost of the step.
  * @reference [Simbody](https://github.com/simbody/simbody): `projectQ` with `ForceProjection`, one step also where the error is allowed already, and the speeds projected at the place it gives.
  */
 export function tryDirect(
@@ -35,6 +48,7 @@ export function tryDirect(
   start: IPoseState,
   limit: number,
   spared?: ReadonlyMap<number, readonly number[]>,
+  share: number = limit,
 ): IDirectTry {
   const { freedoms, bodies } = problem;
   const count: number = freedoms.length;
@@ -76,7 +90,12 @@ export function tryDirect(
   let stalled: number = 0;
   let noProgress: number = 0;
   /** The least that any pose on the way has missed at most. */
-  let nearest: number = Infinity;
+  let nearest: number = worstMiss(start);
+
+  /** Greatest change of an unknown on the last step, as a part of its width. */
+  let way: number = Infinity;
+  const widthOf = (step: Float64Array): number =>
+    step.reduce((most: number, change, unknown): number => (change === 0 ? most : Math.max(most, Math.abs(change) / freedoms[unknown]!.width)), 0);
 
   let linear: boolean | undefined;
   const last: number = Math.min(ROUNDS, limit);
@@ -108,6 +127,13 @@ export function tryDirect(
           ? box.least[unknown]!
           : box.most[unknown]!),
     );
+    const load = (matrix: readonly Float64Array[], balance: ReturnType<typeof prepareBalance>): Float64Array =>
+      balance.load(Float64Array.from(matrix, (row, index: number): number =>
+        fixed.reduce(
+          (left: number, change: number, unknown: number): number => left - row[unknown]! * change,
+          equations[index]?.target ?? 0,
+        ),
+      ));
     const solve = (
       sense: Float64Array | null,
     ) => {
@@ -115,18 +141,35 @@ export function tryDirect(
         ({ row }): Float64Array => (sense === null ? null : row.along?.(sense)) ?? row.change,
       );
       const balance = prepareBalance(matrix, ease.weights, free);
-      const loads: Float64Array = balance.load(
-        Float64Array.from(equations, ({ target }, index: number): number =>
-          fixed.reduce(
-            (left: number, change: number, unknown: number): number => left - matrix[index]![unknown]! * change,
-            target,
-          ),
-        ),
-      );
+      const loads: Float64Array = load(matrix, balance);
       const step: Float64Array = balance.pull(loads).map(
         (change: number, unknown: number): number => change + fixed[unknown]!,
       );
       return { step, loads, matrix, balance };
+    };
+    /**
+     * Take the step again with the curve of the loads beside the cost of the departure.
+     *
+     * Each row of the curve becomes an unknown of its own with weight 1, which has to be the change of that row. So
+     * the matrix stays one of equations over single costs.
+     */
+    const bend = ({ loads, matrix }: Pick<typeof answer, "loads" | "matrix">): Pick<typeof answer, "step" | "loads"> | null => {
+      const curve: readonly Float64Array[] = curveRows(problem, now, equations.map(({ row }, index) => [row, -loads[index]!] as const));
+      if (curve.length === 0) return null;
+      const widen = (row: Float64Array, own: number): Float64Array => {
+        const wide: Float64Array = new Float64Array(count + curve.length);
+        wide.set(row);
+        if (own >= 0) wide[count + own] = -1;
+        return wide;
+      };
+      const rows: readonly Float64Array[] = [...matrix.map((row) => widen(row, -1)), ...curve.map(widen)];
+      const ones: Float64Array = new Float64Array(curve.length).fill(1);
+      const balance = prepareBalance(rows, Float64Array.of(...ease.weights, ...ones), Uint8Array.of(...free, ...ones));
+      const all: Float64Array = load(rows, balance);
+      return {
+        step: balance.pull(all).slice(0, count).map((change: number, unknown: number): number => change + fixed[unknown]!),
+        loads: all.slice(0, equations.length),
+      };
     };
     /**
      * Bring a pose at the end of a small step to the middle of what it holds. The slopes have hardly changed on
@@ -152,9 +195,13 @@ export function tryDirect(
       equations.some(({ row: { along } }) => along !== null && along(first) !== null)
     )
       answer = solve(first);
-    const { step, loads, matrix } = answer;
+    const { matrix } = answer;
+    const plain: number = widthOf(answer.step);
+    const bent = plain > EVEN * way ? bend(answer) : null;
+    const { step, loads } = bent ?? answer;
+    way = widthOf(step);
 
-    const within: boolean = now.misses.every(({ most }) => most <= 1);
+    const within: boolean = bent === null && now.misses.every(({ most }) => most <= 1);
     const factor: number = series(within ? step : null);
     let anew: boolean = false;
     for (const [unknown, change] of step.entries()) {
@@ -202,6 +249,7 @@ export function tryDirect(
     );
     if (stands) return { state: worstMiss(next) < worstMiss(start) ? next : start, rounds: round };
     if (round === 1 && isBeyondRoot(problem, next)) return { state: null, rounds: round, contradicts: true };
+    if (spared !== undefined && next.misses.every(({ most }) => isMet(most))) return { state: next, rounds: round };
     if (join(next)) anew = true;
     const small: boolean = step.every(
       (change: number, unknown: number): boolean => Math.abs(change) <= SMALL * freedoms[unknown]!.width,
@@ -234,8 +282,10 @@ export function tryDirect(
     // Within the tolerance a way that ends comes nearer fast. About a chain that is a little too short the poses swing from
     // side to side there and never end.
     const worst: number = worstMiss(next);
-    const nears: boolean = holds(next) || (worst <= 1 && worst < nearest / 2);
+    const halves: boolean = worst < nearest / 2;
+    const nears: boolean = holds(next) || (worst <= 1 && halves);
     nearest = Math.min(nearest, worst);
+    if (round >= share && !halves) return { state: null, rounds: round };
     if (gains || nears) {
       stalled = 0;
       noProgress = 0;
@@ -300,6 +350,10 @@ const STALL_ROUNDS: number = 3;
 
 /** Consecutive rounds without miss reduction (even across active-set toggles) before handing off. */
 const CYCLE_ROUNDS: number = 5;
+
+/** Part of the step before from which a step tells that the error falls evenly and not by squares. */
+const EVEN: number = 0.25;
+
 /** Longest step for which one straight line is trusted: radians, and as a part of the reach. */
 const TURN: number = 1;
 
