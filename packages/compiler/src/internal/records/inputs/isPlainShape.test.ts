@@ -106,3 +106,23 @@ test("a buffer, a map and a set are known also under the prototype of a record",
   for (const guise of known.slice(7))
     assert.equal(stage(staged.value, [declare({ data: guise })], 3).success, false);
 });
+
+
+test("own fields do not disguise a collection as declaration data", () => {
+  const staged = stage(emptyForest(DECLARATION_KINDS, 1), [declare({ data: { x: 2 } })], 2);
+  assert.ok(staged.success);
+  for (const proto of [null, Object.prototype]) {
+    const disguise = (value: object): object => Object.setPrototypeOf(Object.assign(value, { x: 2 }), proto);
+    const set = disguise(new Set([1]));
+    const map = disguise(new Map([["a", 1]]));
+    const buffer = disguise(new ArrayBuffer(2));
+    assert.ok(isSet(set) && isMap(map) && isArrayBuffer(buffer));
+    for (const data of [set, map, buffer]) assert.equal(matchesRoot([...staged.value.roots.values()][0]!, declare({ data })), false);
+    assert.equal(stage(staged.value, [declare({ data: set })], 3).success, false);
+    for (const [data, expected] of [[map, new Map([["a", 1]])], [buffer, new ArrayBuffer(2)]] as const) {
+      const changed = stage(staged.value, [declare({ data })], 3);
+      assert.ok(changed.success);
+      assert.ok(matchesRoot([...changed.value.roots.values()][0]!, declare({ data: expected })));
+    }
+  }
+});

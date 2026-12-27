@@ -62,3 +62,19 @@ test("an opaque answer costs its values, and no collection is probed for a buffe
     /A query handle escaped its request/u,
   );
 });
+
+
+test("fields cannot hide a retained buffer or a query handle inside a collection", () => {
+  for (const prototype of [null, Object.prototype]) {
+    const hide = (one: object): object => Object.setPrototypeOf(Object.assign(one, { x: 2 }), prototype);
+    const handle = {};
+    const storage = hide(new ArrayBuffer(65536));
+    const store = { handles: new WeakSet([handle]), kept: new Map() };
+    const found: object[] = [];
+    const account = (value: object) => inspectOpaque(store, value, (owner) => { found.push(owner); });
+    assert.equal(account(storage), 16);
+    assert.deepEqual(found, [storage]);
+    assert.throws(() => account(hide(new Set([handle]))), /query handle escaped/u);
+    assert.throws(() => account(hide(new Map([[handle, true]]))), /query handle escaped/u);
+  }
+});
