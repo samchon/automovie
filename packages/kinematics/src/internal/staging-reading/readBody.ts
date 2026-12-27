@@ -1,10 +1,10 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
-  IAutoMovieResolvedStatement,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
 
+import type { IBodyChange } from "./IBodyChange";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import { bodyLayout } from "./bodyLayout";
@@ -25,7 +25,7 @@ export function readBody(
   reading: IReading,
   body: IAutoMovieStagingBody,
   index: number,
-  changes: readonly IChange[],
+  changes: readonly IBodyChange[],
   begins: ReadonlySet<string>,
 ): IAutoMovieResolvedBody | null {
   const { report, rigs } = reading;
@@ -116,33 +116,5 @@ export function readBody(
       reason: `Two changes state "${id}" in ${what}. The first one counts.`,
       fix: "Give what comes later a body of its own.",
     });
-  }
-}
-
-/** An end has no frame. A begin has the first frame named for it in that change. */
-interface IChange {
-  readonly moment: number;
-  readonly frame?: IAutoMovieResolvedStatement["frames"][number];
-}
-
-/** Visit changes in author order, keeping repeated changes for the duplicate findings. */
-export function indexChanges(statements: readonly IAutoMovieResolvedStatement[]): ReadonlyMap<string, readonly IChange[]> {
-  const byId = new Map<string, IChange[]>();
-  for (const { statement, from: moment, frames } of statements) {
-    if (statement.type !== "replace") continue;
-    for (const id of new Set(statement.ends)) add(id, { moment });
-    const seen = new Set<string>();
-    statement.begins.forEach(({ body }, index) => {
-      if (seen.has(body)) return;
-      seen.add(body);
-      add(body, { moment, frame: frames[index]! });
-    });
-  }
-  return byId;
-
-  function add(id: string, change: IChange): void {
-    const known = byId.get(id);
-    if (known) known.push(change);
-    else byId.set(id, [change]);
   }
 }

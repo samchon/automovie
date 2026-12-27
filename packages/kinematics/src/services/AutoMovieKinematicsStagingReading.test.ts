@@ -241,7 +241,7 @@ describe("Reading of a staging", (): void => {
         groups: [
           { id: "taken", when: stands, statements: [
             { type: "group", id: "g", statements: [
-              { type: "instant", id: "t", at: at("start") },
+              { type: "instant", id: "t" },
               asks("test", { type: "instant", id: "t", later }),
             ] },
           ] },
@@ -254,11 +254,14 @@ describe("Reading of a staging", (): void => {
       }]);
       const decisions = (groups: readonly number[]): IAutoMovieResolvedDecision[] =>
         groups.map((group, pass) => ({ type: "taken", address: { path: ["steps", "c"], passes: [pass] }, groups: [group] }));
-      const errors = refuseStaged(readStaged(staging, decisions(later > 0 ? [0, 1] : [1, 0])));
+      const result = readStaged(staging, decisions(later > 0 ? [0, 1] : [1, 0]));
+      const errors = refuseStaged(result);
       const missing = errors.filter((error) => error.segments.at(-1) === "later");
       assert.equal(missing.length, 1);
       assert.equal(missing[0]!.kind, "unsupported");
-      assert.deepEqual(missing[0]!.remedy?.at, missing[0]!.segments);
+      assert.equal(missing[0]!.value, later);
+      assert.ok(result.value);
+      assert.deepEqual(result.value.leftOut, [missing[0]!.segments]);
       acceptStaged(readStaged(staging, decisions([0, 0])));
     }
   });

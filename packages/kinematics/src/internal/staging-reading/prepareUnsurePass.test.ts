@@ -45,7 +45,10 @@ test("a nonmember does not walk each of the open cycles", () => {
     let reads = 0;
     const entries = Array.from({ length: count }, (_, index) =>
       entryOf("cycle", true, { get path() { ++reads; return ["outer", String(index)]; }, passes: [3] }));
+    assert.equal(reads, count);
+    reads = 0;
     const unsure = prepareUnsurePass(entries);
+    assert.equal(reads, count);
     for (let i = 0; i < count; ++i) {
       assert.equal(unsure(addressOf("outer/other", 3, 1)), false);
       assert.equal(unsure(addressOf("outer/0/step", 2, 1)), false);

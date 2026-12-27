@@ -202,5 +202,6 @@ function childNames(scope: IReadingScope): ReadonlyMap<string, readonly IReading
       if (entry.cycle !== null) cycles.push(entry);
     }
   }
-  return scope.children = names;
+  scope.children = names;
+  return names;
 }

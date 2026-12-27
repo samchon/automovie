@@ -48,3 +48,35 @@ test("pass names read siblings once, keep suffixes distinct and see an added cyc
     assert.match(reading.report.errors[1]!.reason, /"first" and "second"/u);
   }
 });
+
+test("a choice in another pass removes only the relative pass field", () => {
+  for (const later of [-1, 1]) {
+    const pass = later === 1 ? 0 : 1;
+    const reading = createReading("choice", {
+      ...TRIAL_SETTING, id: "names", end: atMoment("end"), bodies: [], statements: [],
+    }, {}, {
+      groups: ({ passes }) => [passes[0] === pass ? 0 : 1],
+      ran: () => null, needed: () => null,
+    });
+    listStatements(reading, [{
+      type: "cycle", id: "steps", from: atMoment("start"), period: { least: 1, most: 1 },
+      until: { type: "passes", count: 2 },
+      members: [{ phase: 0, statements: [{
+        type: "choice", id: "c", at: atMoment("start"),
+        groups: [
+          { id: "taken", when: {
+            type: "within", measure: { type: "distance", from: { type: "world" }, to: { type: "world" } },
+            within: { most: 1 },
+          }, statements: [{ type: "group", id: "g", statements: [{ type: "instant", id: "t" }] }] },
+          { id: "other", statements: [] },
+        ],
+      }] }],
+    }], ["statements"]);
+    const scope = reading.entries.find(({ node }) => node.id === "t")!.scope;
+    assert.equal(findEntry(reading, ["when", "at", "id"], scope, "t", { later }), null);
+    const [fault] = reading.report.errors;
+    assert.ok(fault);
+    assert.deepEqual(fault.segments, ["when", "at", "later"]);
+    assert.deepEqual(reading.report.remedies.get(fault), { at: fault.segments });
+  }
+});
