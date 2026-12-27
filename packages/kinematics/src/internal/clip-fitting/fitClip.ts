@@ -399,7 +399,7 @@ export function fitClip(
     gravity: scale / (pace * pace),
     error: { distance: keys.distance, angle: keys.angle, time: 0 },
     keys: keys.kept.length,
-    omitted: listClipOmissions(props, links),
+    omitted: listClipOmissions(props, links, transfer.lost),
     clipped: [...cut].sort(([one], [other]) => one - other).map(
       ([coordinate, { most, at }]) => ({
         coordinate: nameRigCoordinate(rig, coordinate),

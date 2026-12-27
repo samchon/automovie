@@ -16,6 +16,7 @@ export function listClipOmissions(
     readonly map: Pick<IAutoMovieClipMap, "channels" | "carrier" | "slides" | "contacts">;
   },
   links: readonly IClipLink[],
+  lost?: ReadonlyMap<string, number>,
 ): readonly IAutoMovieClipFitReport.IOmitted[] {
   // Links whose place is read: the carrier, what bears a touch, a slide, and what carries them.
   const numbers = new Map(links.map(({ id }, index) => [id, index]));
@@ -57,7 +58,8 @@ export function listClipOmissions(
       const { x, y, z, w } = link.rest.rotation;
       return list(node, path, "unmapped", measureOmittedTrack(track, used, [x, y, z, w]));
     }
-    if (path === "translation" && placed.has(index)) return [];
+    if (path === "translation" && placed.has(index))
+      return list(node, path, "slide", lost?.get(node) ?? 0);
     const { x, y, z } = path === "translation" ? link.rest.translation : link.rest.scale;
     return list(node, path, !link.used ? "unmapped" : path === "translation" ? "slide" : "scale",
       measureOmittedTrack(track, used, [x, y, z]));

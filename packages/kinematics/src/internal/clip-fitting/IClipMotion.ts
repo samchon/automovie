@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieRigJointBall,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,6 +14,9 @@ export interface IClipMotion {
 
   /** Whether the turns are the two swings and the twist of a ball, in this order. */
   readonly ball: boolean;
+
+  /** The measured swing border and the twist samples of a ball joint. */
+  readonly limits?: IAutoMovieRigJointBall;
 
   /**
    * The turning coordinates in their order. The axes of a ball are `side`, `axis` cross

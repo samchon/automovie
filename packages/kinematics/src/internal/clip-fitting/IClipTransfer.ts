@@ -15,6 +15,9 @@ export interface IClipTransfer {
 
   /** By how much the rig's ranges cut a coordinate at most and at which second, by its number. */
   readonly cut: ReadonlyMap<number, IClipTransfer.ICut>;
+
+  /** Greatest displacement lost by a mapped slide, in recording units. */
+  readonly lost: ReadonlyMap<string, number>;
 }
 export namespace IClipTransfer {
   /** The greatest cut of one coordinate. */
