@@ -169,10 +169,13 @@ export function shapeHumanEar(
   let furrow: number = 1;
   let scapha: number | undefined;
   if (antihelixWidth !== undefined || scaphaWidth !== undefined) {
-    const ridge: number = antihelixWidth ?? Math.max(0, room - scaphaWidth!);
-    const groove: number = scaphaWidth ?? Math.max(0, room - ridge);
+    const limit: number = span - BESIDE * tube;
+    // Keep the stated width first. The centre of the groove has to lie
+    // inside the turn of the helix even when there is room at the edge.
+    const ridge: number = antihelixWidth ?? Math.max(0, Math.min(room - scaphaWidth!, limit - scaphaWidth! / 2));
+    const groove: number = scaphaWidth ?? Math.max(0, Math.min(room - ridge, 2 * (limit - ridge)));
     const centre: number = ridge + groove / 2;
-    const fit: number = Math.max(0, Math.min(1, room / (ridge + groove), (span - BESIDE * tube) / centre));
+    const fit: number = Math.max(0, Math.min(1, room / (ridge + groove), limit / centre));
     if (fit < 1 || !ridge || !groove) report?.({
       node: "ear", contract: "antihelix and scapha between concha and helix",
       detail: `The ${ridge} mm ridge and ${groove} mm groove fit at scale ${fit} in ${room} mm.`,

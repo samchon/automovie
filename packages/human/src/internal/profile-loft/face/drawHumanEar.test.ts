@@ -38,6 +38,11 @@ test("the antihelix and scapha have independent widths on the back of the plate"
   };
   assert.ok(nclose(measure(shape({ antihelixWidth: 4 }))[0]!, 4, ROUND_OFF));
   assert.ok(nclose(measure(shape({ scaphaWidth: 4 }))[1]!, 4, ROUND_OFF));
+  const span: number = shape({}).edge(0.25)[0] - 20;
+  const stated: number = span - 4;
+  const [ridge, groove] = measure(shape({ antihelixWidth: stated }));
+  assert.ok(nclose(ridge!, stated, ROUND_OFF));
+  assert.ok(nclose(groove!, 1.6, ROUND_OFF));
   const first = shape({ antihelixWidth: 4, scaphaWidth: 4 });
   const second = shape({ antihelixWidth: 5, scaphaWidth: 2 });
   for (const [ear, ridge, groove] of [[first, 4, 4], [second, 5, 2]] as const) {
