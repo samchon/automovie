@@ -24,6 +24,7 @@ import type {
 
 import { lineSkinBones } from "../body-correctives/lineSkinBones";
 import { prepareBoneEndTargets } from "../body-correctives/prepareBoneEndTargets";
+import { prepareOpeningTargets } from "../body-correctives/prepareOpeningTargets";
 import { prepareSwingTargets } from "../body-correctives/prepareSwingTargets";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import { admitFigureBranches } from "../figure-rig/admitFigureBranches";
@@ -432,6 +433,14 @@ export function prepareHumanSkin(
     };
     return keep("contact", run, input);
   }
+  const lines: ReturnType<typeof lineSkinBones> = lineSkinBones({
+    rest: restBones,
+    parents: new Map(rig.skeleton.bones.map(({ bone, parent }) => [bone, parent])),
+    helpers: new Map(body.flatMap(({ bone, parent, segmentTwist }): [string, string][] =>
+      segmentTwist === undefined ? [] : [[bone, parent]])),
+    given,
+    branches,
+  });
   const targets: IAutoMovieMeshMorphTarget[] = [
     ...faceTargets,
     ...prepareHumanCalfTargets({
@@ -449,20 +458,8 @@ export function prepareHumanSkin(
       options.boneEnds ?? [],
       shape,
     ),
-    ...prepareSwingTargets(
-      boundMesh,
-      skinRig,
-      lineSkinBones({
-        rest: restBones,
-        parents: new Map(rig.skeleton.bones.map(({ bone, parent }) => [bone, parent])),
-        helpers: new Map(body.flatMap(({ bone, parent, segmentTwist }): [string, string][] =>
-          segmentTwist === undefined ? [] : [[bone, parent]])),
-        given,
-        branches,
-      }),
-      accuracy,
-      shape,
-    ),
+    ...prepareSwingTargets(boundMesh, skinRig, lines, accuracy, shape),
+    ...prepareOpeningTargets(boundMesh, skinRig, lines, accuracy, shape),
   ];
   lap("faceUnits");
 

@@ -24,6 +24,8 @@ import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { listSwingVertices } from "./listSwingVertices";
+import { rampSkinSamples } from "./rampSkinSamples";
+import { restoreSkinShift } from "./restoreSkinShift";
 
 /**
  * Shape the skin over the swings of the balls of a rig.
@@ -39,7 +41,7 @@ import { listSwingVertices } from "./listSwingVertices";
  *
  * Joints that turn by axes have no shapes here. Their skin leaves its bones by less, and the
  * shapes of two axes of one hip together creased the groin of the drawn figure more than the
- * blend alone does.
+ * blend alone does. Where a bent one opens, `prepareOpeningTargets` shapes it.
  *
  * @param mesh The skinned rest mesh with its normals.
  * @param rig The rig that the skin follows.
@@ -112,22 +114,18 @@ export function prepareSwingTargets(
         return { value: valueOf(posed), ...bend(bones) };
       });
       if (samples.every(({ seen }) => !seen)) return [];
-      return samples.map(({ value, shift }, i): IAutoMovieMeshMorphTarget => {
+      const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(start, samples.map(({ value }) => value));
+      return samples.map(({ shift }, i): IAutoMovieMeshMorphTarget => {
         const moved: number[] = [];
         for (let k: number = 0; k < support.length; ++k) {
           const v: number = support[k]!;
           if (reaches(shift, v, least)) moved.push(v);
         }
-        const points = [
-          { source: samples[i - 1]?.value ?? start, output: 0 },
-          { source: value, output: 1 },
-          ...samples.slice(i + 1, i + 2).map((next) => ({ source: next.value, output: 0 })),
-        ];
         return {
           name: `${of}_swing_${axis}${sign < 0 ? "Low" : "High"}${i + 1}`,
           ...shape(shift, moved),
           weight: {
-            factors: [{ coordinate, curve: { points: sign < 0 ? points.reverse() : points } }],
+            factors: [{ coordinate, curve: { points: curves[i]! } }],
           },
         };
       });
@@ -575,7 +573,7 @@ function prepareHoistedFoldPatch(
       const gStart: number = groupOffsets[g]!;
       const gEnd: number = groupOffsets[g + 1]!;
       for (let p: number = gStart; p < gEnd; ++p)
-        restoreFoldOffset(matrices, 9 * a, dx, dy, dz, offsets, 3 * groupVertices[p]!);
+        restoreSkinShift(matrices, 9 * a, dx, dy, dz, offsets, 3 * groupVertices[p]!);
     }
   };
 }
@@ -606,72 +604,6 @@ function foldBendOf(
     ? 0
     : (angle * Math.max(0, x * toward.x + y * toward.y + z * toward.z)) / across;
 }
-
-/** Damped 3x3 inverse matching `restoreSkinOffset` (Nakamura and Hanafusa 1986). */
-function restoreFoldOffset(
-  matrices: Float64Array,
-  m: number,
-  x: number,
-  y: number,
-  z: number,
-  offsets: Float64Array,
-  to: number,
-): void {
-  if (x === 0 && y === 0 && z === 0) return;
-  const a: number = matrices[m]!;
-  const b: number = matrices[m + 1]!;
-  const c: number = matrices[m + 2]!;
-  const d: number = matrices[m + 3]!;
-  const e: number = matrices[m + 4]!;
-  const f: number = matrices[m + 5]!;
-  const g: number = matrices[m + 6]!;
-  const h: number = matrices[m + 7]!;
-  const i: number = matrices[m + 8]!;
-  const volume: number =
-    a * (e * i - f * h) + b * (f * g - d * i) + c * (d * h - e * g);
-  const x2: number = a * a + b * b + c * c;
-  const y2: number = d * d + e * e + f * f;
-  const z2: number = g * g + h * h + i * i;
-  const xy: number = a * d + b * e + c * f;
-  const xz: number = a * g + b * h + c * i;
-  const yz: number = d * g + e * h + f * i;
-  const square: number = leastSingularSquare(
-    x2 + y2 + z2,
-    x2 * y2 - xy * xy + x2 * z2 - xz * xz + y2 * z2 - yz * yz,
-    volume * volume,
-  );
-  const share: number = Math.min(1, RESTORE_MOST * Math.sqrt(square));
-  const damping: number = (share <= 0.5 ? 0.25 : share * (1 - share)) / (RESTORE_MOST * RESTORE_MOST);
-  const xx: number = x2 + damping;
-  const yy: number = y2 + damping;
-  const zz: number = z2 + damping;
-  const p: number = yy * zz - yz * yz;
-  const q: number = xz * yz - xy * zz;
-  const r: number = xy * yz - xz * yy;
-  const scale: number = 1 / (xx * p + xy * q + xz * r);
-  const s: number = xy * xz - xx * yz;
-  const u: number = scale * (p * x + q * y + r * z);
-  const v: number = scale * (q * x + (xx * zz - xz * xz) * y + s * z);
-  const w: number = scale * (r * x + s * y + (xx * yy - xy * xy) * z);
-  offsets[to] = offsets[to]! + a * u + d * v + g * w;
-  offsets[to + 1] = offsets[to + 1]! + b * u + e * v + h * w;
-  offsets[to + 2] = offsets[to + 2]! + c * u + f * v + i * w;
-}
-
-function leastSingularSquare(sum: number, pairs: number, product: number): number {
-  let root: number = 0;
-  while (root * RESTORE_MOST * RESTORE_MOST < 1) {
-    const value: number = product - root * (pairs - root * (sum - root));
-    const slope: number = pairs - root * (2 * sum - 3 * root);
-    if (!(value > 0 && slope > 0)) return root;
-    const nextRoot: number = root + value / slope;
-    if (nextRoot - root <= 1e-12 * nextRoot) return nextRoot;
-    root = nextRoot;
-  }
-  return root;
-}
-
-const RESTORE_MOST: number = 16;
 
 /** The end of a swing is found to this angle, degrees. A thigh of half a metre then ends within a tenth of a millimetre. */
 const NEAR: number = 0.01;
