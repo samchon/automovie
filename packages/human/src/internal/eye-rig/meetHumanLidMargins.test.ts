@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -26,13 +27,13 @@ function openLids(owner: string): {
   const points: Map<number, IHumanLidPoint> = new Map();
   for (let s: number = 0; s < stations; ++s) ACROSS.forEach((part: number, row: number): void => {
     const angle: number = 2 * Math.PI * (s + 0.5) / stations;
-    const latitude: number = -0.9 * Math.cos(angle) * (1 + 0.1 * part);
-    const elevation: number = -0.4 * Math.sin(angle) * (1 + 0.3 * part);
+    const latitude: number = -0.9 * AutoMovieGeometryMath.cos(angle) * (1 + 0.1 * part);
+    const elevation: number = -0.4 * AutoMovieGeometryMath.sin(angle) * (1 + 0.3 * part);
     const gap: number = 0.0003 + 0.002 * Math.min(1, part);
     const radius: number = GLOBE + gap;
     points.set(s * ACROSS.length + row, {
       rest: [
-        radius * Math.cos(latitude) * Math.cos(elevation), radius * Math.cos(latitude) * Math.sin(elevation), radius * Math.sin(latitude),
+        radius * AutoMovieGeometryMath.cos(latitude) * AutoMovieGeometryMath.cos(elevation), radius * AutoMovieGeometryMath.cos(latitude) * AutoMovieGeometryMath.sin(elevation), radius * AutoMovieGeometryMath.sin(latitude),
       ],
       gap, turn: [0, 0, 0], lift: 0,
     });
@@ -56,7 +57,7 @@ function close(
 }
 
 function apart(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  return AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
 test("both margins meet over their whole width and up to both corners", (): void => {
@@ -97,7 +98,7 @@ test("the ring's chart is that of the drawn lids", (): void => {
   // A loft counts the turn round its sections by their mean chords.
   const chords: number[] = rows[0]!.map((_, j): number => rows.reduce((sum: number, row): number => {
     const [p, q]: AutoMovieVector3Tuple[] = [row[j]!, row[(j + 1) % row.length]!];
-    return sum + Math.hypot(p![0] - q![0], p![1] - q![1], p![2] - q![2]);
+    return sum + AutoMovieGeometryMath.hypot(p![0] - q![0], p![1] - q![1], p![2] - q![2]);
   }, 0));
   const whole: number = chords.reduce((sum: number, chord: number): number => sum + chord, 0);
   const shares: number[] = chords.map((_, j): number => chords.slice(0, j).reduce((sum: number, chord: number): number => sum + chord, 0) / whole);
@@ -114,17 +115,22 @@ test("compiled margin matchers build once per eye and replay bit-identically acr
   left.triangles.unshift(...left.triangles.slice(0, 6));
   right.triangles.unshift(...right.triangles.slice(0, 6));
 
-  let builds: number = 0;
-  let applications: number = 0;
   const eyes: readonly {
     readonly lids: ReturnType<typeof openLids>;
     readonly match: ReturnType<typeof prepareHumanLidMarginMatcher>;
   }[] = [left, right].map((lids: ReturnType<typeof openLids>) => {
-    ++builds;
-    return {
-      lids,
-      match: prepareHumanLidMarginMatcher(lids.mesh, lids.triangles, lids.points),
-    };
+    // Only the prepared reader borrows these arrays. A fresh evaluation
+    // reads the originals and therefore cannot hide a second preparation.
+    const triangles = Proxy.revocable(lids.triangles, {});
+    const owners = Proxy.revocable(lids.mesh.owners, {});
+    const coordinates = Proxy.revocable(lids.mesh.coordinates, {});
+    const match = prepareHumanLidMarginMatcher(
+      { owners: owners.proxy, coordinates: coordinates.proxy }, triangles.proxy, lids.points,
+    );
+    triangles.revoke();
+    owners.revoke();
+    coordinates.revoke();
+    return { lids, match };
   });
 
   // 60 posed applications per eye = 120 total applications from 2 partner builds.
@@ -132,8 +138,8 @@ test("compiled margin matchers build once per eye and replay bit-identically acr
     for (let step: number = 0; step < 60; ++step) {
       const pitch: number = (step - 30) * 0.004;
       const blink: number = 0.5 + 0.5 * ((step % 5) / 4);
-      const c: number = Math.cos(pitch);
-      const s: number = Math.sin(pitch);
+      const c: number = AutoMovieGeometryMath.cos(pitch);
+      const s: number = AutoMovieGeometryMath.sin(pitch);
       const posed: Map<number, IHumanLidPoint> = new Map();
       const closed: Map<number, AutoMovieVector3Tuple> = new Map();
       for (const [v, point] of lids.points) {
@@ -147,25 +153,26 @@ test("compiled margin matchers build once per eye and replay bit-identically acr
       const radius = (x: number, y: number, z: number): number =>
         GLOBE + 0.0002 * x + 0.0001 * (y - z);
       const fast: Map<number, AutoMovieVector3Tuple> = match(posed, closed, radius, blink);
-      ++applications;
-      if (step < 4 || step === 59) {
-        const direct: Map<number, AutoMovieVector3Tuple> = meetHumanLidMargins(
-          lids.mesh,
-          lids.triangles,
-          posed,
-          closed,
-          radius,
-          blink,
-        );
-        assert.deepEqual([...fast.keys()], [...direct.keys()]);
-        for (const [v, vec] of fast) {
-          const ref: AutoMovieVector3Tuple = direct.get(v)!;
-          for (let k: number = 0; k < 3; ++k)
-            assert.ok(Object.is(vec[k], ref[k]), `step ${step} vertex ${v} axis ${k}`);
-        }
+      const direct = meetHumanLidMargins(lids.mesh, lids.triangles, posed, closed, radius, blink);
+      assert.ok(fast.size > 0);
+      assert.deepEqual([...fast.keys()], [...direct.keys()]);
+      for (const [v, vec] of fast) {
+        const ref: AutoMovieVector3Tuple = direct.get(v)!;
+        for (let k: number = 0; k < 3; ++k)
+          assert.ok(Object.is(vec[k], ref[k]), `step ${step} vertex ${v} axis ${k}`);
       }
     }
   }
-  assert.equal(builds, 2);
-  assert.equal(applications, 120);
+});
+
+test("an edited owner changes only a newly prepared margin", () => {
+  const { mesh, triangles, points } = openLids("eyelid.left");
+  const closed = new Map([...points].map(([v, { rest }]) => [v, rest] as const));
+  const read = prepareHumanLidMarginMatcher(mesh, triangles, points);
+  const earlier = read(points, closed, () => GLOBE, 0.8);
+  assert.ok(earlier.size > 0);
+  mesh.owners[0] = "head.mass";
+  const changed = prepareHumanLidMarginMatcher(mesh, triangles, points);
+  assert.equal(changed(points, closed, () => GLOBE, 0.8).size, 0);
+  assert.deepEqual(read(points, closed, () => GLOBE, 0.8), earlier);
 });
