@@ -15,7 +15,7 @@ export function speedRows(
 ): readonly ITimingRow[] {
   if (speed === Infinity) return [];
   const shares: readonly number[] = squares.map(
-    (square: number): number => square / speed ** 2,
+    (square: number): number => square / (speed * speed),
   );
   return Array.from(
     { length: 6 },

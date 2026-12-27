@@ -34,8 +34,8 @@ export function sweepRun(
   );
   const least: number[] = new Array<number>(count + 1);
   const most: number[] = new Array<number>(count + 1);
-  least[count] = end ** 2;
-  most[count] = end ** 2;
+  least[count] = end * end;
+  most[count] = end * end;
   // Reusable ping-pong flat buffers for convex-polygon half-plane clipping across cells.
   let polyCap: number = 64;
   let curX: Float64Array = new Float64Array(polyCap);
@@ -71,6 +71,15 @@ export function sweepRun(
     let widest: number = Infinity;
     for (let r: number = 0; r < bounds.length; ++r) {
       const { left, right, by } = bounds[r]!;
+      // Division by a short cell width can overflow before the two terms are added.
+      if (Math.abs(left) === Infinity || Math.abs(right) === Infinity)
+        return refusePath({
+          kind: "undecided",
+          value: [places[cell], places[cell + 1]],
+          expected: "A cell wide enough to bound its acceleration",
+          reason: "The acceleration coefficients overflow between these two parameters.",
+          fix: "Spread the keys over a wider parameter interval.",
+        });
       if (by !== "speed") {
         if (right > 0) hasGain = true;
         else if (right < 0) hasLoss = true;
@@ -154,7 +163,7 @@ export function sweepRun(
     least[cell] = minX;
     most[cell] = Math.max(minX, maxX * (1 - SHRINK));
   }
-  const square: number = start ** 2;
+  const square: number = start * start;
   // The square of a speed differs by twice the share of the speed.
   if (
     square > most[0] * (1 +
@@ -193,10 +202,18 @@ export function sweepRun(
     return refuseStill(`At parameter ${Number(places[stands].toPrecision(6))} a limit of 0 holds the way.`);
   return {
     success: true,
-    value: profileRun(fast, slow, false, (profile: ITimingProfile) => ({
-      success: true,
-      value: profilePieces(profile),
-    })),
+    value: profileRun(fast, slow, false, (profile: ITimingProfile) => {
+      const value = profilePieces(profile);
+      if (value.times.every((time, at) => at === 0 || time > value.times[at - 1]))
+        return { success: true, value };
+      return refusePath({
+        kind: "undecided",
+        value: [from, to],
+        expected: "A positive time for every cell",
+        reason: "Adjacent parameters of the way cannot be assigned distinct seconds at this pace.",
+        fix: "Space the keys farther apart or ask for a slower pace.",
+      });
+    }),
   };
 }
 

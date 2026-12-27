@@ -14,7 +14,7 @@ export function numberRows(
   to: number,
 ): readonly ITimingRow[] {
   const width: number = to - from;
-  const piece: number = trackPiece(knots, from + width / 2);
+  const piece: number = trackPiece(knots, from);
   const at: number = from - knots[piece];
   const third: number = 3 * cubics[4 * piece + 3];
   const slope: number = cubics[4 * piece +
@@ -55,11 +55,11 @@ export function numberRows(
       rows.push({ left: -left / lower, right: -right / lower, track: index, by: rises ? "braking" : "acceleration" });
   }
   const squares: readonly number[] = [
-    slopes[0] ** 2,
+    slopes[0] * slopes[0],
     slopes[0] * slopes[1],
-    (slopes[0] * slopes[2] + 2 * slopes[1] ** 2) / 3,
+    (slopes[0] * slopes[2] + 2 * (slopes[1] * slopes[1])) / 3,
     slopes[1] * slopes[2],
-    slopes[2] ** 2,
+    slopes[2] * slopes[2],
   ];
   return [...rows, ...speedRows(index, squares, speed)];
 }
