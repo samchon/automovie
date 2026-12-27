@@ -1,16 +1,12 @@
 import type {
-  IAutoMovieCompilerRecords,
+  IAutoMovieMotionInterval,
   IAutoMovieStaging,
   IAutoMovieStagingBody,
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
-import { AutoMovieKinematicsStatementMeasuring } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
-import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
-import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
-import { createDatabase } from "../records/createDatabase";
 import { read } from "../test/read";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -23,6 +19,7 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { stageLimbWalk } from "../test/trial/stageLimbWalk";
 import { timeStaging } from "../test/trial/timeStaging";
+import { watchStaging } from "../test/watchStaging";
 import { changedBodies } from "./changedBodies";
 import { sameBodies } from "./sameBodies";
 
@@ -31,35 +28,61 @@ interface ISession {
 
   /** Units of a pass that were asked for since the last call, computed or not. */
   readonly asked: (pass: string) => readonly string[];
+
+  /** Parts of the time of a statement that were tested since the last call. */
+  readonly tested: () => readonly ITested[];
   readonly close: () => void;
 }
 
+interface ITested extends IAutoMovieMotionInterval {
+  /** Where the statement is declared. */
+  readonly path: readonly string[];
+}
+
 function openSession(): ISession {
-  const db = createDatabase();
-  const records: IAutoMovieCompilerRecords = AutoMovieCompilerRecording.create({ registry: db });
   const asked = new Map<string, string[]>();
-  const compile = AutoMovieCompilerStagingCompilation.install({
-    records: {
-      record: (definition) => {
-        const call = records.record(definition);
-        return (context, input) => {
-          const name: string = definition.name.replace("stagingCompilation.", "");
-          asked.set(name, [...(asked.get(name) ?? []), definition.identity?.(input) ?? ""]);
-          return call(context, input);
-        };
-      },
+  const tested: ITested[] = [];
+  // An answer that stands comes back as the object that it was. A part
+  // that was tested is a new one, whatever the test has found.
+  const known = new WeakSet<object>();
+  const { compile, database } = watchStaging({
+    asked: (record, unit) => {
+      const name: string = record.replace("stagingCompilation.", "");
+      asked.set(name, [...(asked.get(name) ?? []), unit]);
     },
-    rig: () => assert.fail("Every body states its rig in place."),
+    watch: ({ checkBase }) => ({
+      checkBase: (unit, props) => {
+        const { prepared, staging } = props;
+        assert.ok(prepared !== undefined);
+        return checkBase(unit, {
+          ...props,
+          prepared: {
+            ...prepared,
+            parts: (look, rig, statement) => prepared.parts(look, rig, (number) => {
+              const answers = statement(number);
+              const { path } = staging.statements[number]!.address;
+              for (const one of answers.flatMap(({ parts }) => parts ?? [])) {
+                if (!known.has(one)) tested.push({ path, start: one.start, end: one.end });
+                known.add(one);
+              }
+              return answers;
+            }),
+          },
+        });
+      },
+    }),
   });
   return {
     compile: (staging) => {
       asked.clear();
-      const compiled = read(db, (context) => compile(context, { staging }));
+      tested.length = 0;
+      const compiled = read(database, (context) => compile(context, { staging }));
       assert.ok(compiled.value !== null);
       return compiled.value;
     },
     asked: (pass) => asked.get(pass) ?? [],
-    close: () => db.close(),
+    tested: () => tested,
+    close: () => database.close(),
   };
 }
 
@@ -258,32 +281,29 @@ describe("Another edition of a staging of two that walk side by side", (): void 
     });
 
   test("tests no statement of the other walk again when one swing changes, and none of the foot that stands meanwhile", (): void => {
-    const { measure } = AutoMovieKinematicsStatementMeasuring;
     const session: ISession = openSession();
-    let tested: { readonly path: readonly string[]; readonly second: number }[] = [];
-    const spy = vi.spyOn(AutoMovieKinematicsStatementMeasuring, "measure").mockImplementation((props) => {
-      tested.push({ path: props.staging.statements[props.statement]!.address.path, second: props.second });
-      return measure(props);
-    });
-    /** How many tests of each walk a compilation takes, and of the left foot while the right one swings. */
+    /** How many parts of each walk a compilation tests, and of the left foot while the right one swings. */
     const count = (staging: IAutoMovieStaging): readonly number[] => {
-      tested = [];
       session.compile(staging);
+      const tested = session.tested();
       return [
         ...["walk", "other"].map((name) => tested.filter(({ path }) => path[0]!.startsWith(name)).length),
-        tested.filter(({ path, second }) => path[0] === "walk" && path.at(-1) === "leftStep" && second > 1 && second < 1.4).length,
+        tested.filter(({ path, start, end }) =>
+          path[0] === "walk" && path.at(-1) === "leftStep" && start < 1.4 && end > 1).length,
       ];
     };
     try {
       const [own, others, stood] = count(before);
       assert.ok(own! > 0 && others! > 0 && stood! > 0);
+      assert.ok(session.asked("pose").some((unit) => unit.endsWith("/b")));
       for (const height of [0.16, 0.15]) {
         const [again, beside, standing] = count(stagePair(height));
         assert.deepEqual([beside, standing], [0, 0]);
         assert.ok(again! > 0 && again! < own! / 2, `${again} of ${own}`);
+        // A solve measures statements too, so none may ask for the other walk.
+        assert.deepEqual(session.asked("pose").filter((unit) => unit.endsWith("/b")), []);
       }
     } finally {
-      spy.mockRestore();
       session.close();
     }
   });

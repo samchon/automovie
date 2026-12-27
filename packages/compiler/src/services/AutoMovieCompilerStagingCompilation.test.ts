@@ -4,9 +4,9 @@ import type {
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
-import { AutoMovieKinematicsLoadReading, AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../AutoMovieCompiler";
 import { createDatabase } from "../internal/records/createDatabase";
@@ -17,6 +17,7 @@ import { TRIAL_SETTING } from "../internal/test/trial/TRIAL_SETTING";
 import { createReachRig } from "../internal/test/trial/createReachRig";
 import { goalOnPlace } from "../internal/test/trial/goalOnPlace";
 import { placeBody } from "../internal/test/trial/placeBody";
+import { watchStaging } from "../internal/test/watchStaging";
 import { AutoMovieCompilerRecording } from "./AutoMovieCompilerRecording";
 import { AutoMovieCompilerStagingCompilation } from "./AutoMovieCompilerStagingCompilation";
 
@@ -462,27 +463,35 @@ describe("Compilation of a staging", (): void => {
   });
 
   test("reading loads at multiple instants prepares the load reader once", (): void => {
-    const db = createDatabase();
-    const { loads } = AutoMovieCompilerStagingCompilation.open({
-      records: AutoMovieCompilerRecording.create({ registry: db }),
-      rig: () => { throw new Error("Every body states its rig in place."); },
+    // Only the preparation looks up which statement each relation of the
+    // motion comes from. A reading takes the interval of the relation alone.
+    let lookups: number = 0;
+    let readers: number = 0;
+    const { loads, database } = watchStaging({
+      observe: ({ type, name }) => {
+        if (type === "execute" && name === "stagingCompilation.loadReader") ++readers;
+      },
+      watch: ({ writeMotion }) => ({
+        writeMotion: (unit, props) => {
+          const written = writeMotion(unit, props);
+          const relations = written.value.relations.map((relation) => ({
+            ...relation,
+            get statement() {
+              ++lookups;
+              return relation.statement;
+            },
+          }));
+          return { ...written, value: { ...written.value, relations } };
+        },
+      }),
     });
-    const origPrepare = AutoMovieKinematicsLoadReading.prepare.bind(
-      AutoMovieKinematicsLoadReading,
-    );
-    let prepareCalls: number = 0;
-    const spy = vi
-      .spyOn(AutoMovieKinematicsLoadReading, "prepare")
-      .mockImplementation((props) => {
-        ++prepareCalls;
-        return origPrepare(props);
-      });
     try {
-      const at = (second: number) => {
-        const answer = read(db, (context) => loads(context, { staging: carries, second, side: "right" }));
+      const at = (second: number, staging: IAutoMovieStaging = carries) => {
+        const answer = read(database, (context) => loads(context, { staging, second, side: "right" }));
         assert.ok(answer.success);
         return answer.value;
       };
+      let prepared: number = 0;
       for (const second of [0.25, 0.5, 1, 1.5]) {
         const [load, ...others] = at(second);
         assert.deepEqual(others, []);
@@ -491,16 +500,24 @@ describe("Compilation of a staging", (): void => {
           assert.ok(load.type === "loaded");
           assert.ok(Math.abs(load.force.y - 2 * 9.81) < 0.02);
         }
+        if (prepared === 0) prepared = lookups;
+        assert.ok(prepared > 0);
+        assert.deepEqual([lookups, readers], [prepared, 1]);
       }
       assert.deepEqual(at(5), [null]);
-      assert.equal(
-        prepareCalls,
-        1,
-        `compiler loadReader must call AutoMovieKinematicsLoadReading.prepare once across 5 timestamps (got ${prepareCalls})`,
-      );
+      assert.deepEqual([lookups, readers], [prepared, 1]);
+      // Another motion needs a reader of its own.
+      const heavier: IAutoMovieStaging = { ...carries, gravity: { x: 0, y: -19.62, z: 0 } };
+      for (const second of [0.5, 1]) {
+        const [load] = at(second, heavier);
+        if (second === 1) {
+          assert.ok(load?.type === "loaded");
+          assert.ok(Math.abs(load.force.y - 2 * 19.62) < 0.04);
+        }
+        assert.deepEqual([lookups, readers], [2 * prepared, 2]);
+      }
     } finally {
-      spy.mockRestore();
-      db.close();
+      database.close();
     }
   });
 });

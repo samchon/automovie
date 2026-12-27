@@ -16,13 +16,11 @@ import {
   AutoMovieKinematicsMotionPlaying,
   AutoMovieKinematicsMovementJoining,
   AutoMovieKinematicsMovementWriting,
-  AutoMovieKinematicsPoseJoining,
   AutoMovieKinematicsStagingOpening,
-  AutoMovieKinematicsStatementMeasuring as Measuring,
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
@@ -44,6 +42,7 @@ import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { stageLimbWalk } from "../test/trial/stageLimbWalk";
 import { timeStaging } from "../test/trial/timeStaging";
+import { watchStaging } from "../test/watchStaging";
 import type { IEditionLeg } from "./IEditionLeg";
 import { compileStagingMotion } from "./compileStagingMotion";
 import { draftWindow } from "./draftWindow";
@@ -98,17 +97,26 @@ test("the public compiler retains the acceleration failure of a prescribed eased
   }
 });
 
-test("the public compiler joins the failed endpoints once before the first split", () => {
+test("a compilation joins the failed endpoints once before the first split", () => {
   // A single rest-to-rest cubic reaches 48 deg/s². Two parabolas meet
   // the same keys at 32 deg/s², with speed 16 deg/s at their join.
-  const joins = vi.spyOn(AutoMovieKinematicsPoseJoining, "join");
-  const live = new AutoMovieCompiler();
-  const compile = (compiler: AutoMovieCompiler, displacement: number) => {
+  const open = () => {
+    const joins: number[][] = [];
+    const { compile, database } = watchStaging({
+      watch: ({ joinPoses }) => ({
+        joinPoses: (request) => {
+          joins.push(request.knots.map(({ second }) => second));
+          return joinPoses(request);
+        },
+      }),
+    });
+    return { joins, compile, database };
+  };
+  const live = open();
+  const compile = (session: ReturnType<typeof open>, displacement: number) => {
     const staging = swing(displacement, false);
-    joins.mockClear();
-    assert.ok(compiler.replace([staging]).success);
-    const result = compiler.staging.compile({ staging: staging.id });
-    const calls = joins.mock.calls.map(([request]) => request.knots.map(({ second }) => second));
+    const result = read(session.database, (context) => session.compile(context, { staging }));
+    const calls = session.joins.splice(0);
     assert.ok(result.success && result.value, JSON.stringify({ calls, errors: result.success ? [] : result.errors }));
     const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: result.value.motion }).value;
     const sample = (second: number, side: "left" | "right") => {
@@ -124,7 +132,8 @@ test("the public compiler joins the failed endpoints once before the first split
   };
   try {
     for (const [i, displacement] of [8, -8, 8].entries()) {
-      const fresh = new AutoMovieCompiler();
+      const fresh = open();
+      const compiler = new AutoMovieCompiler();
       try {
         const cold = compile(fresh, displacement);
         assert.deepEqual(cold.calls, [[0, 1], [0, 0.5, 1]]);
@@ -132,13 +141,19 @@ test("the public compiler joins the failed endpoints once before the first split
         assert.deepEqual(current.result, cold.result);
         assert.deepEqual(current.calls, i === 2 ? [] : cold.calls);
         assert.deepEqual(compile(live, displacement), { result: cold.result, calls: [] });
+        // The compiler that everybody uses gives the watched motion.
+        const staging = swing(displacement, false);
+        assert.ok(compiler.replace([staging]).success);
+        const common = compiler.staging.compile({ staging: staging.id });
+        assert.ok(common.success);
+        assert.deepEqual(common.value.motion, cold.result.value.motion);
       } finally {
-        fresh.close();
+        fresh.database.close();
+        compiler.close();
       }
     }
   } finally {
-    live.close();
-    joins.mockRestore();
+    live.database.close();
   }
 });
 
@@ -184,7 +199,9 @@ test.each([4, 8])("a late piece edit through the compiler rechecks one of %d pre
   // A value or a range reads c0 and c1 once each. A derivative reads
   // only c1 of those two, so their difference counts actual rate reads
   // even when the checker also bounds the curve without sampling it.
+  // Every sample of a way reads its rate once, so this counts samples.
   const rates = ids.map(() => 0);
+  const sampled = () => rates.splice(0, rates.length, ...ids.map(() => 0));
   const track = (body: number): IAutoMovieStagedCurve => {
     const curve = place(body, 0, end);
     const coefficients = new Proxy(curve.coefficients, {
@@ -210,66 +227,63 @@ test.each([4, 8])("a late piece edit through the compiler rechecks one of %d pre
     staging, reads, schedule, wanted, interval: { start: 0, end }, pieces,
     clearances: [], masses: [], last: null,
   };
-  const base = Checking.prepare(input);
-  const prepared: Checking.IPrepared = {
-    ...base,
-    parts: (props, rig, statement) => {
-      inParts = true;
-      try {
-        const wantedOf = Object.assign(
-          (number: number, slot: number) => props.wantedOf(number, slot),
-          {
-            selected: props.wantedOf.selected,
-            origin(number: number, slot: number) {
-              origins.push(number);
-              return props.wantedOf.origin(number, slot);
+  const prepare = (): Checking.IPrepared => {
+    const base = Checking.prepare(input);
+    return {
+      ...base,
+      parts: (props, rig, statement) => {
+        inParts = true;
+        try {
+          const wantedOf = Object.assign(
+            (number: number, slot: number) => props.wantedOf(number, slot),
+            {
+              selected: props.wantedOf.selected,
+              origin(number: number, slot: number) {
+                origins.push(number);
+                return props.wantedOf.origin(number, slot);
+              },
             },
-          },
-        );
-        return base.parts({ ...props, wantedOf },
-          (i) => { bodies.push(i); return rig(i); },
-          (i) => { statements.push(i); return statement(i); });
-      } finally {
-        inParts = false;
-      }
-    },
+          );
+          return base.parts({ ...props, wantedOf },
+            (i) => { bodies.push(i); return rig(i); },
+            (i) => { statements.push(i); return statement(i); });
+        } finally {
+          inParts = false;
+        }
+      },
+    };
+  };
+  const prepared = prepare();
+  /** How often a first look at a movement samples each body, and what it finds. */
+  const lookFirst = (current: typeof pieces) => {
+    const result = Checking.check({ ...input, pieces: current, prepared: prepare() });
+    for (const trace of [bodies, statements, origins]) trace.length = 0;
+    slots = 0;
+    return { result, samples: sampled() };
   };
   const calls: string[] = [];
   const db = createDatabase({ observe: ({ type, name }) => {
     if (type === "service" && name === "stagingCompilation.check") calls.push(name);
   } });
   const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
-  const sampled = new Set<string>();
-  const readings: string[] = [];
-  const evaluate = Measuring.measure;
-  const spy = vi.spyOn(Measuring, "measure")
-    .mockImplementation((request) => {
-      if (inParts && request.ways.length) {
-        const { second, side, statement } = request;
-        const body = statement - 2;
-        assert.equal(rates[body], 1);
-        rates[body] = 0;
-        // A seam belongs to two different tests. Count a sample against
-        // the piece whose interior supplies it, including the left limit.
-        const start = side === "left" ? Math.ceil(second) - 1 : Math.floor(second);
-        sampled.add(`${body}/${start}`);
-        readings.push(`${body}/${second}/${side}`);
-      }
-      return evaluate(request);
-    });
   try {
     read(db, (context) => {
       const passes = register(context);
       let last: Checking.ILast | null = null;
       for (const [step, current] of [pieces, changed, changed, pieces].entries()) {
         const now = { ...input, pieces: current };
-        slots = 0;
-        sampled.clear();
-        readings.length = 0;
+        const first = lookFirst(current);
+        // A sound piece is read at its two ends and nowhere else. The
+        // search for the miss reads more, on its own piece alone.
+        const others = 2 * (end - 1);
+        assert.deepEqual(first.samples.slice(1), ids.slice(1).map(() => 2 * end));
+        assert.ok(current === changed ? first.samples[0]! > others + 2 : first.samples[0] === others + 2);
         const result: ReturnType<typeof passes.checkBase> = passes.checkBase("routes", { ...now, last, prepared });
         assert.ok(result.success);
-        assert.deepEqual(rates, ids.map(() => 0));
-        assert.deepEqual(result, Checking.check(now));
+        const samples = sampled();
+        assert.deepEqual(samples, step === 0 ? first.samples : ids.map((_, body) =>
+          step === 2 || body !== 0 ? 0 : first.samples[0]! - others));
+        assert.deepEqual(result, first.result);
         assert.equal(calls.length, step + 1);
         assert.deepEqual(bodies.splice(0), step === 0 ? [...ids.keys()] : step === 2 ? [] : [0]);
         assert.deepEqual(statements.splice(0), step === 0 ? [...staging.statements.keys()] : step === 2 ? [] : [2]);
@@ -277,15 +291,7 @@ test.each([4, 8])("a late piece edit through the compiler rechecks one of %d pre
           body === 0 && step !== 2 ? [] : [body + 2]);
         assert.deepEqual(origins.splice(0).sort((a, b) => a - b), kept);
         assert.equal(slots, 0);
-        assert.deepEqual(sampled, new Set(step === 0
-          ? pieces.map(({ body, interval }) => `${body}/${interval.start}`)
-          : step === 2 ? [] : [`0/${end - 1}`]));
-        assert.equal(new Set(readings).size, readings.length, "read each side at most once");
-        if (step === 0) assert.deepEqual(readings, pieces.flatMap(({ body, interval }) => [
-          `${body}/${interval.start}/right`, `${body}/${interval.end}/left`,
-        ]));
-        if (step === 2) assert.equal(readings.length, 0);
-        if (step === 3) assert.deepEqual(readings, [`0/${end - 1}/right`, `0/${end}/left`]);
+        // Which piece was sampled shows in the answers that are new.
         const rebuilt: [number, number][] = [];
         for (const body of ids.keys()) {
           const parts = (checked: Checking.IChecked) =>
@@ -304,7 +310,6 @@ test.each([4, 8])("a late piece edit through the compiler rechecks one of %d pre
       }
     });
   } finally {
-    spy.mockRestore();
     db.close();
   }
 });
