@@ -15,12 +15,15 @@ export function listSwingKnots(
   const spacing = Math.max(resolution, (end - begin) / 65536);
   const step = part > spacing ? part : part * (Math.floor(spacing / part) + 1);
   const count = Math.ceil((end - begin) / step);
-  if (!(part > spacing) || !(count <= 65536)) unresolvedSwing?.(begin, end, part);
-  if (!(count <= 65536)) return [];
-  const knots: number[] = [];
-  for (let index = 1; index < count; ++index) {
-    const second = begin + index * step;
-    if (second > (knots.at(-1) ?? begin) + near && second < end - near) knots.push(second);
+  if (count >= 1 && count <= 65536) {
+    if (part <= spacing) unresolvedSwing?.(begin, end, part);
+    const knots: number[] = [];
+    for (let index = 1; index < count; ++index) {
+      const second = begin + index * step;
+      if (second > (knots.at(-1) ?? begin) + near && second < end - near) knots.push(second);
+    }
+    return knots;
   }
-  return knots;
+  unresolvedSwing?.(begin, end, part);
+  return [];
 }
