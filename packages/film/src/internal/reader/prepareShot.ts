@@ -34,8 +34,8 @@ import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
 import { displayTime } from "../edit-clock/displayTime";
-import { carryLights } from "../lighting/carryLights";
 import { flameFindings } from "../lighting/flameFindings";
+import { prepareCarriedLights } from "../lighting/prepareCarriedLights";
 import { prepareFlames } from "../lighting/prepareFlames";
 import type { IStagedScene } from "../staged/IStagedScene";
 import type { IStages } from "../staged/IStages";
@@ -290,6 +290,8 @@ export function prepareShot(
     stage?.placements ?? [],
     lighting,
   );
+  const carryLights: ReturnType<typeof prepareCarriedLights> =
+    prepareCarriedLights(draws, stage?.placements ?? []);
   function anchor(
     path: IAutoMovieEnvironmentAnchor["path"],
     field: "placement" | "clearance",
@@ -477,7 +479,7 @@ export function prepareShot(
       lens: at.lens, settings: at.settings, ...at.optics,
       ...(sharp ? { focus: at.projection.far, focusPoint: null, pupilDiameter: 0 } : { focus: focused!.depth, focusPoint: focused!.point }),
       flames: fire.flames,
-      lighting: carryLights(fire.lighting, draws, stage?.placements ?? [], sample.moved),
+      lighting: carryLights(fire.lighting, sample.moved),
     }, { errors: [...at.errors, ...(focusAt && sharp ?
       [finding("focus", "Focus must lie in front of the actual camera. Everything is drawn sharp.")] : [])], warnings: [] });
   }
