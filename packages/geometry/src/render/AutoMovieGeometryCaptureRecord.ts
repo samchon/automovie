@@ -12,6 +12,7 @@ import { readCaptureObservation } from "../internal/capture-inspection/readCaptu
 import { readCapturePicks } from "../internal/capture-inspection/readCapturePicks";
 import { isCaptureFileName } from "../internal/capture-journal/isCaptureFileName";
 import { readOwnedCaptureFiles } from "../internal/capture-journal/readOwnedCaptureFiles";
+import { describeWorldFrame as describeWorldFrameInternal } from "../internal/capture-stills/describeWorldFrame";
 import { readCaptureComparison } from "../internal/capture-stills/readCaptureComparison";
 import { readCaptureWorldRoot } from "../internal/capture-stills/readCaptureWorldRoot";
 import { readRetainedCaptureFrames } from "../internal/capture-stills/readRetainedCaptureFrames";
@@ -135,6 +136,15 @@ export namespace AutoMovieGeometryCaptureRecord {
 
     /** The clock is absent, or names an invalid or repeated frame. */
     readonly reason: "missing" | "invalid-frame";
+  }
+
+  /**
+   * Write the text whose SHA-256 a sealed record states as `worldFrameSha256`.
+   *
+   * @param id Name of the frame that the positions are measured in.
+   */
+  export function describeWorldFrame(id: string): string {
+    return describeWorldFrameInternal(id);
   }
 
   /**

@@ -12,3 +12,4 @@ export { decodePlainContent } from "../internal/plain-content/decodePlainContent
 export { digestPlainContent } from "../internal/plain-content/digestPlainContent";
 export { digestPlainPart } from "../internal/plain-content/digestPlainPart";
 export { encodePlainContent } from "../internal/plain-content/encodePlainContent";
+export { writePlainBytes } from "../internal/plain-content/writePlainBytes";

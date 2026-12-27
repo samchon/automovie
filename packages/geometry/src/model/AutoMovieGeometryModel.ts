@@ -3,14 +3,20 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelPart,
   IAutoMovieModelProducts,
+  IAutoMovieModelReader,
   IAutoMoviePartPoseRequest,
   IAutoMoviePhysicalShape,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { holdsChoice as holdsChoiceInternal } from "../internal/family/holdsChoice";
+import { drawModel } from "../internal/model-draw/drawModel";
 import { installModel } from "../internal/model-runtime/installModel";
 import { modelReshape } from "../internal/model-runtime/modelReshape";
+import { modelResult } from "../internal/model-runtime/modelResult";
 import { restExtent as restExtentInternal } from "../internal/model-runtime/restExtent";
 import { assemblePartModel } from "../internal/part-model/assemblePartModel";
+import { evaluatePartExpression as evaluatePartExpressionInternal } from "../internal/part-model/evaluatePartExpression";
 import { evaluatePartOpeningPassage as evaluatePartOpeningPassageInternal } from "../internal/part-model/evaluatePartOpeningPassage";
 import { preparePartReader } from "../internal/part-model/preparePartReader";
 import { realizePartAppearance as realizePartAppearanceInternal } from "../internal/part-model/realizePartAppearance";
@@ -34,6 +40,44 @@ export namespace AutoMovieGeometryModel {
     input: IAutoMovieGeometryPartInput,
   ): ReturnType<typeof assemblePartModel> {
     return assemblePartModel(input);
+  }
+
+  /**
+   * Resolve the sizes of a draw with its options, laws, bands, limits and constraints.
+   *
+   * @param measured What a declaration that carries the draw has measured of itself.
+   */
+  export function resolveDraw(
+    ...input: Parameters<typeof drawModel>
+  ): ReturnType<typeof drawModel> {
+    return drawModel(...input);
+  }
+
+  /**
+   * Tell whether something stands under the options that are chosen.
+   *
+   * @param tell Hears of a test on an axis without a choice, and of tests that no choice meets together.
+   */
+  export function holdsChoice(
+    ...input: Parameters<typeof holdsChoiceInternal>
+  ): boolean {
+    return holdsChoiceInternal(...input);
+  }
+
+  /**
+   * Evaluate an expression of a part over bound values and their units.
+   *
+   * @param expectedUnit The unit that the place of the expression needs. Absent, any will do.
+   * @returns The number, or a finding where a quantity is not bound or its unit does not fit.
+   */
+  export function evaluatePartExpression(
+    ...input: Parameters<typeof evaluatePartExpressionInternal>
+  ): IAutoMovieResult<
+    number,
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    number | null
+  > {
+    return modelResult("model.bind", (): number => evaluatePartExpressionInternal(...input));
   }
 
   /**
