@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
-import { asPartUse } from "./asPartUse";
 
 type PartInput =
   | IAutoMoviePart
@@ -15,6 +14,16 @@ type PartInput =
       readonly part: IAutoMoviePart | IAutoMoviePartUse;
       readonly copies: readonly IAutoMoviePartCopy[];
     };
+
+function normalizePartInput(entry: PartInput): IAutoMoviePartUse {
+  if ("type" in entry) return AutoMovieArchetypePart.use(entry);
+  if ("type" in entry.part) {
+    return { ...entry, part: entry.part };
+  }
+  return entry.copies !== undefined
+    ? AutoMovieArchetypePart.repeat(entry.part, entry.copies)
+    : entry.part;
+}
 
 /**
  * Declare a general multi-part articulated assembly normalizing direct parts, uses and repeated copies.
@@ -36,10 +45,7 @@ export function declareArticulatedPart(params: {
 }): IAutoMoviePartAssembly {
   const uses: Record<string, IAutoMoviePartUse> = {};
   for (const [key, entry] of Object.entries(params.parts)) {
-    uses[key] =
-      "copies" in entry
-        ? AutoMovieArchetypePart.repeat(asPartUse(entry.part), entry.copies)
-        : asPartUse(entry);
+    uses[key] = normalizePartInput(entry);
   }
   return AutoMovieArchetypePart.assemble({
     base: params.base,
