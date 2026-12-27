@@ -11,6 +11,7 @@ import { seeFrame } from "../frame-moving/seeFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IStraightRun } from "./IStraightRun";
 import { MOST_PRODUCT } from "./MOST_PRODUCT";
+import { prepareShape } from "./prepareShape";
 
 /**
  * Find the line to which the way of a run is drawn, with its time.
@@ -62,40 +63,33 @@ export function straightLine(
   const product: number = hasWay
     ? (dot(last.rate, chord) * seconds) / square
     : 0;
-  const met: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
-    {
-      peak,
-      meets: share === null
-        ? {
-            type: "product",
-            product: Math.min(Math.max(product, 0), MOST_PRODUCT),
-          }
-        : { type: "share", share },
-    },
+  const shape: ReturnType<typeof prepareShape> = prepareShape(passes, peak);
+  const met: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = shape(
+    share === null
+      ? {
+          type: "product",
+          product: Math.min(Math.max(product, 0), MOST_PRODUCT),
+        }
+      : { type: "share", share },
   );
   if (!met.success) return met;
-  const stepAt = (
-    at: number,
-  ): IAutoMovieStagingResult<{ readonly done: number; readonly rate: number }> => {
-    if (at <= start) return { success: true, value: { done: 0, rate: 0 } };
+  /** How much of the way is done. */
+  const doneAt = (at: number): IAutoMovieStagingResult<number> => {
+    if (at <= start) return { success: true, value: 0 };
     const part: number = Math.min(1, (at - start) / seconds);
-    const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
-      { peak, meets: { type: "share", share: part * met.value.share } },
+    const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = shape(
+      { type: "share", share: part * met.value.share },
     );
     if (!step.success) return step;
-    const done: number = step.value.done / met.value.done;
-    return {
-      success: true,
-      value: { done, rate: (step.value.product * done) / (part * seconds) },
-    };
+    return { success: true, value: step.value.done / met.value.done };
   };
-  const end: ReturnType<typeof stepAt> = stepAt(second);
-  if (!end.success) return end;
+  // At the target the step is the one that was met, with all of its way done.
+  const rate: number = start < second ? met.value.product / seconds : 0;
   const leaves: IAutoMovieVector3 = first.rate;
   const arrives: IAutoMovieVector3 = addScaled(
     last.rate,
     chord,
-    -end.value.rate,
+    -rate,
   );
   const transverse = (way: IAutoMovieVector3): IAutoMovieVector3 =>
     hasWay ? addScaled(way, chord, -dot(way, chord) / square) : way;
@@ -117,8 +111,8 @@ export function straightLine(
           at <= start ? "right" : "left",
         );
         if (!seen.success) return seen;
-        const step: ReturnType<typeof stepAt> = stepAt(at);
-        if (!step.success) return step;
+        const done: IAutoMovieStagingResult<number> = doneAt(at);
+        if (!done.success) return done;
         const { place, attitude } = seen.value;
         const [past, left]: readonly [number, number] = [
           (at - start) / seconds,
@@ -126,7 +120,7 @@ export function straightLine(
         ];
         const line: IAutoMovieVector3 = addScaled(
           addScaled(
-            addScaled(first.place, chord, step.value.done),
+            addScaled(first.place, chord, done.value),
             leaves,
             seconds * past * left * left * left * (1 + 3 * past),
           ),
