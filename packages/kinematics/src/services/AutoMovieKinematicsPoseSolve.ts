@@ -272,6 +272,13 @@ export namespace AutoMovieKinematicsPoseSolve {
 
     /** Joint rates that may change independently without disturbing a rate row, in cost order. Absent for none. */
     readonly freeRates?: Int32Array;
+
+    /**
+     * Simultaneous changes of joint rates must leave each of these sums unchanged.
+     * Terms give the unknown and its coefficient per degree or metre per second.
+     * Only listed columns can move together. Absent where no joint pair can move.
+     */
+    readonly rateTies?: readonly (readonly (readonly [number, number])[])[];
   }
 
   /** What one statement got. */
@@ -331,5 +338,14 @@ export namespace AutoMovieKinematicsPoseSolve {
     props: IProps,
   ): IAutoMovieStagingResult<ISolved, ISolved> {
     return solvePose(props);
+  }
+
+  /**
+   * Serve one play. Only a caller that keeps both questions and answers immutable
+   * for the play can share the last pose with a rate question at the same scene.
+   * A direct caller may change even a typed array in place between questions.
+   */
+  export function bind(options?: { readonly kept: boolean }): typeof solve {
+    return options?.kept ? solvePose.prepare() : solve;
   }
 }

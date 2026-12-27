@@ -232,10 +232,21 @@ export function rateOfPose(
   // Use the rows of the solve that ran. Materialising the ranked program just to
   // describe an unconstrained column would add one dense identity per direct solve.
   const freeRates: number[] = [];
+  const ties: (readonly [number, number])[][] = [];
   if (settled && yields.length === 0) {
     const held = new Uint8Array(count);
+    const open = (i: number): boolean =>
+      freedoms[i]!.coordinate >= 0 && !atLeast[i] && !atMost[i] &&
+      (!bounds || (bounds.least[i] === -Infinity && bounds.most[i] === Infinity));
     const mark = (change: Float64Array): void => {
-      for (let i = 0; i < count; ++i) if (change[i] !== 0) held[i] = 1;
+      const terms: (readonly [number, number])[] = [];
+      for (let i = 0; i < count; ++i) {
+        if (change[i] === 0) continue;
+        held[i] = 1;
+        if (open(i)) terms.push([i, change[i]! / freedoms[i]!.scale]);
+      }
+      // A singleton pins its joint even if another row lets it move in a pair.
+      if (terms.length) ties.push(terms);
     };
     if (asked === undefined) {
       for (const row of rows) mark(row.change);
@@ -248,12 +259,11 @@ export function rateOfPose(
       }
     }
     for (let i = 0; i < count; ++i)
-      if (freedoms[i]!.coordinate >= 0 && !held[i] && !atLeast[i] && !atMost[i] &&
-        (!bounds || (bounds.least[i] === -Infinity && bounds.most[i] === Infinity)))
-        freeRates.push(i);
+      if (!held[i] && open(i)) freeRates.push(i);
   }
   return {
     ...(freeRates.length ? { freeRates: Int32Array.from(freeRates) } : {}),
+    ...(ties.some((row) => row.length > 1) ? { rateTies: ties } : {}),
     pose: ratePose(problem, state.pose, rates),
     answers: speeds.length === 0 ? [] : answerSpeeds(problem, requests(), bends, rates),
     settled,
@@ -271,6 +281,7 @@ const STILL: number = 1e-9;
 
 /** The pose with its rates. */
 interface IRatedPose {
+  readonly rateTies?: AutoMovieKinematicsPoseSolve.ISolved["rateTies"];
   /** Independent joint rates, indexed as the unknowns. */
   readonly freeRates?: Int32Array;
 

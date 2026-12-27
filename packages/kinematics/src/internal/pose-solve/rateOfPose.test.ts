@@ -100,11 +100,24 @@ test("bounds of rates change nothing while the rates keep them, and else another
       ...one, velocity: { linear: one.body === 1 ? { ...zero, z: 1 } : zero, angular: zero }, rates: new Float64Array(one.values.length),
     })),
   };
-  const ratesWithin = (most: number | null): Float64Array => acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated, {
+  const solve = (most: number | null) => acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated, {
     near, rounds: 0,
     rates: most === null ? null : { least: Float64Array.of(-Infinity, -Infinity), most: Float64Array.of(most, Infinity) },
-  }))).pose.bodies[0]!.rates!;
-  const free: Float64Array = ratesWithin(null);
+  })));
+  const unbounded = solve(null);
+  const free: Float64Array = unbounded.pose.bodies[0]!.rates!;
+  const [row] = unbounded.rateTies ?? [];
+  assert.ok(row);
+  assert.deepEqual(row.map(([i]) => i), [0, 1]);
+  // The contact leaves exactly the rotation about the fixed height. Scaling
+  // the row by its tolerance changes neither this ratio nor that motion.
+  assert.ok(Math.abs(row[0]![1] / row[1]![1] - (y + far) / far) < 1e-10);
+  assert.equal(unbounded.freeRates, undefined);
+  const ratesWithin = (most: number): Float64Array => {
+    const limited = solve(most);
+    assert.equal(limited.rateTies, undefined);
+    return limited.pose.bodies[0]!.rates!;
+  };
   // The joint farther from the tip has the longer lever, so it takes the greater part.
   assert.ok(free[0]! > free[1]! && free[1]! > 0, free.join(" "));
   assert.deepEqual(ratesWithin(free[0]!), free);
