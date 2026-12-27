@@ -17,6 +17,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { laterStretches } from "../leg-solving/laterStretches";
 import { stretchesOf } from "../leg-solving/stretchesOf";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { strikesOf } from "../strike-resolving/strikesOf";
 import type { IPoseSolids } from "./IPoseSolids";
 import { solidsOf } from "./solidsOf";
 
@@ -36,6 +37,7 @@ export function solidsAt(
 ): SolidsAt {
   const { passes, staging, schedule, steps } = timed;
   const skipSolids: boolean = gaps.length === 0 && !needsSolids(staging, "measure");
+  if (skipSolids) return () => null;
   let bound: {
     readonly first: Int32Array;
     readonly bodies: AutoMovieKinematicsClearanceMeasuring.IPrepared["bodies"];
@@ -46,8 +48,13 @@ export function solidsAt(
     >;
   } | null = null;
   const explicitStatements: Set<number> = new Set();
+  // A goal belongs to a single instant. Its selected links depend on this
+  // schedule and its holders, never on the candidate pose at that instant.
+  const strikes = new Map<number, ReturnType<typeof strikesOf>>();
+  let hasSolid = false;
   for (let number: number = 0; number < staging.statements.length; ++number) {
     const { statement, sets } = staging.statements[number]!;
+    if (statement.type === "meeting" && statement.law.type === "solid") hasSolid = true;
     if (
       statement.type === "goal" &&
       statement.aim.type === "measure" &&
@@ -58,13 +65,14 @@ export function solidsAt(
       explicitStatements.add(number);
   }
   return (second, side, open) => {
-    if (skipSolids) return null;
     const moves: ReadonlySet<number> = new Set(
       open.filter(({ root, coordinates }) => root || coordinates.length > 0).map(
         ({ body }) => body,
       ),
     );
-    const active: Int32Array = activeAt(staging, schedule.seconds, second);
+    if (moves.size === 0 && explicitStatements.size === 0) return null;
+    const active: Int32Array = hasSolid || explicitStatements.size > 0
+      ? activeAt(staging, schedule.seconds, second) : EMPTY;
     let hasExplicit: boolean = false;
     if (explicitStatements.size > 0) {
       for (let i: number = 0; i < active.length; ++i) {
@@ -124,10 +132,47 @@ export function solidsAt(
       outside !== undefined && isNow({ interval: statementInterval(staging, schedule.seconds, outside) })
         ? [[first[a.body]! + a.link, first[b.body]! + b.link]]
         : []);
-    const pairs: AutoMovieKinematicsStatementMeasuring.ISolids["pairs"] = kept.length === 0
+    // A world strike follows its own way up to the first obstruction. Asking the
+    // pose at the target to avoid that very pair would steer the approach before
+    // the impact. The crossing reader still measures the whole way. Keep every
+    // explicit gap, including a clearance goal that names the same two links.
+    let hits: Map<number, Set<number>> | undefined;
+    if (hasSolid && base.pairs.length > 0)
+      for (const number of active) {
+        const { statement, frames } = staging.statements[number]!;
+        if (statement.type !== "goal" || statement.aim.type !== "frame" ||
+          frames[0]?.type !== "fixed" || frames[0].body !== -1) continue;
+        let selected = strikes.get(number);
+        if (selected === undefined) {
+          selected = strikesOf(timed, number);
+          strikes.set(number, selected);
+        }
+        for (const { a, b, meeting } of selected) {
+          if (meeting === undefined) continue;
+          const law = staging.statements[meeting]!.statement;
+          if (law.type !== "meeting" || law.law.type !== "solid") continue;
+          const one = first[a.body]! + a.link;
+          const other = first[b.body]! + b.link;
+          const key = Math.min(one, other) * base.bodies.links.length + Math.max(one, other);
+          hits ??= new Map();
+          const found = hits.get(meeting);
+          if (found) found.add(key);
+          else hits.set(meeting, new Set([key]));
+        }
+      }
+    const pairs: AutoMovieKinematicsStatementMeasuring.ISolids["pairs"] = kept.length === 0 && hits === undefined
       ? base.pairs
-      : base.pairs.filter(({ pair }) => !kept.some(([one, other]) =>
-          (pair.a === one && pair.b === other) || (pair.a === other && pair.b === one)));
+      : base.pairs.filter(({ pair, statement }) => {
+          const matches = (one: number, other: number): boolean =>
+            (pair.a === one && pair.b === other) || (pair.a === other && pair.b === one);
+          if (kept.some(([one, other]) => matches(one, other))) return false;
+          if (statement === null || !hits?.get(statement)?.has(
+            Math.min(pair.a, pair.b) * base.bodies.links.length + Math.max(pair.a, pair.b),
+          )) return true;
+          const selected = ({ a, b }: AutoMovieKinematicsClearanceMeasuring.INamed): boolean =>
+            matches(first[a.body]! + a.link, first[b.body]! + b.link);
+          return named.some(selected);
+        });
     const merged: AutoMovieKinematicsStatementMeasuring.ISolids =
       extra.length === 0 && pairs === base.pairs ? base : { ...base, pairs: [...pairs, ...extra] };
     const solids = solidsOf(merged, first, moves, later, required);
@@ -208,6 +253,8 @@ export function solidsAt(
     };
   }
 }
+
+const EMPTY = new Int32Array(0);
 
 /** Tells which solids a pose has to keep apart, or `null` where there are none. */
 type SolidsAt = (

@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { ITimed } from "../leg-solving/ITimed";
+import { restateAim } from "../target-solving/restateAim";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { near } from "../test/trial/near";
@@ -35,6 +37,20 @@ function strike(isStated: boolean, work: (props: {
 }
 
 describe("A strike that shall send its target somewhere", (): void => {
+  test("a world target takes the normal of the surfaces and leaves the end free", (): void => {
+    playBlow({ law: { type: "solid" }, leaves: [4, 0, 0], more: [LANDS] }, (timed, pieces) => {
+      const { statement } = strikesAt(timed).get(1)![0]!;
+      const world = restateAim(timed, statement, ({ aim }) => ({
+        aim, in: { type: "fixed", body: -1, link: -1, site: -1, transform: TRIAL_ORIGIN },
+      }));
+      assert.equal(strikesAt(world).get(1)![0]!.b.frame, null);
+      const answer = turnStrikes(world, { pieces }, [statement]);
+      assert.ok(answer.success);
+      assert.ok(answer.value.struck?.has(statement));
+      assert.equal(answer.value.staging, world.staging);
+    });
+  });
+
   test("its end points along the push and may turn about it", (): void => {
     strike(true, ({ turned, statement, normal }) => {
       const { statement: goal, frames: [around] } = turned.staging.statements[statement]!;

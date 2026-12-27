@@ -15,7 +15,9 @@ import { readDeclaration } from "../staging-opening/readDeclaration";
 import { bindPasses } from "../test/bindPasses";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
@@ -114,6 +116,57 @@ const BLOCK: IAutoMovieRig = {
 };
 
 describe("solidsAt", (): void => {
+  test("a solid in the way of a world strike stops it on the way without steering its target", (): void => {
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "stop", end: atMoment("end"),
+      bodies: [
+        placeBody("vice", VICE, {}, true),
+        placeBody("block", BLOCK, { place: { position: { ...ORIGIN, x: 0.12 }, rotation: STILL } }, true),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("hit", 1), momentAt("end", 2),
+        { type: "meeting", id: "solid", during: spanOf(atMoment("begin")),
+          a: { bodies: ["vice"] }, b: { bodies: ["block"] }, law: { type: "solid" } },
+        goalOnPlace("aim", atMoment("hit"), onBody("vice", "leftJaw"), { ...ORIGIN, x: 0.1 }),
+      ],
+    });
+    const base = layBase(timed);
+    assert.ok(base.success);
+    let selections = 0;
+    const statements = timed.staging.statements.map((entry, index) => index !== 4 ? entry : {
+      ...entry,
+      frames: new Proxy(entry.frames, {
+        get(frames, key) {
+          if (key === "1") ++selections;
+          return Reflect.get(frames, key);
+        },
+      }),
+    });
+    const input = { ...timed, staging: { ...timed.staging, statements } };
+    const read = solidsAt(input, base.value.pieces, []);
+    const pairs = (second: number) => read(second, "left", [
+      { body: 0, root: false, coordinates: Int32Array.of(0, 1) },
+    ])?.solids.pairs.map(({ pair }) => [pair.a, pair.b]) ?? [];
+    const before = pairs(0.5);
+    assert.ok(before.some(([a, b]) => a === 1 && b === 3));
+    assert.equal(selections, 0);
+    assert.deepEqual(pairs(1), before.filter(([a, b]) => a !== 1 || b !== 3));
+    const first = selections;
+    assert.ok(first > 0);
+    assert.deepEqual(pairs(1), before.filter(([a, b]) => a !== 1 || b !== 3));
+    assert.deepEqual(pairs(1.5), before);
+    assert.equal(selections, first);
+    const gap = {
+      a: { body: 0, link: 1 }, b: { body: 1, link: 0 }, statement: 3,
+      interval: { start: 1, end: 1 }, gap: 0.01, found: 1, yields: 0,
+    };
+    const held = solidsAt(input, base.value.pieces, [gap])(
+      1, "left", [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+    );
+    assert.ok(held?.solids.pairs.some(({ pair }) => pair.a === 1 && pair.b === 3 && pair.gap === gap.gap));
+    assert.equal(selections, 2 * first);
+  });
+
   test("a pair that a goal keeps apart behind its touch is left to that goal, and any other pair stays", (): void => {
     // The jaw stands 1 cm before the block and before the post. The goal lasts from 1 s to 2 s.
     const steady = (id: string, rig: IAutoMovieRig, x: number) => placeBody(id, rig, { place: { position: { x, y: 0, z: 0 }, rotation: STILL } }, true);
