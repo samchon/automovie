@@ -19,6 +19,7 @@ import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
+import { traceActFailure } from "../../../internal/test/staging/traceActFailure";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionAnimal } from "./AutoMovieMotionAnimal";
 import { AutoMovieMotionLegs } from "./AutoMovieMotionLegs";
@@ -83,6 +84,23 @@ test("planted feet follow a moving platform until the act is called off", (): vo
   }
   const advance = played.frame("ground", "top", 0.5, "left").position.z - played.frame("ground", "top", 0).position.z;
   assertNear(advance, 0.02, "moving platform");
+  const [record] = JSON.parse(traceActFailure({
+    ...played,
+    report: { ...played.report, limits: [{
+      limit: { type: "limit", body: "carrier", part: "trunk", field: "support", limit: { unit: "m", value: 0 } },
+      answer: { worst: 0.25, part: null, interval: { start: 0, end: 0.5 },
+        outcome: { type: "nearest", remains: { unit: "m", value: -0.01 }, against: [] } },
+    }] },
+  }));
+  for (const { points } of record.supports) {
+    assert.equal(points.length, 2);
+    for (const point of points) {
+      assert.equal(point.surface.type, "point");
+      assert.equal(point.on.type, "link");
+      const { x, y, z, w } = point.rotation;
+      assertNear(AutoMovieGeometryMath.hypot(+x, +y, +z, +w), 1, "world contact rotation");
+    }
+  }
   for (const foot of ["foot0", "foot1"]) {
     const before = played.frame("carrier", foot, 0.5, "left").position;
     assertNear(before.z - played.frame("carrier", foot, 0).position.z, advance, "foot stays on its place on the platform");
@@ -216,6 +234,25 @@ test("AutoMovieMotionAnimal.does spin steps all four feet with positive contact 
   });
   const second = secondsOf(spin, "way/feet/way");
   const relations = flatten(spin.statements).filter((one) => one.type === "relation");
+  const clock = secondsOf(spin);
+  const yaws = [11.25, 33.75, 56.25, 78.75, 90];
+  const span = relations.map(({ during }) => ({
+    start: second(during.from), end: during.to ? second(during.to) : Infinity,
+  }));
+  let before = 0;
+  for (const { name, trunk } of AutoMovieMotionAnimal.ACTS.spin.beats) {
+    const after = clock(name);
+    const middle = (before + after) / 2;
+    const standing = span.filter(({ start, end }) => start <= middle && middle < end);
+    assert.ok(standing.length >= 3, name);
+    if (trunk) {
+      const index = Number(name.slice(4));
+      assertNear(after, 0.35 * index, name);
+      assert.equal(trunk.yaw, yaws[index - 1]);
+    }
+    before = after;
+  }
+  for (let index = 1; index <= 5; ++index) assertNear(clock("step" + index), index * 0.35, "step");
   for (const foot of AutoMovieMotionAnimal.FEET) {
     const footContacts = relations.filter((statement) =>
       statement.type === "relation" && JSON.stringify(statement.b) === JSON.stringify(facing(onPart("horse", foot))));
@@ -298,6 +335,8 @@ test.each([[1, undefined], [-1, "mirror"]] as const)("a spin steps round by a qu
   })));
   const beats = AutoMovieMotionAnimal.ACTS.spin.beats.map(({ name }) => played.second(`spins/${name}`));
   const end = played.second("spins/end");
+  for (let index = 1; index <= 5; ++index)
+    assertNear(played.second("spins/step" + index), index * 0.35, "original trunk beat");
   assert.ok(end > 0.5, "the turn lasts through its beats");
   assertNear(beats.at(-1)!, end, "the last step ends the turn");
   const left = played.frame("horse", null, end / 2, "left").position;

@@ -188,27 +188,53 @@ const BOWS: IAnimalAct = {
   ],
 };
 
-/** The two diagonals trade support, then stand square after the quarter turn. */
-const FIRST: readonly IAnimalAct.IStand[] = [
-  { from: "begin", turn: 0, to: "step1" },
-  { from: "step2", turn: 45, sets: "step1", to: "step3" },
-  { from: "step4", turn: 90, sets: "step3", to: null },
-];
-const SECOND: readonly IAnimalAct.IStand[] = [
-  { from: "step1", turn: 22.5, sets: "begin", to: "step2" },
-  { from: "step3", turn: 67.5, sets: "step2", to: "step4" },
-  { from: "step5", turn: 90, sets: "step4", to: null },
-];
+/**
+ * The moving trunk needs a third bearing point off the supporting diagonal.
+ * Each pair steps one foot at a time. The new support is down before the
+ * old one lifts, later in the first step and earlier in the last as the
+ * trunk accelerates and brakes. Only the five full beats turn the trunk.
+ */
 const SPIN: IAnimalAct = {
   over: HIND,
-  stands: { leftFore: FIRST, rightHind: FIRST, rightFore: SECOND, leftHind: SECOND },
+  stands: {
+    leftFore: [
+      { to: "step1" },
+      { from: "lands2", turn: 45, sets: "step1", to: "step3" },
+      { from: "lands4", turn: 90, sets: "step3", to: null },
+    ],
+    rightHind: [
+      { to: "lifts2" },
+      { from: "step2", turn: 45, sets: "lifts2", to: "lifts4" },
+      { from: "step4", turn: 90, sets: "lifts4", to: null },
+    ],
+    rightFore: [
+      { to: "lifts1" },
+      { from: "step1", turn: 22.5, sets: "lifts1", to: "lifts3" },
+      { from: "step3", turn: 67.5, sets: "lifts3", to: "lifts5" },
+      { from: "step5", turn: 90, sets: "lifts5", to: null },
+    ],
+    leftHind: [
+      { from: "lands1", turn: 22.5, sets: "begin", to: "step2" },
+      { from: "lands3", turn: 67.5, sets: "step2", to: "step4" },
+      { from: "lands5", turn: 90, sets: "step4", to: null },
+    ],
+  },
   beats: [
-    // From rest to rest, so the first and the last turn are half of those between.
-    { name: "step1", arrives: 0.35, trunk: { yaw: 11.25, y: -0.04 } },
-    { name: "step2", arrives: 0.35, trunk: { yaw: 33.75, y: -0.04 } },
-    { name: "step3", arrives: 0.35, trunk: { yaw: 56.25, y: -0.04 } },
-    { name: "step4", arrives: 0.35, trunk: { yaw: 78.75, y: -0.04 } },
-    { name: "step5", arrives: 0.35, trunk: { yaw: 90, y: -0.04 } },
+    { name: "lands1", arrives: 0.175 },
+    { name: "lifts1", arrives: 0.0875 },
+    { name: "step1", arrives: 0.0875, trunk: { yaw: 11.25, y: -0.04 } },
+    { name: "lands2", arrives: 0.14 },
+    { name: "lifts2", arrives: 0.07 },
+    { name: "step2", arrives: 0.14, trunk: { yaw: 33.75, y: -0.04 } },
+    { name: "lands3", arrives: 0.14 },
+    { name: "lifts3", arrives: 0.07 },
+    { name: "step3", arrives: 0.14, trunk: { yaw: 56.25, y: -0.04 } },
+    { name: "lands4", arrives: 0.14 },
+    { name: "lifts4", arrives: 0.07 },
+    { name: "step4", arrives: 0.14, trunk: { yaw: 78.75, y: -0.04 } },
+    { name: "lands5", arrives: 0.0875 },
+    { name: "lifts5", arrives: 0.0875 },
+    { name: "step5", arrives: 0.175, trunk: { yaw: 90, y: -0.04 } },
   ],
 };
 
