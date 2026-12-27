@@ -80,6 +80,7 @@ export function declareWheelHubPart(
     },
     ports: {
       pivot: partPort([0, 0, 0], "base"),
+      pilotSeat: partPort([0, flangeThickness, 0], "support"),
       face: partPort(
         [0, flangeThickness, 0],
         "support",
@@ -123,7 +124,7 @@ export function declareWheelHubPart(
         A.ref("flange", "pivot"),
         "endless",
       ),
-      pilotJoin: A.fixed(A.ref("flange", "face"), A.ref("pilot", "root")),
+      pilotJoin: A.fixed(A.ref("flange", "pilotSeat"), A.ref("pilot", "root")),
     },
     ports: {
       base: A.ref("carrier", "foot"),
