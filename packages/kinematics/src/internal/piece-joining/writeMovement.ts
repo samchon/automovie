@@ -60,24 +60,25 @@ export function writeMovement(
       }))),
     ...props.loose.flatMap((run) => run.opened ?? []),
   ];
+  // An impact inserts a knot inside the original cubic. Only the original
+  // ends have to be unit quaternions. Projecting the two new ends separately
+  // would change the orientation and angular velocity away from the cut.
+  const whole = pieces.map((entry) => {
+    if (entry.attitude === null) return entry;
+    const attitude = unitAttitude(entry.attitude);
+    return attitude === entry.attitude ? entry : { ...entry, attitude };
+  });
   const events = [
     ...impactsOfRuns(staging, props.loose),
-    ...eventsOfImpacts(timed, pieces, props.end ?? Infinity),
+    ...eventsOfImpacts(timed, whole, props.end ?? Infinity),
   ];
-  const cut: readonly IAutoMovieResolvedPieces[] = cutAtImpacts(pieces, events);
-  const normalized: readonly IAutoMovieResolvedPieces[] = name === null
-    ? cut
-    : cut.map((entry) => {
-        if (entry.attitude === null) return entry;
-        const attitude = unitAttitude(entry.attitude);
-        return attitude === entry.attitude ? entry : { ...entry, attitude };
-      });
-  const starts: ReturnType<typeof listLeftStarts> = listLeftStarts(timed, normalized);
+  const cut = cutAtImpacts(whole, events);
+  const starts: ReturnType<typeof listLeftStarts> = listLeftStarts(timed, cut);
   if (!starts.success) return { ...starts, value: null };
   const written: AutoMovieKinematicsMotionWriting.IProps = {
     staging,
     schedule,
-    pieces: normalized,
+    pieces: cut,
     loose,
     events,
     ...(opened.length === 0 ? {} : { opened }),
