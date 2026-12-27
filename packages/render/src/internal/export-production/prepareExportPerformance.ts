@@ -13,6 +13,8 @@ import type {
 
 import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { exportFrameError } from "./exportFrameError";
 import { prepareExportClip } from "./prepareExportClip";
@@ -89,16 +91,24 @@ export function prepareExportPerformance(
         const generation: IAutoMovieExportSource.IGeneration | null = source.acquire(asked, reject);
         if (!generation) return null;
         const templates: Map<IAutoMovieModel, IAutoMovieRenderPreparedModel> = new Map();
-        const { clip, outcomes }: IPlayed = play(templates, reject);
-        return {
-          ...generation,
-          clips: clip ? [clip] : [],
-          outcomes: [...generation.outcomes, ...outcomes],
-          release(): void {
-            for (const template of templates.values()) template.dispose(true);
-            generation.release();
-          },
-        };
+        const release = restoreSceneRenderModeOnce((): void => {
+          const actions: (() => void)[] = [];
+          for (const template of templates.values())
+            actions.push((): void => template.dispose(true));
+          actions.push((): void => generation.release());
+          restoreRenderModeState(actions);
+        });
+        try {
+          const { clip, outcomes }: IPlayed = play(templates, reject);
+          return {
+            ...generation,
+            clips: clip ? [clip] : [],
+            outcomes: [...generation.outcomes, ...outcomes],
+            release,
+          };
+        } catch (error) {
+          return restoreRenderModeState([release], { error });
+        }
       },
     },
   };

@@ -188,6 +188,34 @@ describe("AutoMovieRenderExport.performance", (): void => {
     mixer.stopAllAction();
   });
 
+  test("releases a captured generation once when reading its outcomes fails", () => {
+    const primary = new Error("outcomes");
+    const cleanup = new Error("release");
+    const outcomes: IAutoMovieExportOutcome[] = [];
+    Object.defineProperty(outcomes, Symbol.iterator, {
+      value: (): never => { throw primary; },
+    });
+    let releases = 0;
+    const { source, request } = AutoMovieRenderExport.performance({
+      id: "single", motion: PRESS, subjects: [{ body: "body", model: createModel(null) }],
+      read: (second) => ({ bodies: [pressAt(second, 0)] }),
+      format: "glb", recipient: "Three r187",
+      generation: {
+        outcomes,
+        release(): void {
+          ++releases;
+          throw cleanup;
+        },
+      },
+    });
+    assert.throws(() => source.acquire(request), (error: unknown): boolean => {
+      assert.ok(error instanceof AggregateError);
+      assert.deepEqual(error.errors, [primary, cleanup]);
+      return true;
+    });
+    assert.equal(releases, 1);
+  });
+
   test("names what it goes on without and reads the motion once for each sample", async (): Promise<void> => {
     const performance: ReturnType<typeof perform> = perform();
     const asked: string[] = [];
