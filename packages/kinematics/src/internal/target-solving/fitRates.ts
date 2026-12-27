@@ -1,7 +1,5 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
@@ -11,9 +9,7 @@ import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovie
 import type { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import { lessAdded } from "../frame-adding/lessAdded";
 import { sumAdded } from "../frame-adding/sumAdded";
-import type { IMoving } from "../frame-moving/IMoving";
-import { frameMotion } from "../frame-moving/frameMotion";
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { readPose } from "../frame-moving/readPose";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { rateAlong } from "../joint-keeping/rateAlong";
 import { statedUntil } from "../joint-keeping/statedUntil";
@@ -21,7 +17,6 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import { borderSpeed } from "../schedule-setting/borderSpeed";
-import { statementInterval } from "../schedule-setting/statementInterval";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { nameSecond } from "../staging-opening/nameSecond";
 import { stillStaging } from "../staging-opening/stillStaging";
@@ -32,8 +27,10 @@ import type { IArrival } from "./IArrival";
 import type { IPosedTarget } from "./IPosedTarget";
 import { earliestShare } from "./earliestShare";
 import { listArrivals } from "./listArrivals";
+import { listSliding } from "./listSliding";
 import { mixRates } from "./mixRates";
 import { productAtEnd } from "./productAtEnd";
+import { rateBackWithin } from "./rateBackWithin";
 import { ratedPose } from "./ratedPose";
 import { solveSecond } from "./solveSecond";
 import { speedAsked } from "./speedAsked";
@@ -48,8 +45,10 @@ import { speedAsked } from "./speedAsked";
  * whole target by one share, so everything that is held stays held. The keys of a pace state its begin as well, so
  * a freedom that a pace leads takes over its part, and the share at which it passes its key follows from that.
  *
- * A frame that moves on does not wait for what meets it. So where a hold or a goal lasts on such a
- * frame the target has the rate of the frame, and an approach that is too short for it tells its miss.
+ * Nothing that lasts may slide for a target. So where a hold or a goal goes on and its frames would leave each other
+ * while the ways come to rest, the target has the rates that keep it, and an approach that is too short for them
+ * tells its miss. Where a base leads a coordinate on behind the target, the coordinate passes it at the rate of
+ * that base and makes no stop.
  *
  * A contact that states the speed of its touch has it only until then. Its rates stand in `before`, and those of
  * the pose are what the contact holds from then on.
@@ -59,6 +58,7 @@ import { speedAsked } from "./speedAsked";
  *
  * @param movement The movement in which the ways are laid without the asked speed.
  * @param index Number of the target.
+ * @param based The movement without any way, which tells how the bases lead on. Absent, none does.
  */
 export function fitRates(
   timed: ITimed,
@@ -66,6 +66,7 @@ export function fitRates(
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
   index: number,
+  based: readonly IAutoMovieResolvedPieces[] = [],
 ): IAutoMovieStagingResult<IFitted> {
   const { passes, staging } = timed;
   const { pieces, added } = movement;
@@ -74,15 +75,12 @@ export function fitRates(
   const hasStatedSpeed: boolean = statements.some(
     (statement) => speedAsked(timed, statement, second) !== null,
   );
-  if (!hasStatedSpeed) {
-    const moving: IAutoMovieStagingResult<boolean> = tracksMoving(
-      timed,
-      pieces,
-      target,
-    );
-    if (!moving.success) return moving;
-    if (!moving.value) return { success: true, value: { target, plans } };
-  }
+  const sliding: IAutoMovieStagingResult<readonly number[]> = hasStatedSpeed ? { success: true, value: [] } : listSliding(timed, pieces, target);
+  if (!sliding.success) return sliding;
+  const onward: IAutoMovieStagingResult<readonly IOnward[]> = hasStatedSpeed ? { success: true, value: [] } : listOnward(timed, plans, index, second, based);
+  if (!onward.success) return onward;
+  if (!hasStatedSpeed && sliding.value.length === 0 && onward.value.length === 0) return { success: true, value: { target, plans } };
+  const needed: readonly number[] = [...new Set([...statements, ...sliding.value])];
 
   const found: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(
     timed,
@@ -112,6 +110,15 @@ export function fitRates(
     product.value,
   );
   if (!near.success) return near;
+  const goesOn: IAutoMovieResolvedPose = {
+    bodies: near.value.bodies.map((one) => {
+      const own: readonly IOnward[] = onward.value.filter(({ body }) => body === one.body);
+      if (own.length === 0 || one.rates === null) return one;
+      const rates: Float64Array = one.rates.slice();
+      for (const { coordinate, rate } of own) rates[coordinate] = rate;
+      return { ...one, rates };
+    }),
+  };
 
   // The way ends with the speed of the touch. What holds from then on asks its own rate behind the second.
   const isTouched: boolean = statements.some((statement) =>
@@ -121,7 +128,7 @@ export function fitRates(
     at: ITimed,
     bound: IRateBound | null,
     side: AutoMovieCompilerSide | null = isTouched ? "left" : null,
-    rated: IAutoMovieResolvedPose = near.value!,
+    rated: IAutoMovieResolvedPose = goesOn,
   ): IAutoMovieStagingResult<ISolvedKnot> =>
     solveSecond(
       {
@@ -140,7 +147,7 @@ export function fitRates(
         open: target.open,
         stated: statedUntil(timed, second),
         solved: targets.map((one) => one.knot),
-        needed: statements,
+        needed,
         near: rated,
         guess: knot.pose,
         ...(side === null ? {} : { rated: side }),
@@ -157,7 +164,7 @@ export function fitRates(
     rateAlong(pose, one) > one.most;
   const bounded: IAutoMovieStagingResult<ISolvedKnot> = solve(
     timed,
-    boundOf(timed, summed, addedAt),
+    boundOf(timed, summed, addedAt, knot.pose),
   );
   if (!bounded.success) return bounded;
   let answer: ISolvedKnot = bounded.value;
@@ -298,12 +305,17 @@ function roomBehind(
  * starts with a rate `r` goes as one from rest whose way is shorter by `r T / 3`. A way
  * that breaks the limit already from rest to rest has no such rate, so it is not bounded by it.
  *
+ * One that turns back at the target has gone further before. So a rate back has the room that its range leaves
+ * behind the target, and none at the end of the range, whatever else the freedom may do.
+ *
  * @param addedAt The rate of what is added to a freedom there.
+ * @param pose The pose of the target.
  */
 function boundOf(
   { staging }: Pick<ITimed, "staging">,
   arrivals: readonly IArrival[],
   addedAt: (body: number, freedom: number) => number,
+  pose: IAutoMovieResolvedPose,
 ): IRateBound | null {
   const bounds = arrivals.flatMap(({ body, freedom, way: [whole], seconds, most, paced }) => {
     if (freedom === "root") return [];
@@ -311,6 +323,15 @@ function boundOf(
     const ends: [least: number, most: number] = [-Infinity, Infinity];
     if (most !== null) ends[whole! > 0 ? 1 : 0] = whole! > 0 ? most : -most;
     const { id, rig } = staging.bodies[body]!;
+    if (paced === null) {
+      const { values } = pose.bodies.find((one) => one.body === body)!;
+      // Only the outer range bounds the whole way. A dependent border may itself be moving.
+      const range = rig.coordinates[freedom]!;
+      const value: number = values[freedom]!;
+      const added: number = addedAt(body, freedom);
+      if (whole! >= 0) ends[0] = Math.max(ends[0], added - rateBackWithin(whole!, range.most - value, seconds));
+      if (whole! <= 0) ends[1] = Math.min(ends[1], added + rateBackWithin(-whole!, value - range.least, seconds));
+    }
     const change: number = (coordinateLimits(id, rig, freedom).acceleration?.limit.value ?? Infinity) * seconds * seconds;
     if (change < Infinity && 6 * Math.abs(way) <= change) {
       const added: number = addedAt(body, freedom);
@@ -323,52 +344,35 @@ function boundOf(
   return (body, freedom) => bounds.find((one) => one.body === body && one.freedom === freedom)?.ends ?? null;
 }
 
-/**
- * Whether any lasting frame goal or relation at `target` holds onto a read-only frame that is
- * moving at `target.second`.
- */
-function tracksMoving(
-  timed: ITimed,
-  pieces: readonly IAutoMovieResolvedPieces[],
-  target: IPosedTarget,
-): IAutoMovieStagingResult<boolean> {
-  const { staging, schedule } = timed;
-  const { second, statements, open } = target;
-  const openBodies: ReadonlySet<number> = new Set(open.map(({ body }) => body));
-  const side = second === schedule.seconds[0] ? "right" : "left";
-  const frames: IAutoMovieResolvedFrame[] = [];
-  for (const number of statements) {
-    const resolved = staging.statements[number]!;
-    const { statement } = resolved;
-    const span = statementInterval(staging, schedule.seconds, number);
-    if (!(span.start < span.end)) continue;
-    const candidates: readonly IAutoMovieResolvedFrame[] =
-      statement.type === "goal" && statement.aim.type === "frame"
-        ? [resolved.frames[0]!]
-        : statement.type === "relation"
-          ? resolved.frames.slice(0, 2)
-          : [];
-    for (const frame of candidates) {
-      const bodies: readonly number[] = bodiesOfFrame(frame);
-      if (bodies.length === 0 || bodies.some((body) => openBodies.has(body)))
-        continue;
-      frames.push(frame);
-    }
-  }
-  if (frames.length === 0) return { success: true, value: false };
-  const motion: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
-    timed,
-    pieces,
-    frames,
-    second,
-    side,
-  );
-  if (!motion.success) return motion;
-  // Motion threshold (1e-6 m/s or rad/s) distinguishing an actively moving target frame from numerical rest.
-  const moving: boolean = motion.value.some(
-    ({ velocity: { linear, angular } }) =>
-      AutoMovieGeometryVector3.length(linear) > 1e-6 ||
-      AutoMovieGeometryVector3.length(angular) > 1e-6,
-  );
-  return { success: true, value: moving };
+/** A coordinate whose approach hands it back to a moving base at the target. */
+interface IOnward {
+  readonly body: number;
+  readonly coordinate: number;
+  readonly rate: number;
+}
+
+/** Read the outgoing rates only where a stated curve takes over at the last target of a plan. */
+function listOnward(
+  { staging, schedule, passes }: ITimed,
+  plans: readonly IApproachPlan[],
+  index: number,
+  second: number,
+  based: readonly IAutoMovieResolvedPieces[],
+): IAutoMovieStagingResult<readonly IOnward[]> {
+  const ending = plans.filter(({ body, freedom, until, meets }) =>
+    freedom !== "root" && until === second && meets.at(-1)?.target === index &&
+    second < schedule.seconds[staging.bodies[body]!.to]!);
+  if (ending.length === 0 || based.length === 0) return { success: true, value: [] };
+  const outgoing = readPose({
+    staging, passes, pieces: based, bodies: new Set(ending.map(({ body }) => body)), second, side: "right",
+  });
+  if (!outgoing.success) return outgoing;
+  return {
+    success: true,
+    value: ending.flatMap(({ body, freedom }): readonly IOnward[] => {
+      if (freedom === "root") return [];
+      const rate: number = outgoing.value.bodies.find((one) => one.body === body)?.rates?.[freedom] ?? 0;
+      return rate === 0 ? [] : [{ body, coordinate: freedom, rate }];
+    }),
+  };
 }

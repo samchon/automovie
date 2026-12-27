@@ -27,6 +27,7 @@ import { EASED_PRODUCT } from "./EASED_PRODUCT";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IPosedTarget } from "./IPosedTarget";
 import { fitRates } from "./fitRates";
+import { listSliding } from "./listSliding";
 
 const LIFE = { start: 0, end: 1 };
 const HEIGHT: number = Math.sqrt(3);
@@ -50,6 +51,67 @@ const rail = (id: string, acceleration: number): IAutoMovieRig => ({
 });
 
 describe("Fitting joint rates at a target without bending its pose", (): void => {
+  test("an ongoing hold on the same moving body keeps a planted tip when another way ends", (): void => {
+    withTimed({
+      ...TRIAL_SETTING, id: "moving-rail", end: atMoment("end"),
+      bodies: [placeBody("rail", rail("rail", 100))],
+      statements: [
+        momentAt("begin", 0), momentAt("meet", 0.5), momentAt("end", 1),
+        meetAt("rests", spanOf(atMoment("begin"), atMoment("end")), TRIAL_WORLD, onBody("rail", "tip")),
+        meetAt("opens", spanOf(atMoment("begin"), atMoment("end")), TRIAL_WORLD, onBody("rail", "tip"), { hold: { x: OPEN } }),
+      ],
+    }, (timed) => {
+      const pieces: readonly IAutoMovieResolvedPieces[] = [{
+        body: 0, interval: LIFE, holder: -1, place: lineCurve("place", 0, 1, [-0.12, 0, 0], [0.12, 0, 0]),
+        attitude: standCurve("attitude", [0, 0, 0, 1], LIFE), coordinates: [standCurve("scalar", [0], LIFE)], still: Float64Array.of(0),
+      }];
+      const pose = { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0), velocity: null, rates: null }] };
+      const own = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+      const target: IPosedTarget = {
+        second: 0.5, statements: [], open: own, roots: [], laid: own, near: pose, starts: () => "rest", knot: { second: 0.5, pose, asked: [], parts: [] },
+      };
+      assert.deepEqual(valueOf(listSliding(timed, pieces, target)), [3]);
+      const matched = [{ ...pieces[0]!, coordinates: [lineCurve("scalar", 0, 1, [0.12], [-0.12])] }];
+      assert.deepEqual(valueOf(listSliding(timed, matched, target)), []);
+      assert.deepEqual(valueOf(listSliding(timed, pieces, { ...target, laid: [] })), []);
+      const plan: IApproachPlan = {
+        body: 0, freedom: 0, start: 0, until: 1, stands: false, paced: null,
+        meets: [{ target: 0, statement: 3, time: { begin: 0, peak: 0.5, share: null, stop: null }, isBeginStated: true, beside: [] }],
+      };
+      const fitted = valueOf(fitRates(timed, { pieces, added: layAdded(timed, pieces, null) }, [target], [plan], 0));
+      near(fitted.target.knot.pose.bodies[0]!.rates![0]!, -0.24, 1e-9, "the tip stays still on the moving rail");
+    });
+  });
+
+  test("a way hands a coordinate back at the outgoing rate only when the base resumes at the target", (): void => {
+    withTimed({
+      ...TRIAL_SETTING, id: "hand-back", end: atMoment("end"),
+      bodies: [placeBody("arm", rail("arm", 100), {}, true)],
+      statements: [momentAt("begin", 0), momentAt("meet", 0.5), momentAt("end", 1), {
+        type: "goal", id: "there", when: { type: "moment", at: atMoment("meet") },
+        aim: { type: "frame", in: TRIAL_WORLD, frame: onBody("arm", "tip"), hold: { x: { type: "held", value: 0.1 } } },
+      }],
+    }, (timed) => {
+      const pieces: readonly IAutoMovieResolvedPieces[] = [{
+        body: 0, interval: LIFE, holder: -1, place: standCurve("place", [0, 0, 0], LIFE), attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+        coordinates: [standCurve("scalar", [0], LIFE)], still: Float64Array.of(0),
+      }];
+      const based = [{ ...pieces[0]!, coordinates: [lineCurve("scalar", 0, 1, [0], [0.2])] }];
+      const pose = { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0.1), velocity: null, rates: null }] };
+      const own = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+      const target: IPosedTarget = {
+        second: 0.5, statements: [3], open: own, roots: [], laid: own, near: pose, starts: () => "rest", knot: { second: 0.5, pose, asked: [], parts: [] },
+      };
+      const plan: IApproachPlan = {
+        body: 0, freedom: 0, start: 0, until: 0.5, stands: false, paced: null,
+        meets: [{ target: 0, statement: 3, time: { begin: 0, peak: 0.5, share: null, stop: null }, isBeginStated: true, beside: [] }],
+      };
+      const movement = { pieces, added: layAdded(timed, pieces, null) };
+      const fitted = valueOf(fitRates(timed, movement, [target], [plan], 0, based));
+      near(fitted.target.knot.pose.bodies[0]!.rates![0]!, 0.2, 1e-9, "the base rate");
+      assert.equal(valueOf(fitRates(timed, movement, [target], [{ ...plan, until: 1 }], 0, based)).target, target);
+    });
+  });
   test("keeps the solved pose values exact even on a redundant manifold with a lower-cost pose", (): void => {
     const goal: IAutoMovieStagingGoal = {
       type: "goal",
@@ -166,6 +228,52 @@ describe("Fitting joint rates at a target without bending its pose", (): void =>
       };
       const fitted = valueOf(fitRates(timed, { pieces, added: layAdded(timed, pieces, null) }, [target], [plan], 0));
       near(fitted.target.knot.pose.bodies.find(({ body }) => body === 1)!.rates![0]!, 2, 1e-6, "the rate of the frame");
+    });
+  });
+
+  test.each([0.9999, 0.5])("a slide at %s m can take only the return rate with room before it", (at): void => {
+    const rig = rail("track", 100);
+    const joint = rig.joints![0]!;
+    assert.ok(joint.motion.type === "axes");
+    const { acceleration, ...axis } = joint.motion.axes[0]!;
+    assert.equal(acceleration, 100);
+    const two: IAutoMovieRig = {
+      ...rig, links: [...rig.links, { id: "middle", mass: null, solids: [] }],
+      joints: [
+        { ...joint, child: "middle", motion: { type: "axes", axes: [{ ...axis, range: { least: 0, most: 1 }, rest: at }] } },
+        { ...joint, id: "last", parent: "middle", motion: { type: "axes", axes: [axis] } },
+      ],
+    };
+    withTimed({
+      ...TRIAL_SETTING, id: "returns", end: atMoment("end"), bodies: [placeBody("track", two, {}, true)],
+      statements: [momentAt("begin", 0), momentAt("end", 0.5), {
+        type: "goal", id: "pass", when: { type: "moment", at: atMoment("end") },
+        aim: {
+          type: "frame", in: TRIAL_WORLD, frame: onBody("track", "tip"), hold: { x: { type: "held", value: at } },
+          velocity: { linear: { x: -1, y: 0, z: 0 } }, speedTolerance: 0.001,
+        },
+      }],
+    }, (timed) => {
+      const interval = { start: 0, end: 0.5 };
+      const pieces: readonly IAutoMovieResolvedPieces[] = [{
+        body: 0, interval, holder: -1, place: standCurve("place", [0, 0, 0], interval), attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+        coordinates: [at, 0].map((value) => standCurve("scalar", [value], interval)), still: Float64Array.of(at, 0),
+      }];
+      const pose = { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(at, 0), velocity: null, rates: null }] };
+      const own = [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }];
+      const target: IPosedTarget = {
+        second: 0.5, statements: [2], open: own, roots: [], laid: own, near: pose, starts: () => "rest", knot: { second: 0.5, pose, asked: [], parts: [] },
+      };
+      const plans: readonly IApproachPlan[] = [0, 1].map((freedom) => ({
+        body: 0, freedom, start: 0, until: 0.5, stands: false, paced: null,
+        meets: [{ target: 0, statement: 2, time: { begin: 0, peak: 0.5, share: null, stop: null }, isBeginStated: true, beside: [] }],
+      }));
+      const fitted = valueOf(fitRates(timed, { pieces, added: layAdded(timed, pieces, null) }, [target], plans, 0));
+      const [first, second] = fitted.target.knot.pose.bodies[0]!.rates!;
+      // The peak of t²(1−t) is 4/27. With 0.1 mm room over 0.5 s only 1.35 mm/s fits.
+      assert.ok(first! < 0 && -first! <= (27 * (1 - at)) / 2 + 1e-9, String(first));
+      near(first! + second!, -1, 1e-9, "the tip still comes back at the requested rate");
+      if (at === 0.5) assert.ok(second! < 0, "both slides share the return");
     });
   });
 
