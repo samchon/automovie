@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionInterval, IAutoMovieStagedMotion } from "@automovie/interface";
 
 import { cutSeconds } from "../least-work/cutSeconds";
+import { leadCuts } from "./leadCuts";
 
 /**
  * Split a meeting at changes of who leads whom. A lead can gain or lose a
@@ -18,7 +19,9 @@ export function carryingTimes(
     edges.push(start, end);
     if (lead >= 0) leads.add(lead);
   }
-  const times = cutSeconds(Array.from(leads, (lead) => motion.curves[lead]!), interval, edges);
+  for (const lead of leads)
+    for (const second of leadCuts(motion.curves[lead]!, interval)) edges.push(second);
+  const times = cutSeconds([], interval, edges);
   return times.slice(1).map((end, i) => {
     const start = times[i]!;
     const middle = start + (end - start) / 2;

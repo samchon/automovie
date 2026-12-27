@@ -1,5 +1,6 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import type { AutoMovieCompilerSide, IAutoMovieMotionInterval } from "@automovie/interface";
 
+import { holdsAt } from "../staged-motion/holdsAt";
 import type { IMeasureContext } from "./IMeasureContext";
 
 /**
@@ -15,10 +16,11 @@ export function actingInfluence(
   { influences }: IMeasureContext,
   bodies: Iterable<number>,
   { start, end }: IAutoMovieMotionInterval,
+  side: AutoMovieCompilerSide = "right",
 ): string | null {
   for (const one of influences) {
     const meets: boolean = start === end
-      ? one.during.start <= start && one.during.end >= start
+      ? holdsAt(one.during, start, side)
       : one.during.start < end && one.during.end > start;
     if (!meets) continue;
     for (const body of bodies)
