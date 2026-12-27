@@ -1,5 +1,5 @@
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { sameContent } from "../frame-reading/sameContent";
+import { numberFrames } from "../frame-reading/numberFrames";
 
 /**
  * Prepare to tell where a path or a target of an addition wants its frame, or `null` when nobody told.
@@ -15,42 +15,45 @@ export function prepareWantedPlaces(
     const name: string = `${one.statement}/${one.target}`;
     if (!own.has(name)) own.set(name, one);
   }
-  const frameOf = (statement: number, slot: number): unknown => {
-    const { statement: other, frames } = statements[statement]!;
-    if (other.type !== "addition") return null;
-    // Each frame of the list stands before the one whose axes its shift has.
-    return frames[2 *
-      other.on.slice(0, slot).filter(({ type }): boolean => type === "frame").length];
+  const numberOf = numberFrames();
+  const slots = new Map<number, readonly (number | null)[]>();
+  const frameOf = (statement: number, slot: number): number | null => {
+    let numbers = slots.get(statement);
+    if (!numbers) {
+      const { statement: other, frames } = statements[statement]!;
+      if (other.type !== "addition") return null;
+      let index = 0;
+      numbers = other.on.map((target) => {
+        if (target.type !== "frame") return null;
+        const frame = frames[index];
+        index += 2;
+        return frame ? numberOf(frame) : null;
+      });
+      slots.set(statement, numbers);
+    }
+    return numbers[slot] ?? null;
   };
-  /** The places that additions want, those of one frame together. */
-  const listShared = (): readonly IShared[] => {
-    const groups: IShared[] = [];
+  const listShared = () => {
+    const groups = new Map<number, IWanted[]>();
     for (const one of wanted) {
-      const frame: unknown = frameOf(one.statement, one.target);
+      const frame = frameOf(one.statement, one.target);
       if (frame === null) continue;
-      const group: IShared | undefined = groups.find((other) => sameContent(other.frame, frame));
-      if (group === undefined) groups.push({ frame, places: [one] });
-      else group.places.push(one);
+      const group = groups.get(frame);
+      if (group) group.push(one);
+      else groups.set(frame, [one]);
     }
     return groups;
   };
-  let shared: readonly IShared[] | undefined;
+  let shared: ReturnType<typeof listShared> | undefined;
   return (number, target) => {
-    const stated: IWanted | undefined = own.get(`${number}/${target}`);
+    const stated = own.get(`${number}/${target}`);
     if (stated !== undefined) return stated;
-    const frame: unknown = frameOf(number, target);
+    const frame = frameOf(number, target);
     if (frame === null) return null;
     shared ??= listShared();
-    const first: IWanted | undefined = shared
-      .find((one) => sameContent(one.frame, frame))
-      ?.places.find(({ statement }) => statement < number);
+    const first = shared.get(frame)?.find(({ statement }) => statement < number);
     return first === undefined ? null : { ...first, statement: number, target };
   };
-}
-
-interface IShared {
-  readonly frame: unknown;
-  readonly places: IWanted[];
 }
 
 type IWanted = AutoMovieKinematicsBaseChecking.IWanted;

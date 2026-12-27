@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { standCurve } from "../curve-writing/standCurve";
+import { numberFrames } from "../frame-reading/numberFrames";
 import { acceptStaged } from "../test/acceptStaged";
 import { readStaged } from "../test/readStaged";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -49,6 +50,32 @@ test("a frame that several additions move is wanted at one place, whoever of the
   // The arm is the other target of the second one, and the leg the only one of the third.
   assert.deepEqual(wantedOf(SECOND, 1), { ...arm, statement: SECOND, target: 1 });
   assert.deepEqual(wantedOf(THIRD, 0), { ...leg, statement: THIRD, target: 0 });
+});
+
+test("one frame number serves repeated declarations without reading their transforms again", () => {
+  const staging = createStaging();
+  const frame = staging.statements[FIRST]!.frames[0]!;
+  assert.ok(frame.type === "fixed");
+  let reads = 0;
+  const counted = { ...frame, get transform() { ++reads; return frame.transform; } };
+  const number = numberFrames();
+  const first = number(counted);
+  assert.equal(number({ ...frame, transform: { ...frame.transform, position: { ...frame.transform.position, x: -0 } } }), first);
+  const before = reads;
+  for (let i = 0; i < 8; ++i) assert.equal(number(counted), first);
+  assert.equal(reads, before);
+  assert.ok(before > 0);
+  assert.notEqual(number({ ...frame, site: frame.site + 1 }), first);
+  const measured = {
+    ...staging,
+    statements: staging.statements.map((one, i) => i === FIRST ? { ...one, frames: [counted, ...one.frames.slice(1)] } : one),
+  };
+  const arm = wantOf(FIRST, 0, 1);
+  const wanted = prepareWantedPlaces({ staging: measured, wanted: [arm] });
+  assert.deepEqual(wanted(SECOND, 1), { ...arm, statement: SECOND, target: 1 });
+  const once = reads;
+  for (let i = 0; i < 8; ++i) assert.equal(wanted(SECOND, 1)?.place, arm.place);
+  assert.equal(reads, once);
 });
 
 test("a later statement hands no place to an earlier one, and what moves no frame has none", (): void => {
