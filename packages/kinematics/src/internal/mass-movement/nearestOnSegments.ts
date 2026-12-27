@@ -47,4 +47,3 @@ export function nearestOnSegments(
   }
   return [V.addScaled(a, along, first), V.addScaled(c, beside, second)];
 }
-

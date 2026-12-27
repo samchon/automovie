@@ -731,7 +731,7 @@ function sidesOf(rank: IStructuredRank): Int8Array | undefined {
 function startFirst(state: IRankedState, rows: Int32Array): void {
   const end = state.ends[1] ?? 0;
   if (!rows.length || !end) return;
-  let gap = RANKED_LIMITS.violation;
+  let gap: number = RANKED_LIMITS.violation;
   let chosen = -1;
   for (let row = 0; row < end; ++row) {
     const miss = Math.max(state.least[row]!, -state.most[row]!);
