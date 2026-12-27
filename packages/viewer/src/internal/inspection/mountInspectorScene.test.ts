@@ -1683,25 +1683,12 @@ describe("scene mount film collision", () => {
   const FPS: number = 8;
   const CENTRES: readonly number[] = [1, 0.875, 0.75, 1.25];
 
-  /** Run with a clock of the checks that the test moves itself. */
-  async function atClock(now: () => number, run: () => Promise<void>): Promise<void> {
-    const clock = vi.spyOn(performance, "now").mockImplementation(now);
-    try {
-      await run();
-    } finally {
-      clock.mockRestore();
-    }
-  }
-
   test("goes on with the checks of a paused picture whose time ran out, and then draws no more", async (): Promise<void> => {
-    let time: number = 0;
     let slow: boolean = true;
-    // Each question about the time finds it far beyond the share of a frame.
-    await atClock((): number => (slow ? (time += 100) : time), async (): Promise<void> => {
-      let first: number = 0;
-      const film: ICollisionRecording = await record(true, async ({ clock, playhead, pictures }): Promise<void> => {
-        // The first rigid pair runs even on a slow frame. At exact contact its
-        // inspection spends the next frame's share without finding penetration.
+    let first: number = 0;
+    const film: ICollisionRecording = await record(
+      true,
+      async ({ clock, playhead, pictures }): Promise<void> => {
         await clock.run(8);
         assert.equal(pictures.length, 1);
         assert.equal(pictures[0]!.cubes.length, 0);
@@ -1716,48 +1703,46 @@ describe("scene mount film collision", () => {
         const done: number = pictures.length;
         for (let at: number = 48; at < 128; at += 16) await clock.run(at);
         assert.equal(pictures.length, done, "nothing is left to check");
-      });
-      const [limited, checked] = [film.packets[first - 1]!, film.packets.at(-1)!].map((packet): boolean =>
-        packet.coverage.some((row) => !row.success && row.code === "time-limit"));
-      assert.deepEqual([limited, checked], [true, false]);
-      assert.ok(film.pictures.slice(first - 1).every(({ sliderX }): boolean => nclose(sliderX, CENTRES[1]!, ulps(1000, 16))));
-    });
+      },
+      undefined,
+      (): number | undefined => (slow ? 0 : undefined),
+    );
+    const [limited, checked] = [film.packets[first - 1]!, film.packets.at(-1)!].map((packet): boolean =>
+      packet.coverage.some((row) => !row.success && row.code === "time-limit"));
+    assert.deepEqual([limited, checked], [true, false]);
+    assert.ok(film.pictures.slice(first - 1).every(({ sliderX }): boolean => nclose(sliderX, CENTRES[1]!, ulps(1000, 16))));
   });
 
   test("draws a paused picture once while its checks go on and find nothing", async (): Promise<void> => {
-    let time: number = 0;
     let slow: boolean = true;
-    await atClock((): number => (slow ? (time += 100) : time), async (): Promise<void> => {
-      const film: ICollisionRecording = await record(true, async ({ clock, playhead }): Promise<void> => {
+    const film: ICollisionRecording = await record(
+      true,
+      async ({ clock, playhead }): Promise<void> => {
         await clock.run(8);
         // The boxes stand apart.
         playhead.seek(3 / FPS);
         await clock.run(16);
         slow = false;
         for (let at: number = 32; at < 112; at += 16) await clock.run(at);
-      });
-      const ended = film.packets.map((packet): boolean =>
-        packet.coverage.every((row) => row.success || row.code !== "time-limit"));
-      assert.deepEqual([ended[1], ended.at(-1)], [false, true]);
-      assert.equal(film.pictures.length, 2);
-    });
+      },
+      undefined,
+      (): number | undefined => (slow ? 0 : undefined),
+    );
+    const ended = film.packets.map((packet): boolean =>
+      packet.coverage.every((row) => row.success || row.code !== "time-limit"));
+    assert.deepEqual([ended[1], ended.at(-1)], [false, true]);
+    assert.equal(film.pictures.length, 2);
   });
 
   test("draws a paused picture no second time for a check that no time would end", async (): Promise<void> => {
-    await atClock((): number => 0, async (): Promise<void> => {
-      const film: ICollisionRecording = await record(true, async ({ clock }): Promise<void> => {
-        for (let at: number = 16; at < 96; at += 16) await clock.run(at);
-      }, "part-limit");
-      assert.equal(film.pictures.length, 1);
-    });
+    const film: ICollisionRecording = await record(true, async ({ clock }): Promise<void> => {
+      for (let at: number = 16; at < 96; at += 16) await clock.run(at);
+    }, "part-limit");
+    assert.equal(film.pictures.length, 1);
   });
 
   test("draws the film observer's collision witness at the measured time, after backward seeks too", async (): Promise<void> => {
-    let films: readonly ICollisionRecording[] = [];
-    // No time passes, so every check ends in the frame of its picture.
-    await atClock((): number => 0, async (): Promise<void> => {
-      films = [await record(false), await record(true)];
-    });
+    const films: readonly ICollisionRecording[] = [await record(false), await record(true)];
     const [baseline, film] = films as readonly [ICollisionRecording, ICollisionRecording];
     const frames: number[] = [0, 1, 2, 3, 2, 2, 1];
     const paths: string[] = ["block", "slider"];
@@ -1866,6 +1851,7 @@ describe("scene mount film collision", () => {
     observe: boolean,
     visit: (stage: ICollisionStage) => Promise<void> = visitAll,
     open?: string,
+    budget?: () => number | undefined,
   ): Promise<ICollisionRecording> {
     const scene: THREE.Scene = new THREE.Scene();
     const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
@@ -1927,7 +1913,7 @@ describe("scene mount film collision", () => {
     });
     let mounted: IAutoMovieViewerInspectorScene | undefined;
     try {
-      const instance: IAutoMovieRenderDrawScene = observe
+      const rawInstance: IAutoMovieRenderDrawScene = observe
         ? await AutoMovieRenderFilm.subject(FILM, { ...timing, create: async () => production }).create()
         : {
             ...timing,
@@ -1936,6 +1922,21 @@ describe("scene mount film collision", () => {
             seek: async (seconds: number): Promise<void> => production.seek(seconds),
             dispose: production.dispose,
           };
+      const baseInspectPlaced = rawInstance.inspectPlaced;
+      const instance: IAutoMovieRenderDrawScene =
+        budget === undefined || baseInspectPlaced === undefined
+          ? rawInstance
+          : {
+              ...rawInstance,
+              inspectPlaced: (sample) => {
+                const inspectionBudget: number | undefined = budget();
+                return baseInspectPlaced(
+                  inspectionBudget === undefined
+                    ? sample
+                    : { ...sample, inspectionBudget },
+                );
+              },
+            };
       mounted = mountInspectorScene({
         name: FILM,
         subject: { create: async () => instance },
