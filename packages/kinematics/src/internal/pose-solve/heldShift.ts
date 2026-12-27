@@ -1,7 +1,9 @@
+import { RANKED_LIMITS } from "../ranked-program/RANKED_LIMITS";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import { prepareBalance } from "./prepareBalance";
+import { projectPins } from "./projectPins";
 import { sharpnessOf } from "./sharpnessOf";
 
 /**
@@ -92,9 +94,21 @@ export function heldShift(
       const { least, most, lines } = state.box;
       const free = Uint8Array.from(weights, (_, i) => i < width && least[i] === most[i] ? 0 : 1);
       const target = Float64Array.from(rows, (row) => row.lower);
+      const changes = rows.map(({ change }) => change);
       // A hinge resting at a stop can still fold inward. Remove only
       // columns whose proposed turn points out of the available room.
       for (;;) {
+        // Use the exact tangent when every pin agrees and the step
+        // stays inside the local curvature and joint limits. Otherwise
+        // share the residual, including at a singular chain.
+        const exact = projectPins(changes, weights.subarray(0, width), free)(target);
+        if (exact.every((value, i) => Number.isFinite(value) && value >= least[i]! &&
+          value <= most[i]! && Math.abs(value) <= freedoms[i]!.step &&
+          (freedoms[i]!.kind !== "turn" && freedoms[i]!.kind !== "spin" || value * value * curvature <= 1)) &&
+          lines.every(({ terms, room }) => terms.reduce((sum, [i, factor]) => sum + factor * exact[i]!, 0) <= room) &&
+          rows.every(({ change, lower }) => Math.abs(change.reduce((left, value, i) =>
+            left - value * exact[i]!, lower)) <= RANKED_LIMITS.missed))
+          return exact;
         const balance = prepareBalance(matrix, weights, free);
         const linked = balance.pull(balance.load(target)).slice(0, width);
         let blocked = false;

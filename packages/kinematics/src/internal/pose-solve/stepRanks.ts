@@ -127,8 +127,8 @@ export function stepRanks(
           // Aim an approaching pair at the same interior point as a direct
           // step. Otherwise the stronger closing row can pin it to the bare
           // surface before the solid row gets to keep its margin.
-          if (!kept && row.directUpper !== undefined && row.lower === -Infinity && row.upper < 0) {
-            upper[index] = row.directUpper + shift;
+          if (!kept && row.rankedUpper !== undefined && row.lower === -Infinity && row.upper < 0) {
+            upper[index] = row.rankedUpper + shift;
             (contacts ??= []).push({ rank, index, change, bound: row.upper });
           } else upper[index] = (kept ? Math.max(row.upper, 0) : row.upper) + shift;
           rowWeights[index] = row.weight;
@@ -264,23 +264,23 @@ export function stepRanks(
       missed: program.missed,
       promised: ranks.map((_: IPoseProblem.IRank, rank: number): IPoseMiss => {
         // A curve is no wish, so what is left of it is none.
-        const missed: Float64Array = program.missed[rank + 1]!.subarray(0, rows[rank]!.length);
-        const most: number = missed.reduce(
-          (greatest: number, miss: number): number =>
-            Math.max(greatest, Math.abs(miss)),
-          0,
-        );
-        return {
-          most,
-          sum:
-            most <= MET
-              ? 0
-              : missed.reduce(
-                  (sum: number, miss: number, index: number): number =>
-                    sum + rows[rank]![index]!.weight * miss * miss,
-                  0,
-                ),
-        };
+        const own: readonly IPoseRow[] = rows[rank]!;
+        const missed: Float64Array = program.missed[rank + 1]!.subarray(0, own.length);
+        let most: number = 0;
+        let sum: number = 0;
+        let fixed: number = 0;
+        for (let index: number = 0; index < own.length; ++index) {
+          const miss: number = missed[index]!;
+          const size: number = Math.abs(miss);
+          if (size > most) most = size;
+          const row: IPoseRow = own[index]!;
+          const term: number = row.weight * miss * miss;
+          sum += term;
+          if (term > 0 && row.change.every((slope: number): boolean => slope === 0))
+            fixed += term;
+        }
+        if (most <= MET) return { most, sum: 0 };
+        return fixed > 0 ? { most, sum, fixed } : { most, sum };
       }),
     },
   };

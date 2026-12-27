@@ -70,15 +70,18 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
     : found;
   // Individual components can meet their intervals while their frame
   // misses the distance tolerance. Eliminate the common translation
-  // once, then judge every original rank on the resulting pose.
-  if (kept.state.misses.some(({ most }) => most > MET)) {
-    const step = heldShift(problem, kept.state);
-    if (step !== null) {
-      const state = readState(problem, movePose(problem, kept.state.pose, step), undefined, true);
-      if (!state.findings.length && comparePoses(state, kept.state, 0) && keepsPins(kept.state, state))
-        return { ...kept, state, eased: false };
-    }
+  // or coupled pin residual over a few tangent steps, judging every
+  // original rank on each resulting pose.
+  let shifted: IPoseState = kept.state;
+  for (let pass = 0; pass < 3 && shifted.misses.some(({ most }) => most > MET); ++pass) {
+    const step = heldShift(problem, shifted);
+    if (step === null) break;
+    const state = readState(problem, movePose(problem, shifted.pose, step), undefined, true);
+    if (state.findings.length || !comparePoses(state, shifted, 0) || !keepsPins(shifted, state))
+      break;
+    shifted = state;
   }
+  if (shifted !== kept.state) return { ...kept, state: shifted, eased: false };
   return kept;
 }
 
@@ -194,6 +197,27 @@ function searchFrom(problem: IPoseProblem, start: IPoseState): ISolvedSteps {
       ...ended,
       state: readState(problem, ended.state.pose, undefined, true),
     };
+  }
+
+  // A former answer that already misses a joint wish sits on the solved
+  // branch of a rank conflict. Keep the same joint costs and start ranked
+  // steps directly instead of spending direct and homotopy rounds trying to
+  // satisfy every rank at once.
+  if (props.former !== undefined) {
+    const kept = keepPosture(problem, begun);
+    if (kept !== problem) {
+      const held = readState(kept, begun.pose, undefined, true);
+      const steps = solveSteps(kept, held, limit - restored, undefined, true);
+      const ended = searchOn(
+        kept,
+        held,
+        { ...steps, rounds: restored + steps.rounds },
+        isPosed(problem),
+      );
+      const plain = readState(problem, ended.state.pose, undefined, true);
+      if (plain.misses[kept.posture!.rank]!.most > 1)
+        return { ...ended, state: plain };
+    }
   }
 
   const { rounds, state, nearest, fixed, contradicts } = tryDirect(

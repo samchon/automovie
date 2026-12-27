@@ -138,19 +138,20 @@ export function readState(
 
   const misses: readonly IPoseMiss[] = rows.map(
     (all: readonly IPoseRow[]): IPoseMiss => {
-      const most: number = all.reduce(
-        (greatest: number, row: IPoseRow): number =>
-          Math.max(greatest, Math.abs(rowError(row))),
-        0,
-      );
-      const sum: number = all.reduce(
-        (before: number, row: IPoseRow): number => {
-          const error: number = rowError(row);
-          return before + row.weight * error * error;
-        },
-        0,
-      );
-      return { most, sum: most <= MET ? 0 : sum };
+      let most: number = 0;
+      let sum: number = 0;
+      let fixed: number = 0;
+      for (const row of all) {
+        const error: number = rowError(row);
+        const size: number = Math.abs(error);
+        if (size > most) most = size;
+        const term: number = row.weight * error * error;
+        sum += term;
+        if (term > 0 && row.change.every((slope: number): boolean => slope === 0))
+          fixed += term;
+      }
+      if (most <= MET) return { most, sum: 0 };
+      return fixed > 0 ? { most, sum, fixed } : { most, sum };
     },
   );
   const poseByBody: Map<number, IAutoMovieResolvedPose.IBody> = new Map(

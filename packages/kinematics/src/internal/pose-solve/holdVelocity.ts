@@ -2,7 +2,7 @@ import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import type { IRateRow } from "./IRateRow";
-import { prepareBalance } from "./prepareBalance";
+import { projectPins } from "./projectPins";
 import { sharpnessOf } from "./sharpnessOf";
 
 /**
@@ -52,57 +52,109 @@ export function holdVelocity(
     const angles = rows.filter((row) =>
       groups.has(row.statement) && row.ask?.type === "hold" &&
       row.unit === "deg" && row.lower === row.upper && row.drift !== null);
-    const changes = pins.map(({ change }) => change);
-    const held = new Set(changes);
-    const free = Uint8Array.from(freedoms, (_, i) => {
-      const limit = asked[0]![i]!;
-      return limit.least === -Infinity && limit.most === Infinity ? 1 : 0;
-    });
+    const held = new Set(pins.map(({ change }) => change));
     // The first rank holds box and coupled range limits. A row discarded
     // for the requested side cannot acquire a rate from a projection.
     const rank = asked.findIndex((level) => level.some((row) => held.has(row.change)));
     if (rank < 0 || pins.some(({ change }) => !asked[rank]!.some((row) =>
       row.change === change && row.least === row.most))) return rates;
-    const positions = pins.length;
+    const metAngles: IPoseRow[] = [];
+    const metErrors: number[] = [];
+    const freeAngles: IPoseRow[] = [];
+    const freeErrors: number[] = [];
     for (const angle of angles) {
       if (!asked[rank]!.some((row) => row.change === angle.change && row.least === row.most)) continue;
-      changes.push(angle.change);
       held.add(angle.change);
-      pins.push(angle);
-      errors.push(angle.rate - angle.drift! - along(angle.change, rates));
+      const error = angle.rate - angle.drift! - along(angle.change, rates);
+      if (Math.abs(error * angle.tolerance) <= still) {
+        metAngles.push(angle);
+        metErrors.push(error);
+      } else {
+        freeAngles.push(angle);
+        freeErrors.push(error);
+      }
     }
+    const equalities: IRateRow[] = [];
+    const inequalities: IRateRow[] = [];
     for (let i = 0; i <= rank; ++i) {
       const level = asked[i]!;
       for (let j = i === 0 ? count : 0; j < level.length; ++j) {
         const row = level[j]!;
         if (row.turn) return rates;
         if (held.has(row.change)) continue;
-        changes.push(row.change);
-        errors.push(0);
+        if (row.least === row.most) equalities.push(row);
+        else inequalities.push(row);
       }
     }
-    const balance = prepareBalance(changes, state.ease.bends, free);
-    const project = (count: number): Float64Array | null => {
-      const right = Float64Array.from(errors, (value, i) => i < count ? value : 0);
-      const step = balance.pull(balance.load(right));
-      const turn = freedoms.reduce((largest, { kind }, i) =>
-        kind === "spin" || kind === "turn" ? Math.max(largest, Math.abs(step[i]!)) : largest, 0);
-      const candidate = rates.map((value, i) => value + step[i]!);
-      if (candidate.some((value) => !Number.isFinite(value)) ||
-        pins.some(({ unit, tolerance }) => turn * turn * sharpnessOf(bodies, unit, tolerance) > 1) ||
-        changes.some((change, i) => {
-          const pin = i < count ? pins[i] : undefined;
-          const expected = pin === undefined ? along(change, rates) : pin.rate - pin.drift!;
-          return !(Math.abs(along(change, candidate) - expected) * (pin?.tolerance ?? 1) <= still);
-        }))
-        return null;
-      return candidate;
+    const baseFree = Uint8Array.from(freedoms, (_, i) => {
+      const limit = asked[0]![i]!;
+      return limit.least === limit.most ? 0 : 1;
+    });
+    const project = (
+      targetPins: readonly IPoseRow[],
+      targetErrors: readonly number[],
+    ): Float64Array | null => {
+      const free = baseFree.slice();
+      const activeIneq = new Set<number>();
+      for (let pass = 0; pass <= count + inequalities.length; ++pass) {
+        const changes: Float64Array[] = [
+          ...targetPins.map(({ change }) => change),
+          ...equalities.map(({ change }) => change),
+          ...Array.from(activeIneq, (index) => inequalities[index]!.change),
+        ];
+        const right = new Float64Array(changes.length);
+        for (let i = 0; i < targetErrors.length; ++i) right[i] = targetErrors[i]!;
+        const step = projectPins(changes, state.ease.bends, free)(right);
+        const candidate = rates.map((value, i) => value + step[i]!);
+        if (candidate.some((value) => !Number.isFinite(value))) return null;
+        let blocked = false;
+        for (let i = 0; i < count; ++i) {
+          if (!free[i]) continue;
+          const limit = asked[0]![i]!;
+          if (candidate[i]! < limit.least || candidate[i]! > limit.most) {
+            free[i] = 0;
+            blocked = true;
+          }
+        }
+        for (const [index, row] of inequalities.entries()) {
+          if (activeIneq.has(index)) continue;
+          const value = along(row.change, candidate);
+          if (value < row.least - still || value > row.most + still) {
+            activeIneq.add(index);
+            blocked = true;
+          }
+        }
+        if (blocked) continue;
+        const turn = freedoms.reduce((largest, { kind }, i) =>
+          kind === "spin" || kind === "turn" ? Math.max(largest, Math.abs(step[i]!)) : largest, 0);
+        if (
+          candidate.some((value, i) => {
+            const limit = asked[0]![i]!;
+            return value < limit.least || value > limit.most;
+          }) ||
+          targetPins.some(({ unit, tolerance }) => turn * turn * sharpnessOf(bodies, unit, tolerance) > 1) ||
+          targetPins.some((pin) =>
+            !(Math.abs(along(pin.change, candidate) - (pin.rate - pin.drift!)) * pin.tolerance <= still)) ||
+          equalities.some(({ change }) => !(Math.abs(along(change, candidate) - along(change, rates)) <= still)) ||
+          inequalities.some(({ change, least, most }) => {
+            const value = along(change, candidate);
+            return value < least - still || value > most + still;
+          })
+        )
+          return null;
+        return candidate;
+      }
+      return null;
     };
-    // A yielded rotation can lack an independent direction even when
-    // the contact points can stand still. Keep that angular velocity
-    // exactly in the second projection, using the same factorisation.
-    return project(pins.length) ??
-      (pins.length > positions ? project(positions) : null) ?? rates;
+    const allAngles = [...metAngles, ...freeAngles];
+    const allAngleErrors = [...metErrors, ...freeErrors];
+    // Try holding all frame rotations first. When a rotation already
+    // yielded without an independent direction, keep only the met
+    // rotations exact so the remaining joint can still zero contact slip.
+    return (allAngles.length > 0 ? project([...pins, ...allAngles], [...errors, ...allAngleErrors]) : null) ??
+      (freeAngles.length > 0 && metAngles.length > 0 ? project([...pins, ...metAngles], [...errors, ...metErrors]) : null) ??
+      project(pins, errors) ??
+      rates;
   }
   return rates;
 }

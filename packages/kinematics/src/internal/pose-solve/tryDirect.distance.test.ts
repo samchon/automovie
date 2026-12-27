@@ -128,6 +128,64 @@ describe("A projected translation and the local trust region", (): void => {
     const fixed = holdVelocity(problem, state, spinning, 1e-9, constraints);
     assert.ok(fixed.every((value) => Math.abs(value) <= 1e-9));
     assert.equal(reads, 3);
+    // A unilateral coordinate bound allows inward motion (x >= 0) and
+    // freezes only when the projected rate would leave the bound.
+    const inward = () => constraints().map((rank, i) => i === 0
+      ? rank.map((row, j) => j === 0 ? { ...row, least: -Infinity, most: 0 } : row) : rank);
+    const allowed = holdVelocity(problem, state, Float64Array.of(-0.00002, 0, 0, 0, 0, 0), 1e-9, inward);
+    assert.ok(allowed.every((value) => Math.abs(value) <= 1e-9));
+    const outward = () => constraints().map((rank, i) => i === 0
+      ? rank.map((row, j) => j === 0 ? { ...row, least: 0, most: Infinity } : row) : rank);
+    const blocked = holdVelocity(problem, state, Float64Array.of(0.00002, 0, 0, 0, 0, 0), 1e-9, outward);
+    assert.ok(blocked.every((value) => Math.abs(value) <= 1e-9));
+    // A unilateral non-pin row in the same or earlier rank must not be
+    // frozen when moving further inside its feasible half-space.
+    const slack = () => constraints().map((rank, i) => i === 0
+      ? [...rank, {
+          change: Float64Array.of(1, 0, 0, 0, 0, 0), least: -Infinity, most: 0.001,
+          weight: 1, sharpness: 0, statement: -1, speed: null, behind: [null, null] as const,
+        }]
+      : rank);
+    const slipped = holdVelocity(problem, state, rates, 1e-9, slack);
+    assert.ok(slipped.every((value) => Math.abs(value) <= 1e-9));
+  });
+
+  test("an unmovable yaw miss in the same rank does not hide a solvable slide or blow up its rate", () => {
+    for (const [most, expectedQ, expectedRate] of [[1, 0.7204, -0.472], [0.7, 0.7, 0]] as const) {
+      const slider = drawChain("drive", [{
+        length: 0.25,
+        motion: { type: "axes", axes: [{
+          id: "reach", motion: "slide", direction: { x: 0, y: -1, z: 0 },
+          range: { least: 0.1, most }, rest: Math.min(most, 0.7168), speed: 5, acceleration: 100,
+        }] },
+      }]);
+      const given = stateBodies({
+        bodies: [
+          { rig: slider, fixed: true, place: { position: { x: 0, y: 0.4704, z: 0 }, rotation: { x: -4.4e-32, y: 4.5e-16, z: -5.8e-32, w: -1 } } },
+          { rig: createBlockRig({ id: "ground", half, mass: null, sites: [] }), fixed: true },
+        ],
+        statements: [{
+          type: "relation", id: "pad", a: onBody("ground"), b: onBody("drive", "tip"), meet: "frames",
+          during: { type: "interval", from: atMoment("start"), to: null }, hold: {},
+        }],
+        tolerance: { distance: 0.001 },
+      });
+      const zero = TRIAL_ORIGIN.position;
+      const near = {
+        bodies: given.pose.bodies.map((one, index) => ({
+          ...one,
+          velocity: { linear: { x: 0, y: index === 0 ? -0.472 : 0, z: 0 }, angular: zero },
+          rates: new Float64Array(one.values.length),
+        })),
+      };
+      const solved = AutoMovieKinematicsPoseSolve.solve(askPose(given, { near, rounds: 20 }));
+      assert.ok(solved.success);
+      const body = solved.value.pose.bodies[0]!;
+      // Tip stands at y = 0.4704 + 0.25 - q = 0 => q = 0.7204, rate = vy = -0.472.
+      // When clamped at 0.7, the orthogonal roundoff rows must not blow up the rate.
+      assert.ok(Math.abs(body.values[0]! - expectedQ) <= 0.001, `most=${most} q=${body.values[0]}`);
+      assert.ok(Math.abs(body.rates![0]! - expectedRate) <= 1e-6, `most=${most} rate=${body.rates![0]}`);
+    }
   });
 
   test("opposing pins can fold a hinge inward from a stop without displacing the base", () => {

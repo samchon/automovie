@@ -155,6 +155,18 @@ function remainingSlope(
     if (kind === "turn" || kind === "spin")
       turn = Math.max(turn, Math.abs(amount));
   }
-  if (square <= RANKED_LIMITS.implied * RANKED_LIMITS.implied * size) return 0;
+  if (square <= RANKED_LIMITS.implied * RANKED_LIMITS.implied * size) {
+    // A row with negligible leverage even alone must still be softened so
+    // the ranked program cannot divide roundoff by a 1e-14 residual slope.
+    let ownTurn: number = 0;
+    for (let u = 0; u < freedoms.length; ++u) {
+      const kind = freedoms[u]!.kind;
+      if (kind === "turn" || kind === "spin")
+        ownTurn = Math.max(ownTurn, Math.abs(pull[u]!));
+    }
+    return ownTurn * ownTurn * sharpness > size * size
+      ? Math.sqrt(Math.max(0, (ownTurn * ownTurn * sharpness) / size - size))
+      : 0;
+  }
   return Math.sqrt(Math.max(0, turn * turn * sharpness / square - square));
 }

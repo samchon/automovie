@@ -32,6 +32,14 @@ test("a height row with a minute independent turn gives way even where its Gram 
   }
   assert.equal(give(0), null);
   assert.equal(give(30), null);
+  // A flat row spanned by stronger rows up to floating-point roundoff still
+  // has negligible leverage on its own and must soften instead of dividing
+  // roundoff in the ranked rate program.
+  const flat = yieldRates(
+    freedoms, [[first], [{ change: Float64Array.of(-4e-14, 0), sharpness: 400 }]],
+    null, null, Float64Array.of(1, 1), Uint8Array.of(1, 1),
+  );
+  assert.ok(flat && flat[0] === 0 && Math.abs(flat[1]! - 20) < 1e-9);
 });
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

@@ -1,3 +1,4 @@
+import type { IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -13,7 +14,7 @@ import { readState } from "./readState";
 import { stateProblem } from "./stateProblem";
 import { stepRanks } from "./stepRanks";
 
-test.each([-1, 1])("a ranked approach keeps the solid margin and scores the stated gap from side %i", (side) => {
+function approach(side: number, ranks: readonly number[]) {
   const sphere = {
     kind: "sphere" as const, id: "ball", material: "steel", radius: 0.0625, transform: TRIAL_ORIGIN,
   };
@@ -37,13 +38,13 @@ test.each([-1, 1])("a ranked approach keeps the solid margin and scores the stat
         place: { ...TRIAL_ORIGIN, position: { x: side * 0.140625, y: 0, z: 0 } },
       },
     ],
-    statements: [{
-      type: "goal", id: "close", rank: 1, when: { type: "moment", at: atMoment("start") },
+    statements: [...ranks.map((rank, index): IAutoMovieStagingStatement => ({
+      type: "goal", id: "close" + index, rank, when: { type: "moment", at: atMoment("start") },
       aim: {
         type: "measure", tolerance: 0.001, within: { most: 0 },
         measure: { type: "clearance", a: { bodies: ["slider"] }, b: { bodies: ["target"] } },
       },
-    }, {
+    })), {
       ...goalOnValue({
         id: "return", at: atMoment("start"), body: "slider",
         of: "joint-1", axis: "along", value: 0, spread: 0,
@@ -59,11 +60,39 @@ test.each([-1, 1])("a ranked approach keeps the solid margin and scores the stat
     solids: {
       ...prepared, slack: 0.0005,
       pairs: [
-        { pair, statement: staged.numbers.get("close")!, rank: 1 },
+        ...ranks.map((rank, index) => ({ pair, statement: staged.numbers.get("close" + index)!, rank })),
         { pair, statement: null, rank: 2 },
       ],
     },
   }));
+  return { problem, staged };
+}
+
+test.each([-1, 1])("a shared margin changes only earlier closing ranks from side %i", (side) => {
+  for (const ranks of [[1, 4], [4, 1], [1, 1], [2], [4]]) {
+    const { problem, staged } = approach(side, ranks);
+    const start = readState(problem, staged.pose);
+    const caps = start.rows.flat().filter(({ pair, upper }) => pair >= 0 && upper < 0);
+    assert.equal(caps.length, ranks.length);
+    const direct = caps.filter(({ directUpper }) => directUpper !== undefined);
+    assert.equal(direct.length, 1);
+    const margin = direct[0]!.directUpper!;
+    for (const row of caps) {
+      assert.equal(row.rankedUpper, ranks[row.pair]! < 2 ? margin : undefined);
+      assert.equal(row.upper, -0.015625 / 0.001);
+    }
+    if (!ranks.includes(1)) continue;
+    const trial = stepRanks(problem, start, 1, null);
+    assert.ok(trial.success);
+    const moved = readState(problem, movePose(problem, staged.pose, trial.value.step));
+    const gap = moved.rows[1]![0]!.value;
+    assert.ok(gap > 0 && gap <= 0.0001, JSON.stringify({ ranks, gap, side }));
+    assert.ok(Math.abs(trial.value.promised[1]!.most - gap / 0.001) <= 1e-12);
+  }
+});
+
+test.each([-1, 1])("a ranked approach keeps the solid margin and scores the stated gap from side %i", (side) => {
+  const { problem, staged } = approach(side, [1]);
   const start = readState(problem, staged.pose);
   const before = start.rows[1]![0]!;
   assert.equal(before.value, 0.015625);
