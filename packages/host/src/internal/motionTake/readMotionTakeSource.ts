@@ -150,8 +150,17 @@ export async function readMotionTakeSource(
   return { source, recipe, provenance, changes };
 }
 
-/** File digests associated with source modules already loaded by this process. */
+/**
+ * Digests of the source files as this process first loaded them.
+ *
+ * It mirrors Node's own module cache, which keeps the first module it loaded for
+ * the life of the process. A take read later in the process is therefore compared
+ * with what really runs.
+ */
 const LOADED_FILES: Map<string, string> = new Map();
 
-/** Installed dependency identities already used under each production root. */
+/**
+ * Versions of the installed packages as this process first loaded them, by
+ * production root and package. It mirrors Node's module cache as `LOADED_FILES` does.
+ */
 const LOADED_INSTALL: Map<string, string> = new Map();

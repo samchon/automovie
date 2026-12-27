@@ -1,4 +1,4 @@
-import { AutoMovieFilmFrameClock } from "@automovie/film";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieFilmFrameClock,
@@ -406,7 +406,7 @@ async function readClock(
     return null;
   const count: number = delivery.expected.frameCount;
   const timeBase: IAutoMovieDeliveryContentAudit.Ratio = video.start.timeBase;
-  const clock: IAutoMovieFilmFrameClock = new AutoMovieFilmFrameClock();
+  const clock: IAutoMovieFilmFrameClock = AutoMovieCompiler.statelessFilm().clock;
   const rate: IAutoMovieProductionFrameRate | null = clock.rate(
     delivery.expected.frameRate,
   ).value;

@@ -1,4 +1,4 @@
-import { AutoMovieFilmFrameClock } from "@automovie/film";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieFilmFrameClock,
@@ -152,7 +152,7 @@ export function createDeliveryVideoLog(
       };
 
     const clock: IAutoMovieFilmFrameClock =
-      sharedClock ?? new AutoMovieFilmFrameClock();
+      sharedClock ?? AutoMovieCompiler.statelessFilm().clock;
     const rate: IAutoMovieProductionFrameRate | null = clock.rate(
       expected.frameRate,
     ).value;
