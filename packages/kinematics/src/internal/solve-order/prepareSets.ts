@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { listUnknowns } from "../staging-reading/listUnknowns";
-import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { prepareWays } from "../staging-reading/prepareWays";
 import type { ISetReadings } from "./ISetReadings";
 import { prepareOrder } from "./prepareOrder";
@@ -22,7 +21,7 @@ export function prepareSets(
   reads: IAutoMovieResolvedReads,
 ): IPreparedSets {
   const { bodies } = staging;
-  const roots: Int32Array = numberUnknowns(staging);
+  const { roots } = reads;
   const fixed: ReadonlySet<number> = new Set<number>(
     bodies.flatMap((body, number: number): readonly number[] => (body.fixed ? [roots[number]!] : [])),
   );

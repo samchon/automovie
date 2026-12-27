@@ -27,6 +27,8 @@ test("a sum ties the coordinate that multiplies a term to the one that it multip
     };
     const roots: Int32Array = numberUnknowns(tied);
     assert.deepEqual(rigTies(tied, roots, 0)[0], {
+      by: "coupling",
+      reads: [first! + 1, second! + 1],
       unknowns: [first! + 1, second! + 1],
       moves: true,
     });
@@ -59,6 +61,7 @@ test("parts that stay apart or inside each other tie nothing, and a surface on a
       [{ ...site, id: "lower", link: 0 }, { ...site, id: "upper", link: body.rig.links.length - 1 }],
     );
     assert.equal(covered.length, plain.length + 1);
+    assert.equal(covered.at(-1)!.by, "surface");
     assert.equal(covered.at(-1)!.moves, false);
   }
 });

@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsValueOrder } from "../../services/AutoMovieKinematicsValueOrder";
-import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { prepareWays } from "../staging-reading/prepareWays";
 import type { IKeptUse } from "./IKeptUse";
 import { decidingStatements } from "./decidingStatements";
@@ -25,7 +24,7 @@ export function listKeptUses(
   { staging, schedule, reads }: AutoMovieKinematicsValueOrder.IProps,
 ): readonly IKeptUse[] {
   const { seconds } = schedule;
-  const roots: Int32Array = numberUnknowns(staging);
+  const { roots } = reads;
   const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
   const intervals: readonly (IAutoMovieMotionInterval | null)[] = listTimes(
     staging,
