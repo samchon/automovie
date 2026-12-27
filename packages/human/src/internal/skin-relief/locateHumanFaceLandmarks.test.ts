@@ -63,11 +63,21 @@ test("nose, chin and curve of the face are read from the wearer's own surface", 
       const v: number = wide * j + i;
       indices.push(v, v - 1, v - wide - 1, v, v - wide - 1, v - wide);
     }
+  // This vertex starts two triangles at the chin. Neither the nose nor the
+  // eyes should ask for its forward coordinate. The chin walks once per mm.
+  const chin: number = 3 * (60 * wide + 100);
+  const depth: number = positions[chin]!;
+  let reads: number = 0;
+  Object.defineProperty(positions, chin, { get: () => {
+    ++reads;
+    return depth;
+  } });
   const face: IHumanFaceLandmarks = locateHumanFaceLandmarks({
     bodyMesh: { positions, indices, normals: null, uvs: null, skin: null },
     restBones: eyes(0.06),
     mouth: { stomion: 1550, width: 24, upper: 8, lower: 9, subnasale: 1575, menton: [70, 1510] },
   })!;
+  assert.ok(reads > 0 && reads <= 6, `chin vertex reads ${reads}`);
   assert.ok(Math.abs(face.noseRoot[1] - 1622) < 1.5, `root ${face.noseRoot[1]}`);
   assert.ok(Math.abs(face.noseWing[0] - 17) < 1.5 && Math.abs(face.noseWing[1] - 1585) < 1.5, `wing ${face.noseWing.join()}`);
   assert.ok(Math.abs(face.chin[1] - 1525) < 1.5, `chin ${face.chin[1]}`);
