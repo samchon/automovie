@@ -42,7 +42,7 @@ describe("Standing, stepping into stance, single step, and foot tap of a person"
       statements: [
         AutoMovieMotionStance.still({ id: "before", from: STAGE_START, body: "a", lasts: startsAt }),
         AutoMovieMotionStance.into({
-          id: "stance", from: startsAt, stood: startsAt, body: "a",
+          id: "stance", from: startsAt, stood: startsAt, body: "a", still: 0.3,
           first: "left", left: { x: 0.1, z: 0.2 }, right: { x: -0.1, z: -0.15 },
           hips: { y: -0.05 }, chest: { z: 0.05 },
         }),
@@ -82,13 +82,13 @@ describe("Standing, stepping into stance, single step, and foot tap of a person"
     const toes = playActs({
       bodies: [body],
       statements: [AutoMovieMotionStance.tap({
-        id: "toes", from: STAGE_START, body: "a", side: "right", with: "toes", count: 2, cycle: 0.4, lifts: 0.045,
+        id: "toes", from: STAGE_START, body: "a", side: "right", with: "toes", count: 2, cycle: 0.4, still: 0.3, loads: 0.3, settles: 0.5, lifts: 0.045,
       })],
     });
     const sole = playActs({
       bodies: [body],
       statements: [AutoMovieMotionStance.tap({
-        id: "sole", from: STAGE_START, body: "a", side: "right", with: "sole", count: 2, cycle: 0.4, rests: 0.15, lifts: 0.15,
+        id: "sole", from: STAGE_START, body: "a", side: "right", with: "sole", count: 2, cycle: 0.4, rests: 0.15, still: 0.3, loads: 0.3, settles: 0.5, lifts: 0.15,
       })],
     });
     assert.ok(toes.second("toes/up0") < toes.second("toes/tap0") && toes.second("toes/tap0") < toes.second("toes/up1") && toes.second("toes/up1") < toes.second("toes/tap1"), "toes tap order");

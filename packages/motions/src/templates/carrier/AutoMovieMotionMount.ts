@@ -22,6 +22,7 @@ import { otherOf } from "../../internal/whole-body/otherOf";
 import { outOf } from "../../internal/whole-body/outOf";
 import { spreadsOf } from "../../internal/whole-body/spreadsOf";
 import { standsOn } from "../../internal/whole-body/standsOn";
+import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
@@ -84,15 +85,15 @@ export namespace AutoMovieMotionMount {
     readonly ahead: number;
   }
 
-  /** Beat durations of a mount, in seconds. */
+  /** Beat durations of a mount, counted from the beat before. */
   export interface IMountTimes {
-    readonly holds: number;
-    readonly steps?: number;
-    readonly rises?: number;
-    readonly behind: number;
-    readonly over: number;
-    readonly planted: number;
-    readonly seated: number;
+    readonly holds: AutoMovieMotionWhen;
+    readonly steps?: AutoMovieMotionWhen;
+    readonly rises?: AutoMovieMotionWhen;
+    readonly behind: AutoMovieMotionWhen;
+    readonly over: AutoMovieMotionWhen;
+    readonly planted: AutoMovieMotionWhen;
+    readonly seated: AutoMovieMotionWhen;
   }
 
   /** How a rider gets astride. */
@@ -197,14 +198,14 @@ export namespace AutoMovieMotionMount {
     );
   }
 
-  /** Beat durations of a dismount, in seconds. */
+  /** Beat durations of a dismount, counted from the beat before. */
   export interface IDismountTimes {
-    readonly rises: number;
-    readonly over: number;
-    readonly behind: number;
-    readonly down: number;
-    readonly lands?: number;
-    readonly stands: number;
+    readonly rises: AutoMovieMotionWhen;
+    readonly over: AutoMovieMotionWhen;
+    readonly behind: AutoMovieMotionWhen;
+    readonly down: AutoMovieMotionWhen;
+    readonly lands?: AutoMovieMotionWhen;
+    readonly stands: AutoMovieMotionWhen;
   }
 
   /** Landing places beside the seat, in legs. */

@@ -79,6 +79,9 @@ export namespace AutoMovieMotionStance {
       Partial<AutoMovieMotionWalk.IStood> {
     readonly body: IAutoMovieMotionBody;
 
+    /** Duration of standing before stepping into the stance, counted from the begin. */
+    readonly still: AutoMovieMotionWhen;
+
     /** Where the hips are in the stance, to the left, up and ahead. Where they were when absent. */
     readonly hips?: NonNullable<stanceWays.IPose["hips"]>;
 
@@ -93,7 +96,7 @@ export namespace AutoMovieMotionStance {
    *   feet, `stance` and `end`.
    */
   export function into(
-    { body, left, right, first, hips = {}, chest, stood, ...start }: IInto,
+    { body, still: waits, left, right, first, hips = {}, chest, stood, ...start }: IInto,
   ): IAutoMovieStagingGroup {
     const who = { body, stood: stood ?? start.from };
     const { positions, contacts, on, balanced } = stanceWays(who).into({
@@ -104,7 +107,7 @@ export namespace AutoMovieMotionStance {
     });
     return AutoMovieMotionPassage.course({
       ...start,
-      beats: [beat("still", 0.3), ...beatsOf(who, positions)],
+      beats: [beat("still", waits), ...beatsOf(who, positions)],
       contacts: [...contacts, ...on(null)],
       balanced: [
         ...balanced,
@@ -145,32 +148,42 @@ export namespace AutoMovieMotionStance {
     });
   }
 
-  /** A foot that beats the ground where it stands. */
-  export interface ITap
+  /** Shared fields of a foot that beats the ground where it stands. */
+  export interface ITapBase
     extends IAutoMovieMotionStart, Partial<AutoMovieMotionWalk.IStood> {
     readonly body: IAutoMovieMotionBody;
 
     /** The foot that beats. The weight goes over to the other one. */
     readonly side: AutoMovieBodySide;
 
-    /** The toes over a heel that stays, as in impatience, or the whole foot, as in rage and in a cold. */
-    readonly with: "toes" | "sole";
-
     /** How often, and the seconds of one beat up and down. */
     readonly count: number;
     readonly cycle: number;
 
-    /** Seconds for which a sole stays down after each beat. 0.12 when absent. */
-    readonly rests?: number;
-
-    /** Seconds of standing, until the weight is over, and until it is back. */
-    readonly still?: number;
-    readonly loads?: number;
-    readonly settles?: number;
+    /** Durations of standing, until the weight is over, and until it is back, each counted from the beat before. */
+    readonly still: AutoMovieMotionWhen;
+    readonly loads: AutoMovieMotionWhen;
+    readonly settles: AutoMovieMotionWhen;
 
     /** Legs by which it is lifted. */
-    readonly lifts?: number;
+    readonly lifts: number;
   }
+
+  /** A foot tapping with the toes over a grounded heel. */
+  export interface ITapToes extends ITapBase {
+    readonly with: "toes";
+  }
+
+  /** A whole foot stamping or tapping the ground, resting between beats. */
+  export interface ITapSole extends ITapBase {
+    readonly with: "sole";
+
+    /** Seconds for which the sole stays down after each beat. */
+    readonly rests: number;
+  }
+
+  /** A foot that beats the ground where it stands. */
+  export type ITap = ITapToes | ITapSole;
 
   /**
    * Beat the ground with one foot.
@@ -180,8 +193,9 @@ export namespace AutoMovieMotionStance {
    */
   export function tap(props: ITap): IAutoMovieStagingGroup {
     const { location } = props;
+    const rests: number | undefined = props.with === "sole" ? props.rests : undefined;
     return act(props, (
-      { body, side, with: by, count, cycle, rests = 0.12, still: waits = 0.3, loads = 0.3, settles = 0.5, lifts, stood = at("begin") },
+      { body, side, with: by, count, cycle, still: waits, loads, settles, lifts, stood = at("begin") },
     ) => {
       const { hipsAt, massOver, footRaised, footing } = standsOn({ body, stood });
       const { leg, legs } = limbsOf(body);
@@ -189,7 +203,7 @@ export namespace AutoMovieMotionStance {
       const other: AutoMovieBodySide = otherOf(side);
       const over = { root: hipsAt({ x: null, y: null, z: null }), named: [massOver(toes ? { [`${other}Sole`]: 0.75, [`${side}Heel`]: 0.25 } : { [`${other}Sole`]: 1 })] };
       const half = sum({ value: cycle, factor: 0.5 });
-      const whole = toes ? sum(cycle) : sum(cycle, rests);
+      const whole = toes ? sum(cycle) : sum(cycle, rests!);
       // The joint between foot and toes rises with the whole foot. The toes alone cannot lift it.
       const ball = onPart(body, `${side}Toes`);
       const raised = (y: number) => ({ frame: ball, in: held(ball, stood), place: legs({ y }), spread: { distance: leg(0.011), angle: 10 } });
@@ -198,9 +212,9 @@ export namespace AutoMovieMotionStance {
         part,
       ) => `${side}${part}`);
       const pass: readonly AutoMovieMotionPassage.IRepeat.IPosition[] = toes
-        ? [{ name: "up", share: half, of: whole, root: null, named: [raised(lifts ?? 0.038)], bends: [] }, { name: "tap", share: 1, root: null, named: [raised(0)], bends: [] }]
+        ? [{ name: "up", share: half, of: whole, root: null, named: [raised(lifts)], bends: [] }, { name: "tap", share: 1, root: null, named: [raised(0)], bends: [] }]
         : [
-            { name: "up", share: half, of: whole, root: null, named: [footRaised(side, legs({ x: 0, y: lifts ?? 0.19, z: 0 }))], bends: [] },
+            { name: "up", share: half, of: whole, root: null, named: [footRaised(side, legs({ x: 0, y: lifts, z: 0 }))], bends: [] },
             { name: "tap", share: sum(cycle), of: whole, root: null, named: [], bends: [] },
             { name: "rested", share: 1, ...over, bends: [] },
           ];

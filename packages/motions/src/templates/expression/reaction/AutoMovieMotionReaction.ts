@@ -152,10 +152,10 @@ export namespace AutoMovieMotionReaction {
      */
     readonly steps: readonly [IStep, ...IStep[]];
 
-    /** Seconds until the first foot leaves, of half a step, and until the body stands quietly. */
-    readonly tips: number;
-    readonly swings: number;
-    readonly settles: number;
+    /** When the first foot leaves, half a step, and until the body stands quietly, each counted from the beat before. */
+    readonly tips: AutoMovieMotionWhen;
+    readonly swings: AutoMovieMotionWhen;
+    readonly settles: AutoMovieMotionWhen;
 
     /** Share of the first step by which the centre of mass tips before the foot leaves. */
     readonly tipShare: number;
@@ -221,18 +221,18 @@ export namespace AutoMovieMotionReaction {
   /** Authored beat durations and leans of a fall onto the back. */
   export interface IBackFall {
     readonly onto: "back";
-    readonly seated: number;
-    readonly rolls: number;
-    readonly supine: number;
+    readonly seated: AutoMovieMotionWhen;
+    readonly rolls: AutoMovieMotionWhen;
+    readonly supine: AutoMovieMotionWhen;
     readonly rollLean: number;
   }
 
   /** Authored beat durations, leans, bends, and knee/palm places of a fall onto the front. */
   export interface IFrontFall {
     readonly onto: "front";
-    readonly kneels: number;
-    readonly braced: number;
-    readonly prone: number;
+    readonly kneels: AutoMovieMotionWhen;
+    readonly braced: AutoMovieMotionWhen;
+    readonly prone: AutoMovieMotionWhen;
     readonly kneelLean: number;
     readonly kneelHip: number;
     readonly braceLean: number;
@@ -306,8 +306,8 @@ export namespace AutoMovieMotionReaction {
     /** When it stood where its places are counted from. The begin when absent. */
     readonly stood?: IAutoMovieInstantReference;
 
-    /** Seconds from the begin until the body answers. */
-    readonly notices: number;
+    /** When the body answers, counted from the begin. */
+    readonly notices: AutoMovieMotionWhen;
   }
 }
 

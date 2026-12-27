@@ -37,7 +37,7 @@ function braces(kind: "push" | "impact"): IStagedCase {
     // The hands are there with the foot.
     back: null, strokes: [{ arrives: 0.95, lasts: 1.5, hands }],
     stands: () => [AutoMovieMotionStance.into({
-      id: "set", location: here(), from: STAGE_START, body: "a", right: limbs.legs({ x: -0.05, z: -0.42 }), hips: limbs.legs({ y: -0.09, z: -0.18 }), chest: limbs.legs({ z: kind === "push" ? 0 : -0.07 }),
+      id: "set", location: here(), from: STAGE_START, body: "a", still: 0.3, right: limbs.legs({ x: -0.05, z: -0.42 }), hips: limbs.legs({ y: -0.09, z: -0.18 }), chest: limbs.legs({ z: kind === "push" ? 0 : -0.07 }),
     })],
     also: [seen.moved("rightSole", "gesture/begin", "set/stance", { least: limbs.leg(0.33) }), seen.moved(onPart("a"), "gesture/begin", "set/stance", { most: limbs.leg(-0.044) }, AXES.up)],
   });

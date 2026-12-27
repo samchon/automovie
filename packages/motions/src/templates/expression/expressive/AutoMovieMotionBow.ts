@@ -24,6 +24,7 @@ import { otherOf } from "../../../internal/whole-body/otherOf";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { standsOn } from "../../../internal/whole-body/standsOn";
+import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
@@ -37,13 +38,13 @@ export namespace AutoMovieMotionBow {
     extends IAutoMovieMotionStart, Partial<AutoMovieMotionWalk.IStood> {
     readonly body: IAutoMovieMotionBody;
 
-    /** Seconds of standing before. */
-    readonly still: number;
+    /** When standing before ends, counted from the begin. */
+    readonly still: AutoMovieMotionWhen;
 
-    /** Seconds down, there and up. */
-    readonly lowers: number;
-    readonly stays: number;
-    readonly rises: number;
+    /** Durations down, there and up, each counted from the beat before. */
+    readonly lowers: AutoMovieMotionWhen;
+    readonly stays: AutoMovieMotionWhen;
+    readonly rises: AutoMovieMotionWhen;
   }
 
   /** A trunk that leans over the hips. */
@@ -105,15 +106,15 @@ export namespace AutoMovieMotionBow {
     /** Legs by which the hips sink. */
     readonly sinks: number;
 
-    /** Seconds of the step behind, and of the one back. */
-    readonly steps: number;
+    /** Duration of the step behind, and of the one back. */
+    readonly steps: AutoMovieMotionWhen;
 
     /** Legs by which the foot goes back, and over to the other side. */
     readonly back: number;
     readonly across: number;
 
-    /** Seconds of settling after the foot comes home. */
-    readonly settles: number;
+    /** Duration of settling after the foot comes home. */
+    readonly settles: AutoMovieMotionWhen;
   }
 
   /**

@@ -28,6 +28,7 @@ const BOTH = {
   id: "jumps", from: STAGE_START, body: "a", still: 0.2, sinks: 0.3, pushes: 0.25, flight: 0.36, ahead: 0.4,
   low: { hips: { y: -0.2, z: -0.1 }, chest: { z: 0.04 } },
   absorbed: { hips: { y: -0.18, z: -0.12 }, chest: { z: 0.03 } },
+  absorbs: 0.3, stands: 0.5,
 } as const;
 
 /** Off the right foot after a step onto it. */
@@ -35,7 +36,8 @@ const ONE = {
   id: "hop", from: STAGE_START, body: "a", still: 0.3, sinks: 0.14, pushes: 0.3, flight: 0.4, ahead: 0.5,
   low: { hips: { y: -0.215, z: -0.054 }, chest: { z: 0.0455 } },
   absorbed: { hips: { y: -0.215, z: -0.15 }, chest: { z: 0.032 } },
-  step: { free: "left", z: 0.4 },
+  absorbs: 0.3, stands: 0.5,
+  step: { free: "left", z: 0.4, loads: 0.35, passes: 0.18, plants: 0.17, lift: 0.11, airBends: { hip: 90, knee: 90 } },
 } as const;
 
 test("a one-foot jump shifts mass over the bearing feet and bends the airborne leg against the hips", (): void => {
