@@ -39,17 +39,6 @@ export function createMascaraWand(
   const brushRadius = scaled(0.5, quantity<Dimension>("brushDiameter"));
   const belly = scaled(widest, brushLength);
   const restSpan = sum<Dimension>(stemLength, belly);
-  const cosTilt = {
-    function: "cos" as const,
-    of: {
-      function: "atan" as const,
-      of: {
-        operator: "/" as const,
-        left: difference<Dimension>(brushRadius, capRadius),
-        right: restSpan,
-      },
-    },
-  };
   const head = {
     type: "loft",
     outer: [
@@ -200,17 +189,11 @@ export function createMascaraWand(
         // the one's radius to the other's.
         parent: {
           part: null,
-          offset: { y: { operator: "*", left: capRadius, right: cosTilt } },
+          offset: { y: capRadius },
           facing: {
             out: { x: 0, y: 1, z: 0 },
             along: {
-              to: {
-                part: null,
-                offset: {
-                  y: { operator: "*", left: brushRadius, right: cosTilt },
-                  z: { operator: "*", left: restSpan, right: cosTilt },
-                },
-              },
+              to: { part: null, offset: { y: brushRadius, z: restSpan } },
             },
           },
         },

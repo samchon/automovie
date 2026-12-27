@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -37,17 +36,6 @@ export function createMakeupBrush(
   const buttRadius = scaled(0.5, quantity<Dimension>("buttDiameter"));
   const belly = quantity<Dimension>("bristleBelly");
   const restSpan = sum<Dimension>(sum(handleLength, ferruleLength), belly);
-  const cosTilt = {
-    function: "cos" as const,
-    of: {
-      function: "atan" as const,
-      of: {
-        operator: "/" as const,
-        left: difference<Dimension>(bristleRadius, buttRadius),
-        right: restSpan,
-      },
-    },
-  };
   const head = {
     type: "loft",
     outer: [
@@ -169,17 +157,11 @@ export function createMakeupBrush(
         // from the one's radius to the other's.
         parent: {
           part: null,
-          offset: { y: { operator: "*", left: buttRadius, right: cosTilt } },
+          offset: { y: buttRadius },
           facing: {
             out: { x: 0, y: 1, z: 0 },
             along: {
-              to: {
-                part: null,
-                offset: {
-                  y: { operator: "*", left: bristleRadius, right: cosTilt },
-                  z: { operator: "*", left: restSpan, right: cosTilt },
-                },
-              },
+              to: { part: null, offset: { y: bristleRadius, z: restSpan } },
             },
           },
         },
