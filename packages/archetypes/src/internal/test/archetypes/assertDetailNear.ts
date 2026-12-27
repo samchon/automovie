@@ -40,6 +40,9 @@ export function assertDetailNear<Id extends string, D extends string>(
     assert.ok(copies.length, name);
     return copies;
   });
+  for (const { pairs } of high.mirrors ?? [])
+    for (const [source, image] of Object.entries(pairs))
+      if (names.includes(source) && published.has(image)) names.push(image);
   assert.deepEqual([...new Set(names)].sort(), [...parts].sort());
   const before = drawnPoints(create({}));
   const after = drawnPoints(high);
