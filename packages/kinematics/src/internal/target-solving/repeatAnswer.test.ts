@@ -124,6 +124,31 @@ test.each([
   assert.deepEqual([found.answers, found.rounds], [answer.answers, 0]);
 });
 
+test("a pass from a different source cannot hide an earlier exact answer", () => {
+  const timed = stage(REACHES);
+  const holds = numberOf(timed, "holds");
+  const part = { unknowns: [FINGER], statements: Int32Array.of(holds), after: new Int32Array() };
+  const near = {
+    bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0, 0, 0, 0), velocity: null, rates: null }],
+  };
+  const pose = { bodies: [{ ...near.bodies[0]!, values: Float64Array.of(0, 0, STOP, 0) }] };
+  const answer: AutoMovieKinematicsPoseSolve.ISolved = {
+    pose, limits: [], rounds: 7, stopped: "settled", eased: true,
+    answers: [{ statement: holds, pair: -1, part: null, outcome: { type: "met", remains: { value: 0, unit: "m" }, by: "samples" } }],
+  };
+  const first: IPosedTarget = {
+    second: 1, statements: [holds], open: [FINGER], roots: [], laid: [FINGER], near, starts: () => "rest",
+    knot: { second: 1, pose, asked: [part], parts: [answer] },
+  };
+  const middle: IPosedTarget = { ...first, second: 1.5, starts: () => "given", knot: { ...first.knot, second: 1.5 } };
+  const request = { pieces: [], part, second: 2, near, starts: () => "rest" as const, solids: null };
+  assert.equal(repeatAnswer(timed, request, [middle]), null);
+  for (const order of [[first, middle], [middle, first]])
+    assert.deepEqual(repeatAnswer(timed, request, order), { ...answer, rounds: 0 });
+  const changed = { ...first, near: { bodies: [{ ...near.bodies[0]!, values: Float64Array.of(0, 0, 0.01, 0) }] } };
+  assert.equal(repeatAnswer(timed, request, [changed, middle]), null);
+});
+
 interface ICase {
   readonly name: string;
   readonly aim?: IAutoMovieStagingGoal["aim"];

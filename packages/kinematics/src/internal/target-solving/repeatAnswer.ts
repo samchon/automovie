@@ -13,6 +13,7 @@ import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovie
 import { directionsBetween } from "../frame-moving/directionsBetween";
 import { relativeTo } from "../frame-moving/relativeTo";
 import { bodyOfLink } from "../frame-owners/bodyOfLink";
+import { sameContent } from "../frame-reading/sameContent";
 import { isCoupled } from "../joint-keeping/isCoupled";
 import type { ITimed } from "../leg-solving/ITimed";
 import { isSamePose } from "../piece-joining/isSamePose";
@@ -62,37 +63,63 @@ export function repeatAnswer(
   if (start === undefined || start.rates !== null || start.velocity !== null) return null;
   if (coordinates.some((one) => rig.coordinates[one]!.link < 1 || isCoupled(rig, one))) return null;
 
-  let before: IPosedTarget | undefined;
-  let answer: AutoMovieKinematicsPoseSolve.ISolved | undefined;
-  let answers: AutoMovieKinematicsPoseSolve.ISolved["answers"] = [];
+  let latest: IPosedTarget | undefined;
+  let at = -1;
   for (const one of answered) {
-    if (one.second >= second || (before !== undefined && one.second < before.second)) continue;
-    const index: number = one.knot.asked.findIndex(isSamePart);
-    if (index === -1) continue;
-    [before, answer] = [one, one.knot.parts[index]];
-    answers = renumber(one.knot.asked[index]!, answer?.answers ?? []);
+    if (one.second >= second || (latest && one.second < latest.second)) continue;
+    const index = one.knot.asked.findIndex(isSamePart);
+    if (index < 0) continue;
+    latest = one;
+    at = index;
   }
-  const found: IAutoMovieResolvedPose.IBody | undefined = answer && bodyIn(answer.pose, body);
-  if (before === undefined || answer === undefined || found === undefined || found.rates !== null) return null;
-  const { second: then, near: begun, starts: startsThen, knot: { pose: stood } } = before;
-  const from: IAutoMovieResolvedPose.IBody | undefined = bodyIn(begun, body);
-  const isMet: boolean = answer.answers.every(({ outcome }) => outcome.type === "met");
-  // What stands against a miss is named by the statements of its own time.
-  if (!isMet && answers !== answer.answers) return null;
-  const stays = (one: number): boolean => isMet && starts(body, one) !== "rest" && isNear(one, found.values[one]);
-  if (!coordinates.every((one) =>
-    (starts(body, one) === startsThen(body, one) && isNear(one, from?.values[one])) || stays(one))) return null;
+  if (!latest) return null;
+  const recent = take(latest, at, false);
+  if (recent || answered.length === 1) return recent;
 
-  const values: Float64Array = start.values.slice();
-  for (const one of coordinates) values[one] = found.values[one]!;
-  const own: IAutoMovieResolvedPose.IBody = { ...start, values };
-  const now: IAutoMovieResolvedPose = { bodies: near.bodies.map((one) => (one === start ? own : one)) };
-  const statements: readonly number[] = Array.from(part.statements);
-  const isDistances: boolean = statements.every(isDistance);
-  const isSame: boolean = isDistances ? isCarriedAlong() : isStill();
-  if (!isSame && !(isDistances && coordinates.every(stays) && statements.every((one) => isGoalMet(timed, pieces, one, now, second))))
-    return null;
-  return isClear(isSame) ? { ...answer, answers, pose: { bodies: [own] }, rounds: 0 } : null;
+  // An intervening pass may have started elsewhere. Only try earlier answers
+  // from exactly this pose and source, most recent first (last wins a tie).
+  const earlier: { target: IPosedTarget; index: number }[] = [];
+  for (const target of answered) {
+    if (target === latest || target.second >= second) continue;
+    const index = target.knot.asked.findIndex(isSamePart);
+    if (index < 0 || !sameContent(near, target.near)) continue;
+    if (coordinates.every((one) => starts(body, one) === target.starts(body, one)))
+      earlier.push({ target, index });
+  }
+  earlier.sort((a, b) => a.target.second - b.target.second);
+  for (let i = earlier.length - 1; i >= 0; --i) {
+    const { target, index } = earlier[i]!;
+    const result = take(target, index, true);
+    if (result) return result;
+  }
+  return null;
+
+  function take(before: IPosedTarget, index: number, earlier: boolean): AutoMovieKinematicsPoseSolve.ISolved | null {
+    const answer = before.knot.parts[index];
+    if (!answer) return null;
+    const found = bodyIn(answer.pose, body);
+    if (!found || found.rates !== null || (earlier && found.velocity !== null)) return null;
+    const answers = renumber(before.knot.asked[index]!, answer.answers);
+    const { second: then, near: begun, starts: startsThen, knot: { pose: stood } } = before;
+    const from: IAutoMovieResolvedPose.IBody | undefined = bodyIn(begun, body);
+    const isMet: boolean = answer.answers.every(({ outcome }) => outcome.type === "met");
+    // What stands against a miss is named by the statements of its own time.
+    if (!isMet && (earlier || answers !== answer.answers)) return null;
+    const stays = (one: number): boolean => isMet && starts(body, one) !== "rest" && isNear(one, found.values[one]);
+    if (!coordinates.every((one) =>
+      (starts(body, one) === startsThen(body, one) && isNear(one, from?.values[one])) || stays(one))) return null;
+
+    const values: Float64Array = start!.values.slice();
+    for (const one of coordinates) values[one] = found.values[one]!;
+    const own: IAutoMovieResolvedPose.IBody = { ...start!, values };
+    const now: IAutoMovieResolvedPose = { bodies: near.bodies.map((one) => (one === start ? own : one)) };
+    const statements: readonly number[] = Array.from(part.statements);
+    const isDistances: boolean = statements.every(isDistance);
+    const isSame: boolean = isDistances ? isCarriedAlong(now, stood) : isStill(now, stood);
+    if (!isSame && !(isDistances && coordinates.every(stays) && statements.every((one) => isGoalMet(timed, pieces, one, now, second))))
+      return null;
+    return isClear(isSame && !earlier, now, then) ? { ...answer, answers, pose: { bodies: [own] }, rounds: 0 } : null;
+  }
 
   /** The answers under the numbers of the statements that ask now. */
   function renumber(
@@ -128,14 +155,14 @@ export function repeatAnswer(
   }
 
   /** Whether all that is read stands in the world where it stood, beside the joints themselves. */
-  function isStill(): boolean {
+  function isStill(now: IAutoMovieResolvedPose, stood: IAutoMovieResolvedPose): boolean {
     const read: ReadonlySet<number> = new Set(Array.from(part.statements).flatMap((index) =>
       reads.statements[index]!.unknowns.map((one) => one.body)));
     return isSamePose(staging, { bodies: now.bodies.filter((one) => read.has(one.body)) }, stood);
   }
 
   /** Whether each solid of the distances stands to the link that bears the joints as it stood. */
-  function isCarriedAlong(): boolean {
+  function isCarriedAlong(now: IAutoMovieResolvedPose, stood: IAutoMovieResolvedPose): boolean {
     if (solids === null) return false;
     const bearer: number = bearerOf();
     const links: ReadonlySet<number> = new Set(solids.solids.pairs.flatMap(({ pair, statement }) =>
@@ -171,7 +198,7 @@ export function repeatAnswer(
    *
    * @param isSame Whether what was kept then stands as it stood.
    */
-  function isClear(isSame: boolean): boolean {
+  function isClear(isSame: boolean, now: IAutoMovieResolvedPose, then: number): boolean {
     if (solids === null) return true;
     const { solids: { bodies, pairs, slack }, first } = solids;
     const fresh = pairs.filter(({ statement }) => {
