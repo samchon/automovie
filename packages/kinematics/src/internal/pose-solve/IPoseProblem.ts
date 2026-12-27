@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { IComfortPart } from "../motion-measuring/IComfortPart";
+import type { ICoverMeasure } from "../rig-asking/ICoverMeasure";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IMeasuringGround } from "../statement-measuring/IMeasuringGround";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
@@ -192,6 +193,9 @@ export namespace IPoseProblem {
 
     /** The frames and what holds between them. */
     readonly ask: Extract<StatementAsk, { readonly type: "hold" }>;
+
+    /** Complete surface test in the two link frames, including interiors and round sides. */
+    readonly cover?: ICoverMeasure;
 
     /** The outline of `a` in its own plane that `b` may not leave, or `null` where there is none. */
     readonly outline: readonly (readonly [x: number, z: number])[] | null;
