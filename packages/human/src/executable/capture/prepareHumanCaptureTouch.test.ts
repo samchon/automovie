@@ -1,11 +1,14 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryRotationOperations,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanInput,
+  IAutoMovieQuaternion,
   IAutoMovieRigPose,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -42,7 +45,11 @@ function siteOf(values: readonly IAutoMovieRigPose.IValue[], id: string): Return
   return siteOn(RigPose.linkBones(poser.rig, poser.pose({ root: null, values }).frames), id);
 }
 
-function siteOn(bones: ReturnType<typeof RigPose.linkBones>, id: string): { readonly point: IAutoMovieVector3; readonly normal: IAutoMovieVector3 } {
+function siteOn(bones: ReturnType<typeof RigPose.linkBones>, id: string): {
+  readonly point: IAutoMovieVector3;
+  readonly normal: IAutoMovieVector3;
+  readonly rotation: IAutoMovieQuaternion;
+} {
   const { on } = sites!.find((site) => site.id === id)!;
   assert.ok(on.type === "link");
   const { worldPosition, worldRotation } = bones
@@ -50,6 +57,7 @@ function siteOn(bones: ReturnType<typeof RigPose.linkBones>, id: string): { read
   return {
     point: V.add(worldPosition, Q.rotateVector(worldRotation, on.frame.position)),
     normal: Q.rotateVector(worldRotation, Q.rotateVector(on.frame.rotation, { x: 0, y: 1, z: 0 })),
+    rotation: Q.multiply(worldRotation, on.frame.rotation),
   };
 }
 
@@ -87,7 +95,14 @@ test("a palm lies on the cheek and on the chest of its own body, face to face", 
       const gap: number = V.distance(on.point, by.point);
       const facing: number = V.dot(on.normal, by.normal);
       if (gap <= NEAR && facing < 0) continue;
-      missed.push(`${stage} ${shown.by} is ${gap} m from ${shown.on} (normal product ${facing})`);
+      // The relation measures the palm after a half turn about its Z, in the other site's frame.
+      const inverse = Q.inverse(on.rotation);
+      const { x, y, z } = Q.rotateVector(inverse, V.subtract(by.point, on.point));
+      const palm = Q.multiply(by.rotation, { x: 0, y: 0, z: 1, w: 0 });
+      const turn = AutoMovieGeometryRotationOperations.rotationVectorLog(Q.multiply(inverse, palm));
+      const degrees = [turn.x, turn.y, turn.z].map((radians) => AutoMovieGeometryMath.degrees(radians));
+      missed.push(`${stage} ${shown.by} is ${gap} m from ${shown.on} (normal product ${facing}), ` +
+        `local xyz (${x}, ${y}, ${z}) m, rotation vector (${degrees.join(", ")}) degrees`);
     }
   }
   assert.deepEqual(missed, []);
