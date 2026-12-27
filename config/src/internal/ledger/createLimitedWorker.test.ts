@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type {
   PoolOptions,
   PoolWorker,
@@ -246,12 +246,29 @@ describe("a worker with a limit for each file", () => {
     assert.deepEqual(processes.map(played), [[FIRST, LAST]]);
   });
 
-  test("plays no further file of a cancelled run", async (): Promise<void> => {
-    const { processes, end, cancel }: IScene = await play([HANGS, LAST]);
-    await new Promise((resolve: (value: void) => void): void => void setTimeout(resolve, LIMIT / 2));
-    cancel();
-    await end;
-    assert.deepEqual(processes.map(played), [[HANGS], []]);
+  test.each([false, true])("plays no further file of a cancelled run with a named step %s", async (named): Promise<void> => {
+    vi.useFakeTimers();
+    try {
+      const { worker, processes, end, cancel, stops, open }: IScene = await play(
+        [HANGS, LAST], undefined, named ? { id: "case", passes: true } : undefined,
+      );
+      let finished: number = 0;
+      worker.on("message", (response: WorkerResponse): void => {
+        if (response.type === "testfileFinished") ++finished;
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      assert.deepEqual(processes.map(played), [[HANGS]]);
+      cancel();
+      await vi.runAllTimersAsync();
+      assert.deepEqual(processes.map(played), [[HANGS], []]);
+      assert.deepEqual(stops, [HANGS]);
+      assert.deepEqual(open, [[named ? "a case" : undefined, false]]);
+      assert.equal(finished, 1);
+      assert.equal(messages(await end).length, 1);
+      await worker.stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("handles sequential single-file runs with timeout replacement as fileParallelism dispatches them", async (): Promise<void> => {
