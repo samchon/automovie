@@ -54,4 +54,20 @@ export interface IAutoMovieStagingGroup extends IAutoMovieCompilerNode {
    * in the group first and then outside, as any other.
    */
   readonly until?: IAutoMovieInstantReference;
+
+  /**
+   * When `true`, this group keeps its own id path and local declarations but does
+   * not count as a scope hop for `outer` wrappers inside it. Absent or `false`,
+   * the group counts as one scope.
+   */
+  readonly transparent?: boolean;
+
+  /**
+   * Number of enclosing scopes to skip after searching this group's own declared
+   * statements before continuing outward. Absent, 0.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  readonly outer?: number;
 }

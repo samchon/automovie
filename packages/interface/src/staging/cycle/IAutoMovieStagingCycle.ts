@@ -61,6 +61,19 @@ export namespace IAutoMovieStagingCycle {
 
     /** Symmetries through which the group is read, by the body they belong to. */
     readonly symmetries?: readonly IAutoMovieStagingCycle.ISymmetry[];
+
+    /**
+     * Statements active before this member's first pass begins, spanning from the
+     * cycle's start to pass 0 of this member. Omitted automatically when `phase` is 0.
+     */
+    readonly before?: readonly IAutoMovieStagingStatement[];
+
+    /**
+     * Statements active after this member's last pass ends, spanning from the end of
+     * this member's final pass to the end of the cycle. Omitted automatically when
+     * this member ends at the cycle's end.
+     */
+    readonly after?: readonly IAutoMovieStagingStatement[];
   }
 
   /** A symmetry of one body's rig. */

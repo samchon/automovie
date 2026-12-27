@@ -58,6 +58,15 @@ export interface IAutoMovieStagingRelation
   readonly hold?: IAutoMovieDirections;
 
   /**
+   * Number of enclosing scopes to leave before resolving moment references
+   * carried inside `hold` (such as `kept.at`). Absent, 0.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  readonly holdOuter?: number;
+
+  /**
    * How it begins. Absent, both frames have already met with equal speeds, and
    * a difference beyond the tolerance is reported.
    */
@@ -106,8 +115,45 @@ export interface IAutoMovieStagingRelation
 
   /** Its own tolerance. An absent member is the staging's. */
   readonly tolerance?: IAutoMovieStagingTolerance;
+
+  /**
+   * Sub-intervals within `during` during which this relation does not hold.
+   *
+   * The compiler splits `during` into the complementary active spans between
+   * these exclusions, applying `begin` and `end` at each exclusion boundary.
+   * Inside a cycle, an exclusion whose `to` lies in the next pass wraps across
+   * the pass boundary. Absent or empty, the relation holds continuously across
+   * `during`.
+   */
+  readonly except?: readonly IAutoMovieStagingInterval[];
+
+  /**
+   * Membership in an ordered relation chain within the enclosing scope.
+   *
+   * Among relations sharing `chain.key` in declaration order, each relation's
+   * interval ends at the next relation's `chain.leave` (or its `during.from`
+   * when `leave` is absent) if earlier than its own `during.to`. The last
+   * relation in the chain keeps its declared `during.to`. Absent, independent.
+   */
+  readonly chain?: IAutoMovieStagingRelation.IChain;
 }
 export namespace IAutoMovieStagingRelation {
+  /** Ordered chain link that bounds the preceding relation with the same key. */
+  export interface IChain {
+    /**
+     * Scope-local chain identifier shared by successive relations of one end.
+     *
+     * @minLength 1
+     */
+    readonly key: string;
+
+    /**
+     * Moment at which the preceding relation in the chain ends. Absent, this
+     * relation's `during.from`.
+     */
+    readonly leave?: IAutoMovieStagingInterval["from"];
+  }
+
   /** A place along a cord that is held. */
   export interface ICord {
     /**
