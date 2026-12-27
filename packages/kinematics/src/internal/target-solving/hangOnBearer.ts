@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedPose, IAutoMovieResolvedStaging, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieResolvedPose, IAutoMovieResolvedStaging, IAutoMovieRigidTransform, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { IMoving } from "../frame-moving/IMoving";
 import { carryMotion } from "../frame-moving/carryMotion";
@@ -21,16 +21,17 @@ export function hangOnBearer(
   pose: IAutoMovieResolvedPose,
   body: number,
   on: IHung["on"],
-): IAutoMovieResolvedPose.IBody | null {
+): IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> {
   const own: IAutoMovieResolvedPose.IBody | undefined = pose.bodies.find((one) => one.body === body);
   const bearer: IAutoMovieResolvedPose.IBody | undefined = pose.bodies.find((one) => one.body === on.body);
-  if (own === undefined || bearer === undefined) return null;
+  if (own === undefined || bearer === undefined) return { success: true, value: null };
   const isMoving: boolean = own.velocity !== null && bearer.velocity !== null && bearer.rates !== null;
   const swept = sweepTree({ rig: bodies[on.body]!.rig, pose: bearer, want: { links: Int32Array.of(on.link), velocities: isMoving } });
-  if (!swept.success) return null;
+  if (!swept.success) return swept;
   const { frames, velocities } = swept.value;
   const at: IAutoMovieRigidTransform = linkFrame(frames, on.link);
-  if (velocities === null || own.velocity === null) return { ...own, root: relativeTo(at, own.root), velocity: null };
+  if (velocities === null || own.velocity === null)
+    return { success: true, value: { ...own, root: relativeTo(at, own.root), velocity: null } };
   const speed = (slot: number) => ({
     x: velocities[6 * on.link + slot]!, y: velocities[6 * on.link + slot + 1]!, z: velocities[6 * on.link + slot + 2]!,
   });
@@ -38,5 +39,5 @@ export function hangOnBearer(
     invertMotion({ at, velocity: { linear: speed(0), angular: speed(3) } }),
     { at: own.root, velocity: own.velocity },
   );
-  return { ...own, root, velocity };
+  return { success: true, value: { ...own, root, velocity } };
 }

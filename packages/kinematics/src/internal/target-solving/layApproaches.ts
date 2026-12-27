@@ -67,7 +67,7 @@ interface ILaid {
 /** What the ways of the targets change in the inputs of a movement. */
 type IPlayed = Pick<IMovement, "stated" | "led" | "taken" | "corrections">;
 
-type IHungWays = ReturnType<typeof hangWays>;
+type IHungWays = NonNullable<ReturnType<typeof hangWays>["value"]>;
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -119,7 +119,15 @@ export function layApproaches(
     const prior = marks[next - 1] === second ? next - 2 : next - 1;
     return Math.max(second - (marks[prior] ?? -Infinity), (marks[next] ?? Infinity) - second);
   };
-  const hung: IHungWays = hangWays(timed, targets, plans, passed);
+  const passages = new Map<string, number[]>();
+  for (const [index, { target, statement }] of passed.entries()) {
+    const key = `${target}:${statement}`;
+    let list = passages.get(key);
+    if (list === undefined) passages.set(key, list = []);
+    list.push(index);
+  }
+  const hung = hangWays(timed, targets, plans, passed, passages);
+  if (!hung.success) return hung;
   let previous: IMovement | undefined = before;
   let { added } = start;
   let led: readonly IPosedTarget[] = lessAll(added, targets);
@@ -133,7 +141,8 @@ export function layApproaches(
       led,
       plans,
       drawn,
-      hung,
+      passages,
+      hung.value,
       laying === 0 ? "" : `/${laying}`,
       preview,
       previous,
@@ -239,6 +248,7 @@ function layOnce(
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
   passed: readonly IPassedPose[],
+  passages: ReadonlyMap<string, readonly number[]>,
   hung: IHungWays,
   part: string,
   preview?: {
@@ -272,13 +282,6 @@ function layOnce(
     let list = ratesByJoint.get(key);
     if (list === undefined) ratesByJoint.set(key, list = []);
     list.push(run);
-  }
-  const passages = new Map<string, number[]>();
-  for (const [index, { target, statement }] of passed.entries()) {
-    const key = `${target}:${statement}`;
-    let list = passages.get(key);
-    if (list === undefined) passages.set(key, list = []);
-    list.push(index);
   }
   /** What the bases that go on behind a second state, by that second. */
   const statedBehind: Map<number, IStated> = new Map();

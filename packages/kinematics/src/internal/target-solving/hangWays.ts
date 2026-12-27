@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedPose, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type { IAutoMovieResolvedPose, IAutoMovieResolvedStaging, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IApproachPlan } from "./IApproachPlan";
@@ -14,31 +14,43 @@ import { hangOnBearer } from "./hangOnBearer";
  */
 export function hangWays(
   { passes, staging }: { readonly passes: Pick<IPasses, "sweepTree">; readonly staging: Pick<IAutoMovieResolvedStaging, "bodies"> },
-  targets: readonly Pick<IPosedTarget, "knot">[],
+  targets: readonly Pick<IPosedTarget, "knot" | "second">[],
   plans: readonly IApproachPlan[],
-  passed: readonly Pick<IPassedPose, "target" | "pose">[],
-): ReadonlyMap<IApproachPlan, IHungWay> {
+  passed: readonly IPassedPose[],
+  passages: ReadonlyMap<string, readonly number[]>,
+): IAutoMovieStagingResult<ReadonlyMap<IApproachPlan, IHungWay>> {
   const found: Map<IApproachPlan, IHungWay> = new Map();
-  for (const plan of plans) {
+  plansLoop: for (const plan of plans) {
     const { body, hangs, meets } = plan;
     if (hangs === undefined) continue;
-    const see = (pose: IAutoMovieResolvedPose): IAutoMovieResolvedPose.IBody | null =>
+    const see = (pose: IAutoMovieResolvedPose) =>
       hangOnBearer(staging, passes.sweepTree, pose, body, hangs.on);
-    const from: IAutoMovieResolvedPose.IBody | null = see(targets[hangs.from]!.knot.pose);
-    const at: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
-    for (const { target } of meets) {
+    const from = see(targets[hangs.from]!.knot.pose);
+    if (!from.success) return from;
+    if (from.value === null) continue;
+    const at = new Map<number, IAutoMovieResolvedPose.IBody>();
+    const through = new Map<number, IAutoMovieResolvedPose.IBody>();
+    let begin = plan.start;
+    for (const { target, statement } of meets) {
       const { pose, before } = targets[target]!.knot;
-      const one: IAutoMovieResolvedPose.IBody | null = see(before ?? pose);
-      if (one !== null) at.set(target, one);
+      const one = see(before ?? pose);
+      if (!one.success) return one;
+      if (one.value === null) continue plansLoop;
+      at.set(target, one.value);
+      // Only passages used by this way can determine its axes.
+      for (const index of passages.get(`${target}:${statement}`) ?? []) {
+        const pass = passed[index]!;
+        if (pass.second <= begin) continue;
+        const mid = see(pass.pose);
+        if (!mid.success) return mid;
+        if (mid.value === null) continue plansLoop;
+        through.set(index, mid.value);
+      }
+      begin = targets[target]!.second;
     }
-    const through: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
-    for (const [index, { target, pose }] of passed.entries()) {
-      const one: IAutoMovieResolvedPose.IBody | null = at.has(target) ? see(pose) : null;
-      if (one !== null) through.set(index, one);
-    }
-    if (from !== null && at.size === meets.length) found.set(plan, { from, at, through });
+    found.set(plan, { from: from.value, at, through });
   }
-  return found;
+  return { success: true, value: found };
 }
 
 /** The body of a plan in the axes of its bearer. */
