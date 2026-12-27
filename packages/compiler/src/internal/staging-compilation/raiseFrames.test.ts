@@ -167,6 +167,7 @@ test("a scheduled fade reaches zero on both sides while an event takes the playe
   const absent = read("past-5");
   const second = event.reader.moment("past-2");
   near(second, 2, TRIAL_SETTING.tolerance.time, "the cart crosses the middle");
+  assert.ok(second < 2);
   const failures: unknown[] = [];
   const compare = (where: string, actual: readonly number[], expected: readonly number[]): void => {
     if (actual.some((value, i) => !(Math.abs(value - expected[i]!) <= 1e-5))) failures.push({ where, actual, expected });
@@ -176,8 +177,15 @@ test("a scheduled fade reaches zero on both sides while an event takes the playe
       failures.push({ name, errors: run.reader.findings, warnings: run.reader.warnings });
   // The original half-height key interval has its half value and peak slope at one second.
   const middle = turns.flatMap(({ factor }) => [factor / 2, 0.75 * factor]);
+  const time = second / 2;
+  const carried = turns.flatMap(({ factor }) => [
+    factor * time * time * (3 - 2 * time), factor * 3 * time * (1 - time),
+  ]);
   const zero = turns.flatMap(() => [0, 0]);
   for (const side of ["right", "left"] as const) {
+    compare(`continuing at the decision ${side}`, whole.sample(second, side), carried);
+    compare(`unreached at the decision ${side}`, absent.sample(second, side), carried);
+    compare(`at the last key ${side}`, whole.sample(4, side), zero);
     for (const at of [4, 1, 1.75, 2, 1, 3]) compare(`unreached ${at} ${side}`, absent.sample(at, side), whole.sample(at, side));
     for (const at of [1, 1.75]) compare(`before event ${at} ${side}`, event.sample(at, side), whole.sample(at, side));
     compare(`at event ${side}`, event.sample(second, side), whole.sample(second, "left"));

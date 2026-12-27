@@ -75,20 +75,23 @@ export function runOut(
       if (earlier) earlier.push(piece);
       else ending.set(body, [piece]);
     }
-  // A shortened addition now fades to its new end. Its original value and rate
-  // are in the played prefix, even if that joint never needed a correction.
-  const stopped = new Map<number, Set<number>>();
-  for (const { statement, body, coordinate } of parts) {
-    if (!bodies.has(body)) continue;
-    const { cuts, to } = staging.statements[statement]!;
-    if (
-      schedule.seconds[to] !== second ||
-      !cuts.some((cut) => schedule.seconds[cut] === second)
-    )
+  // A decision can move a key onto the cut even when the addition continues.
+  // Compare the two incoming sums then, so a new term starting on the right
+  // keeps its own jump. A cancelled term hands over to the sum without it.
+  const handoffs = new Map<number, Map<number, "left" | "right">>();
+  for (const { statement, body, coordinate, curve } of parts) {
+    if (!prefix.has(body)) continue;
+    const { cuts, from, to, statement: rule } = staging.statements[statement]!;
+    const end = schedule.seconds[to]!;
+    const stopped = end === second && cuts.some((cut) => schedule.seconds[cut] === second);
+    if (!stopped && !(rule.type === "addition" &&
+        schedule.seconds[from]! < second && second < end &&
+        curve.times[0]! < second && cuts.every((cut) => second < schedule.seconds[cut]!)))
       continue;
-    const axes = stopped.get(body);
-    if (axes === undefined) stopped.set(body, new Set([coordinate]));
-    else axes.add(coordinate);
+    let axes = handoffs.get(body);
+    if (!axes) handoffs.set(body, axes = new Map());
+    // The played difference already includes every layer on this axis.
+    if (stopped || !axes.has(coordinate)) axes.set(coordinate, stopped ? "right" : "left");
   }
   const active = (times: readonly IMovement.ILed[]): ReadonlySet<number> => {
     const found = new Set<number>();
@@ -115,18 +118,17 @@ export function runOut(
     // A range stop can change both the value and speed inside a solved piece.
     // Only the difference between the played left side and the new base runs out.
     const resumed = bases.get(body);
-    const axes = stopped.get(body);
+    const axes = handoffs.get(body);
     const joints: readonly (IAutoMovieStagedCurve | null)[] = rig.coordinates.map((
       _,
       coordinate,
     ) => {
-      if (
-        !axes?.has(coordinate) && !ended.some((one) => one.coordinates[coordinate] !== null)
-      )
-        return null;
+      const side = ended.some((one) => one.coordinates[coordinate] !== null)
+        ? "right" : axes?.get(coordinate);
+      if (side === undefined) return null;
       const before: IMoving = jointAt(last, coordinate, second, "left");
       if (resumed !== undefined) {
-        const after: IMoving = jointAt(resumed, coordinate, second, "right");
+        const after: IMoving = jointAt(resumed, coordinate, second, side);
         before.values[0]! -= after.values[0]!;
         before.rates[0]! -= after.rates[0]!;
       }
