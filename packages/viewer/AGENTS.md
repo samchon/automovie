@@ -4,6 +4,7 @@
 
 | Task | Skill |
 | --- | --- |
+| Write or change a public function, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 | Change the transport, the inspector playhead, the canvas mount clock, audio playback or release | [Playback](.agents/skills/playback/SKILL.md) |
 
 Take film time, loop wraps, frame stepping, audio cue and loop placement, and scene evaluation from the compiler SDK, imported only from `@automovie/compiler`. When it lacks a calculation, such as the time of a cue or a loop wrap, add it there in general form or report it to its owner. Never make it here, and keep no module-level compiler instance across mounts.

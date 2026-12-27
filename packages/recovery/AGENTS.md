@@ -4,6 +4,7 @@
 
 | Task | Skill |
 | --- | --- |
+| Write or change a public function or constant, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 | Define an observation's frame, scale or provenance, read silhouettes or portraits, or save evidence | [Measurement](.agents/skills/measurement/SKILL.md) |
 | Fit cameras, lenses or shape parameters, or grow a map | [Estimation](.agents/skills/estimation/SKILL.md) |
 | Observe mesh sections, approximate curves, fit metaballs or replay saved coefficients | [Reconstruction](.agents/skills/reconstruction/SKILL.md) |

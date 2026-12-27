@@ -4,6 +4,7 @@
 
 | Task | Skill |
 | --- | --- |
+| Write or change a public function, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 | Decode media, interpret source conventions or map audio time | [Ingest](.agents/skills/ingest/SKILL.md) |
 | Convert representations or clocks, report loss or qualify a recipient | [Export](.agents/skills/export/SKILL.md) |
 

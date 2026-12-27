@@ -4,6 +4,7 @@
 
 | Task | Skill |
 | --- | --- |
+| Write or change a public function, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 | Add or change a layer, source kind, claim, host population, review lineage or stage activation, or read an older production layout | [Claims](.agents/skills/claims/SKILL.md) |
 
 Never add a claim, exclusion or folder for one production or story. When a true citation is refused or a false one passes, correct the rule for every production.

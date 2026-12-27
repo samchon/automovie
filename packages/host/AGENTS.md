@@ -4,6 +4,7 @@
 
 | Task | Skill |
 | --- | --- |
+| Write or change a public function, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 | Publish files, handle interruption or drive a child process | [Production commands](.agents/skills/commands/SKILL.md) |
 | Store or restore a result, resume a run or transfer frames | [Reuse](.agents/skills/reuse/SKILL.md) |
 
