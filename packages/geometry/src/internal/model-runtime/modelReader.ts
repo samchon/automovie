@@ -12,7 +12,6 @@ import type {
 
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
 import { familyFinding } from "../family/familyFinding";
-import { finiteInputs } from "../family/finiteInputs";
 import { poseLines } from "../model-lines/poseLines";
 import { modelSweep } from "../model-sweep/modelSweep";
 import { supportArea } from "../environment-runtime/supportArea";
@@ -216,8 +215,6 @@ export function modelReader(
       next: new Map(),
     };
     return requests.map((request: Request): Result<Sample> => {
-      const errors = finiteInputs("model.reader", request);
-      if (errors.length) return { success: false, value: null, errors };
       if (!tables.has(request.type)) return { success: false, value: null,
         errors: [familyFinding("model.reader", "reference", ["type"], request.type,
           "Unprepared table.", "Include this table in the preparation.")] };
@@ -290,10 +287,11 @@ export function modelReader(
           );
         }
       }
-      const atRest: boolean = Object.keys(request.state).length === 0;
+      const coordinates = request.state;
+      const atRest: boolean = Object.keys(coordinates).length === 0;
       const resolved: IAutoMovieModelReader.IState = atRest
         ? readRestState(tell)
-        : state(request.state, (segments, reason, value) =>
+        : state(coordinates, (segments, reason, value) =>
             tell(["state", ...segments], reason, value),
           );
       if (request.type === "state") return { type: "state", state: resolved };

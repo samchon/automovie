@@ -9,6 +9,81 @@ import { createCachedModelHarness } from "../test/model/createCachedModelHarness
 import { widgetModel } from "../test/model/widgetModel";
 
 describe("installModel products, findings, isolation, and caching", () => {
+  test("a mounted product carries the wearer's warning exactly once across edits and failures", () => {
+    const { set, view } = createCachedModelHarness();
+    const shape = { type: "box", width: 1, height: 1, depth: 1 } as const;
+    const wearer = (stated: boolean) => widgetModel({
+      id: "carrier",
+      parts: [{ id: "seat", shape, color: "#121212", ...(stated && { roughness: 0.5 }) }],
+      sites: [{ id: "top", at: { part: "seat", align: { y: "max" } } }],
+    });
+    const mounted = (id: string) => widgetModel({
+      parts: [{ id: "load", shape, color: "#343434", roughness: 0.5 }],
+      attachment: {
+        wearer: { type: "reference", target: "model", id: "carrier" },
+        id, target: "site",
+        frame: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+    });
+    set(wearer(true));
+    set(mounted("top"));
+    const original = view.compile("widget");
+    assert.ok(original.success);
+    assert.deepEqual(original.warnings ?? [], []);
+    set(wearer(false));
+    const carrier = view.compile("carrier");
+    assert.ok(carrier.success);
+    assert.deepEqual(carrier.warnings?.map(({ segments }) => segments), [["parts", 0, "roughness"]]);
+    for (const answer of [
+      view.compile("widget"), view.product("widget", { type: "dimensions" }), view.compile("widget"),
+    ]) {
+      assert.ok(answer.success);
+      assert.deepEqual(answer.warnings, carrier.warnings);
+    }
+    set(mounted("absent"));
+    const missing = view.compile("widget");
+    assert.ok(!missing.success && missing.value);
+    assert.deepEqual(missing.warnings, carrier.warnings);
+    assert.ok(missing.errors.some(({ producer }) => producer === "model.attachment"));
+    set(wearer(true));
+    set(mounted("top"));
+    const restored = view.compile("widget");
+    assert.ok(restored.success);
+    assert.deepEqual(restored.warnings ?? [], []);
+    assert.deepEqual(restored.value.model, original.value.model);
+  });
+
+  test("shares assembly searches, tracks nearer misses and restores a child after a cycle", () => {
+    const harness = createCachedModelHarness();
+    const parent = (id: string, children: readonly string[]): IAutoMovieModelDeclaration =>
+      widgetModel({ id, parts: children.map((target, index) => ({
+        id: "p" + index,
+        shape: { type: "assembly", model: { type: "reference", target: "model", id: target } },
+      })) });
+    const root = parent("frame", ["left", "right"]);
+    harness.set(root);
+    for (const side of ["left", "right"]) harness.set(parent(side, ["pin"]));
+    const pin = widgetModel({ id: "pin" });
+    harness.set(pin);
+    const first = harness.view.compile("frame");
+    assert.ok(first.success);
+    assert.equal(first.value.model.parts.length, 2);
+    assert.equal(new Set(harness.members).size, harness.members.length);
+    assert.equal(harness.members.filter((key) => key === '["pin"]').length, 1);
+    harness.resetCounts();
+    assert.ok(harness.view.compile("frame").success);
+    assert.deepEqual(harness.members, []);
+    const scope = [{ type: "model", id: "left" }] as const;
+    harness.set(parent("pin", ["frame"]), scope);
+    const cycle = harness.view.compile("frame");
+    assert.ok(!cycle.success);
+    assert.ok(cycle.errors.some(({ reason }) => reason.includes("frame, left, pin, frame")));
+    harness.set(pin, scope);
+    const restored = harness.view.compile("frame");
+    assert.ok(restored.success);
+    assert.deepEqual(restored.value.model.parts, first.value.model.parts);
+  });
+
   test("reports all independent bind, assembly, and fit findings in deterministic order with retained partial values", () => {
     const { view } = createCachedModelHarness();
     const multiFault: IAutoMovieModelDeclaration = widgetModel({
@@ -113,6 +188,10 @@ describe("installModel products, findings, isolation, and caching", () => {
     const afterColor = view.product("widget", { type: "dimensions" });
     assert.equal(afterColor.success, true);
     assert.deepEqual(afterColor.value, { width: 1 });
+    const repainted = view.compile("widget");
+    assert.ok(repainted.success);
+    assert.equal(repainted.value.model.materials[0]!.baseColor.hex, "#222222");
+    assert.equal(compiled.value.model.materials[0]!.baseColor.hex, "#111111");
     assert.equal(executions.get("model.form") ?? 0, 0);
 
     // Dimension edit invalidates and recomputes both draw and form.
@@ -150,28 +229,107 @@ describe("installModel products, findings, isolation, and caching", () => {
     assert.throws(() => left!.fill(0), TypeError);
   });
 
-  test("names the content of a model when its key is first read, once for each publication", () => {
+  test("builds equal but separately stated surfaces once and changes only the edited one", () => {
     const harness = createCachedModelHarness();
+    const draw = (right: number) => {
+      harness.resetCounts();
+      harness.set(widgetModel({
+        parts: ["left", "right"].map((id) => ({ id, shape: { type: "box", width: 1, height: 1, depth: 1 } })),
+        drawings: ["left", "right"].map((part) => ({
+          part, form: { type: "bevel", width: part === "left" ? 1 : right, height: 1, depth: 1, inset: 0.1 },
+        })),
+      }));
+      const result = harness.view.compile("widget");
+      assert.ok(result.success);
+      return result.value.model.parts.map(({ geometry }) => {
+        assert.ok(geometry.type === "mesh");
+        return Math.max(...geometry.mesh.positions.filter((_, i) => i % 3 === 0));
+      });
+    };
+    assert.deepEqual(draw(1), [0.5, 0.5]);
+    assert.equal(harness.services.get("model.surface"), 1);
+    assert.deepEqual(draw(2), [0.5, 1]);
+    assert.equal(harness.services.get("model.surface"), 1);
+    assert.deepEqual(draw(1), [0.5, 0.5]);
+    assert.equal(harness.services.get("model.surface") ?? 0, 0);
+  });
+
+  test("names the content of a model when its key is first read, once for each publication", () => {
+    let reads = 0;
+    const harness = createCachedModelHarness(() => { reads++; });
     harness.set(widgetModel());
     const first = harness.view.compile("widget");
     const again = harness.view.compile("widget");
-    // Naming a content looks up every part of it that is written already.
-    const { has } = Map.prototype;
-    let looked: number = 0;
-    Map.prototype.has = function (this: Map<unknown, unknown>, key: unknown): boolean {
-      ++looked;
-      return has.call(this, key);
+    assert.ok(first.success && again.success);
+    assert.equal(reads, 0);
+    const { key } = first.value;
+    assert.equal(reads, 1);
+    assert.equal(first.value.key, key);
+    assert.equal(again.value.key, key);
+    assert.equal(reads, 1);
+  });
+
+  test("a signed zero in the draw survives edits, reuse and publication", () => {
+    const harness = createCachedModelHarness();
+    const set = (offset: number) => {
+      harness.set(widgetModel({
+        draw: { family: "widget", units: { width: "m", offset: "m" }, fixed: { width: 1, offset } },
+      }));
+      const result = harness.view.compile("widget");
+      assert.ok(result.success);
+      assert.ok(Object.is(result.value.model.dimensions.offset, offset));
+      return result.value;
     };
-    try {
-      const { key } = first.value!;
-      assert.notEqual(looked, 0);
-      looked = 0;
-      assert.equal(first.value!.key, key);
-      assert.equal(again.value!.key, key);
-      assert.equal(looked, 0);
-    } finally {
-      Map.prototype.has = has;
-    }
+    const first = set(-0);
+    harness.resetCounts();
+    const next = set(0);
+    assert.equal(harness.executions.get("model.draw"), 1);
+    assert.notEqual(first.key, next.key);
+    assert.ok(Object.is(first.model.dimensions.offset, -0));
+    harness.resetCounts();
+    assert.equal(set(-0).key, first.key);
+    assert.equal(harness.executions.get("model.draw") ?? 0, 0);
+  });
+
+  test("separates a common finish on tubes of equal extent but different bores", () => {
+    const harness = createCachedModelHarness();
+    const draw = (inner: number) => {
+      const parts = ["left", "right"].map((id) => ({
+        id, shape: {
+          type: "tube" as const,
+          stations: [0, 0.1].map((y) => ({ y, outer: 0.04, inner: id === "left" ? 0.035 : inner })),
+        },
+      }));
+      harness.resetCounts();
+      harness.set(widgetModel({
+        parts,
+        drawings: parts.map(({ id }) => ({ part: id, form: {
+          type: "finish", bodies: [{ form: {
+            type: "turned", wall: true, meridian: [[1, 0], [1, 1], [0, 1], [0, 0], [1, 0]],
+          } }],
+        } })),
+      }));
+      const result = harness.view.compile("widget");
+      assert.ok(result.success);
+      const { materials, parts: visible } = result.value.model;
+      for (const part of parts) {
+        const shown = visible.filter(({ name, material }) => name === part.id
+          && materials.find(({ id }) => id === material)!.opacity !== 0);
+        assert.equal(shown.length, 1);
+        const { geometry } = shown[0]!;
+        assert.ok(geometry.type === "mesh");
+        const { positions } = geometry.mesh;
+        const shift = shown[0]!.transform!.translation;
+        let least = Infinity;
+        for (let i = 0; i < positions.length; i += 3)
+          least = Math.min(least, Math.hypot(positions[i]! + shift.x, positions[i + 2]! + shift.z));
+        assert.ok(Math.abs(least - part.shape.stations[0]!.inner) < 1e-9);
+      }
+      return harness.services.get("model.surface") ?? 0;
+    };
+    assert.equal(draw(0.035), 1);
+    assert.equal(draw(0.026), 1);
+    assert.equal(draw(0.035), 0);
   });
 
   test("a copy of a compiled model is no publication, whatever key it states", () => {

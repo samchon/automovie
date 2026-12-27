@@ -80,6 +80,22 @@ function buildWalkwayRecord(count: number): IModelRecord {
   return record;
 }
 
+test("a batch reads only the state of a prepared table and keeps its neighbour's finding", () => {
+  const reader = modelReader(buildWalkwayRecord(1), { tables: ["state"], sites: [] });
+  let skipped = 0;
+  let measured = 0;
+  const [absent, active] = reader.batch([
+    { type: "pose", get state() { ++skipped; return { travel_0: [0.75] }; } },
+    { type: "state", get state() { ++measured; return { travel_0: [0.25] }; } },
+  ] as const);
+  assert.equal(skipped, 0);
+  assert.equal(measured, 1);
+  assert.ok(!absent.success);
+  assert.deepEqual(absent.errors.map(({ reason }) => reason), ["Unprepared table."]);
+  assert.ok(active.success);
+  assert.deepEqual(active.value.state.travel_0, [0.25]);
+});
+
 function testCarriage(
   size: number, lines: readonly IAutoMovieModelLine[], indices?: readonly number[],
 ) {

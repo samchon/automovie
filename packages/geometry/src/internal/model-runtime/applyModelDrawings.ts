@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IFinishCell } from "../drawing-finish/IFinishCell";
-import { finishMesh } from "../drawing-finish/finishMesh";
 import { measureFinishCell } from "../drawing-finish/measureFinishCell";
 import { readsPartShape } from "../drawing-finish/readsPartShape";
 import { transformMesh } from "../mesh-building/transformMesh";
@@ -15,6 +14,7 @@ import { pathValue } from "../path-tree/pathValue";
 import type { IModelPiece } from "./IModelPiece";
 import type { ModelIssues } from "./ModelIssues";
 import { invertFrame } from "./invertFrame";
+import { modelSurface } from "./modelSurface";
 
 interface ISource {
   readonly group: readonly IModelPiece[];
@@ -37,7 +37,9 @@ export function applyModelDrawings(
   sources: IPathTree<string, ISource>,
   path: (node: object) => readonly (string | number)[],
   issues: ModelIssues,
-  { link, undrawn }: {
+  { link, undrawn, surface = modelSurface }: {
+    /** Read a drawing by its content, with findings at its own occurrence. */
+    readonly surface?: (input: Parameters<typeof modelSurface>[0], path: readonly (string | number)[]) => IAutoMovieMesh;
     /** The joint that carries a piece. */
     readonly link: (id: string) => string | undefined;
     /** Id of the clear material of the cells that a drawing of their whole part hides. */
@@ -115,7 +117,7 @@ export function applyModelDrawings(
       }
       const mesh: IAutoMovieMesh | undefined = issues.attempt("model.drawing", [...at, "form"], (): IAutoMovieMesh => {
         if (form.type === "truncate") return modelDrawingMesh(form, original.cell!.hull);
-        if (form.type !== "finish") return shared(form, "", () => modelDrawingMesh(form));
+        if (form.type !== "finish") return shared(form, "", () => surface({ form }, [...at, "form"]));
         const all: boolean = !apart && targets!.length === source!.group.length;
         const cell: IFinishCell = measureFinishCell(
           whole ? targets!.map((target) => ({ geometry: target.form.geometry, transform: target.form.frame }))
@@ -123,11 +125,11 @@ export function applyModelDrawings(
           all ? element.shape : undefined,
           all ? wall : undefined,
         );
-        const { half, middle, shape } = cell;
-        return shared(form, JSON.stringify([half, middle, readsPartShape(form) ? [shape, wall] : null]), (): IAutoMovieMesh => {
-          const mesh: IAutoMovieMesh = finishMesh(form, cell);
-          return middle.x || middle.y || middle.z ? transformMesh(mesh, { translation: middle }) : mesh;
-        });
+        const { half, middle } = cell;
+        const support: IFinishCell = readsPartShape(form) ? cell : { half, middle };
+        const key: string = JSON.stringify(support, (_key, value: unknown) =>
+          Object.is(value, -0) ? "-0" : value);
+        return shared(form, key, () => surface({ form, cell: support }, [...at, "form"]));
       });
       if (!mesh) break;
       // The first cell carries the surface of the whole part from the part's frame.

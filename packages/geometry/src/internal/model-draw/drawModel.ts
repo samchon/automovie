@@ -20,7 +20,6 @@ import type {
 import { createRandom } from "../counter-random/createRandom";
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { familyFinding } from "../family/familyFinding";
-import { finiteInputs } from "../family/finiteInputs";
 import type { IModelDraw } from "./IModelDraw";
 import type { IModelMeasure } from "./IModelMeasure";
 import type { IModelRow } from "./IModelRow";
@@ -53,10 +52,8 @@ export function drawModel(
 ): IAutoMovieResult<
   IModelDraw, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, IModelDraw | null
 > {
-  const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] =
-    finiteInputs("model.draw", draw);
+  const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const warnings: typeof errors = [];
-  if (errors.length) return { success: false, value: null, errors };
   const options: Map<string, string> = new Map();
   const values: Map<string, number> = new Map();
   const figures: Map<string, string> = new Map();

@@ -46,6 +46,47 @@ const bar = (shape: object): { parts: Part[] } => ({
  * 2. A field whose name says nothing about its unit, such as `taper` or `gap`,
  *    is checked like a width.
  */
+test("shares nearer misses and exact lookups while keeping each absent quantity's path", (): void => {
+  for (const count of [2, 40])
+    for (const exact of [false, true])
+      for (const present of [false, true]) {
+        const fields: Record<string, unknown> = {
+          name: "row", draw: { family: "row" },
+          parts: Array.from({ length: count }, (_, i) => ({
+            id: "p" + i,
+            shape: {
+              type: "sphere",
+              radius: {
+                dimension: "rise",
+                model: { type: "reference", target: "model", id: "size", ...(exact && { scope: [] }) },
+              },
+            },
+          })),
+        };
+        const member = {
+          id: "row",
+          field: (name: string): unknown => Object.hasOwn(fields, name) ? { value: fields[name] } : undefined,
+        } as unknown as Member;
+        const calls: number[] = [];
+        const context = {
+          member(type: string, id: string, scope: readonly unknown[]) {
+            assert.equal(type, "model");
+            assert.equal(id, "size");
+            calls.push(scope.length);
+            return present && !scope.length ? member : undefined;
+          },
+        } as unknown as IAutoMovieCompilerQueryContext;
+        const issues = new ModelIssues();
+        const input = bindModel(context, member,
+          [{ type: "model", id: "outside" }, { type: "part", id: "inside" }],
+          DRAW, () => DRAW, issues);
+        assert.deepEqual(calls, exact ? [0] : [3, 2, 1, 0]);
+        assert.equal(input.parts.length, present ? count : 0);
+        assert.deepEqual(issues.errors.map(({ segments }) => segments),
+          present ? [] : Array.from({ length: count }, (_, i) => ["parts", i, "shape", "radius"]));
+      }
+});
+
 test("checks an expression against the unit of its field's type", (): void => {
   const { input, issues } = bind(bar({ taper: half }));
   assert.deepEqual(issues.errors, []);

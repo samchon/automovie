@@ -1,5 +1,7 @@
 import type {
   IAutoMovieCompilerModel,
+  IAutoMovieCompilerModelProvider,
+  IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
@@ -8,6 +10,16 @@ import type {
 } from "@automovie/interface";
 
 import { installModel } from "../../model-runtime/installModel";
+import { ownerPath } from "../../path-tree/ownerPath";
+import { encodePlainContent } from "../../plain-content/encodePlainContent";
+
+function address(id: string, scope: readonly IAutoMovieCompilerOwner[]): string {
+  return JSON.stringify([id, ...ownerPath(scope)]);
+}
+
+function keyOf(value: unknown): string {
+  return encodePlainContent(value).bytes.join(",");
+}
 
 /**
  * Cache-capable harness with per-query dependency tracking and service counters.
@@ -17,11 +29,15 @@ import { installModel } from "../../model-runtime/installModel";
  * `model.product`, `model.publication`) record which declaration revision they
  * observed and reuse cached answers across unchanged reads.
  */
-export function createCachedModelHarness(): {
+export function createCachedModelHarness(
+  onSceneRead?: () => void,
+  providers: readonly IAutoMovieCompilerModelProvider[] = [],
+): {
   readonly view: IAutoMovieCompilerModel;
   readonly executions: Map<string, number>;
   readonly services: Map<string, number>;
-  set(declaration: IAutoMovieModelDeclaration): void;
+  readonly members: string[];
+  set(declaration: IAutoMovieModelDeclaration, scope?: readonly IAutoMovieCompilerOwner[]): void;
   resetCounts(): void;
 } {
   const store = new Map<string, { revision: number; value: IAutoMovieModelDeclaration }>();
@@ -35,6 +51,7 @@ export function createCachedModelHarness(): {
   >();
   const executions = new Map<string, number>();
   const services = new Map<string, number>();
+  const members: string[] = [];
   const activeReads: Map<string, number>[] = [];
 
   const registry: IAutoMovieCompilerRegistry = {
@@ -43,7 +60,7 @@ export function createCachedModelHarness(): {
         const projected: unknown = definition.key
           ? definition.key(key.input)
           : key.input;
-        const cacheKey: string = `${definition.name}:${JSON.stringify(projected)}`;
+        const cacheKey: string = `${definition.name}:${keyOf(projected)}`;
         const entry = cache.get(cacheKey);
         if (entry) {
           let valid: boolean = true;
@@ -82,14 +99,28 @@ export function createCachedModelHarness(): {
           opaque,
           reads: ownReads,
         });
-        return (opaque ? result : structuredClone(result)) as never;
+        const returned = opaque ? result : structuredClone(result);
+        // Observe the detached assembly handed to the publication. Its scene
+        // is read when naming the record, independently of the public copy.
+        if (onSceneRead && definition.name === "model.assembly" && returned && typeof returned === "object"
+          && "value" in returned && returned.value && typeof returned.value === "object" && "scene" in returned.value) {
+          const scene = returned.value.scene;
+          Object.defineProperty(returned.value, "scene", {
+            enumerable: true,
+            get() {
+              onSceneRead();
+              return scene;
+            },
+          });
+        }
+        return returned as never;
       };
     },
   };
 
-  const bind = installModel(registry, []);
+  const bind = installModel(registry, providers);
   const request: IAutoMovieCompilerRequest = {
-    model: undefined as unknown as IAutoMovieCompilerModel,
+    get model(): IAutoMovieCompilerModel { return view; },
     environment: undefined as unknown as IAutoMovieCompilerRequest["environment"],
     motion: undefined as unknown as IAutoMovieCompilerRequest["motion"],
     staging: undefined as unknown as IAutoMovieCompilerRequest["staging"],
@@ -100,22 +131,25 @@ export function createCachedModelHarness(): {
       const local: IAutoMovieDeclaration | undefined = site.local;
       const context: IAutoMovieCompilerQueryContext = {
         digest(value: unknown): string {
-          return JSON.stringify(value) ?? "";
+          return keyOf(value);
         },
         size(value: unknown): number {
-          return (JSON.stringify(value) ?? "").length;
+          return encodePlainContent(value).bytes.length;
         },
-        member(type, id) {
-          if (type !== "model") return undefined;
-          let decl: IAutoMovieModelDeclaration | undefined;
-          if (local && local.type === "model" && local.id === id) {
+        member(type, id, scope = []) {
+          if (type !== "model" && type !== "garment") return undefined;
+          const key = address(id, scope);
+          members.push(key);
+          let decl: IAutoMovieDeclaration;
+          if (local && local.type === type && local.id === id) {
             decl = local;
             activeReads[activeReads.length - 1]?.set(`local:${id}`, -2);
           } else {
-            const stored = store.get(id);
+            if (type !== "model") return undefined;
+            const stored = store.get(key);
+            activeReads[activeReads.length - 1]?.set(key, stored?.revision ?? -1);
             if (!stored) return undefined;
             decl = stored.value;
-            activeReads[activeReads.length - 1]?.set(id, stored.revision);
           }
           const record: Record<string, unknown> = decl as unknown as Record<
             string,
@@ -145,17 +179,21 @@ export function createCachedModelHarness(): {
     },
   };
 
+  const view: IAutoMovieCompilerModel = bind(request);
   return {
-    view: bind(request),
+    view,
     executions,
     services,
-    set(declaration: IAutoMovieModelDeclaration): void {
-      const prev: number = store.get(declaration.id)?.revision ?? 0;
-      store.set(declaration.id, { revision: prev + 1, value: declaration });
+    members,
+    set(declaration: IAutoMovieModelDeclaration, scope: readonly IAutoMovieCompilerOwner[] = []): void {
+      const key: string = address(declaration.id, scope);
+      const prev: number = store.get(key)?.revision ?? 0;
+      store.set(key, { revision: prev + 1, value: declaration });
     },
     resetCounts(): void {
       executions.clear();
       services.clear();
+      members.length = 0;
     },
   };
 }

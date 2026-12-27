@@ -81,6 +81,7 @@ export function assembleModel(
     index: number,
   ) => readonly IModelForm[],
   issues: ModelIssues,
+  surface?: Parameters<typeof applyModelDrawings>[5]["surface"],
 ): IModelRecord {
   const layout: ReturnType<typeof placeModel> = placeModel(
     source,
@@ -693,6 +694,7 @@ export function assembleModel(
   let clear: string | undefined;
   if (input.drawings?.length)
     applyModelDrawings(input.drawings, parts, byPath, layout.path, issues, {
+      ...(surface && { surface }),
       link: (id) => links.get(id),
       undrawn: () => {
         clear ??= modelMaterial(

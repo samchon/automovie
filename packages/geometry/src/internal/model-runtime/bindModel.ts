@@ -56,6 +56,9 @@ import { MODEL_UNKNOWN_FIELD } from "../model-fields/MODEL_UNKNOWN_FIELD";
 import type { ModelField } from "../model-fields/ModelField";
 import { modelFieldsOf } from "../model-fields/modelFieldsOf";
 import { readModelField } from "../model-fields/readModelField";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { ownerPath } from "../path-tree/ownerPath";
+import { pathNode } from "../path-tree/pathNode";
 import type { IModelInput } from "./IModelInput";
 import type { ModelIssues } from "./ModelIssues";
 import { detachModelData } from "./detachModelData";
@@ -91,6 +94,10 @@ export function bindModel(
   let unweighed: boolean = false;
   /** The value of each record in this declaration, by the table that read it. */
   const evaluated: Map<object, Map<IModelField, unknown>> = new Map();
+  // Remember the search, including nearer misses, for this binding alone.
+  // Each referring expression still takes its own findings at its own path.
+  const draws: IPathTree<string, IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw> | null> =
+    { next: new Map() };
   const partIndices: number[] = [];
   const indices: { -readonly [Key in keyof Indices]: Indices[Key] } = {};
   const origin = member.field("origin")?.value;
@@ -333,8 +340,6 @@ export function bindModel(
   }
 
   function evaluate(node: unknown, field: IModelField, path: Path): unknown {
-    if (typeof node === "number" && !Number.isFinite(node))
-      issues.fail("model.bind", "range", path, "Expected a finite scalar.");
     if (node === null || typeof node !== "object" || ArrayBuffer.isView(node))
       return node;
     // A mesh or a nested declaration owns its names and its draw. Only its own scope may bind them.
@@ -364,11 +369,6 @@ export function bindModel(
         throw new RangeError(`No field takes ${measure.unit}`);
       return measure.value;
     }
-    if (
-      field.together &&
-      Object.values(node).some((v) => typeof v === "number" && !Number.isFinite(v))
-    )
-      issues.fail("model.bind", "range", path, "Expected finite numbers.");
     if (field.record === "plain" || field.entries) {
       const each: IModelField.Reference = field.entries ?? field;
       return Object.fromEntries(
@@ -406,16 +406,22 @@ export function bindModel(
   ): IModelMeasure {
     let source: IModelDraw | undefined = model ? undefined : draw;
     if (model && model.target === "model") {
-      const chain: readonly IAutoMovieCompilerOwner[] = model.scope ??
-        [...scope, { type: "model", id: member.id }];
-      for (let n: number = chain.length; n >= 0; --n) {
-        const target = context.member("model", model.id, chain.slice(0, n));
-        if (target) {
-          source = resolve(target.field("draw")!.value, path, model.id);
-          break;
+      const entry = pathNode(draws, model.scope
+        ? [model.id, "exact", ...ownerPath(model.scope)] : [model.id, "nearest"]);
+      if (entry.value === undefined) {
+        const chain: readonly IAutoMovieCompilerOwner[] = model.scope ??
+          [...scope, { type: "model", id: member.id }];
+        entry.value = null;
+        for (let n: number = chain.length; n >= 0; --n) {
+          const target = context.member("model", model.id, chain.slice(0, n));
+          if (target) {
+            entry.value = target.field("draw")!.value;
+            break;
+          }
+          if (model.scope) break;
         }
-        if (model.scope) break;
       }
+      if (entry.value) source = resolve(entry.value, path, model.id);
     }
     const value: number | undefined = source?.dimensions[dimension];
     const unit: AutoMovieModelUnit | undefined = source?.provenance.units[dimension];
