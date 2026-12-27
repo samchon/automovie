@@ -33,6 +33,13 @@ export interface IModelSource extends Pick<
   /** Id of the declaration. */
   readonly id: string;
 
+  /**
+   * What the coordinate of a joint is called where the model rests, by joint, in degrees or metres. The
+   * products count from the rest, and what the declaration states for its rig counts from its own zero.
+   * Absent, both are one.
+   */
+  readonly homes?: Readonly<Record<string, number>>;
+
   /** Declared coaxial rolling bands keyed by public band name, when authored on a part-model. */
   readonly bands?: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IBand>>;
 }

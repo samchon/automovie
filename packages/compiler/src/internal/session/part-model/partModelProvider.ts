@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryPartCompiled } from "@automovie/geometry";
+import {
+  AutoMovieGeometryModel,
+  type IAutoMovieGeometryPartCompiled,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerModelProvider,
@@ -42,6 +45,10 @@ const PRODUCT_PROJECTORS: ProductProjectors = {
   frictions: () => ({}),
   statedRig: (compiled) => compiled.statedRig,
   scene: (compiled) => compiled.scene,
+  restExtent: (compiled) =>
+    compiled.scene.parts.length > 0
+      ? AutoMovieGeometryModel.restExtent(compiled.scene.parts)
+      : null,
   dimensions: (compiled) => compiled.model.dimensions,
   properties: (compiled) => compiled.model.properties,
 };

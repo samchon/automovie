@@ -10,8 +10,10 @@ import type {
   IAutoMovieError,
   IAutoMovieModelReader,
   IAutoMoviePartModel,
+  IAutoMoviePartPerformance,
   IAutoMoviePartPoseRequest,
   IAutoMoviePartReader,
+  IAutoMoviePartScene,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -22,6 +24,8 @@ import type { IForest } from "../../records/inputs/IForest";
 import { collectionKey } from "../../records/inputs/collectionKey";
 import type { IServiceHost } from "../IServiceHost";
 import type { IPartModelQueries } from "./IPartModelQueries";
+import { stagePartPerformance } from "./stagePartPerformance";
+import { stagePartScene } from "./stagePartScene";
 import { toRelativePartFinding } from "./toRelativePartFinding";
 
 /**
@@ -344,50 +348,12 @@ export function installParts(
         );
       },
 
-      stage() {
-        return request.run({}, () => ({
-          success: false,
-          value: null,
-          errors: [
-            {
-              domain: "compiler",
-              producer: "partModel.stage",
-              kind: "unsupported",
-              severity: "error",
-              path: "",
-              segments: [],
-              sources: [],
-              iterations: [],
-              value: null,
-              expected: "AC24 staged part-model playback",
-              reason: "Part-model staged playback is scheduled for Batch 1 (AC24).",
-              fix: "Use prepare() for kinematic poses until AC24 staging lands.",
-            },
-          ],
-        }));
+      stage(input: IAutoMoviePartPerformance) {
+        return stagePartPerformance(request, database, queries, input);
       },
 
-      scene() {
-        return request.run({}, () => ({
-          success: false,
-          value: null,
-          errors: [
-            {
-              domain: "compiler",
-              producer: "partModel.scene",
-              kind: "unsupported",
-              severity: "error",
-              path: "",
-              segments: [],
-              sources: [],
-              iterations: [],
-              value: null,
-              expected: "AC26 space and moving scene playback",
-              reason: "Part-model scene playback is scheduled for Batch 1 (AC26).",
-              fix: "Use prepare() until AC26 space scene playback lands.",
-            },
-          ],
-        }));
+      scene(input: IAutoMoviePartScene) {
+        return stagePartScene(request, database, queries, input);
       },
 
       passage() {

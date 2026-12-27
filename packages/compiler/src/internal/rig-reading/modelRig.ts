@@ -15,6 +15,7 @@ import type { IRigFinding } from "./IRigFinding";
 import { assumedBorders } from "./assumedBorders";
 import { coupledJoints } from "./coupledJoints";
 import { errorsOf } from "./errorsOf";
+import { layHomes } from "./layHomes";
 import { layStated } from "./layStated";
 import { limpHolds } from "./limpHolds";
 import { linkParts } from "./linkParts";
@@ -101,7 +102,7 @@ export function modelRig(
         type: "rig",
         id: source.id,
         links: wheels.links,
-        joints: modelStrengths(source, springs.joints, report),
+        joints: layHomes(modelStrengths(source, springs.joints, report), source.homes),
         couplings: [],
         sites,
         ends: [],
