@@ -21,6 +21,7 @@ import { drawHumanLipSlit } from "./drawHumanLipSlit";
 import { drawHumanLips } from "./drawHumanLips";
 import { drawHumanNose } from "./drawHumanNose";
 import { drawHumanNostril } from "./drawHumanNostril";
+import { fitsHumanOpening } from "./fitsHumanOpening";
 import { humanEarFactory } from "./humanEarFactory";
 import type { layHumanFace } from "./layHumanFace";
 import type { prepareHumanFeatures } from "./prepareHumanFeatures";
@@ -51,21 +52,22 @@ export function drawHumanOpenings(
     const { ear, earHollow } = drawHumanEar(plate, selection.reach?.length, report);
     return { ear: { ...ear, half: measurements.breadth / 2 }, earHollow };
   };
-  const closed = (cut: IHumanSkinSketch): boolean =>
-    cut.detail > 0 && cut.rows.length >= 2 && cut.rows[0]!.length >= 3 &&
-    cut.rows.every((row: IHumanSkinSketch["rows"][number]): boolean => row.length === cut.rows[0]!.length) && !!cut.start && !!cut.end;
   const pocket = (own: IHumanLidOpening, side: "left" | "right"): IHumanSkinSketch =>
-    features?.draw("socket", side, own, (): IHumanSkinSketch => drawHumanEyePocket(own), closed) ?? drawHumanEyePocket(own);
+    features?.draw("socket", side, own, (): IHumanSkinSketch => drawHumanEyePocket(own),
+      (cut) => fitsHumanOpening(cut, own.eye, [0, 0, 1], -1)) ?? drawHumanEyePocket(own);
   const nostril = (side: "left" | "right"): IHumanSkinSketch => {
     const anatomical = (): IHumanSkinSketch => drawHumanNostril(head.nose);
-    const cut: IHumanSkinSketch = features?.draw("nostril", side, head, anatomical, closed) ?? anatomical();
+    const cut: IHumanSkinSketch = features?.draw("nostril", side, head, anatomical, (part) => {
+      const { nostril: { left, ahead, tilt, rear }, out, place } = head.nose;
+      return fitsHumanOpening(part, place(left, ahead, tilt * (ahead - rear)), [0, -out[1], -out[2]], 1, tilt);
+    }) ?? anatomical();
     return { ...cut, half: head.nose.half };
   };
   const [left, right] = lids;
   return {
     head: drawn,
     ...drawEar("left"),
-    ...(sameContour(ears?.left, ears?.right) && matchHumanSides(earPair.left, earPair.right)
+    ...(sameContour(ears?.left, ears?.right) && matchHumanSides(earPair.left, earPair.right, "authored")
       ? {} : nameHumanRightParts(drawEar("right"))),
     lids: { ...drawHumanLids(head, left), half: left.half[0] },
     globe: pocket(left, "left"),

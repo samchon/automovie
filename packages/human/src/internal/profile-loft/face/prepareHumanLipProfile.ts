@@ -12,8 +12,19 @@ export function prepareHumanLipProfile(
   features: ReturnType<typeof prepareHumanFeatures>,
 ): IHumanMouth {
   const anatomical = (): IHumanMouth => closeHumanLips(head, identity);
-  return features?.draw("lips", undefined, head, anatomical, (mouth: IHumanMouth): boolean =>
-    mouth.half === identity.face.mouth.width / 2 && mouth.middle(0) === head.stomion &&
-    mouth.contact(0)[0] === head.stomion && mouth.breadth > mouth.lap && mouth.lap > 0 &&
-    mouth.slit.cut > 0 && mouth.slit.open.to > mouth.slit.open.from) ?? anatomical();
+  if (!features?.has("lips")) return anatomical();
+  const mouth = features.draw("lips", undefined, head, anatomical, (part: IHumanMouth): boolean =>
+    part.half === identity.face.mouth.width / 2 && part.middle(0) === head.stomion &&
+    part.contact(0)[0] === head.stomion && part.breadth > part.lap && part.lap > 0 &&
+    part.slit.cut > 0 && part.slit.open.to > part.slit.open.from &&
+    [0.25, 0.5, 0.75, 1].every((side) => part.contact(side)[0] === part.middle(side)));
+  // The seal also visits positions between the registration samples. The
+  // height there comes from the same function as the registered curve.
+  return {
+    half: mouth.half, breadth: mouth.breadth, lap: mouth.lap, under: mouth.under, slit: mouth.slit,
+    middle: (side) => mouth.middle(side),
+    contact: (side) => [mouth.middle(side), mouth.contact(side)[1]],
+    border: (side, lip) => mouth.border(side, lip),
+    beside: (left, up) => mouth.beside(left, up),
+  };
 }

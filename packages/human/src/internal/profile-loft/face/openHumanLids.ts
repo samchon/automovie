@@ -86,8 +86,7 @@ export function openHumanLids(
   const globe = resolveHumanEyeGlobe(face.eyeGlobe?.[side]);
   const { radial } = globe;
   const derived = humanEyeGlobeDerive(globe);
-  const cornea: IHumanLidOpening["cornea"] = (radius, left, up) => {
-    const off: number = AutoMovieGeometryMath.hypot(left, up);
+  const dome = (radius: number, off: number): number => {
     const corneaRadius: number = globe.cornealRadius + (radius - radial);
     return off < corneaRadius
       ? derived.cornealCentre + Math.sqrt(corneaRadius * corneaRadius - off * off)
@@ -103,7 +102,7 @@ export function openHumanLids(
     const slope: number = (axialRadius * bend) / (radius * Math.sqrt(radius * radius - bend * bend));
     const sclera: number = deep - Math.max(0, off - bend) * slope;
     const medial: number = CARUNCLE * length * U.smoothstepBetween(0, 1, (centre - left - length / 4) / (length / 4));
-    return Math.max(sclera, cornea(radius, left, up)) + medial;
+    return Math.max(sclera, dome(radius, off)) + medial;
   };
   const line = (share: number, across: number): number => length * CORNERS + (share - 0.5) * across * rise;
   // The stated length runs in space from corner to corner, and the outer corner lies behind the inner one.
@@ -115,27 +114,45 @@ export function openHumanLids(
   }, 0, length, CORNER_ERROR);
   const middle: readonly [number, number] = [inside + across / 2, length * CORNERS];
   const shell: IHumanLidOpening["shell"] = shellOf(middle[0]);
-  const edge = (share: number, lid: "upper" | "lower", off: (course: number) => number, short: number, low: number): AutoMovieVector3Tuple => {
+  const fullness = (share: number): number => {
     const t: number = AutoMovieGeometryMath.pow(Math.min(1, Math.max(0, share)), SKEW);
-    const course: number = AutoMovieGeometryMath.pow(Math.max(0, 4 * t * (1 - t)), FULLNESS);
-    const left: number = inside + short + share * (across - 2 * short);
-    const up: number = line(share, across) + course * (lid === "upper" ? UPPER * height - low : low / 2 - LOWER * height);
-    return [left, up, shell(radial + off(course), left, up)];
+    return AutoMovieGeometryMath.pow(Math.max(0, 4 * t * (1 - t)), FULLNESS);
   };
-  const margin: IHumanLidOpening["margin"] = (share, lid) => edge(share, lid, (course) => length * (CORNER + (LASHES[lid] - CORNER) * course), 0, 0);
+  const level = (share: number, course: number, lid: "upper" | "lower", low: number): number =>
+    line(share, across) + course * (lid === "upper" ? UPPER * height - low : low / 2 - LOWER * height);
+  const edge = (share: number, lid: "upper" | "lower", inner: boolean): AutoMovieVector3Tuple => {
+    const course: number = fullness(share);
+    const short: number = inner ? SHORTER * length : 0;
+    const left: number = inside + short + share * (across - 2 * short);
+    const up: number = level(share, course, lid, inner ? LOWERED * length : 0);
+    const off: number = inner ? FILM : length * (CORNER + (LASHES[lid] - CORNER) * course);
+    return [left, up, shell(radial + off, left, up)];
+  };
   const breadth: IHumanLidOpening["breadth"] = (left, up) => {
     const size: number = AutoMovieGeometryMath.hypot(left, up) || 1;
     const ratio: number = left / size;
     const aside: number = ratio * ratio;
     return aside * length * (left < 0 ? BREADTH.inside : BREADTH.outside) + (1 - aside) * (up > 0 ? upward : BREADTH.down * length);
   };
-  const rim: readonly AutoMovieVector3Tuple[] = (["upper", "lower"] as const).flatMap((lid) =>
-    Array.from({ length: POINTS + 1 }, (_, i) => margin((1 - AutoMovieGeometryMath.cos(Math.PI * i / POINTS)) / 2, lid)));
+  // Keep the upper margin first for ties. The two canthi belong to both margins.
+  const rim: [number, number][] = new Array(2 * POINTS);
+  for (let i: number = 0; i <= POINTS; ++i) {
+    const share: number = (1 - AutoMovieGeometryMath.cos(Math.PI * i / POINTS)) / 2;
+    const course: number = fullness(share);
+    const x: number = inside + share * across;
+    rim[i] = [x, level(share, course, "upper", 0)];
+    if (i > 0 && i < POINTS) rim[POINTS + i] = [x, level(share, course, "lower", 0)];
+  }
   return {
-    eye, radius: radial, axial: derived.axial, shell, cornea, middle, breadth, margin, lap: LAP, under: UNDER, crease: { height: creaseHeight, depth: creaseDepth },
+    eye, radius: radial, axial: derived.axial, shell, middle, breadth, lap: LAP, under: UNDER, crease: { height: creaseHeight, depth: creaseDepth },
+    cornea: (radius, left, up) => dome(radius, AutoMovieGeometryMath.hypot(left, up)),
+    margin: (share, lid) => edge(share, lid, false),
     beside: (left, up) => {
       const share: number = (left - inside) / across;
-      if (share > 0 && share < 1 && up < margin(share, "upper")[1] && up > margin(share, "lower")[1]) return 0;
+      if (share > 0 && share < 1) {
+        const course: number = fullness(share);
+        if (up < level(share, course, "upper", 0) && up > level(share, course, "lower", 0)) return 0;
+      }
       let [off, x, y]: [number, number, number] = [Infinity, 0, 0];
       for (const [a, b] of rim) {
         const way: number = AutoMovieGeometryMath.hypot(left - a, up - b);
@@ -144,6 +161,6 @@ export function openHumanLids(
       return off / breadth(x, y);
     },
     half: [across / 2, height / 2],
-    inner: (share, lid) => edge(share, lid, () => FILM, SHORTER * length, LOWERED * length),
+    inner: (share, lid) => edge(share, lid, true),
   };
 }

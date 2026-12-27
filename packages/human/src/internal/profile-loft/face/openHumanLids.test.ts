@@ -36,6 +36,22 @@ function dent(eye: Partial<IAutoMovieHumanEye>): (over: number) => number {
 }
 
 describe("openHumanLids", () => {
+  test("the projected margins enclose the same opening as the tilted three-dimensional edges", () => {
+    const opening = open({ canthalTilt: 12 });
+    const rim = (["upper", "lower"] as const).flatMap((lid) =>
+      Array.from({ length: 25 }, (_, i) => opening.margin((1 - AutoMovieGeometryMath.cos(Math.PI * i / 24)) / 2, lid)));
+    for (const share of [0, 0.2, 0.5, 0.9, 1]) {
+      const [left, high] = opening.margin(share, "upper");
+      const [, low] = opening.margin(share, "lower");
+      assert.equal(opening.beside(left, (high + low) / 2), 0);
+      for (const y of [high + 2, low - 2]) {
+        const offsets = rim.map(([x, up]) => ({ x: left - x, y: y - up, gap: AutoMovieGeometryMath.hypot(left - x, y - up) }));
+        const near = offsets.reduce((a, b) => b.gap < a.gap ? b : a);
+        assert.equal(opening.beside(left, y), near.gap / opening.breadth(near.x, near.y));
+      }
+    }
+  });
+
   test("tilts the line between the corners by the person's own angle about its middle", () => {
     const own: IHumanLidOpening = open();
     for (const [tilt, opening] of [0, -5, 15].map((angle): [number, IHumanLidOpening] => [angle, open({ canthalTilt: angle })])) {

@@ -173,10 +173,12 @@ export function drawHumanNose(nose: IHumanNose): Readonly<Record<"nose" | "noseW
     const ridge: AutoMovieVector2Tuple = about(middle, round, angle);
     const free: number = Math.min(1, (angle - lean) / (FREE - lean));
     const points: number = HEIGHTS.length + 2;
-    const wall: readonly AutoMovieVector3Tuple[] = across(ridge, read(Math.min(1, (ridge[1] - top) / down)), size);
-    return wall.map((point, i): AutoMovieVector3Tuple => {
+    const wall = free === 1 ? undefined : across(ridge, read(Math.min(1, (ridge[1] - top) / down)), size);
+    return Array.from({ length: points + 1 }, (_, i): AutoMovieVector3Tuple => {
       const [on, left]: AutoMovieVector2Tuple = towards(Math.PI * i / points);
       const ball: AutoMovieVector3Tuple = place(wide * size * left, middle[0] + round * size * on, middle[1] + round * out);
+      if (!wall) return ball;
+      const point: AutoMovieVector3Tuple = wall[i]!;
       const mix = (axis: 0 | 1 | 2): number => point[axis] + free * (ball[axis] - point[axis]);
       return [mix(0), mix(1), mix(2)];
     });

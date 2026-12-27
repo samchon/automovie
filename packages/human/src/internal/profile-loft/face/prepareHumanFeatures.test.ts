@@ -22,9 +22,11 @@ import { registerHumanSkinFace } from "../../skin-rig/registerHumanSkinFace";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { drawHumanOpenings } from "./drawHumanOpenings";
+import { fitsHumanOpening } from "./fitsHumanOpening";
 import { layHumanFace } from "./layHumanFace";
 import { prepareHumanFeatures } from "./prepareHumanFeatures";
 import { prepareHumanHeadForm } from "./prepareHumanHeadForm";
+import { prepareHumanLipProfile } from "./prepareHumanLipProfile";
 import { sketchHumanOralLining } from "./sketchHumanOralLining";
 
 /** A fixed carrier separates the opening sketches from the sampling of the scalp. */
@@ -174,6 +176,7 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
     prepareHumanFeatures(rows, factories, joints, measures, head, 0.25, notes);
 
   describe("for each opening of the right side and for the mouth", (): void => {
+    let plain: ReturnType<typeof layHumanFace>;
     let baseline: ReturnType<typeof drawHumanOpenings>;
     let edited: typeof baseline;
     let before: ReturnType<typeof registerHumanSkinFace>["mouth"];
@@ -185,7 +188,7 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
       calls.length = 0;
       const features: ReturnType<typeof prepare> = prepare([choose("lids", "right"), choose("socket", "right"), choose("nostril", "right"),
         choose("lips"), choose("mouth"), choose("tongue")]);
-      const plain = layHumanFace(joints, measures, head, neck, []);
+      plain = layHumanFace(joints, measures, head, neck, []);
       const selected = layHumanFace(joints, measures, head, neck, notes, undefined, features);
       baseline = drawHumanOpenings(carrier, plain, head, []);
       edited = drawHumanOpenings(carrier, selected, head, notes, undefined, undefined, factories, 0.00025, features);
@@ -222,6 +225,53 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
       assert.deepEqual(after.teeth, before.teeth);
       assert.ok(after.tongue.dorsum > before.tongue.dorsum);
       assert.notDeepEqual(sketchHumanOralLining(after, 0.00025).rows, sketchHumanOralLining(before, 0.00025).rows);
+    });
+
+    test("rejects a collapsed socket, a reversed nostril and an inconsistent lip away from the midline", () => {
+      const findings: IAutoMovieConstructionDiagnostic[] = [];
+      const requests: string[] = [];
+      const faulty: Factories = { features: {
+        socket: {
+          region: "socket", revision: "one", prepare({ anatomical, side }: Factories.IFeatureInput<"socket">) {
+            requests.push("socket." + side);
+            const cut = anatomical();
+            assert.equal(cut, anatomical());
+            return { ...cut, rows: cut.rows.map((row, i) => i === 1 ? row.map(() => row[0]!) : row) };
+          },
+        },
+        nostril: {
+          region: "nostril", revision: "one", prepare({ anatomical, side }: Factories.IFeatureInput<"nostril">) {
+            requests.push("nostril." + side);
+            const cut = anatomical();
+            return { ...cut, rows: cut.rows.map((row, i) => i === 1 ? [...row].reverse() : row) };
+          },
+        },
+        lips: {
+          region: "lips", revision: "one", prepare({ anatomical }: Factories.IFeatureInput<"lips">) {
+            requests.push("lips");
+            const part = anatomical();
+            return { ...part, middle: (s: number) => part.middle(s) + s * (1 - s) };
+          },
+        },
+      } };
+      const selected = prepareHumanFeatures([choose("lips"), choose("socket", "right"), choose("nostril", "right")],
+        faulty, joints, measures, head, 0.25, findings);
+      const mouth = prepareHumanLipProfile(plain.head, head, selected);
+      const drawn = drawHumanOpenings(carrier, { ...plain, mouth }, head, findings, undefined, undefined, faulty, 0.00025, selected);
+      assert.deepEqual(requests, ["lips", "socket.right", "nostril.right"]);
+      assert.deepEqual(findings.filter((note) => note.contract === "compatible facial joins").map((note) => note.node), requests);
+      for (const [key, original] of Object.entries(baseline)) assert.deepEqual(drawn[key], original, key);
+      assert.deepEqual(drawn["globe.right"], baseline["globe.right"] ?? baseline.globe);
+      assert.deepEqual(drawn["nostril.right"], baseline.nostril);
+      const eye = plain.lids[0].eye;
+      const cut = baseline.globe!;
+      const away: typeof cut = { ...cut, rows: cut.rows.map((row, i) => i === 1 ? row.map(
+        ([x, y, z]): typeof row[number] => [x + 100, y, z],
+      ) : row) };
+      assert.equal(fitsHumanOpening(away, eye, [0, 0, 1], -1), false);
+      assert.equal(fitsHumanOpening({ ...cut, rows: [cut.rows[0]!, cut.rows[0]!] }, eye, [0, 0, 1], -1), false);
+      assert.equal(fitsHumanOpening(cut, [eye[0] + 100, eye[1], eye[2]], [0, 0, 1], -1), false);
+      assert.equal(fitsHumanOpening(cut, eye, [0, 0, 1], -1), true);
     });
   });
 

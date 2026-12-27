@@ -30,6 +30,23 @@ function bow(mouth: IHumanMouth): number[] {
 }
 
 describe("closeHumanLips", () => {
+  test.each([8, 16])("registration reads %i intervals of the actual contact with no face depth queries", (intervals) => {
+    let reads: number = 0;
+    const mouth = closeHumanLips({
+      ...HEAD, stomion: 100,
+      landmarks: { ...HEAD.landmarks, labraleSuperius: [0, 108, 140], labraleInferius: [0, 90, 140] },
+      front: () => { ++reads; return 140; },
+    }, { face: { mouth: { width: WIDTH, commissureDrop: 4, tubercleHeight: 0 } } } as IAutoMovieHumanHeadIdentity);
+    const heights: number[] = Array.from({ length: intervals + 1 }, (_, i) => mouth.middle(i / intervals));
+    assert.equal(reads, 0);
+    for (const [i, y] of heights.entries()) {
+      const side: number = i / intervals;
+      assert.equal(y, 100 - 4 * side * side);
+      assert.equal(mouth.contact(side)[0], y);
+    }
+    assert.ok(reads > 0);
+  });
+
   test("drops the corners by the way the person states, whatever the tubercle", () => {
     for (const commissureDrop of [-4, 0, 6]) for (const tubercleHeight of [0, 0.6, 3])
       assert.ok(Math.abs(below(close({ commissureDrop, tubercleHeight }), 1) - commissureDrop) < 1e-6, `${commissureDrop}`);

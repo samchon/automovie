@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieHumanNose } from "@automovie/interface";
 
+import { HUMAN_NOSTRIL_DROP } from "./HUMAN_NOSTRIL_DROP";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanNose } from "./IHumanNose";
 
@@ -76,12 +77,23 @@ export function layHumanNose(
   const tip: AutoMovieVector2Tuple = read(pronasale);
   const [long] = tip;
   const turned: number = nostrilAngle * Math.PI / 180;
-  /** How far a turned ellipse reaches back from its middle. */
-  const reach = (length: number, breadth: number): number =>
-    AutoMovieGeometryMath.hypot(length / 2 * AutoMovieGeometryMath.cos(turned), breadth / 2 * AutoMovieGeometryMath.sin(turned));
-  const size: number = width * Math.min(1, ROOM * long / (2 * reach(NOSTRIL.length[own] * width, NOSTRIL.breadth[own] * width)));
+  const along: number = AutoMovieGeometryMath.cos(turned);
+  const across: number = AutoMovieGeometryMath.sin(turned);
+  // Each edge is straight between samples. Its extrema are at the endpoints.
+  const limits = (length: number, breadth: number): AutoMovieVector2Tuple => {
+    let rear: number = 0;
+    let front: number = 0;
+    for (const [x, y] of HUMAN_NOSTRIL_DROP) {
+      const at: number = length / 2 * x * along + breadth / 2 * y * across;
+      rear = Math.min(rear, at);
+      front = Math.max(front, at);
+    }
+    return [rear, front];
+  };
+  const [back, far] = limits(NOSTRIL.length[own], NOSTRIL.breadth[own]);
+  const size: number = Math.min(width, ROOM * long / (far - back));
   const [length, breadth]: [number, number] = [nostrilLength ?? NOSTRIL.length[own] * size, nostrilBreadth ?? NOSTRIL.breadth[own] * size];
-  const deep: number = reach(length, breadth);
+  const deep: number = nostrilLength === undefined && nostrilBreadth === undefined ? -back * size : -limits(length, breadth)[0];
   const middle: number = Math.max(NOSTRIL.ahead * long, SILL * long + deep);
   const fall: number = rise - OPENING * Math.PI / 180;
   return {

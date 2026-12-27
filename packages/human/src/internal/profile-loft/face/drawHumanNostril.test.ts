@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+
+import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanNose } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -74,4 +76,28 @@ describe("drawHumanNostril", () => {
       assert.ok(front < 0.54 * nose.long, `${width} mm wide: ${front} of ${nose.long}`);
     }
   });
+});
+
+test.each([-45, 45])("the turned drop at %i degrees clears the lip at its rearmost point", (nostrilAngle) => {
+  let reads: number = 0;
+  const nose = layHumanNose({
+    sellion: [0, 45, 0], subnasale: [0, 0, 0], pronasale: [0, 9, 12],
+  }, "female", { width: 36, height: 45, protrusion: 15, nostrilLength: 8, nostrilBreadth: 8, nostrilAngle },
+  () => { ++reads; return 0; });
+  const { rows } = drawHumanNostril(nose);
+  assert.deepEqual(rows.map((row) => row.length), [40, 40, 40, 40, 40]);
+  const ahead = ([, y, z]: AutoMovieVector3Tuple): number => y * nose.out[2] - z * nose.out[1];
+  const rim = rows[1]!.map(ahead);
+  const rear: number = Math.min(...rim);
+  // At 225 degrees (135 for the reflected turn) the transverse semiaxis
+  // gains 0.28 / sqrt(2) of its length compared with the circular opening.
+  const reach: number = 4 * (1 + 0.28 / (2 * Math.SQRT2));
+  assert.ok(nclose(nose.nostril.ahead - rim[nostrilAngle > 0 ? 25 : 15]!, reach, 1e-9));
+  assert.ok(nclose(rear, nose.nostril.rear, 1e-9));
+  assert.ok(nclose(rear, 0.05 * nose.long, 1e-9));
+  for (const point of rows[1]!) {
+    const out: number = point[1] * nose.out[1] + point[2] * nose.out[2];
+    assert.ok(nclose(out, nose.nostril.tilt * (ahead(point) - rear), 1e-9));
+  }
+  assert.equal(reads, 0);
 });
