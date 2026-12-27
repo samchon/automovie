@@ -81,9 +81,11 @@ describe("The layer of the additions", (): void => {
     reads = 0;
     const next = layAdded(timed, moved, first);
     assert.ok(reads <= 12 * count, `${reads} reads at a replay`);
-    assert.equal(next.written!.laws.size, count);
+    const laws = new Map(next.written!.laws);
+    assert.equal(laws.size, count);
+    assert.equal(next.written!.laws.length, count);
     for (const [number, law] of first.written!.laws)
-      assert.equal(next.written!.laws.get(number), law);
+      assert.equal(laws.get(number), law);
     assert.equal(next.pieces.filter((piece, index) => piece !== first.pieces[index]).length, 1);
     near(readAt(next.pieces[0]!.coordinates[0], 0.75), -45, 0.05, "over the changed rest");
     assert.deepEqual(next.pieces, layAdded(timed, moved, null).pieces);
@@ -127,7 +129,7 @@ describe("The layer of the additions", (): void => {
     near(readAt(overlayAdded(state(40, 40), first)[1]!.coordinates[0], 3), 20, 2 * angle, "behind the first way");
     const next = layAdded(timed, state(80, 40), first);
     assert.notEqual(next, first);
-    assert.notEqual(next.written!.laws.get(NEXT), first.written!.laws.get(NEXT));
+    assert.notEqual(new Map(next.written!.laws).get(NEXT), new Map(first.written!.laws).get(NEXT));
     near(readAt(overlayAdded(state(80, 40), next)[1]!.coordinates[0], 3), 10, 2 * angle, "behind the second way");
   });
 
@@ -168,6 +170,37 @@ describe("The layer of the additions", (): void => {
     assert.equal(next.parts[1], first.parts[1]);
     // What is written again is what a layer without one before it writes.
     assert.deepEqual(next.pieces, layAdded(timed, moved, null).pieces);
+  });
+
+  test("a lag has a finite factor budget when the largest factor cancels its leader", () => {
+    const follows = {
+      measure: { type: "coordinate", coordinate: { body: "mast", of: "high", axis: "turn" } },
+      factors: [{ at: 0, factor: 0 }, { at: 1, factor: 1 }],
+    } as const;
+    const leader = { body: "mast", of: "low", axis: "turn" };
+    const timed = time([
+      { ...addOver("cancel", "mast", "low", whole, {
+        type: "keys", curve: { keys: [{ at: atMoment("begin"), value: 0 }, { at: atMoment("end"), value: -4 }] },
+      }), follows },
+      { ...addOver("trail", "flag", "low", whole, { type: "lag", of: leader, delay: 0.2 }), follows },
+    ]);
+    const layer = layAdded(timed, state(4, 0), null);
+    const limit = layer.factors!.find(({ addition }) => addition === NEXT + 1)!.factor;
+    assert.ok(limit > 0 && limit * 0.2 <= angle);
+  });
+
+  test("a different requested precision rebuilds the layer at the same seconds", () => {
+    const timed = time([addOver("sways", "mast", "low", whole, WAVE)]);
+    const pieces = state(40, 20);
+    const first = layAdded(timed, pieces, null);
+    const staging = timed.staging.staging;
+    const finer = { ...timed, staging: { ...timed.staging, staging: {
+      ...staging, tolerance: { ...staging.tolerance, angle: angle / 4 },
+    } } };
+    const next = layAdded(finer, pieces, first);
+    assert.notEqual(next, first);
+    assert.deepEqual(next, layAdded(finer, pieces, null));
+    assert.deepEqual(next.tolerances.map((values) => [...values]), [[angle / 4, angle / 4], [angle / 4, angle / 4]]);
   });
 
   test("other seconds need another layer", (): void => {

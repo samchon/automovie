@@ -9,6 +9,9 @@ import type { IWrittenAdditions } from "../motion-addition/IWrittenAdditions";
 
 /** What the additions and the draws of the manners lay over the stated movement. */
 export interface IAddedLayer {
+  /** Precision of the movement that produced this layer. Absent on an empty initial layer. */
+  readonly tolerance?: AutoMovieKinematicsMotionAddition.IProps["tolerance"];
+
   /** These statements. */
   readonly statements: readonly IAutoMovieResolvedStatement[];
 

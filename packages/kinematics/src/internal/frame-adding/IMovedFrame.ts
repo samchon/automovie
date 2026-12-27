@@ -8,6 +8,9 @@ import type { IRootCurves } from "../curve-writing/IRootCurves";
 
 /** A frame that additions move, with where they want it. */
 export interface IMovedFrame {
+  /** Windows of one frame within this fit share a number. */
+  readonly group?: number;
+
   /** The targets that move it, in the order of the statements. */
   readonly targets: readonly IMovedFrame.ITarget[];
 

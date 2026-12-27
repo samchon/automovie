@@ -40,6 +40,7 @@ export function tolerateFactors(
     return statement.type === "addition" && statement.law.type === "lag";
   });
   // What is wrong with them is told where they are laid with what they measure.
+  const bounds = new Map<number, number>();
   const { parts, frames } = addLaws({
     ...props,
     // Only one that trails a coordinate takes anything from the others.
@@ -48,13 +49,17 @@ export function tolerateFactors(
       addition,
       values: constantPieces(at, seconds[0]!, seconds[1]!),
     })),
-  }).value;
+  }, props.tolerance, undefined, isTrailing ? (statement, allowed) => {
+    const factor = greatest.get(statement)?.factor;
+    if (factor !== undefined && factor !== 0)
+      bounds.set(statement, Math.min(bounds.get(statement) ?? Infinity, allowed * Math.abs(factor)));
+  } : undefined).value;
   return Array.from(greatest, ([addition, { factor }]) => {
     const share = (asked: number, size: number): number => (size === 0 ? Infinity : (asked * Math.abs(factor)) / size);
     return {
       addition,
       factor: Math.min(
-        Infinity,
+        bounds.get(addition) ?? Infinity,
         ...parts.filter(({ statement }) => statement === addition).map((
           { body, coordinate, curve },
         ) => {

@@ -69,16 +69,38 @@ export function wantedFrames(
   }
 
   const { staging, schedule: { seconds }, passes } = timed;
-  return [...groups.values()].flatMap((parts): readonly IMovedFrame[] => {
+  return [...groups.entries()].flatMap(([group, all]) => {
+    const live = all.flatMap((part) => {
+      const interval = lifeOfFrames(staging, seconds, [part.frame, part.axes], part.interval);
+      return interval === null ? [] : [{ ...part, interval }];
+    });
+    if (!live.length) return [];
+    const borders = [...new Set(live.flatMap(({ interval }) => [interval.start, interval.end]))]
+      .sort((a, b) => a - b);
+    const whole = { start: borders[0]!, end: borders.at(-1)! };
+    const common = lifeOfFrames(staging, seconds, live.flatMap(({ frame, axes }) => [frame, axes]), whole);
+    const shift = live.some((part) => part.shift);
+    const turn = live.some((part) => part.turns);
+    // Keep the single fit when every active period uses the same axes
+    // and degrees of freedom. Otherwise fit only what exists in each span.
+    const spans = borders.slice(1).flatMap((end, i) => {
+      const start = borders[i]!;
+      const parts = live.filter(({ interval }) => interval.start <= start && end <= interval.end);
+      return parts.length ? [{ parts, interval: { start, end } }] : [];
+    });
+    if (common?.start === whole.start && common.end === whole.end &&
+        spans.every(({ parts }) => parts.some((part) => part.shift) === shift &&
+          parts.some((part) => part.turns) === turn))
+      return fit(live, whole, group);
+    return spans.flatMap(({ parts, interval }) => fit(parts, interval, group));
+  });
+
+  function fit(parts: readonly IPart[], interval: IAutoMovieMotionInterval, group: number): readonly IMovedFrame[] {
     const { frame, statement } = parts[0]!;
     const frames: readonly IAutoMovieResolvedFrame[] = [frame, ...parts.map((
       { axes },
     ) => axes)];
-    const interval: IAutoMovieMotionInterval | null = lifeOfFrames(staging, seconds, frames, {
-      start: parts.reduce((at, part) => Math.min(at, part.interval.start), Infinity),
-      end: parts.reduce((at, part) => Math.max(at, part.interval.end), -Infinity),
-    });
-    if (interval === null) return [];
+
     const bodies = new Set(frames.flatMap((one) => bodiesRead(staging, one)));
     // Knots of the shifts and every moment at which a reader of a moved body may ask for its pose.
     const readers = new Set<number>(parts.map((part) => part.statement));
@@ -125,6 +147,7 @@ export function wantedFrames(
       part,
     ) => part.turns)];
     return [{
+      group,
       targets: parts.map(({ statement: number, target, interval: time, move, turn: about }) => ({ statement: number, target, interval: time, move, turn: about })),
       interval,
       curves: curves.value,
@@ -140,7 +163,7 @@ export function wantedFrames(
       })),
       seconds: secondsWithin(interval, own),
     }];
-  });
+  }
 }
 
 /** One target with what it adds. */

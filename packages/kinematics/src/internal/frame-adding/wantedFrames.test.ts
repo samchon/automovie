@@ -122,6 +122,47 @@ describe("Where additions want a frame", (): void => {
     assert.deepEqual([1, 2, 3].map((second) => [flagAt(second).statement, flagAt(second).target]), [[FIRST, 0], [FIRST, 0], [FIRST + 1, 1]]);
   });
 
+  test("two directions on bodies with disjoint lives both move the same target", () => {
+    const flag = onBody("flag");
+    const early = shake("high", "begin", "one", [move(flag, 0.02, onBody("early"))]);
+    const late = shake("low", "two", "end", [move(flag, -0.03, onBody("late"))]);
+    for (const additions of [[early, late], [late, early]]) {
+      const rows = ["flag", "early", "late"].map((id) => placeBody(id, createRowRig(id, ["low"]), {}, true));
+      const timed = timeStaging({
+        ...TRIAL_SETTING, id: "disjoint", end: atMoment("end"),
+        bodies: [rows[0]!, { ...rows[1]!, exists: spanOf(atMoment("begin"), atMoment("one")) },
+          { ...rows[2]!, exists: spanOf(atMoment("two"), atMoment("end")) }],
+        statements: [momentAt("begin", 0), momentAt("one", 1), momentAt("two", 2), momentAt("end", 4), ...additions],
+      });
+      const pieces = [LIFE, { start: 0, end: 1 }, { start: 2, end: 4 }].map((interval, body) => ({
+        body, interval, holder: -1, coordinates: [null], still: new Float64Array(1),
+        place: standCurve("place", [0, 0, 0], interval),
+        attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      }));
+      const frames = wantedFrames(timed, { pieces, added: layAdded(timed, pieces, null) });
+      assert.deepEqual(movedAt(frames, 1.5, "right"), []);
+      for (const [second, y] of [[0.5, 0.02], [3, -0.03]] as const) {
+        const moved = movedAt(frames, second, "right");
+        assert.equal(moved.length, 1);
+        near(moved[0]!.at.position.y, y, distance / 8, "the available direction");
+      }
+    }
+  });
+
+  test("a turn only constrains the part of a shift that asks for it", () => {
+    const flag = onBody("flag");
+    const shift = shake("high", "begin", "two", [move(flag, 0.02)]);
+    const turn = shake("around", "one", "end", [{ frame: flag, in: TRIAL_WORLD, turn: { x: 0, y: 0, z: 20 } }]);
+    for (const additions of [[shift, turn], [turn, shift]]) {
+      const { frames } = ask(additions);
+      for (const [time, side, moves, turns] of [
+        [1, "left", true, false], [1, "right", true, true],
+        [2, "left", true, true], [2, "right", false, true],
+      ] as const)
+        assert.deepEqual(movedAt(frames, time, side).map((one) => [one.shift, one.turn]), [[moves, turns]]);
+    }
+  });
+
   test("a shorter shift leaves neither its endpoint nor its speed on the other target", () => {
     const timed = timeStaging({
       ...TRIAL_SETTING, id: "short", end: atMoment("end"),

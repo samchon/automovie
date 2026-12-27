@@ -49,10 +49,16 @@ export function addLaws(
   props: AutoMovieKinematicsMotionAddition.IProps,
   jumpTolerance: AutoMovieKinematicsMotionAddition.IProps["tolerance"] = props.tolerance,
   before?: IWrittenAdditions,
+  limitLag?: (statement: number, allowed: number) => void,
 ): IAutoMovieStagingResult<IWrittenAdditions.IAdded, IWrittenAdditions.IAdded> {
   const { staging, schedule: { seconds }, pieces, tolerance } = props;
   const findings: StagedFinding[] = [];
   const { trackOf, life, motion } = prepareTracks(pieces);
+  // These indexes live for this compilation only. A finished layer
+  // carries the outputs themselves, without lookup closures.
+  const previousLaws = new Map(before?.laws);
+  const previousSums = new Map(before?.sums);
+  const previousDraws = new Map(before?.draws);
   const drawnBy: Map<number, IWrittenAdditions.IDraw> = new Map();
   const draws: IDrawnPart[] = [];
   let works: readonly IAdditionWork[] = Array.from(props.additions).flatMap(
@@ -93,6 +99,54 @@ export function addLaws(
     works = works.filter((work) => !left.has(work));
     slots = gatherSlots(works, draws);
     ({ order, rings } = orderLags(works, slots));
+  }
+
+  if (limitLag) {
+    // A factor can cancel its leader at the largest scale, yet leave a
+    // nonzero lag at another scale. Propagate absolute bounds in the same
+    // order as the actual coordinates, before combining signed terms.
+    const sizes = new Map<string, number>();
+    const changing = new Set<string>();
+    const bounds = new Map<IAdditionWork, number>();
+    const sizeOfLaw = (work: IAdditionWork): number => {
+      const known = bounds.get(work);
+      if (known !== undefined) return known;
+      let size = 0;
+      if (work.ahead === null) size = lawSize(work, []);
+      else {
+        const { body, coordinates } = work.ahead;
+        for (const coordinate of coordinates)
+          size += 2 * (sizes.get(`${body} ${coordinate}`) ?? greatestSize(trackOf(body, coordinate)!));
+      }
+      for (const scale of work.scales) size *= greatestSize(scale);
+      bounds.set(work, size);
+      return size;
+    };
+    const varies = ({ ahead }: IAdditionWork): boolean =>
+      ahead !== null && ahead.coordinates.some((coordinate) => changing.has(`${ahead.body} ${coordinate}`));
+    for (const number of order) {
+      const { body, coordinate, uses, drawn } = slots[number]!;
+      const key = `${body} ${coordinate}`;
+      let size = greatestSize(trackOf(body, coordinate)!);
+      for (const part of drawn) size += greatestSize(part.curve);
+      for (const { work, weight } of uses) {
+        const part = Math.abs(weight) * sizeOfLaw(work);
+        size += part;
+        if (work.addition.follows !== undefined || varies(work)) changing.add(key);
+        if (varies(work) && part > 0)
+          limitLag(work.statement, coordinateTolerance(staging.bodies[body]!.rig, coordinate, tolerance) / part || UNTOLD);
+      }
+      sizes.set(key, size);
+    }
+    for (const work of works) {
+      if (!varies(work)) continue;
+      for (const target of work.frames) {
+        const { move, turn } = frameTarget(work, target);
+        const size = sizeOfLaw(work);
+        if (size > 0)
+          limitLag(work.statement, Math.min(tolerance.distance / lengthOf(move), tolerance.angle / lengthOf(turn)) / size);
+      }
+    }
   }
 
   // The greatest error of a law of 1 that every target of an addition allows.
@@ -142,6 +196,7 @@ export function addLaws(
       );
     }
 
+  const byDelay = new Map<number, ReadonlyMap<number, IAutoMovieStagedCurve | null>>();
   const laid: Map<number, IWrittenAdditions.ILaw> = new Map();
   const sums: Map<string, IWrittenAdditions.ISum> = new Map();
   const jumps: Map<IAdditionWork, IJump> = new Map();
@@ -165,7 +220,7 @@ export function addLaws(
     }
     if (terms.length + drawn.length === 0) continue;
     const key: string = `${body} ${coordinate}`;
-    const known: IWrittenAdditions.ISum | undefined = before?.sums.get(key);
+    const known: IWrittenAdditions.ISum | undefined = previousSums.get(key);
     const sum: IWrittenAdditions.ISum = known !== undefined && hasSameParts(known, track, terms, drawn)
       ? known
       : sumOf(body, coordinate, track, terms, drawn);
@@ -238,7 +293,7 @@ export function addLaws(
       pieces: pairs.map(({ whole }) => whole),
       frames,
       parts,
-      written: { laws: laid, draws: drawnBy, sums, pairs },
+      written: { laws: [...laid], draws: [...drawnBy], sums: [...sums], pairs },
     },
     findings,
   );
@@ -246,7 +301,7 @@ export function addLaws(
   /** What a manner draws. It reads of the movement only when its body begins and ends. */
   function drawOnce(statement: number): IWrittenAdditions.IDraw {
     const movement: IAutoMovieMotionInterval | null = movementOf(staging.statements[statement]!.bodies[0]!);
-    const known: IWrittenAdditions.IDraw | undefined = before?.draws.get(statement);
+    const known: IWrittenAdditions.IDraw | undefined = previousDraws.get(statement);
     if (known !== undefined && known.movement?.start === movement?.start && known.movement?.end === movement?.end)
       return known;
     const told: StagedFinding[] = [];
@@ -263,7 +318,7 @@ export function addLaws(
       const key: string = `${body} ${coordinate}`;
       const sum: IWrittenAdditions.ISum | undefined = sums.get(key);
       if (sum === undefined) return curve;
-      return known !== undefined && before?.sums.get(key) === sum
+      return known !== undefined && previousSums.get(key) === sum
         ? known.whole.coordinates[coordinate]!
         : spanPieces(sum.curve, start, end);
     });
@@ -312,25 +367,33 @@ export function addLaws(
     work: IAdditionWork,
     delay: number,
   ): IAutoMovieStagedCurve | null {
-    const law: IWrittenAdditions.ILaw = laid.get(work.statement) ?? writeLaw(work);
-    laid.set(work.statement, law);
-    return law.laid === null ? null : law.laid(delay);
+    let curves = byDelay.get(work.statement);
+    if (curves === undefined) {
+      const law = writeLaw(work);
+      laid.set(work.statement, law);
+      curves = new Map(law.curves);
+      byDelay.set(work.statement, curves);
+    }
+    return curves.get(delay) ?? null;
   }
 
   /** Write a law, or take the one from before when it reads nothing of the movement. */
   function writeLaw(work: IAdditionWork): IWrittenAdditions.ILaw {
     const { statement, addition: { law, follows } } = work;
     const most: number = allowed.get(work)!;
-    const known: IWrittenAdditions.ILaw | undefined = before?.laws.get(statement);
+    const known: IWrittenAdditions.ILaw | undefined = previousLaws.get(statement);
     const isAlone: boolean = follows === undefined && law.type !== "lag" && movingFrom(work) === null;
     if (isAlone && known?.tolerance === most) return known;
     const leaders: readonly IAutoMovieStagedCurve[] = leadersOf(work, (key) => sums.get(key)?.curve);
     const told: StagedFinding[] = [];
-    return {
-      tolerance: most,
-      laid: layAddition(work, most, leaders.length === 0 ? null : sumPieces(leaders, seconds), told),
-      findings: told,
-    };
+    const write = layAddition(work, most, leaders.length === 0 ? null : sumPieces(leaders, seconds), told);
+    const delays = new Set(work.uses.map(({ delay }) => delay));
+    for (const target of work.frames) {
+      const { move, turn, delay } = frameTarget(work, target);
+      if (lengthOf(move) > 0 || lengthOf(turn) > 0) delays.add(delay);
+    }
+    const curves = Array.from(delays, (delay) => [delay, write?.(delay) ?? null] as const);
+    return { tolerance: most, curves, findings: told };
   }
 
   /** The curves that a law trails, finished ones where they are known. */

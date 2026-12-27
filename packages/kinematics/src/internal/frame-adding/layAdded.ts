@@ -44,8 +44,18 @@ export function layAdded(
   const statements: readonly IAutoMovieResolvedStatement[] = numbers.map(
     (number) => staging.statements[number]!,
   );
+  const bodies: ReadonlySet<number> = new Set(
+    statements.flatMap((one) => [
+      ...one.bodies,
+      ...one.coordinates.map(({ body }) => body),
+    ]),
+  );
+  const below: readonly IAutoMovieResolvedPieces[] = stated.filter(({ body }) => bodies.has(body));
+  const { tolerance } = staging.staging;
   const isSameLayer: boolean = before !== null &&
     before.seconds === seconds &&
+    before.tolerance === tolerance &&
+    before.below.length === below.length &&
     before.statements.length === statements.length &&
     before.statements.every((one, index) => one === statements[index]);
   // The first masses bring the forces that a measure waits for.
@@ -60,23 +70,15 @@ export function layAdded(
     isStill(before.measured ?? [], stated, (a, b) => hasSameJoints(a, b) && hasSameRoot(a, b))
   )
     return before;
-  const bodies: ReadonlySet<number> = new Set(
-    statements.flatMap((one) => [
-      ...one.bodies,
-      ...one.coordinates.map(({ body }) => body),
-    ]),
-  );
-  const below: readonly IAutoMovieResolvedPieces[] = stated.filter(({ body }) => bodies.has(body));
   if (numbers.length === 0)
-    return { statements, seconds, below, follows: [], pieces: [], parts: [], tolerances: [], frames: [], findings: [] };
+    return { statements, seconds, tolerance, below, follows: [], pieces: [], parts: [], tolerances: [], frames: [], findings: [] };
 
   const { follows, factors, findings } = followMeasures(timed, stated, numbers, {
     led,
     masses,
-    before: before?.seconds === seconds ? before.follows : [],
+    before: isSameLayer ? before!.follows : [],
     factors: isSameLayer ? before?.factors : undefined,
   });
-  const { tolerance } = staging.staging;
   const laid: ReturnType<typeof addLaws> = locateFindings(
     staging,
     staging.statements,
@@ -116,6 +118,7 @@ export function layAdded(
   return {
     statements,
     seconds,
+    tolerance,
     below,
     measured: stated.filter(({ body }) => measuring.has(body)),
     written,
@@ -162,6 +165,8 @@ function hasSameJoints(
     a.body === b.body &&
     a.interval.start === b.interval.start &&
     a.interval.end === b.interval.end &&
+    a.coordinates.length === b.coordinates.length &&
+    a.still.length === b.still.length &&
     a.coordinates.every((curve, coordinate) => curve === b.coordinates[coordinate]) &&
     a.still.every((value, coordinate) => value === b.still[coordinate])
   );

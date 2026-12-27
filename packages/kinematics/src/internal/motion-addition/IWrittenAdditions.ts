@@ -7,7 +7,6 @@ import type {
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IDrawnPart } from "./IDrawnPart";
-import type { LaidAddition } from "./LaidAddition";
 
 /**
  * What the additions over a movement were written from, so that those over the next movement are
@@ -17,13 +16,13 @@ import type { LaidAddition } from "./LaidAddition";
  */
 export interface IWrittenAdditions {
   /** The law of each addition, by number of the statement. */
-  readonly laws: ReadonlyMap<number, IWrittenAdditions.ILaw>;
+  readonly laws: readonly (readonly [number, IWrittenAdditions.ILaw])[];
 
   /** What each manner has drawn, by number of the statement. */
-  readonly draws: ReadonlyMap<number, IWrittenAdditions.IDraw>;
+  readonly draws: readonly (readonly [number, IWrittenAdditions.IDraw])[];
 
   /** The coordinates to which something was added, by body and number. */
-  readonly sums: ReadonlyMap<string, IWrittenAdditions.ISum>;
+  readonly sums: readonly (readonly [string, IWrittenAdditions.ISum])[];
 
   /** The entries of the movement that have a sum. */
   readonly pairs: readonly IWrittenAdditions.IPair[];
@@ -40,7 +39,7 @@ export namespace IWrittenAdditions {
     readonly tolerance: number;
 
     /** Its curve for each delay, or `null` when it adds nothing. */
-    readonly laid: LaidAddition | null;
+    readonly curves: readonly (readonly [number, IAutoMovieStagedCurve | null])[];
 
     /** What was told while it was written. */
     readonly findings: readonly StagedFinding[];
