@@ -2,6 +2,7 @@ import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement, IAutoMovieS
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
+import type { IMovementGround } from "../clearance-measuring/IMovementGround";
 import type { ITieGround } from "../stated-ties/ITieGround";
 import type { IMovementPlan } from "../movement-plan/IMovementPlan";
 import type { prepareParts } from "./prepareParts";
@@ -20,6 +21,9 @@ export interface IPreparedCheck extends Pick<AutoMovieKinematicsBaseChecking.IPr
 
   /** Gives what holds each body in each phase, or why it is not known. It is read when somebody asks first. */
   readonly holders: () => IAutoMovieStagingResult<readonly AutoMovieKinematicsHolderReading.IHeld[]>;
+
+  /** What the pairs have to keep, opened only when the staging asks for a distance. */
+  readonly distances: () => IMovementGround;
 
   /** Gives what connects the unknowns of the staging. It is made when the first miss asks for it. */
   readonly graph: () => IPreparedCheck.IGraph;

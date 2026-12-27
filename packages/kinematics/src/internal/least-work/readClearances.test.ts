@@ -1,10 +1,12 @@
-import type { IAutoMovieRig, IAutoMovieStagingMeetingLaw } from "@automovie/interface";
+import type { IAutoMovieResolvedClearance, IAutoMovieRig, IAutoMovieStagingMeetingLaw } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { standCurve } from "../curve-writing/standCurve";
+import { viewPieces } from "../motion-measuring/viewPieces";
+import { playStated } from "../test/playStated";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -13,6 +15,73 @@ import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import { readClearances } from "./readClearances";
+import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
+import { acceptStaged } from "../test/acceptStaged";
+
+test.each([2, 32, 64])("each clearance needs its own link and time among %d pairs", (count): void => {
+  const rig = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const bodies = Array.from({ length: count + 1 }, (_, i) => ({ id: "box" + i, rig }));
+  const { staging, schedule, motion, numberOf } = playStated({
+    end: 3, bodies, instants: { later: 2 },
+    statements: [{
+      type: "meeting", id: "apart", during: spanOf(atMoment("start")),
+      a: { bodies: ["box0"] }, b: { bodies: bodies.slice(1).map(({ id }) => id) },
+      law: { type: "clear", margin: 0.01 },
+    }],
+  });
+  const interval = { start: 0, end: 1 };
+  const props = {
+    staging, schedule, reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+    pieces: viewPieces(staging, motion), interval, masses: [], wanted: [], last: null,
+  };
+  const all = bodies.slice(1).map((_, i): IAutoMovieResolvedClearance => ({
+    statement: numberOf("apart"), gap: 0.01, answer: "clear", interval,
+    a: { body: 0, link: 0 }, b: { body: i + 1, link: 0 }, least: 1, worst: null, missing: null,
+  }));
+  const [first, ...rest] = all;
+  const check = (...more: IAutoMovieResolvedClearance[]) => readClearances({ ...props, clearances: [...rest, ...more] });
+  const times = (...more: IAutoMovieResolvedClearance[]) => check(...more).untested.map((one) => one.interval);
+  let visits = 0;
+  const counted = all.map((pair) => ({ ...pair, get a() { ++visits; return pair.a; } }));
+  assert.deepEqual(readClearances({ ...props, clearances: counted }), { violations: [], untested: [] });
+  assert.equal(visits, count);
+  assert.deepEqual(times(), [interval]);
+  assert.deepEqual(times(rest[0]!), [interval]);
+  assert.deepEqual(times({ ...first!, interval: { start: 2, end: 3 } }), [interval]);
+  const early = { ...first!, interval: { start: 0, end: 0.25 } };
+  const late = { ...first!, interval: { start: 0.5, end: 1 } };
+  assert.deepEqual(times(late, early), [{ start: 0.25, end: 0.5 }]);
+  assert.deepEqual(times({ ...first!, a: first!.b, b: first!.a }), []);
+  const below = { ...first!, answer: "below" as const, interval: motion.interval, worst: 2.5, least: 0 };
+  assert.deepEqual(check(below).violations, []);
+  assert.deepEqual(times(below), [interval]);
+  const inside = check({ ...below, worst: 0.5 });
+  assert.deepEqual(inside.untested, []);
+  assert.deepEqual(inside.violations.map(({ interval, worst, remains }) => [interval, worst, remains.value]),
+    [[interval, 0.5, -0.01]]);
+});
+
+test("each clearance belongs only to its active window and actual solids", (): void => {
+  const rig = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  for (const shared of [false, true]) for (const empty of [false, true]) {
+    const other = empty ? { ...rig, id: "empty", links: rig.links.map((link) => ({ ...link, solids: [] })) } : rig;
+    const { staging, schedule, motion } = playStated({
+      end: 3, instants: { later: 2 }, clearance: shared ? { margin: 0.01 } : null,
+      bodies: [{ id: "one", rig }, { id: "two", rig: other }],
+      statements: shared ? [] : [{
+        type: "meeting", id: "apart", during: spanOf(atMoment("later")),
+        a: { bodies: ["one"] }, b: { bodies: ["two"] }, law: { type: "clear", margin: 0.01 },
+      }],
+    });
+    const ask = (end: number) => readClearances({
+      staging, schedule, reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+      pieces: viewPieces(staging, motion), interval: { start: 0, end }, masses: [], wanted: [], last: null, clearances: [],
+    }).untested.map(({ interval }) => interval);
+    assert.deepEqual(ask(1), shared && !empty ? [{ start: 0, end: 1 }] : []);
+    assert.deepEqual(ask(3), empty ? [] : [{ start: shared ? 0 : 2, end: 3 }]);
+  }
+});
 
 test("a slide meeting a panel at zero speed can stop without moving either fixed root", (): void => {
   const interval = { start: 0, end: 1 };

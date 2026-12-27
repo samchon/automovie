@@ -9,18 +9,19 @@ import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
 import { fillCells } from "./fillCells";
 import { limitOf } from "./limitOf";
+import { missingClearances } from "./missingClearances";
 import { statementInterval } from "./statementInterval";
 import { wayToLink } from "./wayToLink";
 
 /**
  * Tell which distances were too small and which were not tested.
  *
- * A statement that asks for a distance and the shared one count as untested when no pair
- * was tested for them.
+ * Each pair needs a reading in the time for which its law is in force.
  */
 export function readClearances(
-  { staging, schedule, clearances, interval }: AutoMovieKinematicsBaseChecking.IProps,
+  props: AutoMovieKinematicsBaseChecking.IProps,
 ): IFindings {
+  const { staging, schedule, clearances, interval } = props;
   const violations: IFinding[] = [];
   const untested: AutoMovieKinematicsBaseChecking.IUntested[] = [];
   const near: number = staging.staging.clearance?.tolerance ??
@@ -35,6 +36,8 @@ export function readClearances(
     const of: IAutoMovieStagingOpponent = opponentOf(pair);
     if (pair.answer === "untested")
       untested.push({ of, interval: time, missing: pair.missing ?? "The distance was not read." });
+    else if (pair.worst !== null && (pair.worst < time.start || pair.worst > time.end))
+      untested.push({ of, interval: time, missing: "The least distance was read outside the requested time." });
     else {
       const value: number = Math.min((pair.least ?? pair.gap) - pair.gap, 0);
       const weight: number = Math.abs(value) / near;
@@ -48,7 +51,7 @@ export function readClearances(
           b,
         ) => a - b)),
         interval: time,
-        worst: Math.min(Math.max(pair.worst ?? (time.start + time.end) / 2, time.start), time.end),
+        worst: pair.worst ?? (time.start + time.end) / 2,
         remains: { value, unit: "m" },
         weight,
         // One number is known of each pair and time, and it bounds all of them.
@@ -58,28 +61,24 @@ export function readClearances(
     }
   }
 
-  const asked: ReadonlySet<number> = new Set(
-    clearances.map(({ statement }): number => statement),
-  );
-  for (const [number, one] of staging.statements.entries()) {
-    if (
-      one.statement.type !== "meeting" ||
-      one.statement.law.type !== "clear" ||
-      asked.has(number)
-    )
-      continue;
-    const time: IAutoMovieMotionInterval | null = statementInterval(
-      one,
-      schedule,
-    );
-    if (time !== null)
-      untested.push({ of: { type: "statement", statement: one.address }, interval: time, missing: "No distance between its solids was read." });
+  missingClearances(props, (pair, interval) => {
+    untested.push({ of: opponentOf(pair), interval, missing: "No distance between its solids was read." });
+  });
+  if (!staging.staging.clearance) for (const one of staging.statements) {
+    const { statement } = one;
+    if (statement.type !== "meeting" || statement.law.type !== "clear" || statement.law.margin !== undefined) continue;
+    const time = statementInterval(one, schedule);
+    if (!time) continue;
+    const start = Math.max(time.start, interval.start);
+    const end = Math.min(time.end, interval.end);
+    if (start <= end)
+      untested.push({ of: { type: "statement", statement: one.address }, interval: { start, end }, missing: "No clearance margin was given." });
   }
   return { violations, untested };
 
   /** The shared distance is a limit of the staging, named at the first body of the pair. */
   function opponentOf(
-    { statement, a, b, gap }: IAutoMovieResolvedClearance,
+    { statement, a, b, gap }: Pick<IAutoMovieResolvedClearance, "statement" | "a" | "b" | "gap">,
   ): IAutoMovieStagingOpponent {
     if (statement >= 0)
       return { type: "statement", statement: staging.statements[statement]!.address };

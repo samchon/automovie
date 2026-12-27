@@ -2,6 +2,7 @@ import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement } from "@aut
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
+import { prepareMovementGround } from "../clearance-measuring/prepareMovementGround";
 import { prepareTieGround } from "../stated-ties/prepareTieGround";
 import type { IPreparedCheck } from "./IPreparedCheck";
 import type { IRigRequirement } from "./IRigRequirement";
@@ -34,6 +35,7 @@ export function prepareCheck(
   const joined: ReturnType<typeof joinBodies> = joinBodies(staging);
   const reasons: ReturnType<typeof prepareJumpReasons> = prepareJumpReasons({ staging, schedule });
   let graph: IPreparedCheck.IGraph | undefined;
+  let distances: ReturnType<IPreparedCheck["distances"]> | undefined;
   let held: ReturnType<IPreparedCheck["holders"]> | undefined;
   const holders: IPreparedCheck["holders"] = () => {
     held ??= AutoMovieKinematicsHolderReading.read({ staging, schedule });
@@ -44,6 +46,7 @@ export function prepareCheck(
     schedule,
     reads,
     holders,
+    distances: () => distances ??= prepareMovementGround({ staging, schedule }),
     parts: prepareParts({ staging, schedule, reads }),
     graph: () => {
       graph ??= prepareGraph({ staging, schedule, reads }, holders);

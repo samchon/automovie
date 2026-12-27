@@ -5,6 +5,7 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IJoinedCoordinates } from "../staged-motion/IJoinedCoordinates";
 import type { IWritingBase } from "../staged-motion/IWritingBase";
 import { prepareWriting } from "../staged-motion/prepareWriting";
+import { findRigRules } from "../staging-reporting/findRigRules";
 import type { IMovementGround } from "./IMovementGround";
 import type { IPairGround } from "./IPairGround";
 import { openContext } from "./openContext";
@@ -19,7 +20,8 @@ type Entries = readonly IAutoMovieResolvedPieces[];
  * was made of them, and a movement that is looked at twice is opened once.
  */
 export function prepareMovementGround(
-  { prepared, schedule, staging }: Pick<AutoMovieKinematicsClearanceMeasuring.IMovement, "prepared" | "schedule" | "staging">,
+  { prepared, schedule, staging }: Pick<AutoMovieKinematicsClearanceMeasuring.IMovement, "schedule" | "staging"> &
+    Partial<Pick<AutoMovieKinematicsClearanceMeasuring.IMovement, "prepared">>,
 ): IMovementGround {
   const base: IWritingBase = prepareWriting(staging, schedule, schedule.seconds[1]!);
   const covered: { readonly from: Entries; readonly entries: Entries }[] = [];
@@ -53,7 +55,7 @@ export function prepareMovementGround(
     schedule,
     open,
     get pairs() {
-      pairs ??= preparePairGround(last?.context ?? open([]), prepared.rules);
+      pairs ??= preparePairGround(last?.context ?? open([]), prepared?.rules ?? staging.bodies.map(({ rig }) => findRigRules(rig)));
       return pairs;
     },
   };
