@@ -116,38 +116,36 @@ describe("A bar in a hand", (): void => {
         products.set(event.name, (products.get(event.name) ?? 0) + 1);
     },
   });
-  const readers = new Map<string, ReturnType<typeof distancesOf>>();
-  const people = ["f-average", "m-average", "f-small", "m-tall"] as const;
-  const completed: string[] = [];
-  beforeAll(() => {
-    for (const person of people) {
+
+  // Each person is prepared alone, so that the time of a hook is that of one rig.
+  describe.each(["f-average", "m-average", "f-small", "m-tall"] as const)("of %s", (person): void => {
+    let read: ReturnType<typeof distancesOf> | undefined;
+    const completed: string[] = [];
+    beforeAll(() => {
       const before = new Map(products);
-      readers.set(person, distancesOf(person, (step) => completed.push(person + " " + step)));
+      read = distancesOf(person, (step) => completed.push(step));
       const work = [...products].map(([name, total]) => ({ name, count: total - (before.get(name) ?? 0) }));
       const detail = JSON.stringify({ person, completed, work });
       assert.equal(work.find(({ name }) => name === "human.rig")?.count, 1, detail);
       assert.ok(work.every(({ count }) => count <= 1), detail);
-    }
-  });
-  // If preparation stops, distinguish the last admitted rig from the last swept hand.
-  afterAll(() => {
-    assert.deepEqual(completed, people.flatMap((person) =>
-      ["product", "admitted", "rest", "left", "right"].map((step) => person + " " + step)));
-    assert.deepEqual([...readers.keys()], people);
-  });
+    });
+    // If preparation stops, distinguish the last admitted rig from the last swept hand.
+    afterAll(() => {
+      assert.deepEqual(completed, ["product", "admitted", "rest", "left", "right"]);
+    });
 
-  // By the measured joints of men who gripped a cylinder, its axis lies 3 to 10 mm behind the knuckles.
-  test.each([
-    { shape: "gripped", radii: [0.005, 0.0075, 0.01] },
-    { shape: "grippedThick", radii: [0.01, 0.0125, 0.015] },
-    { shape: "grippedWide", radii: [0.015, 0.0175, 0.02] },
-  ] as const)("lies at the roots of the fingers, where the shape $shape closes every digit on it", ({ shape, radii }): void => {
-    const missed: string[] = [];
-    for (const [person, read] of readers) {
+    // By the measured joints of men who gripped a cylinder, its axis lies 3 to 10 mm behind the knuckles.
+    test.each([
+      { shape: "gripped", radii: [0.005, 0.0075, 0.01] },
+      { shape: "grippedThick", radii: [0.01, 0.0125, 0.015] },
+      { shape: "grippedWide", radii: [0.015, 0.0175, 0.02] },
+    ] as const)("lies at the roots of the fingers, where the shape $shape closes every digit on it", ({ shape, radii }): void => {
+      assert.ok(read !== undefined);
+      const missed: string[] = [];
       const distances = read(SHAPES[shape]);
       for (const radius of radii) for (const [name, apart] of distances(radius))
-        if (apart < -0.002 || (!name.endsWith(BESIDE) && apart > 0.015)) missed.push(`${person} ${radius} ${name} ${apart}`);
-    }
-    assert.deepEqual(missed, []);
+        if (apart < -0.002 || (!name.endsWith(BESIDE) && apart > 0.015)) missed.push(`${radius} ${name} ${apart}`);
+      assert.deepEqual(missed, []);
+    });
   });
 });
