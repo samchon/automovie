@@ -300,7 +300,6 @@ export function readHumanSkinMeasures(input: {
     ballOfFootCircumference: tapeIn(ball, "ballOfFootCircumference").girth,
     ballOfFootLength: NO_BONE,
     heelAnkleCircumference: NO_MARK,
-    instepLength: NO_MARK,
     biacromialBreadth: NO_BONE,
     bideltoidBreadth: RAISED,
     bicristalBreadth: NO_BONE,

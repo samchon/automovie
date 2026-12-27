@@ -61,7 +61,6 @@ export const RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS: readonly (keyof IAutoMovieHuma
     ballOfFootLength: null,
     ballOfFootCircumference: null,
     heelAnkleCircumference: null,
-    instepLength: null,
     glutealFurrowHeight: null,
     midpatellaHeight: null,
     calfHeight: null,

@@ -97,7 +97,6 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           ballOfFootLength: { type: "measure", sign: "positive", optional: true },
           ballOfFootCircumference: { type: "measure", sign: "positive", optional: true },
           heelAnkleCircumference: { type: "measure", sign: "positive", optional: true },
-          instepLength: { type: "measure", sign: "positive", optional: true },
           glutealFurrowHeight: { type: "measure", sign: "positive", optional: true },
           midpatellaHeight: { type: "measure", sign: "positive", optional: true },
           calfHeight: { type: "measure", sign: "positive", optional: true },

@@ -15,6 +15,6 @@ import type { HumanMeasureName } from "./HumanMeasureName";
 export const HUMAN_BONE_MEASURES: ReadonlySet<HumanMeasureName> = new Set<HumanMeasureName>([
   "stature", "cervicaleHeight", "sideNeckPointHeight", "suprasternaleHeight", "acromialHeight", "midpatellaHeight", "ankleHeight",
   "biacromialBreadth", "bicristalBreadth", "elbowBreadth", "wristBreadth", "bimalleolarBreadth", "heelBreadth",
-  "upperArmLength", "forearmLength", "handLength", "palmLength", "footLength", "ballOfFootLength", "instepLength",
+  "upperArmLength", "forearmLength", "handLength", "palmLength", "footLength", "ballOfFootLength",
   "headLength", "headBreadth", "headCircumference", "faceWidth",
 ]);

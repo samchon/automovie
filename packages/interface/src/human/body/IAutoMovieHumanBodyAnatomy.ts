@@ -523,7 +523,8 @@ export interface IAutoMovieHumanBodyAnatomy {
   /**
    * Ball-of-foot length: the back of the heel to the head of the first
    * metatarsal, along the foot's axis, standing (ANSUR II ball of foot length).
-   * It places the metatarsal heads. ANSUR II: 182.1 (9.6) and 200.9 (10.5).
+   * It places the metatarsal heads. ANSUR 1988: 179.4 (9.6) and 196.0 (10.5);
+   * ANSUR II: 182.1 (9.6) and 200.9 (10.5).
    *
    * @exclusiveMinimum 0
    */
@@ -541,23 +542,15 @@ export interface IAutoMovieHumanBodyAnatomy {
   ballOfFootCircumference?: number;
 
   /**
-   * Heel-ankle circumference: the girth round the back of the heel and over the
-   * front of the ankle at the instep's crease, standing (ANSUR II heel ankle
-   * circumference); the foot's diagonal girth, which bounds the dorsum's height
-   * at the ankle's front. ANSUR II: 310.3 (15.3) and 343.5 (16.6).
+   * Heel-ankle circumference: the girth under the base of the heel, where the
+   * heel first meets the floor, and over the crease between foot and leg at the
+   * front of the ankle, standing (ANSUR II heel ankle circumference); the
+   * foot's diagonal girth, which bounds the dorsum's height at the ankle's
+   * front. ANSUR II: 310.3 (15.3) and 343.5 (16.6).
    *
    * @exclusiveMinimum 0
    */
   heelAnkleCircumference?: number;
-
-  /**
-   * Instep length: the back of the heel to the instep's highest point, along
-   * the foot's axis, standing (ANSUR 1988 instep length). It places the
-   * dorsum's crest. ANSUR 1988: 179.4 (9.6) and 196.0 (10.5).
-   *
-   * @exclusiveMinimum 0
-   */
-  instepLength?: number;
 
   /**
    * Gluteal furrow height: the lowest point of the gluteal fold above the
