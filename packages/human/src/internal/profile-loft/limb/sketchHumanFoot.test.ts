@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import { sketchHumanFoot } from "./sketchHumanFoot";
 
@@ -14,6 +15,22 @@ import { sketchHumanFoot } from "./sketchHumanFoot";
  * stands up to that over the lowest skin.
  */
 const SEEN: number = 0.2;
+
+/** Way in millimetres that a finger does not feel. */
+const FELT: number = 0.5;
+
+test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan", "heavyMan"] as const)(
+  "the leg of %s lies inside the foot from half the height of the ankle down", (name): void => {
+    const { joints, body, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params);
+    const { sole } = sketchHumanFoot(joints, body, { girdle: body.ankleCircumference / (2 * Math.PI) }, []);
+    const outside: string[] = sketches.leg!.rows.flat().flatMap((point) => {
+      const place: number | null = point[1] < joints.leftFoot![1] / 2 ? sole.placeOf(point) : null;
+      const out: number = place === null ? 0 : sole.over(point, place);
+      return out > FELT ? [`${out.toFixed(1)} at ${point.map((one) => one.toFixed(0)).join(" ")}`] : [];
+    });
+    assert.deepEqual(outside, []);
+  },
+);
 
 test.each(Object.keys(HUMAN_TEST_PEOPLE) as (keyof typeof HUMAN_TEST_PEOPLE)[])(
   "heel, ball and every toe of %s stand on the ground", (name): void => {

@@ -7,7 +7,10 @@ import { faceHumanSkins } from "./faceHumanSkins";
  * How far a limb's skin moves onto the trunk's in their band. It takes the
  * trunk's skin wholly where the band begins and not at all where it ends.
  *
- * @param gap From the limb's skin to the trunk's, in millimetres.
+ * Under a trunk's skin that lies far outside it the limb stays, for nothing shows there. A limb that stands out goes in however
+ * far that is, or a heavy ankle would hang over a heel of the usual breadth.
+ *
+ * @param gap From the limb's skin out to the trunk's, in millimetres. It is negative where the limb stands out.
  * @param facing Cosine between the ways out of the limb and the trunk.
  */
 export function leanHumanLimb(
@@ -15,6 +18,6 @@ export function leanHumanLimb(
 ): number {
   if (!band?.near) return 0;
   const own: number = U.smoothstepBetween(0, 1, (place - band.from) / (band.to - band.from));
-  const share: number = gap / (band.near * girdle);
+  const share: number = Math.max(0, gap) / (band.near * girdle);
   return (1 - own) * AutoMovieGeometryMath.exp(-share * share) * faceHumanSkins(facing) * gap;
 }
