@@ -67,7 +67,7 @@ export const garmentFit: IMotionWorkload<ISource> = {
         findings: [
           ...(value.success ? [] : value.errors),
           ...(value.warnings ?? []),
-        ].map(({ reason }) => reason),
+        ].map(({ path, reason }) => `${path}: ${reason}`),
         fit: fit.timing,
       });
     }, observe);
