@@ -177,11 +177,11 @@ export function prepareHumanSkinPaint(
         )
           throw new RangeError("Skin base outside linear albedo.");
         if (
-          paint.roughness !== null && !(paint.roughness >= 0 && paint.roughness <= 1)
+          paint.roughness !== null && (paint.roughness < 0 || paint.roughness > 1)
         )
           throw new RangeError("Skin roughness outside the material contract.");
         if (
-          paint.specularIntensity !== null && !(paint.specularIntensity >= 0 && paint.specularIntensity <= 1)
+          paint.specularIntensity !== null && (paint.specularIntensity < 0 || paint.specularIntensity > 1)
         )
           throw new RangeError("Skin reflection outside the material contract.");
         if (paint.ior !== null && paint.ior < 1)

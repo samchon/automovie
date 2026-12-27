@@ -521,7 +521,11 @@ test("distance thins nested guides and widens them without a new cut, and full d
     assert.deepEqual(Array.from(geometry.index!.array), indices);
     assert.ok(mesh.getVertexPosition(0, new THREE.Vector3()).equals(plain[0]!));
     assert.equal(mount.profile.hair.cuts, 1);
+    mount.apply({ hair: crop }, 0);
     assert.throws((): void => mount.apply({ hair: crop }, -1), /camera distance/u);
+    assert.equal(mount.profile.hair.cuts, 1);
+    assert.equal(mesh.geometry, geometry);
+    assert.equal(countHairs(geometry), guides);
     // A new cut takes the distance at once.
     mount.apply({ hair: { ...crop, style: "short" } }, 5);
     assert.equal(countHairs(mesh.geometry), half);

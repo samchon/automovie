@@ -59,7 +59,7 @@ export function prepareHumanDrawnSkin(
       throw new Error("The drawn body does not match the prepared skin.");
     for (let i: number = 0; i < drawn; ++i) {
       const row: number = source === undefined ? i : source[i]!;
-      if (!(row >= 0 && row < count))
+      if (row < 0 || row >= count)
         throw new Error("The drawn body does not match the prepared skin.");
       pieceOf[row] = index;
       localOf[row] = i;

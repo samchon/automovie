@@ -110,6 +110,13 @@ test("skin and iris paint reach every drawn copy, refuse edits beneath another l
     // The template's arrays and the prepared record stay unwritten.
     originals.forEach((array: THREE.TypedArray, i: number): void => assert.deepEqual(Array.from(array), snapshot[i]));
     assert.deepEqual(bodyMesh.colors, prepared);
+    for (const value of [-0.01, 1.01]) {
+      assert.throws(() => skin.apply({ ...paint, roughness: value }), /roughness/u);
+      assert.throws(() => skin.apply({ ...paint, specularIntensity: value }), /reflection/u);
+    }
+    assert.deepEqual([material.roughness, material.specularIntensity], [0.6, 0.3]);
+    skin.apply({ ...paint, roughness: 0, specularIntensity: 1 });
+    assert.deepEqual([material.roughness, material.specularIntensity], [0, 1]);
     // A different vertex list resets the former slots.
     const moved: IHumanSkinPaint = { ...paint, vertices: Uint32Array.of(3), factors: Float32Array.of(0.5, 0.5, 0.5) };
     skin.apply(moved);
