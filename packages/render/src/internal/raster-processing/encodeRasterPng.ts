@@ -84,5 +84,6 @@ export async function encodeRasterPng(
     { width, height, depth: 8, colour: alpha ? 6 : 2 },
     [],
     rows,
+    options?.host,
   );
 }

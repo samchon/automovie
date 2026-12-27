@@ -1334,7 +1334,7 @@ describe("members as bodies of their own", (): void => {
           geometry,
           collisions: createFilmProductionCollisionCache(),
           fps: 8,
-          now: (): number => 0,
+          inspectionBudget: Number.MAX_SAFE_INTEGER,
           sample: {
             scene,
             camera,

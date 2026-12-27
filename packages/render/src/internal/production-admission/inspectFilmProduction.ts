@@ -23,8 +23,8 @@ import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps"
 import type { IInspectionClock } from "./IInspectionClock";
 import { SETTLED_COLLISION_LIMITS } from "./SETTLED_COLLISION_LIMITS";
 import { SETTLED_MOTION_LIMITS } from "./SETTLED_MOTION_LIMITS";
-import { VIEWER_INSPECTION_MILLISECONDS } from "./VIEWER_INSPECTION_MILLISECONDS";
-import { createInspectionClock } from "./createInspectionClock";
+import { VIEWER_INSPECTION_BUDGET } from "./VIEWER_INSPECTION_BUDGET";
+import { createInspectionBudget } from "./createInspectionBudget";
 import { isSnapshottedInstant } from "./isSnapshottedInstant";
 import { observeFilmCamera } from "./observeFilmCamera";
 import { prepareFilmCollisionMotion } from "./prepareFilmCollisionMotion";
@@ -162,11 +162,13 @@ export function inspectFilmProduction(
   const still: boolean = cache.seconds === sample.time.filmTime;
   const clock: IInspectionClock | undefined =
     sample.mode === "viewer"
-      ? createInspectionClock({
-          milliseconds: props.milliseconds ?? VIEWER_INSPECTION_MILLISECONDS,
+      ? createInspectionBudget({
+          budget:
+            props.inspectionBudget ??
+            sample.inspectionBudget ??
+            VIEWER_INSPECTION_BUDGET,
           still,
           costs: cache.costs,
-          now: props.now ?? ((): number => performance.now()),
         })
       : undefined;
   cache.seconds = sample.time.filmTime;

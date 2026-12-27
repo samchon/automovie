@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { patchThreeShaderChunks } from "../shader-program/patchThreeShaderChunks";
 import { EMPTY_LIGHT_PATTERN_UNIFORMS } from "./EMPTY_LIGHT_PATTERN_UNIFORMS";
 import type { ILightPatternStore } from "./ILightPatternStore";
 import { LIGHT_PATTERN_SLOTS } from "./LIGHT_PATTERN_SLOTS";
@@ -12,7 +13,9 @@ import { writeLightPattern } from "./writeLightPattern";
  *
  * The record of such a light has no place for a texture. Its `decay` is always the
  * physical 2 here, so the number of a slot stands above it, in fours. Programs that
- * a host compiled before keep the plain lights.
+ * a host compiled before keep the plain lights. Patched chunks and `ShaderLib`
+ * uniforms are owned by `THREE_SHADER_PATCHES` and restored via
+ * `restoreThreeShaderPatches`.
  */
 export function installLightPatterns(store?: ILightPatternStore): void {
   const source: string = THREE.ShaderChunk.lights_pars_begin;
@@ -23,7 +26,6 @@ export function installLightPatterns(store?: ILightPatternStore): void {
         throw new Error(`three.js no longer states "${line}" where the pattern of a light is read.`);
       text = text.replace(line, (): string => change);
     }
-    THREE.ShaderChunk.lights_pars_begin = text;
     // UniformsUtils.clone deep-copies arrays of textures and matrices. The
     // WebGL array setters read indexed values and length, so give each material
     // the same live slots through array-like records.
@@ -35,11 +37,13 @@ export function installLightPatterns(store?: ILightPatternStore): void {
       ...EMPTY_LIGHT_PATTERN_UNIFORMS.places,
       length: LIGHT_PATTERN_SLOTS,
     };
+    const uniformEdits: [Record<string, THREE.IUniform>, string, THREE.IUniform][] = [];
     for (const { uniforms } of Object.values(THREE.ShaderLib))
       if ("pointLights" in uniforms) {
-        uniforms.automovieLightMaps = { value: maps };
-        uniforms.automovieLightPlaces = { value: places };
+        uniformEdits.push([uniforms, "automovieLightMaps", { value: maps }]);
+        uniformEdits.push([uniforms, "automovieLightPlaces", { value: places }]);
       }
+    patchThreeShaderChunks([["lights_pars_begin", text]], uniformEdits);
   }
   if (store !== undefined) {
     const uniforms: Record<string, THREE.IUniform> =

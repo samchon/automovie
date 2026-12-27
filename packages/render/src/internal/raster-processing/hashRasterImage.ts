@@ -1,12 +1,12 @@
-import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
-import type { INodeCrypto } from "./INodeCrypto";
-import { readNodeCrypto } from "./readNodeCrypto";
+import type { IAutoMovieRenderRasterHost } from "../../picture/IAutoMovieRenderRasterHost";
+import { digestRasterBytes } from "./digestRasterBytes";
 
 /** Hash the size and RGB bytes of a picture (8-bit RGBA or 16-bit `rgba64le`) as `sha256:` plus lowercase hex. */
 export function hashRasterImage(
   image: IAutoMovieRasterImage,
+  host?: Pick<IAutoMovieRenderRasterHost, "digestSha256">,
 ): string {
   const { width, height, pixels } = image;
   const count: number = width * height;
@@ -15,37 +15,6 @@ export function hashRasterImage(
     throw new Error("Raster pixels do not match its size");
   const sampleBytes: number = deep ? 6 : 3;
   const pixelBytes: number = deep ? 8 : 4;
-
-  const crypto: INodeCrypto | undefined = readNodeCrypto();
-  if (crypto !== undefined) {
-    const hash: ReturnType<INodeCrypto["createHash"]> =
-      crypto.createHash("sha256");
-    const headerBytes: Uint8Array = new Uint8Array(8);
-    const headerView: DataView = new DataView(headerBytes.buffer);
-    headerView.setUint32(0, width);
-    headerView.setUint32(4, height);
-    hash.update(headerBytes);
-    const chunkSize: number = Math.min(CHUNK_PIXELS, count);
-    if (chunkSize > 0) {
-      const chunk: Uint8Array = new Uint8Array(chunkSize * sampleBytes);
-      for (let base: number = 0; base < count; base += chunkSize) {
-        const take: number = Math.min(chunkSize, count - base);
-        let source: number = base * pixelBytes;
-        const end: number = source + take * pixelBytes;
-        let destination: number = 0;
-        while (source < end) {
-          for (let byte: number = 0; byte < sampleBytes; ++byte)
-            chunk[destination + byte] = pixels[source + byte]!;
-          source += pixelBytes;
-          destination += sampleBytes;
-        }
-        hash.update(
-          take === chunkSize ? chunk : chunk.subarray(0, destination),
-        );
-      }
-    }
-    return `sha256:${hash.digest("hex")}`;
-  }
 
   const bytes: Uint8Array = new Uint8Array(8 + count * sampleBytes);
   const header: DataView = new DataView(bytes.buffer);
@@ -60,8 +29,5 @@ export function hashRasterImage(
     source += pixelBytes;
     destination += sampleBytes;
   }
-  return AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
+  return digestRasterBytes(bytes, host);
 }
-
-/** Pixels packed per streaming SHA-256 update on Node hosts (48 KiB RGB). */
-const CHUNK_PIXELS: number = 16_384;

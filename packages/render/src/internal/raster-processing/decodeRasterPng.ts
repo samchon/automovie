@@ -1,5 +1,6 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
+import type { IAutoMovieRenderRasterHost } from "../../picture/IAutoMovieRenderRasterHost";
 import { decodePng } from "./decodePng";
 import { narrowPngTexels } from "./narrowPngTexels";
 
@@ -15,8 +16,13 @@ import { narrowPngTexels } from "./narrowPngTexels";
  */
 export async function decodeRasterPng(
   bytes: Uint8Array,
+  host?: Pick<IAutoMovieRenderRasterHost, "inflate" | "crc32">,
 ): Promise<IAutoMovieRasterImage> {
   return narrowPngTexels(
-    await decodePng(bytes, { checksums: true, transparency: false }),
+    await decodePng(bytes, {
+      checksums: true,
+      transparency: false,
+      ...(host === undefined ? {} : { host }),
+    }),
   );
 }

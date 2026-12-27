@@ -51,13 +51,11 @@ export interface IInspectFilmProductionProps {
   ) => readonly IAutoMovieSceneCollision.IAllowance[];
 
   /**
-   * Milliseconds that the checks of a viewer sample may take, a quarter of a
-   * 60 Hz frame when absent. A capture or delivery has no limit.
+   * Deterministic comparison-unit budget for interactive viewer samples.
+   * Defaults to `sample.inspectionBudget` or `VIEWER_INSPECTION_BUDGET`.
+   * Capture and delivery modes run to completion without a budget.
    */
-  milliseconds?: number;
-
-  /** Milliseconds of a steady clock, `performance.now` when absent. */
-  now?: () => number;
+  inspectionBudget?: number;
 
   /** The one settled draw sample. */
   sample: IAutoMovieRenderDrawScene.IPlacedSample;

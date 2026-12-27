@@ -397,7 +397,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
       place(filmTime);
       seeks = [];
       return inspectFilmProduction({
-        name: "film", production, fps: 24, geometry, collisions, now: (): number => 0,
+        name: "film", production, fps: 24, geometry, collisions,
         sample: { scene, camera, width: 320, height: 320, mode: "viewer", collisions: "motion", time: { filmTime }, place },
       });
     }
@@ -461,15 +461,15 @@ describe("inspectFilmProduction collision reuse", (): void => {
       });
       scene.updateMatrixWorld(true);
     }
-    // Each look at the clock takes a quarter of a viewer's share or more.
-    let time: number = 0;
+    // A small deterministic comparison budget defers work on the first frame,
+    // then finishes every check as the standing viewer repeats the same second.
     function read(
       mode: "viewer" | "capture",
       collisions: IFilmProductionCollisionCache,
     ): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
       place(1 / 24);
       const { findings, coverage } = inspectFilmProduction({
-        name: "film", fps: 24, geometry, collisions, now: (): number => (time += 1), milliseconds: 4,
+        name: "film", fps: 24, geometry, collisions, inspectionBudget: 4,
         production: {
           scene, camera, seek: place, dispose: (): void => {},
           inspectionCamera: () => ({ targets: [{ path: "ball", target: meshes[0]! }] }),
@@ -487,6 +487,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
       const kept: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
       const first: ReturnType<typeof read> = read("viewer", kept);
       assert.ok(first.coverage.some((row) => !row.success && row.code === "time-limit"));
+      assert.deepEqual(first, read("viewer", createFilmProductionCollisionCache()));
       let last: ReturnType<typeof read> = first;
       for (let i: number = 0; i < 40; ++i) last = read("viewer", kept);
       assert.deepEqual(last, exact);

@@ -1,4 +1,5 @@
 import type { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
+import type { IAutoMovieRenderRasterHost } from "../../picture/IAutoMovieRenderRasterHost";
 import { PNG_COLOUR_CHUNKS } from "./PNG_COLOUR_CHUNKS";
 import { PNG_COLOUR_LAYOUTS } from "./PNG_COLOUR_LAYOUTS";
 import { PNG_COLOUR_TYPES } from "./PNG_COLOUR_TYPES";
@@ -21,6 +22,7 @@ import { writePngFile } from "./writePngFile";
  */
 export async function encodeSamplePng(
   picture: AutoMovieRenderPicture.ISamplePicture,
+  host?: Pick<IAutoMovieRenderRasterHost, "deflate" | "crc32">,
 ): Promise<Uint8Array> {
   const { width, height, bitDepth, color, colorSpace, samples } = picture;
   if (width <= 0 || height <= 0)
@@ -53,8 +55,9 @@ export async function encodeSamplePng(
     { width, height, depth: bitDepth, colour },
     PNG_COLOUR_CHUNKS[colorSpace].map(
       ([type, data]: readonly [string, readonly number[]]): Uint8Array =>
-        writePngChunk(type, Uint8Array.from(data)),
+        writePngChunk(type, Uint8Array.from(data), host),
     ),
     rows,
+    host,
   );
 }

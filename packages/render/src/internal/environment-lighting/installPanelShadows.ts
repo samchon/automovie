@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { patchThreeShaderChunks } from "../shader-program/patchThreeShaderChunks";
 import { PANEL_OF_CASTER_GLSL } from "./PANEL_OF_CASTER_GLSL";
 
 /**
@@ -10,6 +11,9 @@ import { PANEL_OF_CASTER_GLSL } from "./PANEL_OF_CASTER_GLSL";
  * different points of the panel (`withPanelSample`), and the soft filter reads the
  * disc around each that the sample stands for.
  *
+ * Patched chunks are owned by `THREE_SHADER_PATCHES` and restored via
+ * `restoreThreeShaderPatches`.
+ *
  * @reference E. Heitz, S. Hill and M. McGuire, "Combining Analytic Direct Illumination and Stochastic Shadows", I3D 2018: unshadowed light times the visible share
  */
 export function installPanelShadows(): void {
@@ -18,12 +22,18 @@ export function installPanelShadows(): void {
   const [before, after, ...more]: string[] = source.split(DECLARED);
   if (after === undefined || more.length > 0 || after.split(TAKEN).length !== 2)
     throw new Error("three.js no longer sums its area lights where their shadows are added.");
-  THREE.ShaderChunk.lights_fragment_begin =
-    before! + DECLARED + READ +
-    after.replace(
-      TAKEN,
-      `${TAKEN}\n#ifdef PANEL_SHADOWS\n\t\trectAreaLight.color *= panelOpen[ i ];\n#endif`,
-    );
+  patchThreeShaderChunks([
+    [
+      "lights_fragment_begin",
+      before! +
+        DECLARED +
+        READ +
+        after.replace(
+          TAKEN,
+          `${TAKEN}\n#ifdef PANEL_SHADOWS\n\t\trectAreaLight.color *= panelOpen[ i ];\n#endif`,
+        ),
+    ],
+  ]);
 }
 
 /** What marks a chunk that is already changed. */
