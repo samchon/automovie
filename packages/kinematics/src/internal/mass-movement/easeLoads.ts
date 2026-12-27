@@ -123,10 +123,10 @@ export function easeLoads(
       !wants.some(({ second }) => second - edge > near);
     const desired: number = braking ? change.y + fall * BORNE : change.y;
     if (desired >= 0) return [];
-    const [length, y] = sign < 0 ? roomForPush(edge, span, -desired) : [span, desired] as const;
+    const [length, y] = braking ? [span, desired] as const : roomForPush(edge, span, -desired, sign);
     // A load that is less than nothing at the edge is no push, and nobody sees what stays within the tolerance.
     if (y >= 0 || !(length > near)) return [];
-    const adjusted = sign < 0 && y !== change.y && !leans[index] ? V.scale(change, y / change.y) : change;
+    const adjusted = !braking && y !== change.y && !leans[index] ? V.scale(change, y / change.y) : change;
     if ((leans[index] ? -y : V.length(adjusted)) * length * length * FARTHEST <= tolerance) return [];
     const lack: Vector = leans[index] ? beside() : braking ? V.scale(change, y / change.y) : adjusted;
     return [{ edge, sign, length, lack }];
@@ -166,8 +166,10 @@ export function easeLoads(
   }
 
   /**
-   * The mean over the last fraction of a decreasing push exceeds the push
-   * at release. Limit the change to that one-sided value. Farther from the
+   * Read from the free edge into the support, backwards at release and
+   * forwards at landing. The mean over a short interval can exceed the
+   * one-sided push. At release keep the smaller correction when it
+   * already fits. At landing start the reaction at zero. Farther from the
    * edge the last positive lobe of ADDED takes up to a third of the
    * outgoing push from an earlier, often lighter load. Give it only the time
    * over which that much push is available. Shortening the whole curve keeps
@@ -177,33 +179,38 @@ export function easeLoads(
    * gives its value at that quarter, so two differences of rates locate the
    * first crossing exactly, even when the acceleration jumps at a key.
    */
-  function roomForPush(edge: number, span: number, wanted: number): readonly [length: number, change: number] {
+  function roomForPush(edge: number, span: number, wanted: number, sign: 1 | -1): readonly [length: number, change: number] {
     let push: number = wanted;
     let length: number = span;
-    const start: number = edge - span;
-    const cuts = sortSeconds([start, ...seconds.filter((second) => start < second && second < edge - near)], near);
+    const start: number = edge + sign * span;
+    const cuts = sortSeconds([start, ...seconds.filter((second) =>
+      sign * (second - edge) > near && sign * (start - second) > 0)], near);
+    // Work towards the edge in each local cubic. A negative half
+    // reverses both the rate difference and the time at a landing.
+    const inward = sign > 0 ? "right" : "left";
+    const outward = sign > 0 ? "left" : "right";
     let end: number = edge;
     for (let i = cuts.length - 1; i >= 0; --i) {
-      const begin: number = cuts[i]!;
+      const begin: number = cuts[sign > 0 ? cuts.length - 1 - i : i]!;
       const half: number = (end - begin) / 2;
       const middle: number = read(begin + half, "right").rate.y;
-      const late: number = fall + (read(end, "left").rate.y - middle) / half;
-      const early: number = fall + (middle - read(begin, "right").rate.y) / half;
+      const late: number = fall + (read(end, inward).rate.y - middle) / half;
+      const early: number = fall + (middle - read(begin, outward).rate.y) / half;
       const last: number = late + (late - early) / 2;
       const first: number = early + (early - late) / 2;
-      if (end === edge) push = Math.min(wanted, last);
+      if (end === edge) push = sign > 0 ? last : Math.min(wanted, last);
       if (!(push > 0)) return [0, 0];
       const needed: number = push * ADDED[PIECES - 1]![2];
       // On one cubic the only interior minimum that can go below zero
       // lies one fifth from the start. Keep an already sound push intact.
       if (cuts.length === 1 && first >= 0 && first + (last - first) / PIECES >= needed) break;
       if (last < needed) {
-        length = Math.min(length, edge - end);
+        length = Math.min(length, sign * (end - edge));
         break;
       }
       limitAt(end, last);
       if (first < needed) {
-        length = Math.min(length, edge - end + (end - begin) * (last - needed) / (last - first));
+        length = Math.min(length, sign * (end - edge + (begin - end) * (last - needed) / (last - first)));
         break;
       }
       limitAt(begin, first);
@@ -217,7 +224,7 @@ export function easeLoads(
     function limitAt(second: number, available: number): void {
       if (available >= push) return;
       const slope: number = (1 - ADDED[1]![2]) * PIECES;
-      length = Math.min(length, (edge - second) * slope * push / (push - available));
+      length = Math.min(length, sign * (second - edge) * slope * push / (push - available));
     }
   }
 

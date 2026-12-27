@@ -293,6 +293,31 @@ describe("Movement of a common mass", (): void => {
     if (height === 0.6308) near(evaluateStagedCurve(force, 0.2)[1], 0, 1e-6, "falling load at release");
   });
 
+  test.each([0.52, 0.6308])("landing from %s m starts at zero load and settles at the specified height", (height): void => {
+    const sole = region(0, 0, 0.12);
+    const { masses } = alone({
+      bodies: Int32Array.of(0), start: rest(0, 0.42), end: rest(0, 0.42),
+      wishes: [wish(0.2, [0, 1, 0, height]), wish(0.6, [0, 1, 0, height])],
+      phases: [phase(0, 0, 0.2, 20, [sole]), phase(1, 0.2, 0.6, 20, []), phase(2, 0.6, 0.8, 20, [sole])],
+    });
+    balance(masses);
+    assert.equal(masses[1]!.load, null);
+    for (const record of [masses[1]!, masses[2]!]) {
+      near(evaluateStagedCurve(record.centre, 0.6)[1], height, 1e-3, "landing height");
+      near(evaluateStagedCurve(record.centre, 0.6, 1)[1], -1.962, 0.005, "landing speed");
+    }
+    near(read(masses, 0.8)[1], 0.42, 1e-9, "end height");
+    near(read(masses, 0.8, 1)[1], 0, 1e-9, "end speed");
+    const force = masses[2]!.load!.force;
+    near(evaluateStagedCurve(force, 0.6)[1], 0, 1e-6, "load on touching down");
+    for (const second of force.times)
+      for (const side of ["left", "right"] as const) {
+        const value = new Float64Array(3);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(force, second, side, value, null);
+        assert.ok(value[1]! >= -1e-6, `support at ${second} s on the ${side}: ${value[1]} N`);
+      }
+  });
+
   test("the load runs out before a leave and sets in behind a landing, at any size", (): void => {
     for (const size of [0.02, 1, 30]) {
       const time = (seconds: number): number => seconds * Math.sqrt(size);

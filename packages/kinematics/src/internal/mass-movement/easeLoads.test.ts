@@ -46,6 +46,41 @@ function leave(first: number, step?: { second: number; after: number }) {
   return { read, eased, stretches };
 }
 
+test.each([12, -4.62])("the reversed rise starts at zero load for either slope (%s m/s² at rest)", (first) => {
+  const rise = leave(first);
+  const stretches = [...rise.stretches].reverse().map((stretch, phase): IMassStretch => {
+    const [begin, end] = phase ? [0.4, 0.6] as const : [0, 0.4] as const;
+    return { ...stretch, begin, end, source: { ...stretch.source, phase, interval: { start: begin, end } } };
+  });
+  const read = (second: number): IMassPoint => {
+    const { place, rate } = rise.read(second === 0.4 ? 0.2 : 0.6 - second);
+    return { place, rate: { ...rate, y: -rate.y } };
+  };
+  const eased = easeLoads(
+    { stretches, wants: [], end: null, base: null }, { fall: 9.81, near: 1e-9, tolerance: 0.001 },
+    [[], []], { seconds: [0, 0.4, 0.6], read }, [false, false],
+  );
+  assert.equal(eased.seconds.length, 8);
+  for (const second of [0, 0.4, 0.6])
+    for (const side of ["left", "right"] as const)
+      assert.deepEqual(eased.read(second, side), read(second));
+  const zero = { x: 0, y: 0, z: 0 };
+  const [air, landing] = writeMassRecords(
+    Int32Array.of(0), stretches, { ...eased, seconds: sortSeconds(eased.seconds, 1e-9) },
+    { frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }), gravity: { x: 0, y: -9.81, z: 0 }, near: 1e-9, tolerance: 0.001 },
+    () => ({ force: zero, moment: zero }),
+  );
+  assert.equal(air!.load, null);
+  const force = landing!.load!.force;
+  for (const second of force.times)
+    for (const side of ["left", "right"] as const) {
+      const value = new Float64Array(3);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(force, second, side, value, null);
+      assert.ok(value[1]! >= -1e-6, `${value[1]} N at ${second} s on the ${side}`);
+      if (second === 0.4) assert.ok(Math.abs(value[1]!) <= 1e-6);
+    }
+});
+
 test("the load taken from a lighter part of the push stays within what it bears", () => {
   const { read, eased } = leave(-4.62);
   // Without a shorter run the correction at 0.04 s takes 11.35 N/kg
