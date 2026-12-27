@@ -12,8 +12,10 @@ for (const params of [
     deadbolt: { rise: 0.08, cylinderDiameter: 0.022, cylinderProjection: 0.008, thumbturnLength: 0.045, turn: 90 },
   },
   { kind: "sliding", hinge: "left", width: 1.2 },
+  { kind: "sliding", hinge: "right", width: 1.2 },
 ] as const)
-  test(`high detail follows a ${params.kind} leaf through its travel`, () => {
+  test(`high detail follows a ${params.kind} leaf through its travel` +
+    (params.kind === "sliding" && params.hinge === "right" ? " to the right" : ""), () => {
     const create = AutoMovieArchetypeDoor.create;
     const low = create({ ...params, detail: "low" }, 31);
     const high = create({ ...params, detail: "high" }, 31);
@@ -30,7 +32,11 @@ for (const params of [
       } else states.push({ slide: [fraction * travel] });
     }
     const { drawn } = assertArchetypeDetail(low, high, states);
-    for (const id of ["head", "leaf", "jamb-left", "jamb-right"]) assert.ok(drawn.has(id), id);
+    const jambs = params.kind === "hinged"
+      ? ["jamb-left", "jamb-right"]
+      : [`jamb-${params.hinge}`, "jamb-pocket-front", "jamb-pocket-back"];
+    assert.deepEqual([...drawn].filter((id) => id.startsWith("jamb-")).sort(), jambs.sort());
+    for (const id of ["head", "leaf"]) assert.ok(drawn.has(id), id);
     const hardware = params.kind === "hinged"
       ? ["deadbolt-rose", "deadbolt-cylinder", "pull-stem", "push-stem"]
       : ["pull-bar", "push-bar"];

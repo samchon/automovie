@@ -23,9 +23,14 @@ export function showsPart<Id extends string, D extends string>(
   if (!Number.isSafeInteger(value)) return false;
   const bound = (item: unknown): number | undefined => {
     if (typeof item === "number") return item;
-    if (item && typeof item === "object" && "dimension" in item &&
-      typeof item.dimension === "string" && !("model" in item))
+    if (!item || typeof item !== "object") return undefined;
+    if ("dimension" in item && typeof item.dimension === "string" && !("model" in item))
       return dimensions[item.dimension];
+    if ("operator" in item && item.operator === "-" && "left" in item && "right" in item) {
+      const left = bound(item.left);
+      const right = bound(item.right);
+      if (left !== undefined && right !== undefined) return left - right;
+    }
     return undefined;
   };
   if (row.numbers) return row.numbers.some((own) => bound(own) === value);

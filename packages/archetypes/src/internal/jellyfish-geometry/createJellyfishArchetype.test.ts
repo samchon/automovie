@@ -10,5 +10,17 @@ test("draws the oral arms inside their original reach while the bell contracts",
   }, 7), "mouthArm1", [{ contraction: [1] }]);
   assert.deepEqual([...pair.drawn].sort(), [1, 2, 3, 4].flatMap((arm) =>
     ["", "Link2", "Link3"].map((link) => `mouthArm${arm}${link}`)).sort());
-  assert.deepEqual(pair.extent("bell").base, pair.extent("bell").detailed);
+  // The mesh reader only places rigid parts. Compare every bell vertex, its frame and
+  // its displacement at full contraction directly on the two publications.
+  const bell = pair.base.filter(({ name }) => name === "bell");
+  assert.deepEqual(pair.detailed.filter(({ name }) => name === "bell"), bell);
+  assert.ok(bell.length > 0);
+  for (const { geometry } of bell) {
+    assert.ok(geometry.type === "mesh");
+    const { positions, targets } = geometry.mesh;
+    assert.equal(targets?.length, 1);
+    const delta = targets![0]!.positions;
+    assert.equal(delta.length, positions.length);
+    assert.ok(delta.some((d) => d !== 0));
+  }
 });

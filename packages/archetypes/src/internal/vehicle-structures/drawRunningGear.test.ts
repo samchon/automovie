@@ -86,7 +86,14 @@ describe("drawRunningGear", (): void => {
       [],
     );
     assert.ok(wheel.drawn.has("rim"));
-    const radii = wheel.after("tyre").map(({ y, z }) => Math.sqrt(y * y + z * z));
+    // The axle stands one outer radius above the floor. The origin is on the tread.
+    const { radius, rimRadius } = wheel.dimensions;
+    assert.ok(radius && rimRadius);
+    const tyre = wheel.after("tyre");
+    const radii = tyre.map(({ y, z }) => Math.sqrt((y - radius) * (y - radius) + z * z));
     assert.ok(Math.min(...radii) > 0);
+    assert.ok(Math.abs(Math.min(...radii) - rimRadius) < 1e-12);
+    assert.ok(Math.abs(Math.max(...radii) - radius) < 1e-12);
+    assert.ok(Math.abs(Math.min(...tyre.map(({ y }) => y))) < 1e-12);
   });
 });

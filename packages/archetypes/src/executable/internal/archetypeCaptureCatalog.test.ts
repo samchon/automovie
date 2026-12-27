@@ -49,12 +49,33 @@ test("draws both surfaces of a specimen under their own names in the one pose", 
     assert.deepEqual(members.map((member) => member.name), [key]);
     const { scene, pose, affordances } = members[0]!;
     assert.ok(pose, key);
-    const frames = pose.parts.map(({ geometry: _geometry, ...part }) => part);
-    return { frames, affordances, drawn: scene.parts.map(({ geometry }) => geometry) };
+    const frames = pose.parts.map(({ geometry: _geometry, material: _material, ...part }) => part);
+    assert.deepEqual(pose.parts.map(({ id, material }) => [id, material]),
+      scene.parts.map(({ id, material }) => [id, material]));
+    return { frames, affordances, scene };
   });
-  assert.deepEqual(high!.frames, low!.frames);
-  assert.deepEqual(high!.affordances, low!.affordances);
-  assert.notDeepEqual(high!.drawn, low!.drawn);
+  assert.ok(low && high);
+  assert.deepEqual(high.frames, low.frames);
+  assert.deepEqual(high.affordances, low.affordances);
+  assert.notDeepEqual(high.scene.parts.map(({ geometry }) => geometry), low.scene.parts.map(({ geometry }) => geometry));
+  // One turned washer covers the clamp. Only the other cells of that same clamp go clear.
+  const cells = low.scene.parts.filter(({ name }) => name === "clamp");
+  assert.ok(cells.length > 1);
+  assert.ok(cells.every(({ material }) => material === "clamp"));
+  const clamp = low.scene.materials.find(({ id }) => id === "clamp");
+  assert.ok(clamp && (clamp.opacity ?? 1) > 0);
+  const clear = high.scene.materials.at(-1)!;
+  assert.equal(clear.opacity, 0);
+  assert.deepEqual(high.scene.materials.slice(0, -1), low.scene.materials);
+  for (const [i, part] of low.scene.parts.entries()) {
+    const detail = high.scene.parts[i]!;
+    if (part.name === "clamp" && part !== cells[0]) {
+      assert.deepEqual(detail, { ...part, material: clear.id });
+    } else {
+      assert.equal(detail.material, part.material);
+      if (part === cells[0]) assert.notDeepEqual(detail.geometry, part.geometry);
+    }
+  }
 });
 
 test("a case is drawn in the state it poses, and a family at rest", (): void => {
