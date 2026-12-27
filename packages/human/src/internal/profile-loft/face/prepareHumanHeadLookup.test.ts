@@ -21,7 +21,7 @@ test.each(["front", "side"] as const)("the %s lookup shares only the initial tan
   const first = read(0.5);
   assert.ok(Math.abs(first - origin - 1.5) < 1e-9);
   for (const visits of [8, 16]) {
-    const start = reads;
+    const start: number = reads;
     for (let i = 0; i < visits; ++i) {
       const turn = (i % 2 ? 1 : -1) * (i + 1) / visits;
       assert.ok(Math.abs(read(turn) - origin - 0.5 - 2 * turn) < 1e-9);
