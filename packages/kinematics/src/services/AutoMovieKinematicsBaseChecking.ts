@@ -14,6 +14,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { ICubicEvidence } from "../internal/least-work/ICubicEvidence";
 import type { IPartFaults } from "../internal/least-work/IPartFaults";
 import type { IPreparedCheck } from "../internal/least-work/IPreparedCheck";
 import { checkMovement } from "../internal/least-work/checkMovement";
@@ -206,6 +207,9 @@ export namespace AutoMovieKinematicsBaseChecking {
 
   /** What was found. */
   export interface IChecked {
+    /** Raw polynomial extrema for a report on these same pieces. Absent without a check. */
+    readonly ranges?: readonly ICubicEvidence[];
+
     /** Everything that is not met, in order of time and then of the statements. */
     readonly violations: readonly IViolation[];
 

@@ -74,6 +74,9 @@ export namespace AutoMovieKinematicsStagingReporting {
      */
     readonly measured?: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[];
 
+    /** Raw joint extrema of the last check, reused only on matching cubics. */
+    readonly ranges?: AutoMovieKinematicsBaseChecking.IChecked["ranges"];
+
     /** What could not be tested, for example because a rig lacks a number. */
     readonly untested: readonly AutoMovieKinematicsBaseChecking.IUntested[];
 
