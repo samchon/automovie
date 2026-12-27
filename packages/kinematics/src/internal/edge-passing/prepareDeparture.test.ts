@@ -7,13 +7,19 @@ import { test } from "vitest";
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import { frameOfLink } from "../frame-moving/frameOfLink";
+import { addCurves } from "../least-work/addCurves";
+import { knotCurve } from "../least-work/knotCurve";
+import { readKnot } from "../least-work/readKnot";
 import type { ITimed } from "../leg-solving/ITimed";
 import { acceptStaged } from "../test/acceptStaged";
 import { bindPasses } from "../test/bindPasses";
 import type { IDeparting } from "./IDeparting";
+import { followDeparture } from "./followDeparture";
 import { prepareDeparture } from "./prepareDeparture";
 import { prepareWayPoses } from "./prepareWayPoses";
+import { writeDeparture } from "./writeDeparture";
 
 const LEVEL = { x: 0, y: 0, z: 0, w: 1 } as const;
 const LIFE = { start: 0, end: 1 } as const;
@@ -72,8 +78,88 @@ function climb(speed: number = 0) {
   };
   const first: Int32Array = Int32Array.of(0, own.links.length);
   const poses = prepareWayPoses({ passes: bindPasses(), staging }, pieces, first);
-  return { ways: prepareDeparture(staging, pieces, departing, first, poses.at), linkOf, load: own.links.length, size: 7 * (own.links.length + 1), count: () => sweeps };
+  return {
+    ways: prepareDeparture(staging, pieces, departing, first, poses.at), linkOf, load: own.links.length,
+    size: 7 * (own.links.length + 1), count: () => sweeps, staging, pieces, first, departing,
+  };
 }
+
+test("a moving trunk carries the load but leaves the foot where the search placed it", () => {
+  const { ways, linkOf, load, size, staging, pieces, first, departing } = climb(0.6);
+  const rig = staging.bodies[0]!.rig;
+  const curves = [0, 0.03, -0.05, 0.06].map((peak) => knotCurve("scalar", [
+    { second: 0, value: [0], rate: [0] },
+    { second: 0.5, value: [peak], rate: [0] },
+    { second: 1, value: [0], rate: [0] },
+  ]));
+  const { tolerance } = staging.staging;
+  const held = followDeparture(rig, departing, curves, ways.followed, tolerance);
+  assert.ok(held);
+  assert.equal(held.length, 7);
+  const [joints, root] = writeDeparture(rig, departing, curves, held);
+  const [trunk, carried] = pieces;
+  const written = {
+    ...trunk!,
+    place: addCurves(trunk!.place!, root!.place!),
+    coordinates: joints!.coordinates.map((curve, at) => curve &&
+      addCurves(standCurve("scalar", [trunk!.still[at]!], LIFE), curve)),
+  };
+  const read = prepareWayPoses({ passes: bindPasses(), staging }, [written, carried!], first);
+  for (const second of [0, 0.125, 0.37, 0.5, 0.75, 0.93, 1]) {
+    const shifted = Float64Array.from(curves, (curve) => readKnot(curve, second, "right").value[0]!);
+    const expected = new Float64Array(size);
+    assert.ok(ways.pose(second, shifted, expected));
+    const actual = read.at(second)!.places;
+    for (const link of [0, linkOf("foot"), load]) {
+      const point = { x: 0.1, y: 0.2, z: 0.05 };
+      const at = (places: Float64Array) => AutoMovieGeometryRigidTransform.preparePoint(frameOfLink(places, link))(point);
+      assert.ok(AutoMovieGeometryVector3.distance(at(actual), at(expected)) <= tolerance.distance);
+    }
+    if (second === 0 || second === 1)
+      for (const curve of held) {
+        const { value, rate } = readKnot(curve, second, second === 0 ? "right" : "left");
+        assert.ok(Math.abs(value[0]!) <= 1e-10 && Math.abs(rate[0]!) <= 1e-10);
+      }
+  }
+  assert.equal(followDeparture(rig, departing, curves, () => null, tolerance), null);
+  assert.deepEqual(followDeparture(rig, { ...departing, follow: [] }, curves, () => assert.fail(), tolerance), []);
+});
+
+test("the way keeps only the scheduled poses until the last consumer and their carriers", () => {
+  const { pieces, staging, first } = climb();
+  const posed = prepareWayPoses({ passes: bindPasses(), staging }, pieces, first, {
+    bodies: new Set([1]), seconds: [[0, 0.5], [0.5, 1]],
+  });
+  const initial = posed.at(0);
+  const middle = posed.at(0.5);
+  assert.deepEqual(middle!.pose.bodies.map(({ body }) => body).sort(), [0, 1]);
+  assert.equal(posed.at(0), initial);
+  posed.finish(0);
+  assert.notEqual(posed.at(0), initial);
+  assert.equal(posed.at(0.5), middle);
+  posed.finish(1);
+  assert.notEqual(posed.at(0.5), middle);
+  const only = prepareWayPoses({ passes: bindPasses(), staging }, pieces, first, {
+    bodies: new Set([0]), seconds: [[0]],
+  });
+  assert.deepEqual(only.at(0)!.pose.bodies.map(({ body }) => body), [0]);
+  assert.notEqual(only.at(0), only.at(-0));
+  const extra = only.at(0.3);
+  assert.equal(only.at(0.3), extra);
+  only.at(0.4);
+  assert.notEqual(only.at(0.3), extra);
+  const failure = stagingFinding({
+    kind: "missing", segments: [], value: null, expected: "A holder", reason: "No frame", fix: "Give the holder a frame",
+  });
+  const broken = prepareWayPoses({
+    staging,
+    passes: { ...bindPasses(), sweepTree: () => ({ success: false, value: null, errors: [failure] }) },
+  }, pieces, first, { bodies: new Set([1]), seconds: [[0, 0.5], [0.5]] });
+  assert.equal(broken.at(0.5), null);
+  broken.finish(0);
+  assert.equal(broken.at(0.5), null);
+  assert.deepEqual(broken.findings, [failure]);
+});
 
 test("a point leans as the poses beside it show, with what follows, what is carried and what is held", (): void => {
   const { ways, linkOf, load, size } = climb();

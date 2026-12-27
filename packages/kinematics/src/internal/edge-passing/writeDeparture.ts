@@ -15,8 +15,9 @@ import type { IDeparting } from "./IDeparting";
  */
 export function writeDeparture(
   rig: Pick<IAutoMovieResolvedRig, "coordinates">,
-  { body, coordinates, holder, interval, root }: IDeparting,
+  { body, coordinates, holder, interval, root, follow }: IDeparting,
   curves: readonly IAutoMovieStagedCurve[],
+  followed: readonly IAutoMovieStagedCurve[],
 ): readonly IAutoMovieResolvedPieces[] {
   const none: IAutoMovieResolvedPieces = {
     body,
@@ -28,15 +29,17 @@ export function writeDeparture(
     still: new Float64Array(rig.coordinates.length),
   };
   const parts: IAutoMovieResolvedPieces[] = [];
-  if (coordinates.length > 0)
+  const driven = new Map(coordinates.map((coordinate, index) => [coordinate, curves[index]!]));
+  const held = new Map(follow.map((coordinate, index) => [coordinate, followed[index]!]));
+  if (coordinates.length > 0 || held.size > 0)
     parts.push({
       ...none,
       coordinates: rig.coordinates.map((
         { unit },
         coordinate,
       ): IAutoMovieStagedCurve | null => {
-        const curve: IAutoMovieStagedCurve | undefined = curves[coordinates.indexOf(coordinate)];
-        if (curve === undefined) return null;
+        const curve = driven.get(coordinate);
+        if (curve === undefined) return held.get(coordinate) ?? null;
         return unit === "deg" ? { ...curve, coefficients: curve.coefficients.map(AutoMovieGeometryMath.degrees) } : curve;
       }),
     });

@@ -14,6 +14,25 @@ import type { IKeptGap } from "./IKeptGap";
  */
 export function groupBreaches(gaps: readonly IKeptGap[], now: ILook): ReadonlyMap<ILook, readonly IBreach[]> {
   const groups: Map<ILook, IBreach[]> = new Map();
+  const byLook = new Map<ILook, Map<string, IClearance[]>>();
+  function leastOf(gap: IKeptGap, look: ILook): number {
+    let byPair = byLook.get(look);
+    if (!byPair) {
+      byPair = new Map();
+      byLook.set(look, byPair);
+      for (const { clearance, away } of look.measured) {
+        if (!away || clearance.answer !== "below") continue;
+        const key = pairOf(clearance);
+        const known = byPair.get(key);
+        if (known) known.push(clearance);
+        else byPair.set(key, [clearance]);
+      }
+    }
+    let least = Infinity;
+    for (const one of byPair.get(pairOf(gap)) ?? [])
+      if (overlapInTime(one.interval, gap.interval)) least = Math.min(least, one.least ?? one.gap);
+    return least;
+  }
   for (const gap of gaps)
     for (const look of gap.seen === undefined ? [now] : [now, gap.seen]) {
       const least: number = leastOf(gap, look);
@@ -28,14 +47,9 @@ export function groupBreaches(gaps: readonly IKeptGap[], now: ILook): ReadonlyMa
 
 type ILook = NonNullable<IKeptGap["seen"]>;
 
-/** Least distance of a pair in its time where it is too near, metres, or `Infinity` where it never is. */
-function leastOf({ a, b, interval }: IKeptGap, { measured }: ILook): number {
-  return Math.min(
-    ...measured.flatMap(({ clearance: one }: AutoMovieKinematicsClearanceMeasuring.IMeasured): readonly number[] =>
-      one.answer === "below" &&
-      one.a.body === a.body && one.a.link === a.link && one.b.body === b.body && one.b.link === b.link &&
-      overlapInTime(one.interval, interval)
-        ? [one.least ?? one.gap]
-        : []),
-  );
+type IClearance = AutoMovieKinematicsClearanceMeasuring.IMeasured["clearance"];
+
+/** A later law on the same links does not decide whether this one is breached. */
+function pairOf({ statement, a, b }: Pick<IKeptGap, "statement" | "a" | "b">): string {
+  return `${statement} ${a.body} ${a.link} ${b.body} ${b.link}`;
 }

@@ -22,6 +22,7 @@ import { near } from "../test/trial/near";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
+import { boxesOfBodies } from "./boxesOfBodies";
 import { leadAround } from "./leadAround";
 import { listPairs } from "./listPairs";
 import { measureClearance } from "./measureClearance";
@@ -102,7 +103,55 @@ const lead = (staging: IAutoMovieStaging, work: (led: ILed) => void): void =>
     });
   });
 
+test.each([1, 32, 64])("boxes read the owners of %i interleaved pieces once", (count) => {
+  withTimed(stage(1, null), (timed) => {
+    const initial = valueOf(layBase(timed)).pieces.find(({ body }) => body === 0)!;
+    let owners = 0;
+    const pieces = Array.from({ length: count }, (_, index) => ({
+      ...initial,
+      get body() { ++owners; return count - 1 - index; },
+    }));
+    const boxOf = boxesOfBodies({
+      ...timed, staging: { ...timed.staging, bodies: Array.from({ length: count }, () => timed.staging.bodies[0]!) },
+    }, pieces);
+    assert.equal(owners, 0);
+    const first = boxOf(0);
+    assert.ok(first.boxes.length >= 6 && first.boxes.every(Number.isFinite));
+    for (const index of pieces.keys()) assert.deepEqual(boxOf(index), first);
+    assert.equal(owners, count);
+    first.boxes[0] = Infinity;
+    assert.ok(Number.isFinite(boxOf(0).boxes[0]));
+  });
+});
+
 describe("The way around what comes too near", (): void => {
+  test("the same pad passes under two successive margins without borrowing the larger one", () => {
+    const ask = (id: string, start: string, end: string, margin: number): IAutoMovieStagingStatement => ({
+      type: "meeting", id, during: spanOf(atMoment(start), atMoment(end)),
+      a: { bodies: ["gantry"] }, b: { bodies: ["post"] }, law: { type: "clear", margin },
+    });
+    withTimed(stage(1, null, [
+      momentAt("change", 2), ask("first", "begin", "change", GAP), ask("last", "change", "end", 0.1),
+    ]), (timed) => {
+      const before: IMovement = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
+      const body = timed.staging.bodies.findIndex(({ id }) => id === "gantry");
+      const step = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
+      const seen: number[][] = [];
+      const after = valueOf(leadAround({
+        ...timed,
+        passes: { ...timed.passes, findWay(props) {
+          for (const { until, pairs } of props.stages)
+            for (const pair of pairs) seen.push([until, pair.gap]);
+          return timed.passes.findWay(props);
+        } },
+      }, before, step, [], null)).movement;
+      assert.ok(seen.some(([until, gap]) => until! <= 2 && gap === GAP));
+      assert.ok(seen.some(([until, gap]) => until! > 2 && gap === 0.1));
+      assert.ok(seen.every(([until, gap]) => gap === (until! <= 2 ? GAP : 0.1)));
+      assert.ok(after.corrections.length > 0);
+    });
+  });
+
   for (const [name, staging] of [
     ["the gap that all pairs share", stage(1, { margin: GAP })],
     ["a statement that two bodies stay apart", stage(1, null, [CLEAR])],
