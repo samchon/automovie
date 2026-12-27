@@ -26,7 +26,7 @@ test("two held slides at three instants retain all six explicit zero rate findin
     }] },
   })));
   const names = ["lower", "upper"];
-  const rig = { ...chain, joints: chain.joints.map((joint, i) => ({ ...joint, id: names[i]! })) };
+  const rig = { ...chain, joints: chain.joints!.map((joint, i) => ({ ...joint, id: names[i]! })) };
   const played = playStated({
     end: 2, instants: { middle: 1 },
     bodies: [{ id: "rails", rig, values: { lower: 0.1, upper: -0.1 } }],

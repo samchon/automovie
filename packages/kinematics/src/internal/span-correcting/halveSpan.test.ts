@@ -204,6 +204,8 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual(halveSpan(work(NEAREST, MET), [violation], IDS).work.between, [0.5]);
     const both: ISpanWork = work(NEAREST, NEAREST);
     assert.equal(halveSpan(both, [violation], IDS).work, both);
+    const small = { ...NEAREST, remains: { value: 0.1, unit: "m" as const } };
+    assert.deepEqual(halveSpan(work(small, small), [violation], IDS).work.between, [0.5]);
   });
 
   test("a balance that a copy misses is solved, and one that no solve could place is not", (): void => {
@@ -259,6 +261,7 @@ describe("Dividing the time between solved seconds", (): void => {
     const earlier = { ...speed, of: { ...speed.of, body: "a" }, bodies: Int32Array.of(0) };
     const between = (...violations: readonly typeof speed[]) => halveSpan(work, violations, IDS).work.between;
     assert.deepEqual(between(speed), []);
+    assert.deepEqual(halveSpan({ ...work, unreachable: [{ ...work.unreachable[0]!, ambiguous: true }] }, [speed], IDS).work.between, [0.5]);
     assert.deepEqual(between(speed, other), [0.5]);
     assert.deepEqual(between(earlier), [0.5]);
     assert.deepEqual(between(rateOf("speed", 1, 3, 2, 0)), [2]);

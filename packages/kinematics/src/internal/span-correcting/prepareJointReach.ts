@@ -2,6 +2,7 @@ import type { IAutoMovieResolvedSpan } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
+import { coordinateName } from "../least-work/coordinateName";
 import type { ITimed } from "../leg-solving/ITimed";
 import { strikesOf } from "../strike-resolving/strikesOf";
 import type { ISolvedKnot } from "./ISolvedKnot";
@@ -17,11 +18,21 @@ import type { ISpanWork } from "./ISpanWork";
 export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
   const joints = span.unknowns.flatMap(({ body, coordinates }) => {
     const { id, rig } = timed.staging.bodies[body]!;
+    // A joint id may itself contain a dot. Check the whole rig, including
+    // coordinates outside the span, before using a display name as a proof.
+    const seen = new Set<string>();
+    const ambiguous = new Set<string>();
+    if (rig.coordinates.some(({ of }) => of.includes(".")))
+      for (let i = 0; i < rig.coordinates.length; ++i) {
+        const name = coordinateName(rig, i);
+        if (seen.has(name)) ambiguous.add(name);
+        seen.add(name);
+      }
     return Array.from(coordinates).flatMap((coordinate) => {
       const { motion, least, most, unit } = rig.coordinates[coordinate]!;
       if (motion === "channel" || (unit === "deg" && most - least >= 360)) return [];
       const { speed } = coordinateLimits(id, rig, coordinate);
-      return speed === null ? [] : [{ body, coordinate, part: speed.part, speed: speed.limit.value }];
+      return speed === null ? [] : [{ body, coordinate, part: speed.part, speed: speed.limit.value, ambiguous: ambiguous.has(speed.part) }];
     });
   });
   if (joints.length === 0) return null;
@@ -48,14 +59,14 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       const start = left.second;
       const end = right.second;
       if (cut(start, end)) continue;
-      for (const { body, coordinate, speed, part } of joints) {
+      for (const { body, coordinate, speed, part, ambiguous } of joints) {
         const a = left.pose.bodies.find((one) => one.body === body)?.values[coordinate];
         const b = right.pose.bodies.find((one) => one.body === body)?.values[coordinate];
         if (a === undefined || b === undefined) continue;
         // Allow the rounding of both differences and the product before ruling out a pose.
         const round = 4 * Number.EPSILON * (Math.abs(a) + Math.abs(b) + speed * (Math.abs(start) + Math.abs(end)));
         if (Math.abs(a - b) > speed * (end - start) + round)
-          missed.push({ start, end, body, part });
+          missed.push({ start, end, body, part, ...(ambiguous && { ambiguous: true }) });
       }
     }
     return missed;

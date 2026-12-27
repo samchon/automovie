@@ -40,6 +40,30 @@ function turned(second: number, value: number): ISolvedKnot {
   };
 }
 
+test("a multi-axis name shared with a single joint cannot identify an impossible speed", () => {
+  const axis = { motion: "turn" as const, range: { least: -90, most: 90 }, speed: 1, rest: 0 };
+  const rig = drawChain("arm", [
+    { length: 1, motion: { type: "axes", axes: [
+      { ...axis, id: "x", direction: { x: 1, y: 0, z: 0 } },
+      { ...axis, id: "y", direction: { x: 0, y: 1, z: 0 } },
+    ] } },
+    { length: 1, freedom: { speed: 20 } },
+  ]);
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "alias", end: atMoment("end"),
+    bodies: [placeBody("arm", { ...rig, joints: rig.joints!.map((joint, i) => ({ ...joint, id: i ? "j.x" : "j" })) })],
+    statements: [momentAt("begin", 0), momentAt("end", 1)],
+  });
+  const interval = { start: 0, end: 1 };
+  const travel = prepareJointReach(timed, {
+    interval, violated: interval, worst: 0, violations: new Int32Array(), statements: new Int32Array(),
+    seconds: Float64Array.of(0, 1), unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+  });
+  assert.deepEqual(travel!.unreachable([turned(0, 0), turned(1, 2)]), [
+    { start: 0, end: 1, body: 0, part: "j.x", ambiguous: true },
+  ]);
+});
+
 test("a joint can reach both neighbours at its speed but cannot bridge a wider gap", () => {
   const travel = prepare({ speed: 20 });
   assert.ok(travel);

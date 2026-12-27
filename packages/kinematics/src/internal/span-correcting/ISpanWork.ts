@@ -38,6 +38,8 @@ export interface ISpanWork {
   readonly unreachable?: readonly (IAutoMovieMotionInterval & {
     readonly body: number;
     readonly part: string;
+    /** Another coordinate has the same display name. Reopen the knots but keep refining. */
+    readonly ambiguous?: boolean;
   })[];
 
   /** Whether a joint limit has required a correction while dividing this span. */

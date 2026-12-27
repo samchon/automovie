@@ -97,7 +97,7 @@ export function halveSpan(
     const { of } = violation;
     if (of.type === "limit" && of.field === "speed" && !work.copied &&
       work.unreachable?.some((one) => one.start === start && one.end === end &&
-        ids[one.body] === of.body && one.part === of.part)) continue;
+        !one.ambiguous && ids[one.body] === of.body && one.part === of.part)) continue;
     const divided: number = work.halved.filter(
       (one) => one.start <= start && end <= one.end,
     ).length;
@@ -264,7 +264,15 @@ function isMended(
         knot.second === second &&
         knot.parts.some(({ answers }) =>
           answers.some(
-            (answer) => (isOfMass ? isEdge(answer) : answer.statement === violation.statement) && answer.outcome.type !== "met",
+            (answer) => {
+              if (isOfMass) return isEdge(answer) && answer.outcome.type !== "met";
+              if (answer.statement !== violation.statement ||
+                (answer.outcome.type !== "nearest" && answer.outcome.type !== "impossible")) return false;
+              // A smaller or differently measured residual at a knot cannot
+              // account for a larger miss inside the interval.
+              const { remains } = answer.outcome;
+              return remains.unit === violation.remains.unit && remains.value >= violation.remains.value;
+            },
           ),
         ),
     );
