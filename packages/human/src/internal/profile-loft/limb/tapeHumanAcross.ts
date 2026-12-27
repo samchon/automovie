@@ -5,7 +5,7 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { tapeHumanPlane } from "./tapeHumanPlane";
 
 /** Way between two sections in bones. */
-const STEP: number = 0.04;
+const STEP: number = 0.02;
 
 /**
  * Tape round a tube, square to the bone at a place, in millimetres.
