@@ -770,11 +770,12 @@ export function contourLoftComposition(
 
   const total: number = symmetric ? 2 * count : count;
   /** Place the reflected vertices opposite the others. */
-  const reflect = (): void => {
+  const reflect = (first: number = 0, end: number = count): void => {
+    if (!symmetric) return;
     // A vertex past the plane would turn the faces across it over. A hundredth of a cell keeps it clear of rounding and is not seen.
-    if (symmetric) for (let id = 0; id < count; ++id)
+    for (let id = first; id < end; ++id)
       positions[3 * id] = Math.max(positions[3 * id]!, 0.005 * reaches[id]!);
-    for (let i = 3 * count; i < 3 * total; ++i) {
+    for (let i = 3 * (count + first); i < 3 * (count + end); ++i) {
       const turn: number = i % 3 === 0 ? -1 : 1;
       positions[i] = turn * positions[i - 3 * count]!;
       normals[i] = turn * normals[i - 3 * count]!;
@@ -995,10 +996,21 @@ export function contourLoftComposition(
       faces,
       neighbors,
       creased,
-      land: (id) => {
-        landed[id] = land(id);
+      crossing: (id) => {
+        if (skinsOf.get(id)?.skins.length !== 2) return null;
+        const [x, y, z] = homes[id]!;
+        return [x, y, z];
       },
-      reflect: follow,
+      land: (id) => {
+        const reading = land(id);
+        return () => { landed[id] = reading; };
+      },
+      reflect: (id, vertices, patch) => {
+        reflect(id, id + 1);
+        if (!vertices.size) return;
+        faceLoftCreases({ positions, normals, faces: patch, creased, vertices });
+        if (symmetric) for (const corner of vertices) reflect(corner, corner + 1);
+      },
     });
   }
 

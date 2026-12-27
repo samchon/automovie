@@ -411,12 +411,20 @@ const standAt = (x: number, y: number, z: number): ILoftFrame => ({ axes: [[1, 0
  * Turned faces of a body on eight grids. A far grain is the finest and ends the box, so it alone sets the
  * grid: a step moves that by an eighth of a cell.
  */
-const turnedOnGrids = (body: ILoftComposition): { readonly k: number; readonly count: number }[] =>
+const turnedOnGrids = (...bodies: ILoftComposition[]): { readonly k: number; readonly count: number }[] =>
   Array.from({ length: 8 }, (_, k) => {
     const far: number = 14 + k * 0.36 / 4;
-    const { turned } = contourLoftComposition({ type: "union", radius: 0, children: [body, part("grain", GRAIN, standAt(far, far, far))] });
+    const { turned } = contourLoftComposition({ type: "union", radius: 0, children: [...bodies, part("grain", GRAIN, standAt(far, far, far))] });
     return { k, ...turned };
   }).filter(({ count }) => count > 0);
+
+test("a sharp plate leaves a rod without a turned face on either side of the crease", () => {
+  assert.deepEqual([5.4, 5.8].flatMap((lift) => {
+    const children = [part("rod", ROD), part("plate", PLATE, standAt(0, 0, lift))];
+    return [turnedOnGrids(...children), turnedOnGrids({ type: "union", radius: 0, children })]
+      .flatMap((failures, depth) => failures.map((failure) => ({ lift, depth, ...failure })));
+  }), []);
+});
 
 test("a round narrower than the cells leaves no face turned over where a plate leaves a rod", () => {
   assert.deepEqual(turnedOnGrids({

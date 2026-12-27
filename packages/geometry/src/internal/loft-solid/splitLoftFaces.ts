@@ -34,7 +34,10 @@ export function splitLoftFaces({ positions, normals, faces }: {
     const db: number = (wx * normals[ob]! + wy * normals[ob + 1]! + wz * normals[ob + 2]!) / size;
     const dc: number = (wx * normals[oc]! + wy * normals[oc + 1]! + wz * normals[oc + 2]!) / size;
     // Both diagonals of a flat quad are equal, whatever the rounding.
-    return da + db + dc > 0 ? Math.min(1, da, db, dc) : TURNED;
+    const area: number = wx * (normals[oa]! + normals[ob]! + normals[oc]!)
+      + wy * (normals[oa + 1]! + normals[ob + 1]! + normals[oc + 1]!)
+      + wz * (normals[oa + 2]! + normals[ob + 2]! + normals[oc + 2]!);
+    return area > 0 ? Math.min(1, da, db, dc) : TURNED;
   };
   // Two quads along one line of the octree may lie between the same two cells.
   // Only one of them splits from the one cell to the other.

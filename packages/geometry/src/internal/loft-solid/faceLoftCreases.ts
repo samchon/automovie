@@ -11,14 +11,17 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
  * @param contour Its normals change in place. `faces` holds at least every face
  *   with a vertex on a crease.
  */
-export function faceLoftCreases({ positions, normals, faces, creased }: {
+export function faceLoftCreases({ positions, normals, faces, creased, vertices }: {
   readonly positions: readonly number[];
   readonly normals: number[];
   readonly faces: readonly (readonly number[])[];
   readonly creased: readonly boolean[];
+  /** Only these crease vertices have moved or touch a face that has changed. */
+  readonly vertices?: ReadonlySet<number>;
 }): void {
   const sums: Map<number, [number, number, number]> = new Map();
-  creased.forEach((sharp, id) => sharp && sums.set(id, [0, 0, 0]));
+  if (vertices) for (const id of vertices) sums.set(id, [0, 0, 0]);
+  else creased.forEach((sharp, id) => sharp && sums.set(id, [0, 0, 0]));
   for (const face of faces) {
     if (!face.some((id) => creased[id])) continue;
     const area: [number, number, number] = [0, 0, 0];

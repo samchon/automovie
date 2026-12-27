@@ -43,8 +43,10 @@ function sheet(): {
 const unfold = (contour: ReturnType<typeof sheet>): void =>
   unfoldLoftFaces({
     ...contour,
+    crossing: () => null,
     land: (id) => {
       contour.positions[3 * id + 2] = 0;
+      return () => undefined;
     },
     reflect: () => {},
   });
