@@ -20,20 +20,13 @@ import { readBvhJoints } from "./readBvhJoints";
 import { readBvhRows } from "./readBvhRows";
 
 /**
- * Fallback interval in seconds (30 Hz, the Biovision BVH standard sample rate)
- * used only when a file states a `Frame Time` that is not positive or overflows its
- * clock, always accompanied by a `Frame Time` finding.
- */
-const FRAME_TIME: number = 1 / 30;
-
-/**
  * Preserve Frame Time and compose the declared intrinsic axes in channel order.
  * A position channel replaces that axis of the joint's `OFFSET`, and an absent axis
  * of a scale is one. A change of basis B takes R to B R B^-1. A rotation about axis u therefore becomes a
  * rotation by the same angle about B u, prepared once per axis.
  *
- * A file whose rows cannot be read gives its joints without a clip. Findings say what
- * was not read. The format gives its joints names and no meaning, so nothing is declared.
+ * A file whose rows or clock cannot be read gives its joints without a clip. Findings
+ * say what was not read. The format gives its joints names and no meaning, so nothing is declared.
  *
  * @reference [BVHView](https://github.com/orangeduck/BVHView): the sampling of channels
  */
@@ -92,17 +85,9 @@ export function readBvhMotion(
     );
     input.expect("Frame");
     input.expect("Time:");
-    const step: number = takePart(
-      findings,
-      (): number => {
-        const declared: number = input.number();
-        if (declared <= 0)
-          throw new ImportFault("Frame Time", `${declared} gives no clock.`);
-        return declared;
-      },
-      FRAME_TIME,
-      "Thirty rows a second were assumed.",
-    );
+    const step: number = input.number();
+    if (step <= 0)
+      throw new ImportFault("Frame Time", `${step} gives no clock.`);
     const tracks: IAutoMovieTrack[] = readBvhRows({
       input,
       joints,
@@ -123,16 +108,11 @@ export function readBvhMotion(
         "No whole row moves a joint by a known channel.",
       );
     const { times }: IAutoMovieTrack = tracks[0]!;
-    if (times[times.length - 1] === Infinity) {
-      findings.push({
-        path: "Frame Time",
-        reason: `${step} seconds for each row exceed any clock. Thirty rows a second were assumed.`,
-      });
-      const assumed: number[] = times.map(
-        (_: number, row: number): number => row * FRAME_TIME,
+    if (times[times.length - 1] === Infinity)
+      throw new ImportFault(
+        "Frame Time",
+        `${step} seconds for each row exceed any clock.`,
       );
-      for (const track of tracks) track.times = assumed;
-    }
     return [
       {
         id: "clip_0",

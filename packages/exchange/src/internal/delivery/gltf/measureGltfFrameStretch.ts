@@ -1,7 +1,11 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieExportObservation } from "@automovie/interface";
-
-import { measureLength3 } from "./measureLength3";
+import {
+  AutoMovieGeometryMatrix4,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieExportObservation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * How far a stretched placement separates the stored tangent frame from the gradients
@@ -23,48 +27,91 @@ export function measureGltfFrameStretch(
   normals: ArrayLike<number>,
   tangents: ArrayLike<number>,
 ): IAutoMovieExportObservation[] {
-  const a: Vector = [matrix[0]!, matrix[1]!, matrix[2]!];
-  const b: Vector = [matrix[4]!, matrix[5]!, matrix[6]!];
-  const c: Vector = [matrix[8]!, matrix[9]!, matrix[10]!];
+  const a: IAutoMovieVector3 = { x: matrix[0]!, y: matrix[1]!, z: matrix[2]! };
+  const b: IAutoMovieVector3 = { x: matrix[4]!, y: matrix[5]!, z: matrix[6]! };
+  const c: IAutoMovieVector3 = { x: matrix[8]!, y: matrix[9]!, z: matrix[10]! };
   // The cofactor matrix is A^-T times the determinant. With the sign taken out, the
   // common factor changes neither an angle nor a ratio of lengths.
-  const hand: number = dot(a, cross(b, c)) < 0 ? -1 : 1;
-  const dual: [Vector, Vector, Vector] = [
-    scaled(cross(b, c), hand),
-    scaled(cross(c, a), hand),
-    scaled(cross(a, b), hand),
+  const hand: number =
+    AutoMovieGeometryVector3.dot(a, AutoMovieGeometryVector3.cross(b, c)) < 0
+      ? -1
+      : 1;
+  const d0: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+    AutoMovieGeometryVector3.cross(b, c),
+    hand,
+  );
+  const d1: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+    AutoMovieGeometryVector3.cross(c, a),
+    hand,
+  );
+  const d2: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+    AutoMovieGeometryVector3.cross(a, b),
+    hand,
+  );
+  const dual: readonly number[] = [
+    d0.x, d0.y, d0.z, 0,
+    d1.x, d1.y, d1.z, 0,
+    d2.x, d2.y, d2.z, 0,
+    0, 0, 0, 1,
   ];
   let angle: number = 0;
   let turned: number = 0;
   let ratio: number = 0;
   let flattened: number = 0;
   for (let i: number = 0; 3 * i < normals.length; ++i) {
-    const n: Vector = [
-      normals[3 * i]!,
-      normals[3 * i + 1]!,
-      normals[3 * i + 2]!,
-    ];
-    const t: Vector = [
-      tangents[4 * i]!,
-      tangents[4 * i + 1]!,
-      tangents[4 * i + 2]!,
-    ];
+    const n: IAutoMovieVector3 = {
+      x: normals[3 * i]!,
+      y: normals[3 * i + 1]!,
+      z: normals[3 * i + 2]!,
+    };
+    const t: IAutoMovieVector3 = {
+      x: tangents[4 * i]!,
+      y: tangents[4 * i + 1]!,
+      z: tangents[4 * i + 2]!,
+    };
     const sign: number = tangents[4 * i + 3]!;
-    const normal: Vector = unit(move(dual, n));
-    const first: Vector = unit(move([a, b, c], t));
-    const second: Vector = scaled(cross(normal, first), sign);
-    const along: Vector = flat(move(dual, t), normal);
-    const across: Vector = flat(move(dual, scaled(cross(n, t), sign)), normal);
-    const between: number = Math.max(turn(first, along), turn(second, across));
+    const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryMatrix4.transformDirection(dual, n),
+    );
+    const first: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryMatrix4.transformDirection(matrix, t),
+    );
+    const second: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+      AutoMovieGeometryVector3.cross(normal, first),
+      sign,
+    );
+    const dualT: IAutoMovieVector3 =
+      AutoMovieGeometryMatrix4.transformDirection(dual, t);
+    const along: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
+      dualT,
+      normal,
+      -AutoMovieGeometryVector3.dot(dualT, normal),
+    );
+    const dualBitangent: IAutoMovieVector3 =
+      AutoMovieGeometryMatrix4.transformDirection(
+        dual,
+        AutoMovieGeometryVector3.scale(
+          AutoMovieGeometryVector3.cross(n, t),
+          sign,
+        ),
+      );
+    const across: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
+      dualBitangent,
+      normal,
+      -AutoMovieGeometryVector3.dot(dualBitangent, normal),
+    );
+    const between: number = Math.max(
+      AutoMovieGeometryVector3.angleBetween(first, along),
+      AutoMovieGeometryVector3.angleBetween(second, across),
+    );
     if (between > angle) {
       angle = between;
       turned = i;
     }
-    const lengths: [number, number] = [
-      measureLength3(...along),
-      measureLength3(...across),
-    ];
-    const difference: number = 1 - Math.min(...lengths) / Math.max(...lengths);
+    const alongLen: number = AutoMovieGeometryVector3.length(along);
+    const acrossLen: number = AutoMovieGeometryVector3.length(across);
+    const difference: number =
+      1 - Math.min(alongLen, acrossLen) / Math.max(alongLen, acrossLen);
     if (difference > ratio) {
       ratio = difference;
       flattened = i;
@@ -85,51 +132,5 @@ export function measureGltfFrameStretch(
       bound: null,
       witness: ["vertex", String(flattened)],
     },
-  ];
-}
-
-type Vector = [number, number, number];
-
-function cross(p: Vector, q: Vector): Vector {
-  return [
-    p[1] * q[2] - p[2] * q[1],
-    p[2] * q[0] - p[0] * q[2],
-    p[0] * q[1] - p[1] * q[0],
-  ];
-}
-
-function dot(p: Vector, q: Vector): number {
-  return p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
-}
-
-/** Angle between two directions, exact near zero as well. */
-function turn(p: Vector, q: Vector): number {
-  return AutoMovieGeometryMath.atan2(measureLength3(...cross(p, q)), dot(p, q));
-}
-
-function scaled(p: Vector, factor: number): Vector {
-  return [p[0] * factor, p[1] * factor, p[2] * factor];
-}
-
-function unit(p: Vector): Vector {
-  return scaled(p, 1 / measureLength3(...p));
-}
-
-/** The part of a vector in the plane of a unit normal. */
-function flat(p: Vector, normal: Vector): Vector {
-  const height: number = dot(p, normal);
-  return [
-    p[0] - height * normal[0],
-    p[1] - height * normal[1],
-    p[2] - height * normal[2],
-  ];
-}
-
-function move(columns: readonly [Vector, Vector, Vector], p: Vector): Vector {
-  const [x, y, z]: readonly [Vector, Vector, Vector] = columns;
-  return [
-    x[0] * p[0] + y[0] * p[1] + z[0] * p[2],
-    x[1] * p[0] + y[1] * p[1] + z[1] * p[2],
-    x[2] * p[0] + y[2] * p[1] + z[2] * p[2],
   ];
 }

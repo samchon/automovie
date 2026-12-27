@@ -13,6 +13,7 @@ import type { IAccessorSource } from "../../gltf/accessor/IAccessorSource";
 import type { IParsedContainer } from "../../gltf/container/IParsedContainer";
 import { readGltfContainer } from "../../gltf/container/readGltfContainer";
 import type { IPlaybackTimeline } from "../../test/export/IPlaybackTimeline";
+import { checkGltfFiles } from "../../test/export/checkGltfFiles";
 import { createExportModel } from "../../test/export/createExportModel";
 import { createShotGeneration } from "../../test/export/createShotGeneration";
 import { readProductionShots } from "../../test/export/readProductionShots";
@@ -158,5 +159,89 @@ describe("a film with a dissolve", (): void => {
     });
     assert.deepEqual(told, [["policy", "files"]]);
     assert.equal(files.length, 4);
+  });
+
+  test("merges colliding float32 key times to the right-side value without perturbing times and reports the lost key", async (): Promise<void> => {
+    // Shot 0 covers frames [0, 24000) (1000 s at 24 fps). Shot 1 starts at 1000 s and has
+    // two keys at local 0 s and 1e-6 s: both round to float32 1000 (ULP at 1000 is 2^-14 ≈ 6.1e-5).
+    const colliding: IAutoMovieExportSource.IClip = {
+      id: "jump",
+      duration: 1,
+      channels: [{
+        source: ["scene", "stage", "placement", "prop"],
+        path: "translation",
+        interpolation: "STEP",
+        times: [0, 1e-6, 1],
+      }],
+      sample: (time: number): number[][] =>
+        time === 0 ? [[0, 0, 0]] : time < 0.5 ? [[5, 0, 0]] : [[9, 0, 0]],
+    };
+    const generation: IAutoMovieExportSource.IGeneration = {
+      ...createShotGeneration(createExportModel(), [colliding], 0, [{}, {}]),
+      production: {
+        id: "film",
+        frames: 24_024,
+        frameRate: { numerator: 24, denominator: 1 },
+        segments: [
+          {
+            start: 0, end: 24_000, scene: "stage",
+            binding: {
+              shot: "shot 0", origin: 0, camera: "eye", aspectRatio: 2,
+              topology: "constant", clip: null,
+            },
+          },
+          {
+            start: 24_000, end: 24_024, scene: "stage",
+            binding: {
+              shot: "shot 1", origin: 24_000, camera: "eye", aspectRatio: 2,
+              topology: "constant", clip: "jump",
+            },
+          },
+        ],
+      },
+    };
+    const options: IAutoMovieExportProduction = {
+      ...request,
+      files: "single",
+      evaluation: { type: "range", start: 0, end: 24_024 },
+      limits: { outputBytes: 100_000, captureBytes: 4096, samples: 16 },
+    };
+    const admitted = AutoMovieExport.admit({
+      request: options,
+      source: { acquire: (): IAutoMovieExportSource.IGeneration => generation },
+    });
+    assert.ok(admitted.success, JSON.stringify(admitted));
+    const plan = await admitted.value.prepare();
+    assert.ok(plan.success, JSON.stringify(plan));
+    const written = plan.value.write();
+    assert.ok(written.success, JSON.stringify(written));
+    await checkGltfFiles(written.value.files);
+
+    const parsed: IParsedContainer = readGltfContainer(written.value.files[0]!.bytes, []);
+    const json: IFilmDocument = parsed.json as IFilmDocument;
+    const read = (index: number): number[] =>
+      Array.from(readAccessor({ accessors: json.accessors, bufferViews: json.bufferViews, payloads: [parsed.bin!] }, index));
+    const [film] = json.animations;
+    assert.ok(film !== undefined);
+    const moveChannel = film.channels.find(({ target }): boolean => "node" in target && target.path === "translation");
+    assert.ok(moveChannel !== undefined);
+    const sampler = film.samplers[moveChannel.sampler]!;
+    const keys: number[] = read(sampler.input);
+    const values: number[] = read(sampler.output);
+    // Keys at 1000 and 1000 + 1e-6 collide at exact float32 1000 (zero 1-ULP perturbation),
+    // and the jump gives its right-side value [5, 0, 0] to key 0.
+    assert.deepEqual(keys, [1000, Math.fround(1000 + 23 / 24)]);
+    assert.deepEqual(values, [5, 0, 0, 9, 0, 0]);
+
+    // The lost key is reported in outcomes at the channel's source path.
+    const lost = written.value.report.outcomes.find(
+      ({ source, feature, status, evidence }): boolean =>
+        feature === "timing" &&
+        status === "approximated" &&
+        source[0] === "shot" &&
+        source[1] === "24000" &&
+        evidence.some((item): boolean => item.type === "unknown" && item.reason.includes("collided")),
+    );
+    assert.ok(lost !== undefined, JSON.stringify(written.value.report.outcomes));
   });
 });

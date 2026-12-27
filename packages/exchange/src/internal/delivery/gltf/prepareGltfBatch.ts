@@ -115,6 +115,7 @@ export function prepareGltfBatch(
   );
   const shown = showGltfShots(segments.map(({ segment }) => segment));
   const joined: IGltfJoinedShot[] = [];
+  const shotChannelSources: Map<number, readonly string[]>[] = [];
   let nodes: number = 0;
   let film: IGltfAsset | undefined;
   const shots: IGltfShot[] = [];
@@ -176,12 +177,19 @@ export function prepareGltfBatch(
     const camera: string | null = binding.camera === null
       ? null
       : (value.cameraNodes.get(binding.camera) ?? null);
+    const channelSources: Map<number, readonly string[]> = new Map();
+    shotChannelSources.push(channelSources);
     collect.push((place): void => {
       for (const item of findings) {
         const destination: IAutoMovieExportOutcome.IDestination | null = item.destination;
+        const source: readonly string[] = ["shot", String(binding.origin), ...item.source];
+        const channelMatch: RegExpExecArray | null =
+          destination === null ? null : /^\/animations\/0\/channels\/(\d+)$/u.exec(destination.pointer);
+        if (channelMatch !== null)
+          channelSources.set(Number(channelMatch[1]), source);
         outcomes.push({
           ...item,
-          source: ["shot", String(binding.origin), ...item.source],
+          source,
           destination: destination && (place
             ? { file: destination.file, pointer: place(destination.pointer) }
             : { ...destination, file: prefix + destination.file }),
@@ -302,6 +310,26 @@ export function prepareGltfBatch(
           reason: span
             ? `One file shows one shot at a time. This one takes over at frame ${span[0]}, in the middle of the overlap.`
             : "One file shows one shot at a time. This one ends inside the shot before it and is never shown.",
+        }],
+      });
+    }
+    for (const item of join.collapsed) {
+      const origin: string = String(segments[item.shot]!.segment.binding.origin);
+      const source: readonly string[] =
+        item.channel !== null
+          ? (shotChannelSources[item.shot]?.get(item.channel) ?? ["shot", origin])
+          : ["shot", origin, "visibility"];
+      outcomes.push({
+        source,
+        feature: "timing",
+        status: "approximated",
+        destination: item.joinedChannel === null
+          ? null
+          : { file, pointer: `/animations/0/channels/${item.joinedChannel}` },
+        evidence: [{
+          type: "unknown",
+          metric: "time-s",
+          reason: `${item.count} key(s) collided at float32 second ${item.mergedTo} (from ${item.at} s) and were merged to the right-side value.`,
         }],
       });
     }
