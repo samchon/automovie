@@ -84,7 +84,7 @@ test("a flame of any size is a closed surface with outward unit normals on its e
 
 test("a fire has the height of its heat and pulses at the rate of its bed", (): void => {
   const fire: IFlameSurface = prepareFlameSurface({ seed: 5, size: SIZES.campfire });
-  const heights: number[] = Array.from({ length: 1_000 }, (_, i): number => top(fire.read(i / 100).mesh));
+  const heights: number[] = Array.from({ length: 400 }, (_, i): number => top(fire.read(i / 40).mesh));
   // 0.235 · 50^0.4 − 1.02 · 0.5
   near(heights.reduce((sum, value): number => sum + value, 0) / heights.length, 0.61, 0.03 * 0.61);
   const peaks: number = heights.filter((value, i): boolean => value > heights[i - 1]! && value >= heights[i + 1]!).length;
@@ -127,12 +127,13 @@ test("the tip of a fire travels through the intermittent flame and sways with th
   const fire: IFlameSurface = prepareFlameSurface({ seed: 5, size: SIZES.campfire });
   const heights: number[] = [];
   let sway: number = 0;
-  for (let i: number = 0; i < 6_000; ++i) {
-    const { positions } = fire.read(i / 10).mesh;
+  // At 2.12 pulses a second each look meets a new eddy, 0.06 of a pulse further on than the last one.
+  for (let i: number = 0; i < 1_200; ++i) {
+    const { positions } = fire.read(i / 2).mesh;
     // The middle tongue comes first and ends with its tip.
     const tip: number = 3 * (1 + 23 * 32);
     heights.push(positions[tip + 1]!);
-    sway += (positions[tip]! / positions[tip + 1]!) ** 2 / 6_000;
+    sway += (positions[tip]! / positions[tip + 1]!) ** 2 / 1_200;
   }
   near(Math.min(...heights) / Math.max(...heights), 0.08 / 0.2, 0.01);
   near(Math.sqrt(sway), 0.19, 0.01);

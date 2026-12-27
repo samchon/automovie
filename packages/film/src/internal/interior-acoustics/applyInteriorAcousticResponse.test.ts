@@ -111,32 +111,7 @@ describe("applyInteriorAcousticResponse", (): void => {
     }
   });
 
-  for (const [name, single, seconds] of [
-    ["a middle band", false, 0.4], ["a middle band", false, 1.6],
-    ["a single centre band", true, 0.4], ["a single centre band", true, 1.6],
-  ] as const)
-    test(`${name} retains its own duration and diffuse energy at ${seconds} seconds`, (): void => {
-      const centre = { hz: 1000, reverberationTimeSeconds: seconds };
-      const bands = single ? [centre] : [
-        { hz: 250, reverberationTimeSeconds: 0.8 },
-        centre,
-        { hz: 8000, reverberationTimeSeconds: 0.8 },
-      ];
-      const tail = chordTail(950, 1050, { bands });
-      const flat = chordTail(950, 1050, {});
-      const relative = energy(tail) / energy(flat);
-      const left = new Float64Array(tail.length + 1);
-      for (let i = tail.length - 1; i >= 0; --i) left[i] = left[i + 1]! + tail[i]! * tail[i]!;
-      const start = left.findIndex((value) => value < left[0]! / Math.sqrt(10));
-      const end = left.findIndex((value) => value < left[0]! / (1000 * Math.sqrt(10)));
-      const measured = 2 * (end - start) / RATE;
-      const diagnostic = JSON.stringify({ seconds, measured, relative });
-      // The existing outer-band controls use the same 1 dB and 5% limits.
-      assert.ok(decibels(relative / (seconds / 0.8)) < 1, diagnostic);
-      assert.ok(Math.abs(measured / seconds - 1) < 0.05, diagnostic);
-    });
-
-  test("decay across the whole interval agrees with the isolated second return and with a sustained band", (): void => {
+  test("a band in the middle or alone holds the energy of its own time, and decay across the whole interval agrees with the isolated second return and with a sustained band", (): void => {
     // ISO 3382-1:2009 §6 fits the backward integral in decibels by
     // least squares from -5 dB through -35 dB. Also report both crossings
     // and the part after the excitation has ended to distinguish the
@@ -168,6 +143,7 @@ describe("applyInteriorAcousticResponse", (): void => {
     const { response } = createInteriorAcousticTestInputs();
     const base = response("same-room", 0.8, 1, null);
     assert.ok(base.success);
+    const flat: number = energy(chordTail(950, 1050, {}));
     const results = [0.4, 0.8, 1.6].map((seconds) => {
       const centre = { hz: 1000, reverberationTimeSeconds: seconds };
       const bands = [centre];
@@ -186,10 +162,16 @@ describe("applyInteriorAcousticResponse", (): void => {
         { hz: 250, reverberationTimeSeconds: 0.8 }, centre,
         { hz: 8000, reverberationTimeSeconds: 0.8 },
       ];
+      const alone = chordTail(950, 1050, { bands });
+      const between = chordTail(950, 1050, { bands: middle });
+      // The outer bands keep the same limit of one decibel.
+      for (const tail of [alone, between]) {
+        const held: number = energy(tail) / flat;
+        assert.ok(decibels(held / (seconds / 0.8)) < 1, `${seconds} s hold ${held}`);
+      }
       return {
         seconds, d, ratio, expected, impulse: decay(impulse, 0),
-        single: decay(chordTail(950, 1050, { bands }), RATE / 10),
-        combined: decay(chordTail(950, 1050, { bands: middle }), RATE / 10),
+        single: decay(alone, RATE / 10), combined: decay(between, RATE / 10),
       };
     });
     // Both arrivals round to binary32, with a relative error of at
@@ -300,13 +282,12 @@ describe("applyInteriorAcousticResponse", (): void => {
   test("the echoes have no common pitch and keep the silence silent", (): void => {
     const tail: Float32Array = tails(1, 1, 1)[0]!;
     function level(frequency: number): number {
-      let re: number = 0;
-      let im: number = 0;
-      for (let i: number = 0; i < tail.length; ++i) {
-        re += tail[i]! * Math.cos(2 * Math.PI * frequency * i / RATE);
-        im += tail[i]! * Math.sin(2 * Math.PI * frequency * i / RATE);
-      }
-      return 10 * Math.log10(re * re + im * im);
+      // Goertzel's recurrence gives the power of one frequency.
+      const turn: number = 2 * Math.cos(2 * Math.PI * frequency / RATE);
+      let last: number = 0;
+      let before: number = 0;
+      for (const sample of tail) [before, last] = [last, sample + turn * last - before];
+      return 10 * Math.log10(last * last + before * before - turn * last * before);
     }
     // A copy each 20 ms stands out at every multiple of 50 Hz.
     let above: number = 0;
