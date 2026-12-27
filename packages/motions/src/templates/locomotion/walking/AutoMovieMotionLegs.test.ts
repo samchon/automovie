@@ -70,6 +70,32 @@ describe("Legged gaits through the SDK", (): void => {
     feet: CRAWLS, passes: 2, stride: { z: 0.16 }, period: 2, duty: 0.8, lift: 0.02, sinks: 0.03, near: 0.015, ...more,
   });
 
+  test("equal phases share their last stand without rereading the feet for each leg", (): void => {
+    for (const count of [2, 32, 64, 128]) {
+      for (const staggered of [false, true]) {
+        let reads = 0;
+        const feet: Record<string, number> = {};
+        for (let i = 0; i < count; ++i)
+          Object.defineProperty(feet, `foot${i}`, {
+            enumerable: true,
+            get() {
+              ++reads;
+              return staggered && i % 2 === 0 ? 0.5 : 0;
+            },
+          });
+        const act = crawl({ feet });
+        // One traversal to bring the names into scope, one to declare the feet.
+        assert.ok(reads >= count && reads <= 2 * count, `${reads} reads for ${count} feet`);
+        const second = secondsOf(act, "way/steps/way");
+        const end = secondsOf(act)("end");
+        assert.equal(end, staggered ? 5 : 4);
+        const rests = findStatement(act, "way/steps/way", "group").statements.flatMap((one) =>
+          one.type === "relation" && one.during.to !== null && second(one.during.to) === end ? [siteOf(one.b)] : []);
+        assert.deepEqual(rests, staggered ? Array.from({ length: count / 2 }, (_, i) => `foot${2 * i + 1}`) : []);
+      }
+    }
+  });
+
   test("every foot stands on its last place until the last one has done its pass", (): void => {
     const act = crawl();
     const second = secondsOf(act, "way/steps/way");

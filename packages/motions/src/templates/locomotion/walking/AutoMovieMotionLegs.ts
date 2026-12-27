@@ -77,7 +77,8 @@ export namespace AutoMovieMotionLegs {
   export function go(props: IGo): IAutoMovieStagingGroup {
     const { location, body } = props;
     return act(props, ({ trunk, feet, stride: { x = 0, z = 0 }, period, passes, duty, leaves, lift, sinks = 0, near }) => {
-      const [phase0, ...phases] = Object.values(feet).map((value) => ({ value }));
+      const entries = Object.entries(feet);
+      const [phase0, ...phases] = entries.map(([, value]) => ({ value }));
       /** The share of a pass by which the last foot is later than the pass. */
       const latest: IAutoMovieNumberSum.ITerm = { value: { type: "greatest", terms: [phase0!, ...phases] } };
       /** Passes until it has done its last one. */
@@ -99,15 +100,17 @@ export namespace AutoMovieMotionLegs {
         type: "carried", frame: facing(held(onPart(body, foot), start)), from: world,
         to: { type: "aligned", attitude: world, place: held(shifted(axes, { x: sized.times(x, share), z: sized.times(z, share) }), start) },
       });
-      const [first, ...others] = Object.entries(feet).map(([foot, phase]): AutoMovieMotionPassage.ISteps.IEnd => ({
+      const [first, ...others] = entries.map(([foot, phase]): AutoMovieMotionPassage.ISteps.IEnd => ({
         id: foot, phase, hangs: phase === 0, limb: null,
         contacts: [{
           a: placed(foot, half(phase)), b: onPart(body, foot), hold: STANDS,
           from: sum(1, { value: duty, factor: -1 }), to: 1, begin: { over: 0, clear: lift }, end: { over: 0, clear: lift },
         }],
       }));
-      /** Whether another foot goes on after this one has done its last pass. */
-      const early = (phase: number): boolean => Object.values(feet).some((later) => later > phase);
+      // Select the last group once to decide which feet need another stand.
+      // The duration and every place still refer to the declared greatest phase.
+      const last = entries.reduce((one, other) => other[1] > one[1] ? other : one);
+      const early = (phase: number): boolean => last[1] > phase;
       const quarters: readonly IAutoMovieNumberSum[] = Array.from({ length: passes }, (_, pass) => [0.25, 0.5, 0.75, 1].map((quarter) => sum(pass, quarter))).flat();
       // Feet that are later than the pass go on behind the last whole one. Without them it is the end.
       const shares: readonly IAutoMovieNumberSum[] = early(0) ? [...quarters, sum(passes, { ...latest, factor: 0.5 })] : quarters.slice(0, -1);
@@ -124,7 +127,7 @@ export namespace AutoMovieMotionLegs {
           AutoMovieMotionPassage.steps({
             id: "steps", location, from: start, period: { least: period, most: period }, count: passes, carrier: null, balanced: [], ends: [first!, ...others],
             shift: { in: axes, by: { position: ORIGIN, rotation: LEVEL }, shift: { x, z } },
-            beside: Object.entries(feet).flatMap(([foot, phase]): readonly AutoMovieMotionPassage.IContact[] => {
+            beside: entries.flatMap(([foot, phase]): readonly AutoMovieMotionPassage.IContact[] => {
               const stands = { b: onPart(body, foot), hold: STANDS } as const;
               return [
                 ...(phase === 0 ? [] : [{ ...stands, a: facing(held(onPart(body, foot), start)), from: start, to: passesOn(until(phase)) }]),

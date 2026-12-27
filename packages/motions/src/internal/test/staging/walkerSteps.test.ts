@@ -16,6 +16,13 @@ const offsetOf = (instant: IAutoMovieInstantReference): number => {
 };
 
 describe("walkerSteps", (): void => {
+  test("there is no positive reserve without a stand or with all corners at one point", () => {
+    assert.equal(insideOf([]), -Infinity);
+    const point = { x: 0.03, z: 0.04 };
+    assert.ok(Math.abs(insideOf([point, point]) + 0.05) < 1e-12);
+    assert.ok(insideOf([{ x: 0, z: 0 }]) <= 0);
+  });
+
   test.each([
     { legs: 4, load: 0, sole: { x: 0, z: 0 }, reserve: 0.004 },
     // A load of 0.3 kg is carried 0.2 m ahead of 20 kg.
@@ -52,9 +59,19 @@ describe("walkerSteps", (): void => {
 
 /** Metres by which the origin lies inside the outline of corners, negative outside. Of all lines through two corners its nearest edge is the nearest. */
 function insideOf(corners: readonly { readonly x: number; readonly z: number }[]): number {
-  return Math.min(...corners.flatMap((one) => corners.flatMap((other) => {
-    const [x, z] = [other.z - one.z, one.x - other.x];
-    const length: number = Math.sqrt(x * x + z * z);
-    return length < 1e-9 ? [] : [Math.max(...corners.map((corner) => (corner.x * x + corner.z * z) / length))];
-  })));
+  if (corners.length === 0) return -Infinity;
+  let reserve = Infinity;
+  for (const one of corners)
+    for (const other of corners) {
+      const [x, z] = [other.z - one.z, one.x - other.x];
+      const length: number = Math.sqrt(x * x + z * z);
+      if (length < 1e-9) continue;
+      let edge = -Infinity;
+      for (const corner of corners)
+        edge = Math.max(edge, (corner.x * x + corner.z * z) / length);
+      reserve = Math.min(reserve, edge);
+    }
+  if (reserve !== Infinity) return reserve;
+  const { x, z } = corners[0]!;
+  return -Math.sqrt(x * x + z * z);
 }
