@@ -10,7 +10,8 @@ import { NumberField } from "./PhotoEditor";
 
 interface IProps {
   file: File;
-  mmPerPixel?: number;
+  /** An absent scale permits pixels. A null scale means the reference is invalid. */
+  mmPerPixel?: number | null;
   value: IAutoMovieHumanScalpHair;
   onChange: (value: IAutoMovieHumanScalpHair) => void;
 }
@@ -51,7 +52,7 @@ export function PhotoHair({ file, value, onChange, mmPerPixel }: IProps): ReactE
     width: Math.max(1, Math.round(image.naturalWidth * shrink)),
     height: Math.max(1, Math.round(image.naturalHeight * shrink)),
   };
-  const span = reading && image && working
+  const span = reading && image && working && mmPerPixel !== null
     ? projectedHairSpan(reading, image.naturalHeight, working.height, mmPerPixel) : null;
 
   function move(next: IPosition): void {
@@ -199,9 +200,10 @@ export function PhotoHair({ file, value, onChange, mmPerPixel }: IProps): ReactE
           ? <button type="button" onClick={() => move({})}>Cancel hair detection</button>
           : <button type="button" onClick={detect}>Find hair and estimate color</button>}
         {reading && <p role="status">Check the cyan region. Its median color suggests the closest palette shade.
-          {" "}{span === null ? "The full hair outline could not be measured." :
-            `Visible vertical span: ${span.toFixed(1)} ${mmPerPixel === undefined ? "px" : "mm"}.`}
-          {" "}This span does not measure straightened strand length.</p>}
+          {" "}{mmPerPixel === null ? "Check the photo scale to measure the visible hair outline." :
+            span === null ? "The full hair outline could not be measured." :
+              <>The visible vertical span is {span.toFixed(1)} {mmPerPixel === undefined ? "px" : "mm"}.
+                This span does not measure straightened strand length.</>}</p>}
       </>}
       <p>Pick a pixel inside a lock of hair or enter its coordinates from the top left, starting at zero.
         Shadows and highlights can shift the suggested color.</p>

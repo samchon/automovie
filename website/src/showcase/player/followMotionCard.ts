@@ -8,7 +8,7 @@ import type { IMotionView } from "./mountMotion";
  * @returns What stops listening when the card leaves the page.
  */
 export function followMotionCard(
-  link: EventTarget & Pick<Element, "matches">,
+  link: EventTarget & { matches(selector: ":hover" | ":focus"): boolean },
   reduced: EventTarget & Pick<MediaQueryList, "matches">,
   view: Pick<IMotionView, "seek" | "play">,
   still: number,
