@@ -19,6 +19,7 @@ export { cubicTravel } from "../internal/cubic-piece/cubicTravel";
 export { cubicTurns } from "../internal/cubic-piece/cubicTurns";
 export { cubicValue } from "../internal/cubic-piece/cubicValue";
 export { curveKnotSecond } from "../internal/cubic-piece/curveKnotSecond";
+export { locateCurvePass } from "../internal/cubic-piece/locateCurvePass";
 export { locateCurvePiece } from "../internal/cubic-piece/locateCurvePiece";
 export { readStagedCurve } from "../internal/cubic-piece/readStagedCurve";
 export { restartCubicPiece } from "../internal/cubic-piece/restartCubicPiece";
