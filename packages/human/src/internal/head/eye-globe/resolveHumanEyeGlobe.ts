@@ -2,13 +2,14 @@ import type { IAutoMovieHumanEyeGlobeMeasures } from "@automovie/interface";
 
 import type { IHumanEyeGlobe } from "../../skin-appearance/IHumanEyeGlobe";
 import { HUMAN_EYE_GLOBE_MEAN } from "./HUMAN_EYE_GLOBE_MEAN";
+import { humanEyeGlobeDerive } from "./humanEyeGlobeDerive";
 
 /**
  * Complete the measures of an eyeball by the published means of adults, each in the
  * size of this one. So the iris and the cornea of a child fit its eyeball.
  *
  * @throws {RangeError} When the iris is as wide as the cornea's sphere or the
- *   eyeball, or the pupil as wide as the iris.
+ *   eyeball, the pupil as wide as the iris, or the dome consumes the axial length.
  */
 export function resolveHumanEyeGlobe(
   { diameter, irisDiameter, pupilDiameter, axialLength, cornealRadius }: IAutoMovieHumanEyeGlobeMeasures = {},
@@ -28,7 +29,9 @@ export function resolveHumanEyeGlobe(
     limbusRadius: half(irisDiameter, HUMAN_EYE_GLOBE_MEAN.limbusRadius),
     pupilRadius: half(pupilDiameter, HUMAN_EYE_GLOBE_MEAN.pupilRadius),
   };
-  if (globe.limbusRadius >= Math.min(globe.cornealRadius, globe.radial) || globe.pupilRadius >= globe.limbusRadius)
+  if (!(globe.pupilRadius > 0 && globe.pupilRadius < globe.limbusRadius &&
+    globe.limbusRadius < Math.min(globe.cornealRadius, globe.radial)))
     throw new RangeError("The pupil, the iris and the cornea of an eye do not fit into each other.");
+  humanEyeGlobeDerive(globe);
   return globe;
 }
