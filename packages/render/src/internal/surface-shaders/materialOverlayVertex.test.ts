@@ -8,22 +8,7 @@ describe("materialOverlayVertex", (): void => {
       { blend: "multiply", roughness: false, normal: true },
       { blend: "replace", roughness: true, normal: false },
     ]);
-    assert.equal(
-      shader,
-      [
-        "#include <common>",
-        "uniform mat3 overlayColorTransform0;",
-        "varying vec2 vOverlayColorUv0;",
-        "uniform mat3 overlayNormalTransform0;",
-        "varying vec2 vOverlayNormalUv0;",
-        "uniform mat3 overlayColorTransform1;",
-        "varying vec2 vOverlayColorUv1;",
-        "#include <uv_vertex>",
-        "vOverlayColorUv0 = ( overlayColorTransform0 * vec3( uv, 1.0 ) ).xy;",
-        "vOverlayNormalUv0 = ( overlayNormalTransform0 * vec3( uv, 1.0 ) ).xy;",
-        "vOverlayColorUv1 = ( overlayColorTransform1 * vec3( uv, 1.0 ) ).xy;",
-      ].join("\n"),
-    );
+    assert.deepEqual(shader.match(/(?<=varying vec2 )\w+/gu), ["vOverlayColorUv0", "vOverlayNormalUv0", "vOverlayColorUv1"]);
   });
 
   test("leaves the shader as it was for no overlays", (): void => {

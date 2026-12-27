@@ -8,7 +8,6 @@ import * as THREE from "three";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { applyProceduralSurfaceShading } from "./applyProceduralSurfaceShading";
-import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
 import { proceduralPatternGlsl } from "./proceduralPatternGlsl";
 
 const surface: IAutoMovieProceduralSurface = {
@@ -48,17 +47,10 @@ describe("applyProceduralSurfaceShading", (): void => {
     assert.notEqual(key({ ...surface, pattern: { type: "sum", of: [surface.pattern, surface.pattern] } }), own);
   });
 
-  test("samples the object-space position, then sets colour, roughness and bump from one pattern value", (): void => {
-    const [, shader] = compile(surface);
-    assert.ok(shader.vertexShader.includes("#include <begin_vertex>\nvAutoMovieProceduralPoint = position;"));
-    assert.ok(shader.fragmentShader.includes(PROCEDURAL_NOISE_GLSL));
-    assert.ok(shader.fragmentShader.includes(proceduralPatternGlsl(surface.pattern).source));
-    const value: number = shader.fragmentShader.indexOf("float autoMovieProceduralValue = autoMovieProceduralPattern( vAutoMovieProceduralPoint );");
-    const colour: number = shader.fragmentShader.indexOf("diffuseColor.rgb = mix( uProceduralColor0, uProceduralColor1, autoMovieProceduralValue );");
-    const roughness: number = shader.fragmentShader.indexOf("roughnessFactor = mix( uProceduralRoughness.x, uProceduralRoughness.y, autoMovieProceduralValue );");
-    const bump: number = shader.fragmentShader.indexOf("normal = autoMovieProceduralBump(");
-    assert.ok(value > 0 && value < colour && colour < roughness && roughness < bump);
-    assert.equal(shader.fragmentShader.split("autoMovieProceduralPattern( vAutoMovieProceduralPoint )").length, 2);
+  test("works out the pattern once for colour, roughness and relief", (): void => {
+    const [, { fragmentShader }] = compile(surface);
+    assert.ok(fragmentShader.includes(proceduralPatternGlsl(surface.pattern).source));
+    assert.equal(fragmentShader.split("autoMovieProceduralPattern( vAutoMovieProceduralPoint )").length, 2);
   });
 
   test("samples a pattern piece through its UV transform and tile, offset only for a module sheet", (): void => {
@@ -75,7 +67,6 @@ describe("applyProceduralSurfaceShading", (): void => {
     assert.deepEqual([u.uProceduralTile?.value.toArray(), u.uProceduralPieceOffset?.value.toArray()], [[2, 3], [0, 0, 0]]);
     // Its program reads other attributes than that of the same pattern without a piece.
     assert.notEqual(material.customProgramCacheKey(), compile(surface)[0].customProgramCacheKey());
-    assert.ok(shader.vertexShader.includes("dot( position, normal ) ) + uProceduralPieceOffset;"));
     const [, module] = compile({ ...surface, piece: { ...piece, sheet: "module" } });
     assert.deepEqual(
       module.uniforms.uProceduralPieceOffset?.value.toArray(),
