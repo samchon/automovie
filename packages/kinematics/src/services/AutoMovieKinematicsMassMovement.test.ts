@@ -243,17 +243,58 @@ describe("Movement of a common mass", (): void => {
   test("a mass that lands and leaves again sinks once, also where the time between is cut", (): void => {
     const sole: IContact = region(0, 0, 0.12);
     const [on, off, air] = [1.5, 2, 0.5];
-    for (const cuts of [[on, off], [on, 1.75, off]]) {
+    const [whole, cut] = [[on, off], [on, 1.75, off]].map((cuts) => {
       const ends: readonly (readonly [number, boolean])[] = [[on - air, true], [on, false], ...cuts.slice(1).map((end) => [end, true] as const), [off + air, false], [3.5, true]];
       const { masses } = alone({
         bodies: Int32Array.of(0), wishes: [wish(on, [0, 1, 0, 1]), wish(off, [0, 1, 0, 1])], start: rest(0, 1), end: rest(0, 1),
         phases: ends.map(([end, stands], index) => phase(index, ends[index - 1]?.[0] ?? 0, end, 72, stands ? [sole] : [])),
       });
       balance(masses);
-      // An even push turns the speed of the fall about, so it bears the weight and as much again.
-      const speed: number = (FALL * air) / 2;
-      for (const u of [0.1, 0.25, 0.4])
-        near(read(masses, on + u)[1], 1 - speed * u + (speed / (off - on)) * u * u, 1e-3, `height ${u} s behind the landing`);
+      return masses;
+    });
+    // An even push turns the speed of the fall about, so it bears the weight and as much again. A contact bears
+    // nothing at the seconds at which it begins and ends, so beside them the mass lies lower than that, but nowhere deeper.
+    const speed: number = (FALL * air) / 2;
+    const even = (u: number): number => 1 - speed * u + (speed / (off - on)) * u * u;
+    near(read(whole!, on + 0.25)[1], even(0.25), 1e-3, "deepest height");
+    for (const u of [0.05, 0.1, 0.25, 0.4, 0.45]) {
+      const height: number = read(whole!, on + u)[1]!;
+      near(read(cut!, on + u)[1], height, 1e-3, `height ${u} s behind the landing with a cut`);
+      assert.ok(height <= even(u) + 1e-3 && height >= even(0.25) - 1e-3, `height ${height} ${u} s behind the landing`);
+      if (u !== 0.25) assert.equal(read(whole!, on + u, 1)[1]! > 0, u > 0.25, `way of the mass ${u} s behind the landing`);
+    }
+  });
+
+  test("the load runs out before a leave and sets in behind a landing, at any size", (): void => {
+    for (const size of [0.02, 1, 30]) {
+      const time = (seconds: number): number => seconds * Math.sqrt(size);
+      const sole: IContact = region(0, 0, 0.12 * size);
+      const [down, off, on, end] = [time(0.6), time(0.85), time(1.25), time(2.4)];
+      const { masses } = acceptStaged(AutoMovieKinematicsMassMovement.move({
+        gravity, holds: [], tolerance: 1e-3 * size,
+        groups: [{
+          bodies: Int32Array.of(0), start: rest(0, size), end: rest(0, size),
+          wishes: [wish(down, [0, 1, 0, 0.85 * size]), wish(off, [0, 1, 0, size]), wish(on, [0, 1, 0, size])],
+          phases: [phase(0, 0, off, 72 * size ** 3, [sole]), phase(1, off, on, 72 * size ** 3, []), phase(2, on, end, 72 * size ** 3, [sole])],
+        }],
+      })).groups[0]!;
+      balance(masses);
+      near(read(masses, down)[1]! / size, 0.85, 1e-3, "crouch");
+      near(read(masses, off)[1]! / size, 1, 1e-3, "leave");
+      // The flight takes 0.4 seconds from one height back to it, and both are met within a thousandth of the size.
+      near(read(masses, off, 1)[1]! / Math.sqrt(size), (FALL * 0.4) / 2, 2e-3 / 0.4, "speed of the leave");
+      const push = (from: number, to: number): readonly number[] => Array.from({ length: 200 }, (_, index) => {
+        const second: number = from + ((index + 0.5) * (to - from)) / 200;
+        return evaluateStagedCurve(recordAt(masses, second).load!.force, second)[1]!;
+      });
+      for (const [edge, record, loads] of [
+        [off, recordAt(masses, off - time(1e-3)), push(down, off)],
+        [on, recordAt(masses, on + time(1e-3)), push(on, end)],
+      ] as const) {
+        const most: number = Math.max(...loads);
+        const least: number = evaluateStagedCurve(record.load!.force, edge)[1]!;
+        assert.ok(Math.abs(least) <= most / 4, `load ${least} at ${edge} s of ${most} for size ${size}`);
+      }
     }
   });
 

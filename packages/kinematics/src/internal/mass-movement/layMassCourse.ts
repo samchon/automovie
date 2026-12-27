@@ -12,6 +12,7 @@ import type { IMassLed } from "./IMassLed";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassTrack } from "./IMassTrack";
 import type { IMassWorld } from "./IMassWorld";
+import { easeLoads } from "./easeLoads";
 import { followMassLeads } from "./followMassLeads";
 import { joinSeconds } from "./joinSeconds";
 import { layMassTrack } from "./layMassTrack";
@@ -56,6 +57,13 @@ export function layMassCourse(
       });
   const level: IMassTrack = layTrack(null, leans);
   const height: IMassTrack = alone ?? layTrack(level, leans);
+  const eased: ReturnType<typeof easeLoads> = easeLoads(course, world, leads, {
+    seconds: [...level.seconds, ...height.seconds],
+    read: (second, side) => {
+      const [a, b] = [level.read(second, side), height.read(second, side)];
+      return { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };
+    },
+  });
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
   const isInside = (second: number): boolean => second > from + world.near && second < to - world.near;
@@ -80,15 +88,12 @@ export function layMassCourse(
     ),
   ].filter(isInside)], world.near);
   const found: readonly number[] = [
-    ...leans.flatMap((lean) => lean?.seconds ?? []), ...level.seconds, ...height.seconds, ...heldBy("seconds"),
+    ...leans.flatMap((lean) => lean?.seconds ?? []), ...eased.seconds, ...heldBy("seconds"),
   ];
   return {
     stated,
     seconds: joinSeconds(stated, found.filter(isInside), world.near, world.fine),
-    read: (second, side) => {
-      const [a, b] = [level.read(second, side), height.read(second, side)];
-      return { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };
-    },
+    read: eased.read,
   };
 
   /**
