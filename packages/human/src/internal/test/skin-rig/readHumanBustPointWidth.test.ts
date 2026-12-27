@@ -23,7 +23,20 @@ test.each([-0.02, 0, 0.02, 0.05, 0.1])("the width between breasts is the same on
     });
     const chords: [number, number][] = points.map((_, i) => [i, (i + 1) % points.length]);
     const width: number | string = readHumanBustPointWidth({ points, chords }, "female", "none");
-    const drawn: number = 2 * radius(direction) * Math.cos(direction * Math.PI / 180);
+    // The foremost skin of one side, found a hundredth of a degree apart.
+    const [drawn]: readonly [number, number] = Array.from({ length: 9_000 }, (_, i): [number, number] => {
+      const turn: number = i / 100 * Math.PI / 180;
+      return [2 * radius(i / 100) * Math.cos(turn), radius(i / 100) * Math.sin(turn)];
+    }).reduce((far, one) => (one[1] > far[1] ? one : far));
     assert.ok(typeof width === "number" && Math.abs(width - drawn) < 1, `${width} for ${drawn} at ${direction} degrees and ${square}`);
   }
+});
+
+test("a chest whose skin stands nowhere before the median has no bust points", (): void => {
+  const points: IAutoMovieVector3[] = Array.from({ length: 180 }, (_, i) => {
+    const turn: number = 2 * i * Math.PI / 180;
+    return { x: ACROSS * Math.cos(turn), y: 0, z: AHEAD * Math.sin(turn) };
+  });
+  const chords: [number, number][] = points.map((_, i) => [i, (i + 1) % points.length]);
+  assert.equal(readHumanBustPointWidth({ points, chords }, "female", "none"), "none");
 });
