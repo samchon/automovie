@@ -179,7 +179,10 @@ export function prepareGround(
     kept,
     solids,
     ...(solids && purpose === "solve"
-      ? { clearance: { solids, reader: () => reader ??= prepareSolidReader(solids) } }
+      ? { clearance: { solids, reader: () => {
+        reader ??= prepareSolidReader(solids);
+        return reader;
+      } } }
       : {}),
     findings,
     masses: precomputedMasses,
