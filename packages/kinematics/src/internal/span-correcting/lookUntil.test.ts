@@ -84,9 +84,11 @@ describe("What is corrected when a leg ends at a known cut", (): void => {
         },
       }, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
       assert.ok(played.type === "played");
+      const looked: number = works.indexOf("look");
+      assert.ok(looked >= 0, `the way is looked at: ${works}`);
       const [piece] = played.movement.pieces;
       return {
-        works, corrections: works.slice(works.indexOf("look")).filter((work) => work === "solve").length,
+        works, corrections: works.slice(looked).filter((work) => work === "solve").length,
         way: [0, 0.1, 0.2, 0.3, 0.4, 0.5].map((second) => piece!.coordinates.map((one) => one && evaluateStagedCurve(one, second))),
       };
     };
