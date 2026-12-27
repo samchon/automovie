@@ -52,16 +52,19 @@ export function readStored(
   const made: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
     bytes.subarray(0, header),
   );
-  if (readDigest(bytes, header) !== made)
-    return refuse("damaged", header, readDigest(bytes, header), made, "The header was changed after it was written.");
+  const observed = readDigest(bytes, header);
+  if (observed !== made)
+    return refuse("damaged", header, observed, made, "The header was changed after it was written.");
 
   const layout: string = readDigest(bytes, headerPlace("layout"));
-  if (layout !== describeLayout())
-    return refuse("unsupported", headerPlace("layout"), layout, describeLayout(), "The motion was written in another form.");
+  const expectedLayout = describeLayout();
+  if (layout !== expectedLayout)
+    return refuse("unsupported", headerPlace("layout"), layout, expectedLayout, "The motion was written in another form.");
 
   const program: string = readDigest(bytes, headerPlace("identity"));
-  if (program !== digestText(identity))
-    return refuse("unsupported", headerPlace("identity"), program, digestText(identity), "The motion was written by another program.");
+  const expectedProgram = digestText(identity);
+  if (program !== expectedProgram)
+    return refuse("unsupported", headerPlace("identity"), program, expectedProgram, "The motion was written by another program.");
 
   const place: number = headerPlace("length");
   const size: number = begin +
@@ -73,8 +76,9 @@ export function readStored(
 
   const payload: Uint8Array = bytes.subarray(begin);
   const stated: string = readDigest(bytes, headerPlace("payload"));
-  if (AutoMovieGeometryPicture.digestAutoMovieBytes(payload) !== stated)
-    return refuse("damaged", begin, AutoMovieGeometryPicture.digestAutoMovieBytes(payload), stated, `The payload, bytes ${begin} to ${bytes.length}, was changed after it was written.`);
+  const actual = AutoMovieGeometryPicture.digestAutoMovieBytes(payload);
+  if (actual !== stated)
+    return refuse("damaged", begin, actual, stated, `The payload, bytes ${begin} to ${bytes.length}, was changed after it was written.`);
 
   // A right digest says that nothing changed since this program wrote the bytes. Bytes that
   // something else wrote with a digest of its own end in one of these errors of the decoder.

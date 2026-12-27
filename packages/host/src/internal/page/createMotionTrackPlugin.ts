@@ -44,6 +44,7 @@ export function createMotionTrackPlugin(
   const trimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(root, readPageArchiveLimit(root));
   const storage: IAutoMovieCompilerStorage = createCompilerStorage(root, trimmer);
   const sources: Map<string, string> = new Map();
+  const staged: Map<string, string> = new Map();
   const positions: ISourcePositions = createSourcePositions(root);
   const compiler: IMotionCompiler = createMotionCompiler({
     root,
@@ -87,6 +88,7 @@ export function createMotionTrackPlugin(
       await pending;
       compiler.close();
       sources.clear();
+      staged.clear();
       archives.clear();
       addresses.clear();
       await trimmer.close();
@@ -124,6 +126,7 @@ export function createMotionTrackPlugin(
         );
         const { program, inputs }: Awaited<ReturnType<IMotionCompiler["identify"]>> =
           await compiler.identify();
+        if (closed) throw new Error("The motion server has closed");
         for (const input of inputs) this.addWatchFile(input);
         const built: Esbuild.BuildResult<{ write: false; metafile: true }> =
           await esbuild.build({
@@ -141,12 +144,17 @@ export function createMotionTrackPlugin(
               "unsupported-require-call": "error",
             },
           });
+        if (closed) throw new Error("The motion server has closed");
         for (const input of Object.keys(built.metafile.inputs))
           this.addWatchFile(path.resolve(root, input));
         const bundle: string = built.outputFiles[0]!.text;
-        sources.set(entry, hashText(JSON.stringify([entry, bundle])));
         const archive: IMotionArchive = await loadMotionArchive({
-          load: compiler.load,
+          staged,
+          load: async () => {
+            if (closed) throw new Error("The motion server has closed");
+            sources.set(entry, hashText(JSON.stringify([entry, bundle])));
+            return compiler.load();
+          },
           program,
           storage,
           entry,

@@ -26,7 +26,7 @@ import { writePreparedValue } from "./writePreparedValue";
  * A storage that fails or holds damaged bytes gives a line and costs the work once
  * more. It never costs the result.
  */
-export async function loadMotionArchive({ load, program, storage, entry, bundle, held, write = console.error }: {
+export async function loadMotionArchive({ load, program, storage, entry, bundle, held, staged, write = console.error }: {
   /** Loads the compiler, which only a staging needs. */
   readonly load: IMotionCompiler["load"];
 
@@ -39,15 +39,16 @@ export async function loadMotionArchive({ load, program, storage, entry, bundle,
   readonly bundle: string;
 
   /** The page files that are still served, by their keys. A staging that is one of them is not written again. */
+  readonly staged?: Map<string, string>;
   readonly held?: ReadonlyMap<string, IMotionArchive>;
   readonly write?: (line: string) => void;
 }): Promise<IMotionArchive> {
   const address: string = "prepared-value:" +
     hashText(JSON.stringify([entry, bundle, program]));
   let stored: IAutoMovieCompilerStorage.IStored | null = null;
-  let isRead: boolean = true;
+  let isRead: boolean = staged?.get(entry) !== address;
   try {
-    stored = await storage.read(address);
+    if (isRead) stored = await storage.read(address);
   } catch (error) {
     isRead = false;
     write(
@@ -84,10 +85,13 @@ export async function loadMotionArchive({ load, program, storage, entry, bundle,
   );
   if (source.type === "staging") {
     const compiler: Awaited<ReturnType<typeof load>> = await load();
-    return loadStagingArchive({
+    const archive = await loadStagingArchive({
       session: compiler.open(entry), program: compiler.program, storage, source, held, write,
     });
+    staged?.set(entry, address);
+    return archive;
   }
+  staged?.delete(entry);
   const payload: Uint8Array = AutoMovieCompiler.encode(source.value);
   const form: Uint8Array = writePreparedValue({ address, lines, payload });
   // Without the generation that was read nobody knows what a write would replace.

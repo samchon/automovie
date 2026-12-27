@@ -200,6 +200,8 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
       statements: [{ type: "instant", id: "end", at: { type: "second", second: end } }],
     };
   }
+  const staged: Map<string, string> = new Map();
+  let probes: number = 0;
   /** @param differs Makes the answer one that is not as declared, with or without a motion. */
   async function load(
     end: number,
@@ -232,7 +234,14 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
     };
     try {
       return await loadMotionArchive({
-        load: async () => source, program: "one", storage, held, entry: path.join(root, "ball.ts"),
+        load: async () => source, program: "one", held, staged, entry: path.join(root, "ball.ts"),
+        storage: {
+          read: (address) => {
+            if (address.startsWith("prepared-value:")) ++probes;
+            return storage.read(address);
+          },
+          store: (request) => storage.store(request),
+        },
         write: (line: string): void => { lines.push(line); },
         bundle: `${comment}exports.default = ${JSON.stringify({ declarations: [fly(end)], staging: "flight" })}`,
       });
@@ -244,12 +253,16 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
     const first: IMotionArchive = await load(2);
     assert.equal(first.cache, "miss");
     assert.equal(first.identity, "one");
+    assert.equal(probes, 1);
+    assert.deepEqual((await load(2)).bytes, first.bytes);
+    assert.equal(probes, 1);
     const loaded = AutoMovieCompilerMotionLoading.load({ bytes: new Uint8Array(first.bytes), identity: "one" });
     assert.ok(loaded.success);
     assert.deepEqual(loaded.value.motion.interval, { start: 0, end: 2 });
     assert.equal(AutoMovieCompilerMotionLoading.load({ bytes: new Uint8Array(first.bytes), identity: "two" }).success, false);
     // Another text of the module with the same declarations asks for nothing new.
     const second: IMotionArchive = await load(2, "/* edited */ ");
+    assert.equal(probes, 2);
     assert.equal(second.cache, "hit");
     assert.deepEqual(second.bytes, first.bytes);
 
