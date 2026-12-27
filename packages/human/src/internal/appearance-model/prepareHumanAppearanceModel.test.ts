@@ -159,19 +159,50 @@ test("brows and lashes of both sides are bound by one posing of each eye", (): v
       },
     };
   }
+  const arches = { left: brow("left"), right: brow("right") };
+  const curves = { left: lash("left"), right: lash("right") };
   const draw: ReturnType<typeof prepareHumanAppearanceModel> = prepareHumanAppearanceModel(skin, source, { attachments: {
-    arch: { region: "brow", revision: "one", prepare: ({ side }) => ({ part: brow(side) }) },
-    curve: { region: "lash", revision: "one", prepare: ({ side }) => ({ part: lash(side) }) },
+    arch: { region: "brow", revision: "one", prepare: ({ side }) => ({ part: arches[side] }) },
+    curve: { region: "lash", revision: "one", prepare: ({ side }) => ({ part: curves[side] }) },
   } });
-  const { model }: IHumanAppearanceModel = draw({
+  const input = {
     browPair: APPEARANCE.browPair, lashPair: APPEARANCE.lashPair,
     attachments: (["left", "right"] as const).flatMap((side) => [
       { region: "brow", side, factory: "arch", revision: "one" } as const,
       { region: "lash", side, factory: "curve", revision: "one" } as const,
     ]),
-  });
+  };
+  const { model }: IHumanAppearanceModel = draw(input);
   assert.deepEqual(model.parts.slice(source.model.parts.length).map(({ id }) => id),
     ["brow.left", "brow.right", "lash.left", "lash.right"]);
+  assert.equal(rigs, 3);
+
+  // Replacement builders may share the same ribbon methods with a new card or path.
+  const old = curves.right.rows[0];
+  const root = old.roots[0]!;
+  curves.right = {
+    ...curves.right, rows: [
+      { ...old, roots: [{ ...root, path: Float64Array.of(0, 0, 0, 0.003, 0.001, 0, 0.005, 0.003, 0.001) }] },
+      curves.right.rows[1],
+    ],
+  };
+  let pictures = 0;
+  arches.left = { ...arches.left, cards: {
+    ...arches.left.cards,
+    uvs: Float32Array.of(0, 0, 1, 0, 0, 1),
+    draw: () => {
+      ++pictures;
+      return { width: 1, height: 1, shade: Uint8Array.of(1, 2, 3, 255) };
+    },
+  } };
+  const changed = draw(input).model;
+  const start = source.model.parts.length;
+  for (const i of [0, 3]) assert.notDeepEqual(changed.parts[start + i], model.parts[start + i]);
+  for (const i of [1, 2]) assert.equal(changed.parts[start + i], model.parts[start + i]);
+  arches.left = { ...arches.left, shades: Float32Array.of(0.75) };
+  assert.equal(draw(input).model.parts[start], changed.parts[start]);
+  assert.equal(draw(input).model.parts[start], changed.parts[start]);
+  assert.equal(pictures, 2);
   assert.equal(rigs, 3);
 });
 

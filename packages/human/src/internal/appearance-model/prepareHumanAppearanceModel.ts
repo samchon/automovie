@@ -182,7 +182,8 @@ export function prepareHumanAppearanceModel(
       const { side, color }: IHumanBrowSet = set;
       attach(
         humanBrowMaterial(side, color),
-        set.sample,
+        [set.cards],
+        set.shades,
         AutoMovieGeometryCanonicalJson.canonicalize(blendHumanHair(color, humanBrowTint)),
         false,
         (): IHumanAttachmentPart => bindHumanBrows(bodyMesh, set, keys(side)),
@@ -201,7 +202,8 @@ export function prepareHumanAppearanceModel(
       attach(
         // The lightest lash shows the material, and the others darken it.
         { ...humanHairMaterial(color, false), id: `lash.${side}`, baseColor: lightenHumanHair(color) },
-        set.sample,
+        [set.rows, set.vertices, set.count, set.segments],
+        undefined,
         AutoMovieGeometryCanonicalJson.canonicalize(blendHumanHair(color)),
         true,
         (): IHumanAttachmentPart => bindHumanLashes(bodyMesh, cover().rails, keys(side), prepareHumanLashCardMesh(cover())),
@@ -226,20 +228,25 @@ export function prepareHumanAppearanceModel(
      */
     function attach(
       material: IAutoMovieMaterial,
-      sample: unknown,
+      geometry: readonly unknown[],
+      shades: IHumanBrowSet["shades"] | undefined,
       dye: string,
       turns: boolean,
       make: () => IHumanAttachmentPart,
       paint: () => IHumanHairPicture,
     ): void {
       const id: string = material.id;
-      let entry: IBoundHair | undefined = bindings.get(id);
-      // A dye keeps the sampler, so the binding stays.
-      if (entry?.sample !== sample || entry?.dye !== dye) {
-        const made: IHumanAttachmentPart = entry !== undefined && entry.sample === sample ? entry.bound : make();
+      let entry: IBoundHair;
+      // Card geometry can change while a custom builder keeps its ribbon sampler.
+      const previous = bindings.get(id);
+      const same = previous !== undefined && previous.geometry.length === geometry.length &&
+        geometry.every((field, i) => field === previous.geometry[i]);
+      if (!same || previous.shades !== shades || previous.dye !== dye) {
+        const made: IHumanAttachmentPart = same ? previous.bound : make();
         const { width, height, shade }: IHumanHairPicture = paint();
         entry = {
-          sample,
+          geometry,
+          shades,
           dye,
           bound: made,
           // The coverage and the shades digest every hair and its dye.
@@ -256,8 +263,8 @@ export function prepareHumanAppearanceModel(
           },
         };
         bindings.set(id, entry);
-      }
-      const { part, bound, image }: IBoundHair = entry!;
+      } else entry = previous;
+      const { part, bound, image }: IBoundHair = entry;
       parts.push(part);
       images.push(image);
       materials.push(fadeHumanHairMaterial(material, image.id));
@@ -423,8 +430,11 @@ interface IWornHair {
 
 /** One side's last brow or lashes. */
 interface IBoundHair {
-  /** Sampler of the geometry the part was built from. */
-  readonly sample: unknown;
+  /** Inputs read to lay and bind the cards. */
+  readonly geometry: readonly unknown[];
+
+  /** Per-hair brow brightness, independent of the binding. */
+  readonly shades: IHumanBrowSet["shades"] | undefined;
 
   /** Colours that differ among its hairs. */
   readonly dye: string;

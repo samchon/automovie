@@ -1,7 +1,9 @@
-import type { IAutoMovieHumanPreparedSkin, IAutoMovieMesh, IAutoMovieResolvedBone } from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { bindHumanAttachment } from "./bindHumanAttachment";
 
 test("a root reads only its skin rows and restores them between independent shapes", () => {
@@ -69,7 +71,10 @@ test("a collapsed root records each lost key once in target order", () => {
       normals.set([0, 0, 1, 0, 0, 1, 0, 0, 1]);
     },
   }, {
-    skin: { bodyMesh, restBones: rest } as IAutoMovieHumanPreparedSkin,
+    skin: {
+      ...AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, { contact: false })),
+      bodyMesh, restBones: rest,
+    },
     sampled: new Map([["b", { bones: turned, weights: [0, 1] }], ["a", { bones: turned, weights: [1, 0] }]]),
     lost: ["prior"],
   });
