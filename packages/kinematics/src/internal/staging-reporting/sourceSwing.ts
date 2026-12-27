@@ -81,7 +81,8 @@ export function sourceSwing(
       missingBody(body, second, side) ??
       instantRange(swings.reduce((sum, { coordinate, range }) => {
         const value: number = coordinateValue(motion, body, coordinate, second, side);
-        return sum + (value / halfOf(range, value)) ** 2;
+        const share: number = value / halfOf(range, value);
+        return sum + share * share;
       }, 0)),
   };
 }

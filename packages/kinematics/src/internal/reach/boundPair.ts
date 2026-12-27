@@ -28,8 +28,10 @@ export function boundPair(
   turns: readonly Exclude<ReachStep, { readonly type: "slide" }>[],
 ): IPairBound {
   const { addScaled, angleBetween, cross, dot, length } = AutoMovieGeometryVector3;
-  const sine = (angle: number): number => AutoMovieGeometryMath.sin(angle / 2) **
-    2;
+  const sineSquared = (angle: number): number => {
+    const sine: number = AutoMovieGeometryMath.sin(angle / 2);
+    return sine * sine;
+  };
   const [only] = turns;
   if (turns.length === 1 && only?.type === "hinge") {
     const { axis } = only;
@@ -46,12 +48,18 @@ export function boundPair(
     ];
     const holds = (angle: number): boolean => to - from >= 2 * Math.PI ||
       angle + 2 * Math.PI * Math.ceil((from - angle) / (2 * Math.PI)) <= to;
-    const at = (share: number): number => Math.sqrt(
-      (heightA - heightB) ** 2 + (p - q) ** 2 + 4 * p * q * share,
-    );
+    const height: number = heightA - heightB;
+    const radius: number = p - q;
+    const base: number = height * height + radius * radius;
+    const at = (share: number): number => Math.sqrt(base + 4 * p * q * share);
+    const straight: boolean = holds(0);
+    const opposite: boolean = holds(Math.PI);
+    if (straight && opposite) return { least: at(0), most: at(1) };
+    const left: number = sineSquared(from);
+    const right: number = sineSquared(to);
     return {
-      least: at(holds(0) ? 0 : Math.min(sine(from), sine(to))),
-      most: at(holds(Math.PI) ? 1 : Math.max(sine(from), sine(to))),
+      least: at(straight ? 0 : Math.min(left, right)),
+      most: at(opposite ? 1 : Math.max(left, right)),
     };
   }
 
@@ -67,9 +75,9 @@ export function boundPair(
     return sum + 2 * AutoMovieGeometryMath.atan2(slant, Math.sqrt(Math.max(0, 1 - slant * slant)));
   }, WIDENING);
   const rest: number = angleBetween(a, b);
-  const at = (angle: number): number => Math.sqrt(
-    (p - q) ** 2 + 4 * p * q * sine(angle),
-  );
+  const radius: number = p - q;
+  const at = (angle: number): number =>
+    Math.sqrt(radius * radius + 4 * p * q * sineSquared(angle));
   return {
     least: at(Math.max(0, rest - change)),
     most: at(Math.min(Math.PI, rest + change)),

@@ -52,7 +52,8 @@ export function swingFaults(
     const size: number = values.reduce(
       (sum: number, one: number, slot: number): number => {
         const half: number = halfOf(one, slot);
-        return half > 0 ? sum + (one / half) ** 2 : sum;
+        const share: number = half > 0 ? one / half : 0;
+        return sum + share * share;
       },
       0,
     );
@@ -118,10 +119,10 @@ export function swingFaults(
   };
 
   const levels = (one: Float64Array, slot: number): number[] =>
-    [0, ranges[slot]!.least - allowance, ranges[slot]!.most + allowance].filter((
-      level: number,
-    ): boolean => Math.abs(level) < Infinity).flatMap(
-      (level: number): number[] => cubicLevels(one, seconds, level),
+    [0, ranges[slot]!.least - allowance, ranges[slot]!.most + allowance].flatMap(
+      (level: number): number[] => level === -Infinity || level === Infinity
+        ? []
+        : cubicLevels(one, seconds, level),
     );
   const cuts: readonly number[] = [
     0,
