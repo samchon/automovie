@@ -78,6 +78,39 @@ describe("The parts of several leaders", (): void => {
     checkParts(phases.map((phase) => phase.map(([first, again, other]) => [first! + again!, other!])));
   });
 
+  test("a weaker contact on the same link cannot postpone a handover", (): void => {
+    for (const meet of ["surfaces", "frames"] as const) {
+      const related = passOn([
+        { id: "first", a: on(1, 4), to: 2 }, { id: "other", a: on(2, 2), from: 1 },
+        { id: "weaker", a: on(1, 4), from: 2, meet },
+      ], 4);
+      const statements = related.staging.statements.map((one, index) =>
+        index === 2 && meet === "frames" && one.statement.type === "relation"
+          ? { ...one, statement: { ...one.statement, hold: { turnY: { type: "open" as const } } } }
+          : one);
+      for (const reverse of [false, true]) {
+        const staging = {
+          ...related.staging,
+          statements: statements.map((one, index) =>
+            reverse && index === 2 ? { ...one, frames: [...one.frames].reverse() } : one),
+        };
+        const phases = partsOf({ staging, schedule: related.schedule }, 3);
+        checkParts(phases);
+        assert.deepEqual(phases[1]![1], [0.5, 0.5, 0]);
+        assert.deepEqual(phases[1]![2], [0, 1, 0]);
+      }
+    }
+  });
+
+  test("a stated lead keeps its own part outside the inferred handover", (): void => {
+    const phases = partsOf(passOn([
+      { id: "first", a: on(1, 4), to: 2 }, { id: "other", a: on(2, 2), from: 1 },
+      { id: "released", a: on(1, 4), from: 2, lead: 0 },
+    ], 4), 3);
+    assert.deepEqual(phases[1]![2], [0, 1, 0]);
+    assert.equal(phases.at(-1)![1]![2], 0);
+  });
+
   test("a relation that is called off hands over until then", (): void => {
     const holds = [{ id: "one", a: on(1, 4), to: 3 }, { id: "two", a: on(2, 2), from: 1 }] as const;
     const { staging, schedule } = passOn(holds);
