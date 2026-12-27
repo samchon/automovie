@@ -250,6 +250,23 @@ describe("Curves of any rig through solved poses", (): void => {
       staging, holders: Int32Array.of(-1, 0), unknowns: [{ body: 1, root: true, coordinates: new Int32Array(0) }],
       knots: [0, 1.5].map((second) => ({ second, before: null, after: held(second) })),
     }));
+    let reads = 0;
+    const compare = (shared: boolean) => acceptStaged(join({
+      base: [joined!],
+      staging, holders: Int32Array.of(-1, 0), unknowns: [{ body: 1, root: true, coordinates: new Int32Array(0) }],
+      knots: [0, 0.75, 1.5].map((second) => {
+        const at = held(second);
+        const [carrier, load] = at.bodies;
+        const sample = () => ({ bodies: [{ ...carrier!, get root() { ++reads; return carrier!.root; } }, load!] });
+        return { second, before: shared ? null : sample(), after: sample() };
+      }),
+    }));
+    const shared = compare(true);
+    const once = reads;
+    reads = 0;
+    assert.deepEqual(compare(false), shared);
+    assert.ok(once > 0);
+    assert.equal(reads, 2 * once);
     assert.equal(joined?.holder, 0);
     for (let index = 0; index <= 15; index += 1) {
       evaluateStagedCurve(joined?.place, index / 10).forEach((value, axis) => near(value, [offset.x, offset.y, offset.z][axis] ?? 0, 1e-12));
