@@ -40,7 +40,7 @@ test.each([12, 24])("compiles one scene for %i repeated requests and replaces an
     assert.equal(scenes, 1);
     events.length = 0;
     for (let i = 0; i < count; ++i) assert.deepEqual(read(session), original);
-    assert.deepEqual(events, Array<string>(count).fill("reuse"));
+    assert.deepEqual(events, new Array<string>(count).fill("reuse"));
     assert.equal(scenes, 1);
     for (const owner of [session, fresh]) assert.ok(owner.update(box(0.5)).success);
     events.length = 0;
