@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderGroundImprintObject } from "../../scene/mesh/IAutoMovieRenderGroundImprintObject";
 import type { IAutoMovieRenderPrepareGroundImprintProps } from "../../scene/mesh/IAutoMovieRenderPrepareGroundImprintProps";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { updateGroundNormals } from "./updateGroundNormals";
 
 /**
  * Build the ground mesh over a rectangle of an imprint's sample grid and the
@@ -86,6 +87,11 @@ export function prepareGroundImprintMesh(
   const starts: number[] = imprint.prints
     .map((print: AutoMovieGeometryGroundImprint.IPrint): number => print.time)
     .sort((x: number, y: number): number => x - y);
+  const extents = imprint.affected?.spacing === spacing &&
+    imprint.affected.bounds.length === starts.length &&
+    imprint.prints.every((print, i) => print.time === starts[i])
+    ? imprint.affected.bounds
+    : undefined;
   let shown: number = -1;
   let disposed: boolean = false;
   return {
@@ -94,22 +100,39 @@ export function prepareGroundImprintMesh(
       if (disposed) throw new Error("Ground imprint was disposed");
       const count: number = countStarted(starts, seconds);
       if (count === shown) return count;
-      shown = count;
-      const ground: IAutoMovieMotionGround = imprint.at(seconds);
-      // Compared with the stored binary32 heights, so an unchanged surface
-      // uploads nothing; the first draw always shades.
-      let changed: boolean = geometry.attributes.normal === undefined;
-      for (let at: number = 0; at < columns * rows; ++at) {
-        const y: number = Math.fround(
-          ground.height(plan[at * 2]!, plan[at * 2 + 1]!),
-        );
-        if (positions[at * 3 + 1] === y) continue;
-        positions[at * 3 + 1] = y;
-        changed = true;
+      let x0: number = 0, x1: number = columns - 1;
+      let z0: number = 0, z1: number = rows - 1;
+      const partial: boolean = shown >= 0 && extents !== undefined;
+      if (partial) {
+        x0 = columns;
+        z0 = rows;
+        x1 = z1 = -1;
+        // Seeking backwards undoes the same prints. Include a column on each
+        // side for bilinear reads when a product rounds off the lattice.
+        for (let i: number = Math.min(shown, count); i < Math.max(shown, count); ++i) {
+          const area = extents[i]!;
+          x0 = Math.min(x0, Math.max(0, area.minX - left - 1));
+          x1 = Math.max(x1, Math.min(columns - 1, area.maxX - left + 1));
+          z0 = Math.min(z0, Math.max(0, area.minZ - near - 1));
+          z1 = Math.max(z1, Math.min(rows - 1, area.maxZ - near + 1));
+        }
       }
+      const ground: IAutoMovieMotionGround = imprint.at(seconds);
+      let changed: boolean = geometry.attributes.normal === undefined;
+      for (let row: number = z0; row <= z1; ++row)
+        for (let col: number = x0; col <= x1; ++col) {
+          const at: number = row * columns + col;
+          const y: number = Math.fround(ground.height(plan[at * 2]!, plan[at * 2 + 1]!));
+          if (positions[at * 3 + 1] === y) continue;
+          positions[at * 3 + 1] = y;
+          changed = true;
+        }
+      shown = count;
       if (changed) {
         position.needsUpdate = true;
-        geometry.computeVertexNormals();
+        if (partial && (x1 - x0 + 1) * (z1 - z0 + 1) < columns * rows)
+          updateGroundNormals(geometry, columns, rows, x0, x1, z0, z1);
+        else geometry.computeVertexNormals();
         geometry.computeBoundingBox();
         geometry.computeBoundingSphere();
       }

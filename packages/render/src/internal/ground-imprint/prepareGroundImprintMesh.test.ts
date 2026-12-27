@@ -50,6 +50,39 @@ describe("AutoMovieRenderGroundImprint", (): void => {
     return (ground.mesh.geometry.attributes.position as THREE.BufferAttribute).getY(z * 7 + x);
   }
 
+  test("matches a full grid on every seek and limits reads to the prints crossed", (): void => {
+    const source = prepared(0.01);
+    let reads: number = 0;
+    const local = draw({
+      ...source,
+      at: (time) => {
+        const ground = source.at(time);
+        return {
+          height: (x, z) => {
+            ++reads;
+            return ground.height(x, z);
+          },
+        };
+      },
+    });
+    const full = draw({ prints: source.prints, at: source.at, sunk: source.sunk });
+    try {
+      for (const [time, expected] of [[0, 49], [1, 18], [2, 16], [2, 0], [1, 16], [0, 18], [2, 49]] as const) {
+        reads = 0;
+        assert.equal(local.apply(time), full.apply(time));
+        assert.equal(reads, expected);
+        const a = local.mesh.geometry, b = full.mesh.geometry;
+        for (const name of ["position", "normal"])
+          assert.deepEqual(a.getAttribute(name).array, b.getAttribute(name).array);
+        assert.deepEqual(a.boundingBox, b.boundingBox);
+        assert.deepEqual(a.boundingSphere, b.boundingSphere);
+      }
+    } finally {
+      local.dispose();
+      full.dispose();
+    }
+  });
+
   test("draws each print from the second it starts, at the depth the feet stand in", (): void => {
     const ground: IAutoMovieRenderGroundImprintObject = draw(prepared(0.01));
     const position = ground.mesh.geometry.attributes.position as THREE.BufferAttribute;
