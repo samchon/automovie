@@ -26,13 +26,13 @@ describe("prepareMetaballQueries", (): void => {
       centroid: [0.25, 0.25, 3], normal: [0, 0, 1], area: 0.5,
     };
     const initial: ReturnType<typeof prepareMetaballQueries> = prepareMetaballQueries([target]);
-    assert.equal(fixedReads, 4);
-    assert.equal(origins, 1);
+    assert.equal(fixedReads, 3);
+    assert.equal(origins, 0);
     for (const vertex of [a, b, c]) vertex[2] = 1;
     const moved: ReturnType<typeof prepareMetaballQueries> = prepareMetaballQueries([target]);
-    assert.equal(fixedReads, 8);
-    assert.equal(origins, 2);
-    let expectedOrigins: number = 2;
+    assert.equal(fixedReads, 6);
+    assert.equal(origins, 0);
+    let expectedOrigins: number = 0;
     for (const query of [initial, moved, moved, initial, moved]) {
       const height: number = query === moved ? 1 : 0;
       assert.equal(query.ray(origin, [0, 0, -1]), 3 - height);
@@ -43,7 +43,7 @@ describe("prepareMetaballQueries", (): void => {
       assert.equal(query.distance([2, 0, height]), 1);
       assert.equal(query.distance([0.25, 0.25, 3]), 3 - height);
       assert.equal(query.inside([2, 2, 3]), false);
-      assert.equal(fixedReads, 8);
+      assert.equal(fixedReads, 6);
     }
   });
 
@@ -53,23 +53,30 @@ describe("prepareMetaballQueries", (): void => {
     const c: Point = [0, 1, 0];
     const d: Point = [0, 0, 1];
     const vertices: [Point, Point, Point][] = [[a, c, b], [a, b, d], [b, c, d], [c, a, d]];
-    function prepare(): ReturnType<typeof prepareMetaballQueries> {
-      return prepareMetaballQueries(vertices.map(([p, q, r]: [Point, Point, Point]): IMetaballFace => {
+    function prepare(): {
+      readonly faces: IMetaballFace[];
+      readonly queries: ReturnType<typeof prepareMetaballQueries>;
+    } {
+      const faces: IMetaballFace[] = vertices.map(([p, q, r]: [Point, Point, Point]): IMetaballFace => {
         const n: Point = V.cross(V.sub(q, p), V.sub(r, p));
         return {
           a: p, b: q, c: r,
           area: V.norm(n) / 2, normal: V.unit(n)!,
           centroid: V.scale(V.sum(p, q, r), 1 / 3),
         };
-      }));
+      });
+      return { faces, queries: prepareMetaballQueries(faces) };
     }
-    const original: ReturnType<typeof prepareMetaballQueries> = prepare();
+    const { queries: original } = prepare();
     for (const vertex of [a, b, c, d]) vertex[0] += 2;
-    const moved: ReturnType<typeof prepareMetaballQueries> = prepare();
+    const { faces: movedFaces, queries: moved } = prepare();
     for (const x of [0.125, 2.125, -1, 2.125, 0.125]) {
       assert.equal(original.inside([x, 0.125, 0.125]), x === 0.125);
       assert.equal(moved.inside([x, 0.125, 0.125]), x === 2.125);
     }
+    assert.equal(moved.inside(movedFaces[0]!.centroid), false);
+    assert.ok(Math.abs(moved.ray(movedFaces[0]!, [0, 0, 1]) - 1 / 3) <= 1e-12);
+    assert.equal(moved.ray(movedFaces[0]!, [0, 0, -1]), Infinity);
     // The nearest point lies on a face, an edge and a corner of the moved shell.
     for (const [point, expected] of [
       [[2.25, 0.25, -1], [2.25, 0.25, 0]],
