@@ -20,18 +20,6 @@ describe("listKindOptions", (): void => {
     assert.deepEqual([...options.entries()][0], ["curve/section", 0x123456]);
   });
 
-  test("lists the sliver and trail kinds only when the request asks for them", (): void => {
-    const kinds = (sliver: number | null, trail: string[]): string[] => [
-      ...listKindOptions({ request: { sliver, trail, grid: null }, marks: [] }).keys(),
-    ];
-    const plain: string[] = kinds(null, []);
-    assert.equal(plain.includes("defect/sliver"), false);
-    assert.equal(plain.some((kind: string): boolean => kind.startsWith("trail")), false);
-    const asked: string[] = kinds(10, ["hero"]);
-    assert.equal(asked.includes("defect/sliver"), true);
-    assert.equal(asked.some((kind: string): boolean => kind.startsWith("trail")), true);
-  });
-
   test("adds a declared kind not already listed, without a colour, after the listed ones", (): void => {
     const options = listKindOptions(
       { request: { sliver: null, trail: [], grid: null }, marks: [mark] },

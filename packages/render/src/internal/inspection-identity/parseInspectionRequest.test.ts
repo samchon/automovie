@@ -120,12 +120,12 @@ describe("parseInspectionRequest", (): void => {
       ],
     );
     const options: IAutoMovieInspectionRequest = read([
-      ["grid", "0,0,3,3@step=0.5@y=0.1"],
-      ["underlay", "plan:0,0,8,6@opacity=0.4@y=0.01"],
+      ["grid", "0,0,3,3@step=0.5@ y =0.1"],
+      ["underlay", " plan :0,0,8,6@opacity=0.4@y=0.01"],
     ]);
     assert.deepEqual(
-      [options.grid?.step, options.grid?.y, options.underlay?.y, options.underlay?.opacity],
-      [0.5, 0.1, 0.01, 0.4],
+      [options.grid?.step, options.grid?.y, options.underlay?.name, options.underlay?.y, options.underlay?.opacity],
+      [0.5, 0.1, "plan", 0.01, 0.4],
     );
     assert.deepEqual(again(plain), plain);
     assert.deepEqual(again(options), options);
@@ -150,10 +150,22 @@ describe("parseInspectionRequest", (): void => {
   test("refuses a grid or underlay it cannot draw", (): void => {
     const refusals: readonly (readonly [string, string])[] = [
       ["grid", "2,0,1,1"],
+      ["grid", "0,1,1,0"],
+      ["grid", "0,0,1"],
+      ["grid", "0,0,1,1,1"],
+      ["grid", "0,0,1,x"],
       ["grid", "0,0,1,1@step=0"],
+      ["grid", "0,0,1,1@step"],
+      ["grid", "0,0,1,1@step=1@step=2"],
       ["grid", "0,0,1,1@size=2"],
       ["underlay", "plan:0,0,1,1@opacity=1.5"],
+      ["underlay", "plan:0,0,1,1@opacity=0"],
+      ["underlay", "plan:1,0,1,1"],
+      ["underlay", "plan:0,0,1,1@y=1@y=2"],
       ["underlay", ":0,0,1,1"],
+      ["underlay", "@pin=0,0,1,1@pin=5,5,2,2"],
+      ["underlay", "bar@pin=0,0,1,1@pin=5,5,2,2@tilt=3"],
+      ["underlay", "bar@pin=0,0,1,1@pin=5,5,2,2@opacity=2"],
       ["underlay", "bar@pin=10,20,0,0@pin=10,20,5,0"],
       ["underlay", "bar@pin=0,0,3,4@pin=100,0,3,4"],
       ["underlay", "bar@pin=0,0,0,0"],
@@ -161,7 +173,11 @@ describe("parseInspectionRequest", (): void => {
       ["underlay", "bar@pin=0,0,0@pin=1,0,1,0"],
     ];
     for (const refused of refusals)
-      assert.throws((): unknown => read([refused]), Error, refused.join("="));
+      assert.throws(
+        (): unknown => read([refused]),
+        /^Error: Inspection (grid|underlay) ".*" is n(ot|either) /u,
+        refused.join("="),
+      );
   });
 
   test("reads pick points in order, writes them back and refuses a point outside the frame or without both fractions", (): void => {
