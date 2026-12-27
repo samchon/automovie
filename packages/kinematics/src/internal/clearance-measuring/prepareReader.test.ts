@@ -9,22 +9,45 @@ import { playStated } from "../test/playStated";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { spanOf } from "../test/trial/spanOf";
+import { prepareMovementGround } from "./prepareMovementGround";
 import { prepareReader } from "./prepareReader";
 
 const block = (id: string) => createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
 
 /** Two boxes of which one passes the other, and which keep a wider gap in the second half. */
-function pass(): AutoMovieKinematicsClearanceMeasuring.IMovement {
+function pass(until?: string): AutoMovieKinematicsClearanceMeasuring.IMovement {
   const { motion, schedule, staging } = playStated({
-    end: 2, clearance: { margin: 0.01 }, instants: { half: 1 },
+    end: 2, clearance: { margin: 0.01 }, instants: until ? { half: 1, release: 1.5 } : { half: 1 },
     bodies: [{ id: "one", rig: block("one"), place: [[-0.5, 0.5], 0, 0.3] }, { id: "two", rig: block("two") }],
     statements: [{
-      type: "meeting", id: "wider", during: spanOf(atMoment("half")), a: { bodies: ["one"] }, b: { bodies: ["two"] }, law: { type: "clear", margin: 0.05 },
+      type: "meeting", id: "wider", during: spanOf(atMoment("half"), until ? atMoment(until) : null), a: { bodies: ["one"] }, b: { bodies: ["two"] }, law: { type: "clear", margin: 0.05 },
     }],
   });
   const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
   return { staging, schedule, prepared, pieces: viewPieces(staging, motion) };
 }
+
+test("one pair law serves both sides of a temporary meeting", (): void => {
+  const { pairs } = prepareMovementGround(pass("release"));
+  const stages = [0.5, 1.25, 1.75].map((second) => pairs.during(second, []));
+  assert.deepEqual(stages.map(({ lawOf, units }) => {
+    const law = lawOf(units[0]!, units[1]!);
+    return law && typeof law !== "string" ? law.gap : null;
+  }), [0.01, 0.05, 0.01]);
+  assert.equal(new Set(stages).size, 2);
+});
+
+test("near readings share ranked pairs unless the requested gap rises", (): void => {
+  const reader = prepareReader(pass()) as AutoMovieKinematicsClearanceMeasuring.IReader;
+  const a = { body: 0, link: 0 };
+  const b = { body: 1, link: 0 };
+  const at = (second: number, gap?: number) => reader.at({
+    second, side: "right", named: gap === undefined ? [] : [{ a: b, b: a, gap }],
+  }).pairs[0]!;
+  const readings = [at(1.1), at(1.2, 0.02), at(1.3, 0.07), at(1.2), at(0.9)];
+  assert.deepEqual(readings.map(({ pair }) => pair.gap), [0.05, 0.05, 0.07, 0.05, 0.01]);
+  assert.equal(new Set(readings).size, 3);
+});
 
 test("the way over a part of the time is prepared when a second of it is asked, and once", (): void => {
   const movement = pass();

@@ -69,6 +69,7 @@ export function preparePairGround(
   const isSteady: boolean = meetings.every(({ a, b }) => !a.carried && !b.carried) ||
     motion.relations.every(({ lead }: IAutoMovieStagedRelation): boolean => lead < 0 || isStill(motion.curves[lead]!.coefficients, 1));
   const stages: (IStage | undefined)[] = [];
+  const distinct: Map<string, IStage> = new Map();
   const named: Map<ITouch, number> = new Map();
   const listed: Map<IPairTable.IDuring, Map<string, readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[]>> = new Map();
   let first: Int32Array | undefined;
@@ -124,7 +125,7 @@ export function preparePairGround(
     return named.size - 1;
   }
 
-  /** What exists and which meetings hold around a second. On a cut itself both sides count, so nothing is kept there. */
+  /** At a cut both sides count, so determine membership at the cut itself. */
   function stageAt(second: number): IStage {
     const at: number = AutoMovieGeometrySortedSearchOperations.searchSorted(cuts, second, "left");
     if (!isSteady || cuts[at] === second) return stand(second);
@@ -139,18 +140,26 @@ export function preparePairGround(
     const present: readonly number[] = [...motion.bodies.keys()].filter(
       (body) => motion.bodies[body]!.exists.some((one) => holds(one, second)),
     );
-    return {
+    const active: IPairRules["meetings"] = meetings.filter(({ interval }) => holds(interval, second)).map(
+      (one) => ({
+        ...one,
+        bodiesA: groupBodies(context, one.a, second, "right"),
+        bodiesB: groupBodies(context, one.b, second, "right"),
+      }),
+    );
+    // A meeting can gain or lose a carried body without a change to the meeting itself.
+    const key: string = present.join() + active.map(({ statement, bodiesA, bodiesB }) =>
+      `/${statement}:${[...bodiesA].join()}:${[...bodiesB].join()}`).join("");
+    const known: IStage | undefined = distinct.get(key);
+    if (known !== undefined) return known;
+    const stage: IStage = {
       present,
       units: all.filter(({ body }) => present.includes(body)),
-      meetings: meetings.filter(({ interval }) => holds(interval, second)).map(
-        (one) => ({
-          ...one,
-          bodiesA: groupBodies(context, one.a, second, "right"),
-          bodiesB: groupBodies(context, one.b, second, "right"),
-        }),
-      ),
+      meetings: active,
       known: new Map(),
     };
+    distinct.set(key, stage);
+    return stage;
   }
 
   function prepare(

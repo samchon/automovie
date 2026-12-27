@@ -2,6 +2,7 @@ import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces } from "@automo
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
+import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { seenSeconds } from "../motion-measuring/seenSeconds";
 import type { IMovementGround } from "./IMovementGround";
@@ -49,6 +50,8 @@ export function prepareReader(
     },
   };
   if (need === "stages") return stages;
+  const ranked: Map<IPairTable.IDuring, ITravelSlice["pairs"]> = new Map();
+  let owners: Int32Array | undefined;
   // A proposed pose may move a link that the actual movement leaves still.
   const mayMove: readonly boolean[] = staging.bodies.map(
     ({ fixed, rig }, body) =>
@@ -74,8 +77,23 @@ export function prepareReader(
         bodies: Int32Array.from(new Set(laws.units.map(({ body }) => body))),
         interval,
       }, "places");
+      let pairs: ITravelSlice["pairs"] | undefined = ranked.get(laws);
+      if (pairs === undefined) {
+        pairs = table.pairsOf(laws, mayMove).map(({ pair, statement }) => ({
+          pair,
+          statement: statement < 0 ? null : statement,
+          rank: staging.statements[statement]?.rank ?? AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" }),
+        }));
+        ranked.set(laws, pairs);
+      }
+      if (owners === undefined) {
+        owners = new Int32Array(prepared.bodies.links.length);
+        for (const [body, first] of prepared.first.entries())
+          owners.fill(body, first, prepared.first[body + 1]);
+      }
       const span: ITravelSlice = {
-        pairs: table.pairsOf(laws, mayMove),
+        pairs,
+        owners,
         travel: result.value,
         findings: findingsOf(result),
         interval,

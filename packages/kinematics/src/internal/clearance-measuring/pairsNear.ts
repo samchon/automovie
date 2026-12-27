@@ -1,7 +1,5 @@
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
-import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
-import { bodyOfLink } from "../frame-owners/bodyOfLink";
 import type { ITravelSlice } from "./ITravelSlice";
 
 /**
@@ -22,7 +20,7 @@ export function pairsNear(
   if (slice === undefined || slice.pairs.length === 0)
     return { bodies, first: none, pairs: [], slack, findings: slice?.findings ?? [] };
 
-  const { travel, findings, interval } = slice;
+  const { travel, findings, interval, owners } = slice;
   const places: Float64Array = new Float64Array(7 * travel.count);
   travel.place(
     second,
@@ -42,7 +40,8 @@ export function pairsNear(
 
   const pairs: AutoMovieKinematicsStatementMeasuring.ISolidPair[] = [];
   const read: Int32Array = none;
-  for (const { pair, statement } of slice.pairs) {
+  for (const entry of slice.pairs) {
+    const { pair } = entry;
     const { a, b, gap } = pair;
     if (!placeBall(a) || !placeBall(b)) continue;
     const own: number | undefined = asked.size === 0 ? undefined : asked.get(numberPair(a, b));
@@ -53,16 +52,10 @@ export function pairsNear(
       const apart: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (apart - gap > 2 * (balls[4 * a + 3]! + balls[4 * b + 3]!)) continue;
     }
-    pairs.push({
-      pair: { ...pair, gap: Math.max(gap, own ?? gap) },
-      statement: statement < 0 ? null : statement,
-      rank: staging.statements[statement]?.rank ??
-        AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" }),
-    });
-    for (const link of [a, b]) {
-      const body: number = bodyOfLink(first, link);
-      read[body] = first[body]!;
-    }
+    const limit: number = own === undefined ? gap : Math.max(gap, own);
+    pairs.push(Object.is(limit, gap) ? entry : { ...entry, pair: { ...pair, gap: limit } });
+    read[owners[a]!] = first[owners[a]!]!;
+    read[owners[b]!] = first[owners[b]!]!;
   }
   return { bodies, pairs, findings, slack, first: read };
 
@@ -74,7 +67,7 @@ export function pairsNear(
   /** Bring the ball of a link into the world. It is `false` where the body has no place. */
   function placeBall(link: number): boolean {
     if (states[link] !== UNASKED) return states[link] === PLACED;
-    const body: number = bodyOfLink(first, link);
+    const body: number = owners[link]!;
     if (travel.first[body]! < 0) {
       states[link] = NOWHERE;
       return false;
