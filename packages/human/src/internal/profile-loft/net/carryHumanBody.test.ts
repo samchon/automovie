@@ -7,6 +7,7 @@ import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { compareHumanNetFaces } from "../../test/skin-rig/compareHumanNetFaces";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { keepHumanSkinParts } from "../../test/skin-rig/keepHumanSkinParts";
 import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
@@ -58,11 +59,14 @@ function judge(
     const [a, b, c] = ids.map((id) => read(positions, id)) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
     for (const [p, q, r] of [[a, b, c], [b, c, a], [c, a, b]] as const) {
       const [u, v] = [V.sub(q, p), V.sub(r, p)];
-      const cosine: number = V.dot(u, v) / Math.sqrt(V.dot(u, u) * V.dot(v, v));
+      const scale: number = Math.sqrt(V.dot(u, u) * V.dot(v, v));
+      // A collapsed edge leaves no opening at the opposite corner.
+      const cosine: number = scale === 0 ? 1 : V.dot(u, v) / scale;
       if (cosine > greatest) [greatest, at] = [cosine, p];
     }
     const out: AutoMovieVector3Tuple = ids.map((id) => read(normals, id)).reduce((sum, n) => V.add(sum, n));
-    if (V.dot(V.cross(V.sub(b, a), V.sub(c, a)), out) <= 0) turned.push(f);
+    if (V.dot(V.cross(V.sub(b, a), V.sub(c, a)), out) > 0) continue;
+    turned.push(f);
   }
   return { sharpest: AutoMovieGeometryMath.acos(greatest) * 180 / Math.PI, at, turned };
 }
@@ -86,7 +90,8 @@ function tellTurned(
     if (ids.some((id) => beside.has(id % count))) ++touching;
   }
   return [`${turned.length} faces are turned over, ${[...numbers].map(([names, times]) => `${times} on ${names}`).join(", ")}, ${
-    touching} touch a crossing, first at ${turned.slice(0, TOLD).map((f) => place(read(positions, indices[f]!))).join("; ")}`];
+    touching} touch a crossing, first at ${turned.slice(0, TOLD).map((f) => place(read(positions, indices[f]!))).join("; ")}`,
+    `first turned face at index offset ${turned[0]} with vertices ${indices.subarray(turned[0]!, turned[0]! + 3).join(", ")}`];
 }
 
 /** Keep what a function gives for each key. */
@@ -108,19 +113,27 @@ describe("the net of an average woman fits her and other adults", () => {
     const cut = once((params: IAutoMovieHumanParameters) => {
       const { tree, mirror } = compose(params);
       const { mesh, net } = AutoMovieGeometryLoftAssembly.prepareNet(tree, mirror);
-      return { net, mesh, reference: judge(mesh, mesh.indices) };
+      // The mesh and its net can share the same buffer. Keep the original triangle order independently.
+      const indices: Uint32Array = mesh.indices.slice();
+      return { net, mesh, indices, reference: judge(mesh, indices) };
     });
     test(`${join} from which the net is cut`, () => {
       const { net, mesh, reference } = cut(WEARERS.averageWoman!);
       assert.deepEqual(tellTurned(net, mesh.positions, reference.turned), []);
+      assert.ok(reference.sharpest > 0, `no opening at ${place(reference.at)}`);
     });
     for (const [name, params] of Object.entries(WEARERS))
       test(`${join} of ${name}`, () => {
-        const { net, reference } = cut(WEARERS.averageWoman!);
+        const { net, mesh, indices, reference } = cut(WEARERS.averageWoman!);
         const own = compose(params);
         const carried = AutoMovieGeometryLoftAssembly.carry(net, own.tree, own.mirror);
         if (carried.incompatible !== null) assert.fail(carried.incompatible.join("; "));
         const { positions, normals, charts, residual, lost, added } = carried;
+        assert.equal(net.indices.length, indices.length);
+        const changed: number = indices.findIndex((id, i) => id !== net.indices[i]);
+        assert.equal(changed, -1, `the first changed corner is at index ${changed}`);
+        assert.equal(positions.length, mesh.positions.length);
+        assert.equal(normals.length, mesh.normals.length);
         assert.equal(charts.length, 2 * net.owners.length);
         const sketches = draw(params);
         const ends = net.parts.map((part) => (sketches[part] ?? sketches[part.replace(/\.right$/u, "")]!).rows.length);
@@ -132,7 +145,7 @@ describe("the net of an average woman fits her and other adults", () => {
           assert.fail(`vertex ${id} on ${net.parts[owner]} has station ${station}, turn ${turn}`);
         }
         assert.ok(residual.vertex >= 0 && residual.vertex < net.count);
-        const { sharpest, at, turned } = judge({ positions, normals }, net.indices);
+        const { sharpest, at, turned } = judge({ positions, normals }, indices);
         assert.deepEqual(carried.turned, {
           count: turned.length, at: turned.length ? read(positions, net.indices[turned[0]!]!) : null,
         });
@@ -144,7 +157,10 @@ describe("the net of an average woman fits her and other adults", () => {
           ...[...new Set(names)].map((on) =>
             `${on} no longer meet at ${names.filter((other) => other === on).length} of ${net.crossings.length} crossings`),
           ...tellTurned(net, positions, turned),
-          ...(sharpest < reference.sharpest / 2 ? [`${sharpest} instead of ${reference.sharpest} degrees at ${place(at)}`] : []),
+          ...(turned.length ? [`changes from the cut (signed projections in mm²) ${JSON.stringify(
+            compareHumanNetFaces(indices, mesh, carried, reference.turned, turned),
+          )}`] : []),
+          ...(sharpest >= reference.sharpest / 2 ? [] : [`${sharpest} instead of ${reference.sharpest} degrees at ${place(at)}`]),
         ], []);
       });
   }
