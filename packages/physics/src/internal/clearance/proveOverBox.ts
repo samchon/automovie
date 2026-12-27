@@ -4,6 +4,7 @@ import type { IClearanceFinding } from "./IClearanceFinding";
 import type { IClearancePose } from "./IClearancePose";
 import type { IClearanceWalk } from "./IClearanceWalk";
 import type { IPartBounds } from "./IPartBounds";
+import { boundBoxWidth } from "./boundBoxWidth";
 import { boundPartTravel } from "./boundPartTravel";
 import { placeClearancePose } from "./placeClearancePose";
 import { preparePartBounds } from "./preparePartBounds";
@@ -237,11 +238,18 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       finding.deepest = breach.distance - pairs[index]!.gap;
       worst[index] = breach;
     }
-    const low: number = reading.near - travel;
+    let low: number = reading.near - travel;
     // Once a breach is known, only a deeper one is looked for.
     rooms[index] =
       reading.near - Math.min(-slack, finding.deepest < 0 ? finding.deepest - slack : 0);
-    if (!fine && travel > rooms[index]!) return false;
+    if (!fine && travel > rooms[index]!) {
+      const pair = pairs[index]!;
+      if (pair.type !== "apart") return false;
+      const width: number = boundBoxWidth(links, pair, pose.places, reading.normal, moves[0]!, scratch);
+      const threshold: number = finding.deepest < 0 ? finding.deepest - slack : -slack;
+      if (!(width - pair.gap >= threshold)) return false;
+      low = width - pair.gap;
+    }
     finding.least = Math.min(finding.least, low);
     if (low < -slack)
       finding.spans.push({ from, to, least: low + pairs[index]!.gap, worst: witness(index, from, to) ?? breach, missed: UNREAD });

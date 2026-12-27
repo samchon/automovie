@@ -435,6 +435,32 @@ describe("The distance of solids over time", (): void => {
     assert.equal(reach(third + 0.003, [0.5, 1]).type, "below");
   });
 
+  test("the projected travel of two hinges proves the tip stays 20 mm from the wall", (): void => {
+    const bodies = prepare([link([], -1, Z), link([sphere(0.05, 0.4)], 0, Z), link([block(0.1, 3, 3)])]);
+    const radian = Math.PI / 180;
+    const count = (slack: number, gap: number): number => {
+      let poses = 0;
+      const answer = one({
+        bodies, pairs: [{ type: "apart", a: 1, b: 2, gap }],
+        domain: [{ from: -60 * radian, to: 50 * radian }, { from: -60 * radian, to: 70 * radian }],
+        slack, resolution: Float64Array.of(slack / 4, slack / 4), until: "whole", most: 12000,
+        place: (q, out) => {
+          ++poses;
+          const a = q[0]!, b = q[1]!;
+          lay(out, [[0, 0, a], [0.5 * Math.cos(a), 0.5 * Math.sin(a), a + b], [1.07, 0, 0]]);
+        },
+        vary: (from, to, out) => out.set([0, to[0]! - from[0]!, 0, 0, to[1]! - from[1]!, 0, 0, 0, 0]),
+      });
+      assert.equal(answer.type, gap > 0.02 ? "below" : "clear");
+      assert.ok(answer.least <= 0.02 + Number.EPSILON && answer.least >= 0.02 - slack);
+      return poses;
+    };
+    const counts = [0.001, 0.0005, 0.00025].map((slack) => count(slack, 0.02));
+    assert.ok(counts[0]! > 0 && counts[2]! < 1000, String(counts));
+    assert.ok(counts.slice(1).every((poses, index) => poses < 1.2 * counts[index]!), String(counts));
+    assert.ok(count(0.0005, 0.025) < 1000);
+  });
+
   test("boxes without an admitted pose are left out", (): void => {
     // The sum of both joints stays above 0.5, so the arm is never straight.
     const sum = { empty: (_from: Float64Array, to: Float64Array): boolean => (to[0] ?? 0) + (to[1] ?? 0) < 0.5 };
