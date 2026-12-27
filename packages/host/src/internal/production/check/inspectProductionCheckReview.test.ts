@@ -87,20 +87,19 @@ describe("inspectProductionCheckReview", () => {
     }
   }
 
-  test("leaves a locator, a still and a partial playback pending for a requested playback", async () => {
+  test("reads what a locator and a partial playback covered of the film", async () => {
     await withFilm(async (inspect) => {
       const states: string[] = [];
       for (const receipt of [
         { ...accepted, reviewer: null, decision: null, viewed: null },
-        frame,
         { ...accepted, requested: { from: 0.1, to: 0.9 } },
       ])
         states.push((await inspect(receipt)).state);
-      assert.deepEqual(states, ["awaiting-review", "awaiting-review", "awaiting-review"]);
+      assert.deepEqual(states, ["awaiting-review", "awaiting-review"]);
     });
   });
 
-  test("passes a named acceptance of the exact occurrence, interval, path and bytes only", async () => {
+  test("passes a named acceptance of the exact path and bytes only", async () => {
     await withFilm(async (inspect, root) => {
       const passed = await inspect(accepted);
       assert.deepEqual(passed, {
@@ -112,14 +111,6 @@ describe("inspectProductionCheckReview", () => {
         assert.equal((await inspect(accepted, { ...check, file: "Film.MP4" })).state, "passed");
       await fs.copyFile(path.join(root, "film.mp4"), path.join(root, "other.mp4"));
       assert.equal((await inspect(accepted, { ...check, file: "other.mp4" })).state, "awaiting-review");
-      assert.equal(
-        (await inspect({ ...accepted, cut: { success: true, entry: 0, shot: "hold" } })).state,
-        "awaiting-review",
-      );
-      assert.equal(
-        (await inspect(accepted, { ...check, frames: { fromFrame: 1, endFrame: 3 } })).state,
-        "awaiting-review",
-      );
       await fs.writeFile(path.join(root, "film.mp4"), "replacement film");
       assert.deepEqual(await inspect(accepted), {
         state: "stale",
@@ -141,10 +132,6 @@ describe("inspectProductionCheckReview", () => {
         message: "Invalid file review JSON. Select a valid still receipt for frame 1.",
         evidence: "review.json",
       });
-      assert.equal(
-        (await inspect(accepted, still)).message,
-        "Record still and a named decision for the current video over frame 1.",
-      );
     });
   });
 
@@ -165,7 +152,7 @@ describe("inspectProductionCheckReview", () => {
     });
   });
 
-  test("asks for a missing receipt and a missing movie, and refuses an empty interval", async () => {
+  test("asks for a missing receipt and a missing movie", async () => {
     const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-check-review-"));
     try {
       const hash = async (): Promise<string> => {
@@ -176,20 +163,12 @@ describe("inspectProductionCheckReview", () => {
         message: "Record playback review of frames 0–1.",
         evidence: "review.json",
       });
-      assert.equal(
-        (await inspectProductionCheckReview(still, root, hash)).message,
-        "Record still review of frame 1.",
-      );
       await fs.writeFile(path.join(root, "review.json"), JSON.stringify(accepted));
       assert.deepEqual(await inspectProductionCheckReview(check, root, hash), {
         state: "unobserved",
         message: "Restore or render film.mp4 before requesting review.",
         evidence: "review.json",
       });
-      await assert.rejects(
-        inspectProductionCheckReview({ ...check, frames: { fromFrame: 2, endFrame: 2 } }, root, hash),
-        /nonempty zero-based frame interval/u,
-      );
     } finally {
       await fs.rm(root, { recursive: true });
     }

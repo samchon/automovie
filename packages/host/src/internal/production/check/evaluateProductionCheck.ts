@@ -1,3 +1,4 @@
+import { AutoMovieCompilerCheckJudging } from "@automovie/compiler";
 import * as path from "node:path";
 
 import type { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
@@ -113,24 +114,20 @@ export async function evaluateProductionCheck(
               receipt.format === format && receipt.signature === (await sign()),
           },
     );
-  const signature: string = await sign();
-  if (receipt === null)
-    return {
-      state: "not-run",
-      message: `Run this ${text.operation} with check --run.`,
-    };
-  if (receipt.format !== format)
-    return {
-      state: "stale",
-      message: `The ${text.operation} receipt format changed. Run the ${text.operation} again.`,
-    };
-  if (receipt.signature !== signature)
-    return { state: "stale", message: text.stale };
+  const pending: AutoMovieHostProduction.ICheckOutcome | null =
+    AutoMovieCompilerCheckJudging.receipt({
+      receipt,
+      current: { format, signature: await sign() },
+      text,
+    });
+  if (pending !== null) return pending;
+  // Only a kept receipt can answer its check.
+  const { outcome, observation }: IReceipt = receipt!;
   return {
     evidence,
-    ...(receipt.observation === undefined || runner.judge === undefined
-      ? receipt.outcome
-      : runner.judge(check, receipt.observation)),
+    ...(observation === undefined || runner.judge === undefined
+      ? outcome
+      : runner.judge(check, observation)),
   };
 }
 
