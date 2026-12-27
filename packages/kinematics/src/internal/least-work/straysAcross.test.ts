@@ -20,14 +20,18 @@ test("the first cut keeps an acceleration jump even just below 62 tolerances per
 
 /** The most that the cubic with the place and the rate of a line that rests up to `place` and then rises by 1 misses it by, over one second. */
 const missOf = (place: number): number => {
-  const [end, rate] = [1 - place, 1];
-  let most: number = 0;
-  for (let step: number = 1; step < 2000; ++step) {
-    const s: number = step / 2000;
-    const cubic: number = s * s * (3 - 2 * s) * end + s * s * (s - 1) * rate;
-    most = Math.max(most, Math.abs(cubic - Math.max(0, s - place)));
+  // H(s) = a s³ + b s². On each side solve H'(s) = slope.
+  const a = 1 - 2 * (1 - place);
+  const b = 3 * (1 - place) - 1;
+  const candidates = [0, place, 1];
+  for (const [start, end, slope] of [[0, place, 0], [place, 1, 1]] as const) {
+    const d = b * b + 3 * a * slope;
+    if (d < 0) continue;
+    const roots = a === 0 ? [slope / (2 * b)] :
+      [(-b + Math.sqrt(d)) / (3 * a), (-b - Math.sqrt(d)) / (3 * a)];
+    for (const s of roots) if (start < s && s < end) candidates.push(s);
   }
-  return most;
+  return Math.max(...candidates.map((s) => Math.abs(s * s * (b + a * s) - Math.max(0, s - place))));
 };
 
 test("a cubic misses a corner by as much as its place in the time tells", (): void => {

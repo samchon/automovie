@@ -65,24 +65,60 @@ test("two cuts resolve a straight release in space but exceed finite joint limit
       return { kind: "scalar", width: 1, times, coefficients } as const;
     });
     let most = 0;
-    for (let i = 1; i < cuts.length; ++i)
-      for (let sample = 0; sample <= 10000; ++sample) {
-        const h = (times[i]! - times[i - 1]!) * sample / 10000;
-        const value = (axis: number) =>
-          Angle.radians(Cubic.cubicValue(coordinates[axis]!.coefficients, 4 * (i - 1), h));
-        const hip = value(0);
-        const shin = hip + value(1);
+    let upper = 0;
+    let fastest = 0;
+    let sharpest = 0;
+    for (let i = 1; i < cuts.length; ++i) {
+      const index = 4 * (i - 1);
+      const duration = times[i]! - times[i - 1]!;
+      const hipCurve = coordinates[0]!.coefficients;
+      const kneeCurve = coordinates[1]!.coefficients;
+      const shinCurve = hipCurve.map((value, k) => value + kneeCurve[k]!);
+      const limits = (curve: Float64Array) => {
+        const first = Cubic.cubicAcceleration(curve, index, 0);
+        const last = Cubic.cubicAcceleration(curve, index, duration);
+        const ends = [0, duration];
+        if (first * last < 0) ends.push(duration * first / (first - last));
+        return {
+          speed: Math.max(...ends.map((h) => Math.abs(Cubic.cubicRate(curve, index, h)))),
+          acceleration: Math.max(Math.abs(first), Math.abs(last)),
+        };
+      };
+      const knee = limits(kneeCurve);
+      fastest = Math.max(fastest, knee.speed);
+      sharpest = Math.max(sharpest, knee.acceleration);
+      // The target is linear. A rotating bar's tip accelerates by at most
+      // length × (|angular acceleration| + angular speed²). For the sum,
+      // linear interpolation then misses by at most max |a| dt² / 8.
+      const bound = (curve: Float64Array): number => {
+        const { acceleration, speed } = limits(curve);
+        const radians = Angle.radians(speed);
+        return Angle.radians(acceleration) + radians * radians;
+      };
+      const acceleration = a * bound(hipCurve) + b * bound(shinCurve);
+      const count = Math.max(1, Math.ceil(duration * Math.sqrt(acceleration / (8 * 1e-7))));
+      const step = duration / count;
+      const between = acceleration * step * step / 8;
+      let peak = 0;
+      for (let sample = 0; sample <= count; ++sample) {
+        const h = duration * sample / count;
+        const hip = Angle.radians(Cubic.cubicValue(hipCurve, index, h));
+        const shin = Angle.radians(Cubic.cubicValue(shinCurve, index, h));
         const asked = a + b - travel * (times[i - 1]! + h) / interval.end;
-        most = Math.max(most, Angle.hypot(a * Angle.sin(hip) + b * Angle.sin(shin),
+        peak = Math.max(peak, Angle.hypot(a * Angle.sin(hip) + b * Angle.sin(shin),
           a * Angle.cos(hip) + b * Angle.cos(shin) - asked));
       }
-    return { most, coordinates };
+      most = Math.max(most, peak);
+      upper = Math.max(upper, peak + between);
+    }
+    return { most, upper, fastest, sharpest, coordinates };
   };
   assert.ok(miss([0, 1]).most > 0.012);
   assert.ok(miss([0, 1 / 16, 1]).most > 0.004);
-  const { coordinates, most } = miss([0, 1 / 16, 1 / 4, 1]);
-  assert.ok(most < 0.000757, String(most));
-  assert.ok(miss([0, 1 / 16, 1 / 8, 1 / 4, 1 / 2, 1]).most < 0.000757);
+  const { coordinates, upper, fastest, sharpest } = miss([0, 1 / 16, 1 / 4, 1]);
+  assert.ok(upper < 0.000757, String(upper));
+  assert.ok(fastest > 1080 && sharpest > 10800);
+  assert.ok(miss([0, 1 / 16, 1 / 8, 1 / 4, 1 / 2, 1]).upper < 0.000757);
   const knee = coordinates[1]!;
   assert.ok(Cubic.cubicRate(knee.coefficients, 0, knee.times[1]!) > 1080);
   assert.ok(Cubic.cubicAcceleration(knee.coefficients, 0, 0) > 10800);
