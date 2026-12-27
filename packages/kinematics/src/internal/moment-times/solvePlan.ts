@@ -52,10 +52,10 @@ export function solvePlan(
   const rows: readonly IMomentRow[] = classifyRows(props, ground, asking);
   const held: readonly IMomentRow[] = holdRows(rows, plan.before, tolerance);
   const late: Set<number> = new Set(plan.late);
-  const isBack = ({ duration, tail }: IMomentEdge): boolean => {
+  const isBack = ({ duration, upper }: IMomentEdge): boolean => {
     if (duration < 0 || late.has(duration)) return false;
     const bound: IAutoMovieResolvedDuration = durations[duration];
-    return tail === bound.to && bound.most < 0 && ground.own[duration];
+    return upper === true && bound.most < 0 && ground.own[duration];
   };
   const early: ReadonlySet<number> = earlyMoments(moments, plan, never);
   const given: IGivenBound[] = [...plan.given];
@@ -139,7 +139,8 @@ export function solvePlan(
     }
     if (answer.type === "coarse") {
       tell(unsettledFinding("coarse", tolerance));
-      slack *= 2;
+      // A positive tolerance divided among the rows can underflow.
+      slack = Math.max(answer.required ?? 0, Number.MIN_VALUE, slack * 2);
       continue;
     }
     const { edges }: IMomentRing = answer.ring;
@@ -175,7 +176,7 @@ export function solvePlan(
       duration,
       from,
       to,
-      side: isNeed ? null : left.tail === from ? "least" : "most",
+      side: isNeed ? null : left.upper ? "most" : "least",
       finding,
     });
   }

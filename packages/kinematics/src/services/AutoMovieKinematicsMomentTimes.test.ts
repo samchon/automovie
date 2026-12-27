@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { shareWeights } from "../internal/moment-times/shareWeights";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { missStaged } from "../internal/test/missStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
@@ -308,6 +309,22 @@ describe("Seconds of all moments", (): void => {
   const calls = (at: number): readonly AutoMovieKinematicsMomentTimes.ICut[] => [[3, 4], [5, 6], [7, 8]].map(([from, to]) => ({ moment: at, from, to }));
   const called = (end: number | null, second: number | null): readonly IAutoMovieResolvedMoment[] =>
     [moment(0), moment(end), moment(second), ...Array.from({ length: 6 }, () => moment())];
+
+  test("replaying two past calls cannot replace the first end with the second", () => {
+    const moments = [moment(0), moment(5), moment(1), moment(2), moment(), moment()];
+    const durations = [bound(0, 4, 0, 0), bound(4, 5, 4, 4)];
+    const cuts = [3, 2].map((at) => ({ moment: at, from: 4, to: 5 }));
+    const original = acceptStaged(plan(moments, durations, []));
+    const first = acceptStaged(plan(moments, durations, cuts));
+    assert.equal(original.seconds[5], 4);
+    assert.equal(first.seconds[5], 1);
+    for (const seconds of [original.seconds, first.seconds]) {
+      const replay = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+        moments, durations, tolerance: 1e-3, events: [], wanted: [], cuts, past: { second: 3, seconds, curved: [] },
+      }));
+      assert.deepEqual(replay.seconds, first.seconds);
+    }
+  });
 
   test("a group that is called off ends what is in force and begins nothing after it", (): void => {
     for (const end of [2, 0.5, null]) {
@@ -790,5 +807,63 @@ describe("Seconds of all moments", (): void => {
       });
     }
     assert.ok(excluded > 0 && excluded < NETWORKS / 2);
+  });
+
+  test("a midpoint bound limits a shift without breaking either nested share", () => {
+    for (const sign of [-1, 1]) {
+      const moments = [moment(0), moment(4), moment(), moved(sign * 0.2), share(2, 3, 0.5), share(2, 4, 0.5)];
+      const limit = sign > 0 ? bound(0, 4, 0, 2) : bound(0, 4, 2, 4);
+      const { seconds } = acceptStaged(solve(moments, [bound(0, 2, 1, 1), bound(2, 3, 0, Infinity, 2), limit]));
+      near(seconds, [0, 4, 1, 3, 2, 1.5]);
+      for (const i of [4, 5]) assert.equal(seconds[i], (seconds[2]! + seconds[i - 1]!) / 2);
+    }
+  });
+
+  test("nested shares read each pair of parents once", () => {
+    for (const count of [32, 64]) {
+      let reads = 0;
+      const moments = [moment(0), moment(1)];
+      for (let i = 2; i < count; ++i) {
+        const next = share(i - 2, i - 1, 0.5);
+        moments.push({ ...next, get between() { ++reads; return next.between; } });
+      }
+      const weights = shareWeights(moments, moments.map(({ second }) => second));
+      for (let i = count - 1; i >= 2; --i) {
+        const row = weights(i);
+        assert.equal(row.size, 2);
+        assert.ok(Math.abs(row.get(0)! + row.get(1)! - 1) < 1e-15);
+      }
+      assert.ok(reads <= 2 * count);
+    }
+  });
+
+  test("a small share of a long interval still meets the stated duration", () => {
+    for (const end of [0.25, 281474976710656]) {
+      const moments = [moment(0), moment(end), share(0, 1, 0.125 / end)];
+      const result = acceptStaged(solve(moments, [bound(0, 2, 0.1, Infinity)]));
+      assert.equal(result.seconds[2], 0.125);
+      assert.deepEqual([...result.unmet], []);
+    }
+  });
+
+  test("a self bound gives way on its stated side and leaves the other moments intact", () => {
+    for (const row of [bound(2, 2, -Infinity, -1), bound(2, 2, 1, Infinity)]) {
+      const { value, errors } = missStaged(solve(free(1), [bound(0, 2, 1, 1), row]));
+      near(value.seconds, [0, 0, 1]);
+      assert.deepEqual([...value.unmet], [1]);
+      assert.deepEqual(errors.map(({ kind }) => kind), ["conflict"]);
+      assert.doesNotMatch(errors[0]!.reason, /Infinity/);
+    }
+    near(acceptStaged(solve(free(1), [bound(0, 2, 1, 1), bound(2, 2, 0, 0)])).seconds, [0, 0, 1]);
+  });
+
+  test("an underflowed slack advances to the rounding of the actual seconds", () => {
+    for (const tolerance of [Number.MIN_VALUE, 2.2250738585072014e-308]) {
+      const { value, errors } = missStaged(AutoMovieKinematicsMomentTimes.solve({
+        moments: free(0), durations: [bound(0, 1, 1, Infinity)], tolerance, events: [], wanted: [], cuts: [],
+      }));
+      assert.deepEqual(errors.map(({ kind }) => kind), ["range"]);
+      near(value.seconds, [0, 1]);
+    }
   });
 });

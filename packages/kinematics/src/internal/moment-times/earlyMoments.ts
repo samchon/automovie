@@ -17,21 +17,16 @@ export function earlyMoments(
   never: readonly boolean[],
 ): ReadonlySet<number> {
   if (now !== null) return new Set();
+  const weightsOf = shareWeights(moments, seconds);
+  const placed = Float64Array.from(seconds, (second) => second ?? 0);
   const secondOf = (moment: number): number | null => {
     const known: number | null = seconds[moment];
     if (known !== null || moments[moment].between === null) return known;
-    const weights: ReadonlyMap<number, number> = shareWeights(
-      moments,
-      seconds,
-      moment,
-    );
+    const weights = weightsOf(moment);
     return [...weights.keys()].every(
       (around: number): boolean => seconds[around] !== null,
     )
-      ? shareSecond(
-          weights,
-          seconds.map((second: number | null): number => second ?? 0),
-        )
+      ? shareSecond(weights, placed)
       : null;
   };
   return new Set(

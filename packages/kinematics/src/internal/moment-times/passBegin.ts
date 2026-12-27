@@ -58,6 +58,8 @@ export function passBegin(
       seconds: seconds.map((second: number, moment: number): number => ended.has(moment) ? Infinity : second),
       rows: [], late: plan.late, wishes: plan.wishes, given: [], told: [],
     }, cut);
+    // The following call must see the actual end established by this one.
+    for (const to of ended) seconds[to] = plan.seconds[to] ?? Infinity;
   }
   const passed: Set<number> = new Set();
   const late: Set<number> = new Set();

@@ -25,7 +25,7 @@ export function boundEdges(
     if (least > -Infinity)
       edges.push(momentEdge(state, from, to, least, share, duration));
     if (most < Infinity)
-      edges.push(momentEdge(state, to, from, -most, share, duration));
+      edges.push({ ...momentEdge(state, to, from, -most, share, duration), upper: true });
   }
   return edges;
 }
