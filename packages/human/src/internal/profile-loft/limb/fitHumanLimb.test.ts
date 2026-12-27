@@ -248,6 +248,14 @@ describe("the skin of a trunk", (): void => {
     near(spanHumanSkin(at(skin, 2), 90), depth, 0.1);
     near(tapeHumanSkin(at(skin, 2)), tape, 0.01);
     if (behind) near(-skin.radius(2, 270), behind, 0.1);
+    if (who === "a woman") {
+      // The point specified by the two callipers must lie on the actual skin, even with no back landmark.
+      const front = depth - skin.radius(2, 270);
+      const turn = AutoMovieGeometryMath.atan2(front, 185 / 2);
+      const radius = skin.radius(2, turn * 180 / Math.PI);
+      near(radius * AutoMovieGeometryMath.sin(turn), front, 0.1);
+      near(radius * AutoMovieGeometryMath.cos(turn), 185 / 2, 0.1);
+    }
   });
 
   test("tells of a chest that is too large for the tape over the bust, and keeps that tape", (): void => {

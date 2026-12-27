@@ -102,6 +102,20 @@ export function layHumanShoulder(form: IHumanLimbForm, joints: readonly AutoMovi
   // Along a hanging arm, where the acromion lies over the joint. The muscle keeps its place on the humerus of a raised one.
   const over: number = acromialHeight - shoulder[1];
   const level: number = Math.max(from, CAP * (humerus + over) - over);
+  // ESTIMATE: carry the centre of the deltoid along the humerus. The form gives its depth at
+  // the joint, the usual crest and the armpit. A crest moved nearer the joint still covers more
+  // of the head behind it. Read the three depths before adding the acromial offset at the root.
+  const pit = form.stations[armpit]!;
+  const crest = form.stations[armpit - 1]!;
+  const head = form.stations[armpit - 2]!;
+  const across = stations[armpit]!.across;
+  if (typeof across === "number" && across > 1 && head.place < crest.place && crest.place < pit.place) {
+    const usual = (crest.place - head.place) / (pit.place - head.place);
+    const at = Math.max(0, Math.min(1, level / ((across - 1) * humerus)));
+    const depth = at < usual ? head.front + (crest.front - head.front) * at / usual
+      : crest.front + (pit.front - crest.front) * (at - usual) / (1 - usual);
+    stations[armpit - 1] = { ...stations[armpit - 1]!, front: depth };
+  }
   const arc = (way: number): AutoMovieVector3Tuple => {
     const up: number = way < level ? (level - way) / (level - from) : 0;
     const down: number = Math.min(1, Math.max(0, (way - level) / (to - level)));

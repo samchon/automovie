@@ -10,8 +10,13 @@ test("two different finger tapes share one shoulder and keep their own digits", 
   const { params } = HUMAN_TEST_PEOPLE.averageWoman;
   const body = humanBodyAnatomyResolve(params);
   const own = humanCanonicalJointsOf(params);
-  const input = drawHumanArms.input(body, [{ own }, { own }], { arm: false, hand: true },
+  const read = (measures: Parameters<typeof drawHumanArms.input>[0]) => drawHumanArms.input(measures, [{ own }, { own }], { arm: false, hand: true },
     { left: { indexFingerGirth: 56 }, right: { indexFingerGirth: 62 } });
+  const plain = read(body);
+  assert.equal(plain.shoulders, false);
+  // The back tape asks for shoulder rows from the same arm used for both hands.
+  const input = read({ ...body, acrossBackShoulderWidth: 410 });
+  assert.deepEqual(input, { ...plain, shoulders: true });
   const { hands, shoulders, armNotes } = drawHumanArms(input);
   assert.equal(armNotes.length, 1);
   assert.equal(shoulders.length, 1);

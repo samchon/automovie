@@ -50,6 +50,20 @@ describe("layHumanShoulder", (): void => {
     assert.ok(Math.abs(frameHumanLimb(joints, AHEAD).ahead(armpit, form.stations[ARMPIT]!.place)) <= CALLIPER);
   });
 
+  test("the deltoid keeps more of the depth over the head when its crest is nearer the joint", () => {
+    // The form puts the crest halfway to the armpit. Vary that distance with the same hanging bone.
+    const level = 0.22 * (HUMERUS + 45) - 45;
+    const depth = (distance: number): number => layHumanShoulder(HUMAN_ARM_FORM, ARM, {
+      ...BODY, axillaHeight: SHOULDER[1] - distance,
+    }).stations[ARMPIT - 1]!.front;
+    const head = HUMAN_ARM_FORM.stations[ARMPIT - 2]!.front;
+    const crest = HUMAN_ARM_FORM.stations[ARMPIT - 1]!.front;
+    const pit = HUMAN_ARM_FORM.stations[ARMPIT]!.front;
+    assert.ok(Math.abs(depth(4 * level) - (head + crest) / 2) < 1e-9);
+    assert.ok(Math.abs(depth(2 * level) - crest) < 1e-9);
+    assert.ok(Math.abs(depth(4 * level / 3) - (crest + pit) / 2) < 1e-9);
+  });
+
   test("the root starts at the measured acromion behind the joint when the clavicle runs back", (): void => {
     const ahead: number = humanAcromionForward(BODY);
     const joints: AutoMovieVector3Tuple[] = ARM.map(([x, y], i) => [x, y, ahead + 12 + (i === 0 ? 24 : 0)]);

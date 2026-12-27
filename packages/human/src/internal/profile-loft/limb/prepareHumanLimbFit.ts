@@ -114,8 +114,8 @@ export function prepareHumanLimbFit(
       : fitted;
     // The false-position bracket always starts at the two end planes.
     // Tubes drawn without any inverse lookup need neither plane.
-    let first: IHumanRigFrame | undefined;
-    let last: IHumanRigFrame | undefined;
+    let firstPlane: IHumanRigFrame | undefined;
+    let lastPlane: IHumanRigFrame | undefined;
     return {
       reach, frame, girdle: measures.girths[nearest]! / (2 * Math.PI),
       ...(tipNearest !== null && { tipGirdle: measures.girths[tipNearest]! / (2 * Math.PI) }),
@@ -133,10 +133,10 @@ export function prepareHumanLimbFit(
       placeOf: (point: AutoMovieVector3Tuple): number | null => {
         // The way ahead of the section falls from one end to the other. The false position keeps the root between two places.
         let [low, high]: [number, number] = [reach.from, reach.to];
-        first ??= frame(low);
-        last ??= frame(high);
-        let below: number = V.dot(first.along, V.sub(point, first.origin));
-        let above: number = V.dot(last.along, V.sub(point, last.origin));
+        firstPlane ??= frame(low);
+        lastPlane ??= frame(high);
+        let below: number = V.dot(firstPlane.along, V.sub(point, firstPlane.origin));
+        let above: number = V.dot(lastPlane.along, V.sub(point, lastPlane.origin));
         if (below < 0 || above > 0) return null;
         let held: number = 0;
         for (let round: number = 0; round < ROUNDS && high - low > EXACT; ++round) {

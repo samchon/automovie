@@ -37,7 +37,7 @@ const AXIS: readonly [least: number, most: number] = [0.1, 2];
 const SQUARED: number = 100;
 /** The tape over the bust counts by this length, so that it still agrees where the breadth and the depth are some centimetres off. */
 const FIRST: number = 2e-3;
-/** ESTIMATE: start with four fifths of the depth in the rib cage. The tape and callipers then set it. */
+/** ESTIMATE: four fifths of the full depth give the initial cage and its unmeasured back. */
 const RIBS: number = 0.8;
 /** Steps that the sizes of the chest take together before the other stations take theirs. */
 const TOGETHER: number = 6;
@@ -156,12 +156,20 @@ export function fitHumanLimb(
   // less the point spacing, and their vertical travel is twice the depth.
   const short: boolean = !!(chest && breast && breast.width < chest[0]
     && breast.width + AutoMovieGeometryMath.hypot(2 * chest[0] - breast.width, 2 * chest[1]) > breast.girth);
+  let estimatedBack: number | undefined;
   if (chest && breast && ribs >= 0) {
     // Start with room under the tape. A bare cage already wider than the tape has no projection to differentiate.
     const [breadth, depth] = chest;
     const scale: number = short ? 2 * breast.girth / (Math.PI * (breadth + depth)) : 1;
     initialRadii[ribs] = scale * (breadth + RIBS * depth) / 4;
     initialStations[ribs] = { ...initialStations[ribs]!, ratio: RIBS * depth / breadth, square: 0, squareAhead: 0 };
+    // The projection changes only the front. Otherwise each trial that shortens the ribs
+    // in front also takes the same depth off the back, changing the tape on both sides.
+    // Keep the initial rear landmark in millimetres unless the form supplies its own
+    // or the box itself must shrink. This estimate supplies no measurement or miss.
+    const station = initialStations[ribs]!;
+    if (!short && station.median === undefined && station.behind === undefined)
+      estimatedBack = RIBS * depth / 2 - station.front * initialRadii[ribs]!;
   }
   interpolateIntermediateSections(initialStations);
   const waist = form.stations.findIndex((station) => station.section === "waist");
@@ -270,6 +278,7 @@ export function fitHumanLimb(
       if (chest && ribs >= 0) {
         misses.push(...[0, 90].map((way, k) => weigh(CHEST[k]!, place, chest[k]!, spanHumanSkin(drawn, way), CALLIPER, true)));
         const own: IHumanLimbForm.IStation = stations[ribs]!;
+        if (estimatedBack !== undefined) sides[ribs]!.behind = estimatedBack;
         // Work at a mean radius of SQUARED mm. A similar chest then has the same trial axes,
         // corner weights and projection against the median. The reports above stay in actual mm.
         const scale: number = breast.girth / (2 * Math.PI * SQUARED);

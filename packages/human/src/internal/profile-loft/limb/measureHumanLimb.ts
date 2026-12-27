@@ -11,7 +11,7 @@ export function measureHumanLimb(
   { stations, swellings, layer, breast }: IHumanLimbForm, body: Partial<IHumanGirths>,
 ): IHumanLimbMeasures {
   const read = <Key extends keyof IHumanGirths>(name: Key): NonNullable<IHumanGirths[Key]> => {
-    const value: IHumanGirths[Key] = body[name];
+    const value: Partial<IHumanGirths>[Key] = body[name];
     if (value === undefined) throw new RangeError(`Missing measure: ${name}`);
     return value as NonNullable<IHumanGirths[Key]>;
   };
