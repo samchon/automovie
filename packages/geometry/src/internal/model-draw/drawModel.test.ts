@@ -365,7 +365,7 @@ test("independent options never probe a fixed measurement outside their branches
   const result = drawModel(input);
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((e) => e.segments), [["fixed", "width"]]);
-  assert.equal(reads, 2); // Finite input validation and measurement binding.
+  assert.equal(reads, 1); // Only the selected measurement binds the width.
 });
 
 test("a stated count is drawn whole, and the sizes that follow from it read the drawn one", (): void => {

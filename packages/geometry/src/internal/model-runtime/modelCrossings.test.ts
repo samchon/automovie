@@ -7,6 +7,8 @@ import type {
 
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { identity } from "../rigid-transforms/transform/identity";
+import { createCachedModelHarness } from "../test/model/createCachedModelHarness";
+import { widgetModel } from "../test/model/widgetModel";
 import { modelCrossings } from "./modelCrossings";
 
 function boxPart(
@@ -67,12 +69,27 @@ describe("modelCrossings coplanar seam handling", (): void => {
     const b = { x: 0, y: 0, z: 1 };
     const centre = { x: 0, y: 0, z: 0 };
     assert.equal(modelCrossings([part, part], readMesh, a, b), 2);
+    assert.equal(modelCrossings([part, boxPart("other", 0, 0, 0, 2, 2, 2)], readMesh, a, b), 4);
     assert.equal(modelCrossings([part], readMesh, b, a), 2);
     assert.equal(modelCrossings([part], readMesh, centre, a), 1);
     assert.equal(modelCrossings([part], readMesh, centre, { ...b, z: 1 - Number.EPSILON }), 0);
     assert.throws(() => modelCrossings([part], (p) => ({
       ...readMesh(p), indices: [0, 1],
     }), a, b), /Invalid triangle list/u);
+  });
+
+  test("a reader selecting the same box twice counts its two end faces once", (): void => {
+    const { view } = createCachedModelHarness();
+    const prepared = view.prepare(widgetModel({
+      parts: [{ id: "unit", shape: { type: "box", width: 2, height: 2, depth: 2 }, color: "#222222", roughness: 0.5 }],
+    }), { tables: ["crossings"], sites: [] });
+    assert.ok(prepared.success);
+    const hit = prepared.value.read({
+      type: "crossings", state: {}, parts: ["unit", "unit"],
+      from: { at: { x: 0, y: 0, z: -1 } }, to: { at: { x: 0, y: 0, z: 1 } },
+    });
+    assert.ok(hit.success);
+    assert.equal(hit.value.count, 2);
   });
 
   test("still rejects zero-length segments", (): void => {

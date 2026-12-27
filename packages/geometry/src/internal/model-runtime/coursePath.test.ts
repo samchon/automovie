@@ -5,7 +5,6 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { ICoursePath } from "./ICoursePath";
 import { coursePath } from "./coursePath";
-
 import { prepareCourseLine } from "./prepareCourseLine";
 import { readCourseLine } from "./readCourseLine";
 
@@ -36,8 +35,9 @@ test("a link of a chain finds both ends on the pitch line without a long search"
   for (let i: number = 0; i < steps; ++i) {
     const way: number = (chain.length * (i + 0.5)) / steps;
     samples = 0;
-    const { translation, rotation } = chain.at(way);
-    assert.deepEqual({ translation, rotation }, actual.at(way));
+    const transform = chain.at(way);
+    assert.deepEqual(transform, actual.at(way));
+    const { translation, rotation } = transform;
     const chords: number = samples / 2;
     greatest = Math.max(greatest, chords);
     const along: number = way % (chain.length / 2);

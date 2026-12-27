@@ -5,6 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { identity } from "../rigid-transforms/transform/identity";
 import { createCachedModelHarness } from "../test/model/createCachedModelHarness";
 import { widgetModel } from "../test/model/widgetModel";
 
@@ -22,7 +23,7 @@ describe("installModel products, findings, isolation, and caching", () => {
       attachment: {
         wearer: { type: "reference", target: "model", id: "carrier" },
         id, target: "site",
-        frame: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        frame: identity(),
       },
     });
     set(wearer(true));
@@ -45,6 +46,13 @@ describe("installModel products, findings, isolation, and caching", () => {
     assert.ok(!missing.success && missing.value);
     assert.deepEqual(missing.warnings, carrier.warnings);
     assert.ok(missing.errors.some(({ producer }) => producer === "model.attachment"));
+    // Removing the attachment must discard both the old placement and its
+    // wearer's findings, even though the load's geometry has not changed.
+    set(widgetModel({ parts: mounted("top").parts }));
+    const detached = view.compile("widget");
+    assert.ok(detached.success);
+    assert.deepEqual(detached.warnings ?? [], []);
+    assert.notDeepEqual(detached.value.model.parts, original.value.model.parts);
     set(wearer(true));
     set(mounted("top"));
     const restored = view.compile("widget");
@@ -72,6 +80,9 @@ describe("installModel products, findings, isolation, and caching", () => {
     assert.equal(harness.members.filter((key) => key === '["pin"]').length, 1);
     harness.resetCounts();
     assert.ok(harness.view.compile("frame").success);
+    const dimensions = harness.view.product("frame", { type: "dimensions" });
+    assert.ok(dimensions.success);
+    assert.deepEqual(dimensions.value, { width: 1 });
     assert.deepEqual(harness.members, []);
     const scope = [{ type: "model", id: "left" }] as const;
     harness.set(parent("pin", ["frame"]), scope);
