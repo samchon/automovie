@@ -4,6 +4,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { HUMAN_WALL_CORNER } from "./HUMAN_WALL_CORNER";
 import type { IHumanFold } from "./IHumanFold";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { bendHumanThigh } from "./bendHumanThigh";
 import { meetHumanRing } from "./meetHumanRing";
 import { reachHumanHalf } from "./reachHumanHalf";
 import { roundHumanLess } from "./roundHumanLess";
@@ -19,12 +20,6 @@ const RING: readonly number[] = Array.from({ length: 360 }, (_, i) => i);
 /** Way past the plane in millimetres from which the thigh is cut off there. Own: less than this is no breadth that a tape reads. */
 const LED: number = 1;
 
-/** Share of the way from the seat to the fold on which the skin turns out of the buttock into the thigh, where nothing holds it. ESTIMATE, as the next two. */
-const EVEN: number = 0.5;
-/** The least one, where bands hold the fold. The seat stays full down to it. */
-const CLOSE: number = 0.35;
-/** Radius of that turn in millimetres, as tight as the skin gets without an edge. A fold is tighter, but a short way over a heavy thigh has no room for it. */
-const TIGHT: number = 32;
 /** The ends of both thighs lie side by side inside the trunk, where the plane between them runs together. They keep this share of the way at the tape. ESTIMATE */
 const APART: number = 0.25;
 
@@ -106,17 +101,7 @@ export function layHumanThigh(
     // Inside it leaves along the plane. The ends in the trunk stay apart from each other, and their upright way would open a gap below.
     const [start, over]: AutoMovieVector3Tuple[] = [seat, seat - NEAR].map((place) => half(place, turn, planeAt(place)));
     const [leave, reach]: AutoMovieVector3Tuple[] = [V.scale(V.sub(start!, over!), span), V.scale(V.sub(below(foot + NEAR, turn), to), span)];
-    // Two parabolas with both places and both slopes, which meet at the bend. Halfway they bend evenly, where a cubic bends
-    // most at its ends and shows an edge at the seat of a heavy person.
-    const change: AutoMovieVector3Tuple = V.sub(to, from);
-    const [across, down]: [number, number] = [V.norm([change[0], 0, change[2]]), change[1]];
-    const rest: number = EVEN - held * (EVEN - Math.min(EVEN, Math.max(CLOSE, 2 * TIGHT * across / (down * down))));
-    const bend: number = 1 - rest;
-    const own: IWay = {
-      foot, bend, from, leave: leave!, to, reach: reach!,
-      upper: V.scale(V.combine([[1, change], [-bend - rest / 2, leave!], [-rest / 2, reach!]]), 1 / bend),
-      lower: V.scale(V.combine([[1, change], [-bend / 2, leave!], [-rest - bend / 2, reach!]]), -1 / rest),
-    };
+    const own: IWay = { foot, ...bendHumanThigh(from, to, leave!, reach!, held) };
     ways.set(turn, own);
     return own;
   };
@@ -137,16 +122,7 @@ export function layHumanThigh(
 }
 
 /** Two parabolas from the seat to the fold, which meet at a share of the way. */
-interface IWay {
+interface IWay extends ReturnType<typeof bendHumanThigh> {
   /** Where the fold lies on the leg. */
   readonly foot: number;
-  readonly bend: number;
-  /** Skin at both ends, with the way that it runs on there. */
-  readonly from: AutoMovieVector3Tuple;
-  readonly leave: AutoMovieVector3Tuple;
-  readonly to: AutoMovieVector3Tuple;
-  readonly reach: AutoMovieVector3Tuple;
-  /** What the square of the way from either end adds. */
-  readonly upper: AutoMovieVector3Tuple;
-  readonly lower: AutoMovieVector3Tuple;
 }
