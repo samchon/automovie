@@ -89,7 +89,7 @@ for (const params of [
       top = Math.max(top, p[i + 1]!);
     }
     const places = params.kind === "sofa" ? params.places : 1;
-    assert.ok(Math.abs(width - params.seatWidth * places) <= 1e-12);
+    assert.ok(Math.abs(width - params.seatWidth * places) <= 1e-12, `width ${width}`);
     assert.ok(Math.abs(top + pan.transform!.translation.y - site("seat").y) <= 1e-12);
     if (params.kind !== "stool" && params.kind !== "barStool") return;
     let underside = 0;
