@@ -26,7 +26,7 @@ import { testParts } from "./testParts";
  * Where something is missing the search goes on with the next part, and what was found is
  * kept.
  */
-export function searchFaults({ parts, side, read, time, held, kept = () => null }: ISearch): IFaults {
+export function searchFaults({ parts, side, read, time, held, within, kept = () => null }: ISearch): IFaults {
   const searched: readonly IPartFaults[] = testParts(parts, kept, searchPart);
   const faults: IFault[] = searched.flatMap((one: IPartFaults): readonly IFault[] => one.faults);
   if (held && faults.length === 0) {
@@ -54,8 +54,11 @@ export function searchFaults({ parts, side, read, time, held, kept = () => null 
       }
       samples.push(found);
     };
+    const first = !still && !held && within ? read(start, "right") : undefined;
+    if (first && typeof first !== "string" && first.weight <= 1 && within!(part, first))
+      return { faults: [], missing: null };
     for (const second of still ? new Set([start, end]) : seenSeconds(part, [])) {
-      const found: ISampled | string = read(
+      const found: ISampled | string = second === start && first !== undefined ? first : read(
         second,
         start === end ? side : second < end ? "right" : "left",
       );
@@ -218,6 +221,9 @@ interface ISearch {
 
   /** A held contact also limits how far its position can drift. */
   readonly held?: boolean;
+
+  /** Whether the first reading and the curves prove the whole part. */
+  readonly within?: (part: IMovementPart, first: ISampled) => boolean;
 
   /** Gives the parts that stand from the last look. Absent, all are read. */
   readonly kept?: KeptPart;

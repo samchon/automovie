@@ -13,6 +13,7 @@ import { followRound } from "./followRound";
 import { movementParts } from "./movementParts";
 import { prepareStatementPose } from "./prepareStatementPose";
 import { prepareWanted } from "./prepareWanted";
+import { rootWithin } from "./rootWithin";
 import { sampleStatement } from "./sampleStatement";
 import { searchFaults } from "./searchFaults";
 import { statementBounds } from "./statementBounds";
@@ -44,6 +45,9 @@ export function statementFaults(
   const readPose = prepareStatementPose(props, number);
   return searchFaults({
     held: one.statement.type === "relation",
+    ...(wanted === null && rolled === null && one.statement.type === "goal" && one.statement.aim.type === "frame"
+      ? { within: (part: IAutoMovieMotionInterval, first: ISampled) => rootWithin(one, props.pieces, part, first) }
+      : {}),
     // A round surface has rolled since its begin, so each second of it reads all before.
     ...(look.rolled === null ? { kept } : {}),
     parts: movementParts(

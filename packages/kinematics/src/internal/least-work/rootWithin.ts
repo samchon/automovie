@@ -1,0 +1,63 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
+
+import { hasCurve } from "../staging-opening/hasCurve";
+import type { ISampled } from "./ISampled";
+import { piecesDuring } from "./piecesDuring";
+
+/**
+ * Prove a fixed translation window over one cubic in world axes. The first
+ * reading supplies the constant offset of the named frame from its root.
+ * Enclose all three errors together. If even one can reach the tolerance,
+ * leave the original search to place the fault and its neighbouring cells.
+ */
+export function rootWithin(
+  { frames, statement }: IAutoMovieResolvedStatement,
+  pieces: readonly IAutoMovieResolvedPieces[],
+  part: IAutoMovieMotionInterval,
+  first: ISampled,
+): boolean {
+  if (statement.type !== "goal" || statement.aim.type !== "frame" || hasCurve(statement.aim.hold)) return false;
+  const [axes, target] = frames;
+  if (axes?.type !== "fixed" || axes.body !== -1 || target?.type !== "fixed" || target.link !== 0) return false;
+  const { x, y, z, w } = axes.transform.rotation;
+  if (x !== 0 || y !== 0 || z !== 0 || w !== 1) return false;
+  const own = piecesDuring(pieces, target.body, part);
+  if (!own || own.holder >= 0 || own.parted?.length || !own.place || !own.attitude) return false;
+  const angle = pieceOf(own.attitude);
+  const index = pieceOf(own.place);
+  if (angle < 0 || index < 0) return false;
+  for (let i = 0; i < 16; ++i)
+    if (i % 4 && own.attitude.coefficients[16 * angle + i] !== 0) return false;
+  const { times, coefficients } = own.place;
+  const begin = part.start - times[index]!;
+  const end = part.end - times[index]!;
+  let squared = 0;
+  for (const row of first.rows) {
+    const axis = row.part === "x" ? 0 : row.part === "y" ? 1 : row.part === "z" ? 2 : -1;
+    if (axis < 0 || row.unit !== "m" || row.leastRate !== 0 || row.mostRate !== 0) return false;
+    const at = 12 * index + 4 * axis;
+    const range = Cubic.cubicRange(coefficients, at, begin, end);
+    const a = coefficients[at]!, b = coefficients[at + 1]!, c = coefficients[at + 2]!, d = coefficients[at + 3]!;
+    const offset = row.value - (a + begin * (b + begin * (c + begin * d)));
+    // Include cancellation at the frame origin and in both Horner evaluations.
+    const scale = Math.abs(a) + end * (Math.abs(b) + end * (Math.abs(c) + end * Math.abs(d)));
+    const origin = axes.transform.position;
+    const local = target.transform.position;
+    const error = 128 * Number.EPSILON * (scale + Math.abs(offset) + Math.abs(origin.x) + Math.abs(origin.y)
+      + Math.abs(origin.z) + Math.abs(local.x) + Math.abs(local.y) + Math.abs(local.z));
+    const outside = Math.max(0, row.least - (offset + range.least), offset + range.greatest - row.most);
+    squared += ((outside + error) / row.tolerance) ** 2;
+  }
+  return squared < 1;
+
+  function pieceOf(curve: IAutoMovieStagedCurve): number {
+    if (curve.repeats) return -1;
+    return curve.times.findIndex((t, i) => t <= part.start && curve.times[i + 1]! >= part.end);
+  }
+}
