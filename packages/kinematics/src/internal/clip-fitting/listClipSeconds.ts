@@ -56,7 +56,7 @@ export function listClipSeconds(
       kept.pop();
     const before: number = kept.at(-1)?.time ?? -Infinity;
     if (
-      second.firm ? second.time > before : second.time - before >= tolerance.time / 2
+      second.time > before && (second.firm || second.time - before >= tolerance.time / 2)
     )
       kept.push(second);
     else if (second.firm) kept[kept.length - 1] = second;

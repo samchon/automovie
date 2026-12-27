@@ -37,8 +37,8 @@ export function chooseAngleBranches(
         ];
         angles.forEach((angle, axis) => {
           const turns: readonly { readonly angle: number; readonly key: string }[] = open[axis] || !winds[axis]
-            ? [{ angle, key: "" }]
-            : listFullTurns(angle, ranges[axis]!, before.angles[axis]!);
+            ? [{ angle, key: open[axis] ? String(angle) : "" }]
+            : listFullTurns(angle, ranges[axis]!, before.angles[axis]!, count - second);
           wound = wound.flatMap((one) => turns.map((turn) => ({ angles: [...one.angles, turn.angle], key: `${one.key}|${turn.key}` })));
         });
         for (const one of wound) {

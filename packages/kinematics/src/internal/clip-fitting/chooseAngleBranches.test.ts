@@ -2,6 +2,25 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { chooseAngleBranches } from "./chooseAngleBranches";
+import { listFullTurns } from "./listFullTurns";
+
+test("an open axis keeps both windings until the following sample decides", () => {
+  const ranges = [{ least: 0, most: 360 }];
+  const chosen = chooseAngleBranches({
+    count: 3, start: [0], ranges, winds: [true],
+    solve: (i, before) => [{ angles: [i === 1 ? before[0]! : i === 2 ? -10 : 0], open: [i === 1] }],
+  });
+  assert.deepEqual(chosen, [[360], [360], [350]]);
+  for (const first of [0, 360]) {
+    const jumps = Math.abs(first - 350) > 90 ? 1 : 0;
+    assert.ok(Number(Math.abs(chosen[1]![0]! - chosen[2]![0]!) > 90) <= jumps);
+  }
+});
+
+test("a short sequence visits only nearby windings in a wide range", () => {
+  const options = listFullTurns(0, { least: 0, most: 360 * 64 }, 360 * 12, 2);
+  assert.deepEqual(options.map(({ angle }) => angle), [10, 11, 12, 13, 14].map((turn) => turn * 360));
+});
 
 describe("The choice among the solutions of a joint", (): void => {
   let state: number = 41;

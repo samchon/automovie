@@ -39,7 +39,8 @@ export function sampleClip(
     track?.interpolation === "cubicspline" && track.times.length > 1;
   const curved: boolean = numbers.some(({ track }) => cubic(track)) ||
     links.some(({ used, translation, rotation, scale }) =>
-      used && (cubic(translation) || cubic(rotation) || cubic(scale)),
+      used && (cubic(translation) || cubic(rotation) || cubic(scale) ||
+        (rotation?.interpolation === "linear" && rotation.values.some((value, i) => value !== rotation.values[i % 4]))),
     );
   let stretches: readonly IStretch[] = seconds.map(({ time, jumps }) => ({
     frame: read(time, jumps),
