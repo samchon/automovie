@@ -21,40 +21,28 @@ import type { IHumanPickedHairRoots } from "./IHumanPickedHairRoots";
  *
  * @param roots Follicles of the whole scalp.
  * @param count Follicles to pick, at most all.
- * @param shown Share of a follicle's place that shows, from zero to one.
+ * @param shown Share of a follicle's place that shows, from zero to one. Omit for an even draw.
  */
 export function pickHumanHairRoots(
   roots: IHumanHairRoots,
   count: number,
-  shown: (root: number) => number,
+  shown?: (root: number) => number,
 ): IHumanPickedHairRoots {
-  const shares: Float64Array = Float64Array.from(
-    { length: roots.count },
-    (_: unknown, i: number): number => shown(i),
-  );
-  const wanted: number = shares.reduce(
-    (sum: number, share: number): number => sum + share,
-    0,
-  );
-  if (wanted > count)
-    for (let i: number = 0; i < shares.length; ++i)
-    shares[i]! *= count / wanted;
-  // The common chance grows until the chances add up to the budget.
-  const sorted: Float64Array = shares.slice().sort().reverse();
-  let common: number = 1;
-  let taken: number = 0;
-  for (let i: number = 0; i < sorted.length; ++i) {
-    common = Math.min(1, Math.max(0, count - taken) / (sorted.length - i));
-    if (sorted[i]! <= common) break;
-    taken += sorted[i]!;
+  if (count === 0) return {
+    count, positions: new Float64Array(), normals: new Float64Array(),
+    edges: new Float64Array(), keys: new Uint32Array(), stands: new Float64Array(),
+  };
+  // With an even draw each chance is count / N. At a full budget every
+  // share is at most the common chance of one, whatever the hairline.
+  const common: number = count / roots.count;
+  const chances: Float64Array | undefined = shown && count < roots.count
+    ? distribution(roots.count, count, shown)
+    : undefined;
+  const ranks: Float64Array = spread(roots.positions, roots.count);
+  for (let i: number = 0; i < ranks.length; ++i) {
+    const chance: number = chances?.[i] ?? common;
+    ranks[i] = chance === 0 ? Infinity : ranks[i]! / chance;
   }
-  const draws: Float64Array = spread(roots.positions, roots.count);
-  const chances: Float64Array = shares.map((share: number): number =>
-    Math.max(common, share),
-  );
-  const ranks: Float64Array = chances.map((chance: number, i: number): number =>
-    chance === 0 ? Infinity : draws[i]! / chance,
-  );
   const order: Uint32Array = Uint32Array.from({ length: roots.count }, (
     _: unknown,
     i: number,
@@ -76,8 +64,34 @@ export function pickHumanHairRoots(
     normals: triple(roots.normals),
     edges: Float64Array.from(order, (i: number): number => roots.edges[i]!),
     keys: Uint32Array.from(order, (i: number): number => roots.keys[i]!),
-    stands: Float64Array.from(order, (i: number): number => 1 / chances[i]!),
+    stands: Float64Array.from(order, (i: number): number => 1 / (chances?.[i] ?? common)),
   };
+}
+
+/** Draw the exposed roots first and spend the rest of the budget evenly. */
+function distribution(size: number, count: number, shown: (root: number) => number): Float64Array {
+  const shares: Float64Array = Float64Array.from(
+    { length: size },
+    (_: unknown, i: number): number => shown(i),
+  );
+  const wanted: number = shares.reduce(
+    (sum: number, share: number): number => sum + share,
+    0,
+  );
+  if (wanted > count)
+    for (let i: number = 0; i < shares.length; ++i)
+      shares[i]! *= count / wanted;
+  // The common chance grows until the chances add up to the budget.
+  const sorted: Float64Array = shares.slice().sort().reverse();
+  let common: number = 1;
+  let taken: number = 0;
+  for (let i: number = 0; i < sorted.length; ++i) {
+    common = Math.min(1, Math.max(0, count - taken) / (sorted.length - i));
+    if (sorted[i]! <= common) break;
+    taken += sorted[i]!;
+  }
+  for (let i: number = 0; i < size; ++i) shares[i] = Math.max(common, shares[i]!);
+  return shares;
 }
 
 /** Draws between zero and one that differ most among neighbours. */

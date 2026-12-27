@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -35,8 +36,8 @@ test("skin inside even hair takes the light of the source's depth, however wide 
   const mass: number = 0.005 * 0.000055 * 20_000 / (SIDE * SIDE) / (STEP * STEP);
   // The four samples weigh 1.7, 1.46, 2.4 and 2.75 and all lie inside the block,
   // as do the last three of them to every side.
-  const light: number = 0.4 * Math.exp(-2.9 * mass * (1.46 + 2.4 + 2.75)) +
-    0.6 * Math.exp(-2.9 * mass * (1.7 + 1.46 + 2.4 + 2.75));
+  const light: number = 0.4 * AutoMovieGeometryMath.exp(-2.9 * mass * (1.46 + 2.4 + 2.75)) +
+    0.6 * AutoMovieGeometryMath.exp(-2.9 * mass * (1.7 + 1.46 + 2.4 + 2.75));
   for (const radii of [[0.00003], [0.0002], [0.0001, 0.0003, 0.0002]]) {
     const { reach }: ReturnType<typeof shadeHumanHair> = shadeHumanHair(block(radii), [0.2, 0.2, 0.2]);
     for (const normal of [[0, 1, 0], [1, 0, 0]] as const)
@@ -53,6 +54,6 @@ test("skin beside the hair keeps the light that comes from its open side", (): v
   const edge: number = reach([0.003, 0.2, 0.2], [0, 1, 0]);
   const mass: number = 0.005 * 0.000055 * 20_000 / (SIDE * SIDE) / (STEP * STEP);
   // The light from the side comes in whole, less what the border's own cells hold.
-  const side: number = 0.4 * (1 - Math.exp(-2.9 * mass * (1.46 + 2.4 + 2.75)));
+  const side: number = 0.4 * (1 - AutoMovieGeometryMath.exp(-2.9 * mass * (1.46 + 2.4 + 2.75)));
   assert.ok(edge - deep > 0.7 * side && edge < 1, `${edge} over ${deep}, ${side}`);
 });

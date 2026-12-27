@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { HUMAN_HAIR_RADIUS } from "./HUMAN_HAIR_RADIUS";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -26,7 +27,7 @@ function plant(count: number): IHumanHairRoots {
     // The lattice of the plastic number spreads every leading share evenly.
     const x: number = 0.04 * ((0.7548776662 * (i + 1)) % 1 - 0.5);
     const z: number = 0.08 * ((0.5698402910 * (i + 1)) % 1 - 0.5);
-    const y: number = Math.sqrt(HEAD ** 2 - x * x - z * z);
+    const y: number = Math.sqrt((HEAD * HEAD) - x * x - z * z);
     positions.set([x, y, z], 3 * i);
     normals.set([x / HEAD, y / HEAD, z / HEAD], 3 * i);
   }
@@ -43,10 +44,10 @@ function comb({ count, positions: from, stands, keys }: IHumanPickedHairRoots): 
   const radii: Float32Array = new Float32Array(POINTS * count);
   for (let i: number = 0; i < count; ++i) {
     const [x, y, z]: number[] = [from[3 * i]!, from[3 * i + 1]!, from[3 * i + 2]!];
-    const ring: number = Math.hypot(y!, z!);
+    const ring: number = AutoMovieGeometryMath.hypot(y!, z!);
     for (let k: number = 0; k < POINTS; ++k) {
-      const angle: number = Math.atan2(z!, y!) + (z! < 0 ? -1 : 1) * 0.06 * k / (POINTS - 1) / ring;
-      positions.set([x!, 1.006 * ring * Math.cos(angle), 1.006 * ring * Math.sin(angle)], 3 * (POINTS * i + k));
+      const angle: number = AutoMovieGeometryMath.atan2(z!, y!) + (z! < 0 ? -1 : 1) * 0.06 * k / (POINTS - 1) / ring;
+      positions.set([x!, 1.006 * ring * AutoMovieGeometryMath.cos(angle), 1.006 * ring * AutoMovieGeometryMath.sin(angle)], 3 * (POINTS * i + k));
       radii[POINTS * i + k] = HUMAN_HAIR_RADIUS * stands[i]!;
     }
   }
@@ -66,7 +67,7 @@ function measure({ count, points, positions, radii }: IHumanHairStrands, low: nu
   for (let x: number = -0.01; x <= 0.01; x += 0.001)
     for (let away: number = low; away <= high; away += 0.001)
       for (const z of [-away, away]) {
-        sum += cover[chart.locate(x, Math.sqrt(HEAD ** 2 - x * x - z * z), z)]!;
+        sum += cover[chart.locate(x, Math.sqrt((HEAD * HEAD) - x * x - z * z), z)]!;
         ++cells;
       }
   return sum / cells;
@@ -76,16 +77,16 @@ test("the cover of a hair is its width by its length over the skin under it", ()
   const chart: IHumanHairChart = chartHumanHairCover([0, 0, 0]);
   // A hair of 100 mm around the head, wherever it lies, covers 0.1 m2 per metre of width.
   for (const height of [0.06, 0, -0.06]) {
-    const ring: number = Math.sqrt(HEAD ** 2 - height ** 2);
+    const ring: number = Math.sqrt((HEAD * HEAD) - (height * height));
     const path: Float64Array = Float64Array.from({ length: 3 * 40 }, (_: unknown, i: number): number => {
       const angle: number = 0.1 / ring * Math.floor(i / 3) / 39;
-      return [ring * Math.cos(angle), height, ring * Math.sin(angle)][i % 3]!;
+      return [ring * AutoMovieGeometryMath.cos(angle), height, ring * AutoMovieGeometryMath.sin(angle)][i % 3]!;
     });
     let sum: number = 0;
-    const angle: number = Math.acos(height / HEAD);
+    const angle: number = AutoMovieGeometryMath.acos(height / HEAD);
     chart.walk(path, 40, 0, (_: number, share: number): void => { sum += share; });
     // A cell is a hundredth of a radian wide on the chart.
-    const cell: number = (HEAD / 100) ** 2 * Math.sin(angle) / angle;
+    const cell: number = ((HEAD / 100) * (HEAD / 100)) * AutoMovieGeometryMath.sin(angle) / angle;
     assert.ok(Math.abs(sum * cell / 0.1 - 1) < 0.01, `${height}: ${sum * cell}`);
   }
 });

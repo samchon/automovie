@@ -65,7 +65,7 @@ export function dressHumanHair(
     growHumanHairDesign(design, { centre, height: cranium.height }, shell, body, picked, points, length, helix, fibre, prior);
   return full
     ? fillHumanHair(roots, Math.min(Math.round(roots.count / Math.min(1, share)), budget), showHumanHairDesign(design, roots, centre), centre, Math.min(1, share), grow)
-    : grow(gatherHumanHairRoots(roots, pickHumanHairRoots(roots, Math.min(roots.count, budget), (): number => 0)));
+    : grow(gatherHumanHairRoots(roots, pickHumanHairRoots(roots, Math.min(roots.count, budget))));
 }
 
 /** Shortest hair that lies over other hair as a sheet, metres. */

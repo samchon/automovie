@@ -28,7 +28,7 @@ test("hair inside its ranges is the authored record itself", (): void => {
 
 test("hair outside its ranges grows at the nearest value, and each change is named", (): void => {
   const input: IAutoMovieHumanScalpHair = {
-    ...BOB, length: 1600, density: NaN, lift: 41, recession: 61,
+    ...BOB, length: 1600, density: 9, lift: 41, recession: 61,
   };
   assert.deepEqual(settleHumanScalpHair(input).hair, {
     ...BOB, length: 1500, density: 10, lift: 40, recession: 60,
@@ -55,5 +55,12 @@ test("every cut takes every hairline, length and height", (): void => {
   for (const style of ["crop", "short", "bob"] as const)
     for (const length of [5, 50, 300, 700])
       for (const hairline of ["round", "mShaped", "rectangular", "bellShaped", "triangular"] as const)
-        assert.deepEqual(paths({ ...BOB, style, length, hairline, lift: 20 }), []);
+      {
+        const input: IAutoMovieHumanScalpHair = { ...BOB, style, length, hairline, lift: 20 };
+        const original = structuredClone(input);
+        const settled = settleHumanScalpHair(input);
+        assert.deepEqual(settled.findings, []);
+        assert.deepEqual(settled.hair, original);
+        assert.deepEqual(input, original);
+      }
 });

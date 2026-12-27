@@ -106,9 +106,12 @@ function rank({ rails, along, columns }: IDraft): { readonly at: number; readonl
       const t: number = (along[j]! - along[low]!) / (along[high]! - along[low]! || 1);
       for (let rail: number = 0; rail < size; rail += 3) {
         // A straight lock needs rows too, or it could not bend with its hair.
-        let sum: number = 1e-6 * (Math.max(0, (j - low) * (high - j) - 4) / 5) ** 2;
-        for (let i: number = rail; i < rail + 3; ++i)
-          sum += (rails[j * size + i]! - rails[low * size + i]! * (1 - t) - rails[high * size + i]! * t) ** 2;
+        const spacing: number = Math.max(0, (j - low) * (high - j) - 4) / 5;
+        let sum: number = 1e-6 * (spacing * spacing);
+        for (let i: number = rail; i < rail + 3; ++i) {
+          const delta: number = rails[j * size + i]! - rails[low * size + i]! * (1 - t) - rails[high * size + i]! * t;
+          sum += delta * delta;
+        }
         if (sum > error || sum === error && Math.abs(t - 0.5) < off) { error = sum; at = j; off = Math.abs(t - 0.5); }
       }
     }
@@ -185,7 +188,9 @@ function frame(
   const along: Float64Array = new Float64Array(n);
   for (let j: number = 0; j < n; ++j) {
     const t: number = arc[j]! / arc[last]!;
-    stretch[j] = head * ((1 - t) ** 2) ** 2 + (tail - arc[last]!) * (t ** 2) ** 2;
+    const startWeight: number = (1 - t) * (1 - t);
+    const endWeight: number = t * t;
+    stretch[j] = head * (startWeight * startWeight) + (tail - arc[last]!) * (endWeight * endWeight);
     along[j] = (arc[j]! + stretch[j]! - head) / length;
   }
   along[0] = 0;
@@ -327,7 +332,8 @@ function shape(
   const major: number = sum[0]! >= sum[1]! ? 0 : 1;
   const deep: boolean = major === 1;
   if (allowance < 18 || members.length < 3) return [{ deep, columns: 2 }];
-  const penalty: number = (sum[major]! / n) ** 2 * 30 / Math.min(allowance, 60) * (curled ? 0.042 : 0.092) * 0.75;
+  const meanWidth: number = sum[major]! / n;
+  const penalty: number = meanWidth * meanWidth * 30 / Math.min(allowance, 60) * (curled ? 0.042 : 0.092) * 0.75;
   let flat: number = 0;
   let arched: number = penalty;
   let crossed: number = 2 * penalty;
@@ -352,9 +358,12 @@ function shape(
       const x: number = Math.abs(dx);
       const y: number = Math.abs(dy);
       const wanted: number = 0.5 * AutoMovieGeometryMath.hypot(x, y) + 0.25 * (high - low);
-      flat += (wanted - x) ** 2 / 8;
-      arched += (wanted - Math.max(x, (x + 1.18 * y) / 2)) ** 2 / 8;
-      crossed += (wanted - Math.max(x, y)) ** 2 / 8;
+      const plane: number = wanted - x;
+      const arch: number = wanted - Math.max(x, (x + 1.18 * y) / 2);
+      const cross: number = wanted - Math.max(x, y);
+      flat += plane * plane / 8;
+      arched += arch * arch / 8;
+      crossed += cross * cross / 8;
     }
   }
   if (allowance >= 26 && crossed < Math.min(flat, arched))

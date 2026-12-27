@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -25,10 +26,34 @@ test("every follicle that is not drawn goes to the nearest one that is", (): voi
   assert.equal(others!.reduce((sum: number, { length }): number => sum + length / 3, 0), 1_200);
   others!.forEach((places: readonly number[], own: number): void => {
     for (let at: number = 0; at < places.length; at += 3) {
-      const far = (to: number): number => Math.hypot(
+      const far = (to: number): number => AutoMovieGeometryMath.hypot(
         positions[3 * to]! - places[at]!, positions[3 * to + 1]! - places[at + 1]!, positions[3 * to + 2]! - places[at + 2]!,
       );
       for (let to: number = 0; to < 400; ++to) assert.ok(far(own) <= far(to));
     }
   });
+});
+
+test("an empty draw has no followers and ties keep the first cell even at a clipped edge", (): void => {
+  const step: number = 1 / 1024;
+  const roots: IHumanHairRoots = {
+    count: 6,
+    positions: Float64Array.from([
+      0, 0, 4, 0, 0, 0, 4, 4, 0, 4, 4, 4, 0, 0, 1, 0, 0, 3,
+    ], (x) => x * step),
+    normals: new Float64Array(18),
+    edges: new Float64Array(6),
+    keys: Uint32Array.from([1, 2, 3, 4, 5, 6]),
+  };
+  assert.deepEqual(gatherHumanHairRoots(roots, pickHumanHairRoots(roots, 0)).others, []);
+  const picked: IHumanPickedHairRoots = {
+    count: 4, positions: roots.positions.slice(0, 12), normals: roots.normals.slice(0, 12),
+    edges: roots.edges.slice(0, 4), keys: roots.keys.slice(0, 4), stands: new Float64Array(4).fill(1),
+  };
+  assert.deepEqual(gatherHumanHairRoots(roots, picked).others, [[0, 0, 3 * step], [0, 0, step], [], []]);
+  // All four fall in the same cell. The two identical nearest roots retain drawing order.
+  const repeated = { ...picked, positions: new Float64Array(12) };
+  assert.deepEqual(gatherHumanHairRoots(roots, repeated).others, [
+    [0, 0, 4, 4, 4, 0, 4, 4, 4, 0, 0, 1, 0, 0, 3].map((x) => x * step), [], [], [],
+  ]);
 });

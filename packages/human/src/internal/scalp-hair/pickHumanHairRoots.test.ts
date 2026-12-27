@@ -22,6 +22,22 @@ function cover({ positions, stands }: IHumanPickedHairRoots, tenth: number, coun
   return sum;
 }
 
+test("a uniform draw needs no visibility reads and keeps the order and inverse chances", (): void => {
+  const small: IHumanHairRoots = { ...roots, count: 32 };
+  let reads: number = 0;
+  const visible = (): number => { ++reads; return 0; };
+  for (const budget of [0, 32, 7]) {
+    const reference = pickHumanHairRoots(small, budget, visible);
+    assert.equal(reads, budget === 7 ? small.count : 0);
+    const plain = pickHumanHairRoots(small, budget);
+    assert.deepEqual(plain, reference);
+    assert.equal(plain.count, budget);
+    assert.equal(new Set(plain.keys).size, budget);
+  }
+  // No ranking can depend on visibility when all or none are drawn.
+  assert.equal(reads, small.count);
+});
+
 test("single hairs stand where the scalp shows and the cover stays even", (): void => {
   const picked: IHumanPickedHairRoots = pickHumanHairRoots(roots, 8_000, (i: number): number => i < COUNT / 10 ? 1 : 0);
   assert.equal(picked.count, 8_000);

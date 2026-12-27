@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type { AutoMovieHumanHairline, AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -22,7 +23,7 @@ const TOP: number = -0.3 + 0.5 * 0.985;
 const BOTTOM: number = -0.3 + 0.5 * 0.015;
 
 /** Height over a zone's floor where the source's logistic falls to 0.35. */
-const RIM: number = -0.065 * Math.log(1 / 0.35 - 1);
+const RIM: number = -0.065 * AutoMovieGeometryMath.log(1 / 0.35 - 1);
 
 describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void => {
   /**
@@ -72,8 +73,8 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
   /** Where a ray from the head's middle leaves the ellipsoid. */
   function trace(azimuth: number, polar: number): AutoMovieVector3Tuple {
     const ray: AutoMovieVector3Tuple =
-      [Math.sin(polar) * Math.cos(azimuth), Math.cos(polar), Math.sin(polar) * Math.sin(azimuth)];
-    const reach: number = 1 / Math.hypot(ray[0] / HALF[0], ray[1] / HALF[1], ray[2] / HALF[2]);
+      [AutoMovieGeometryMath.sin(polar) * AutoMovieGeometryMath.cos(azimuth), AutoMovieGeometryMath.cos(polar), AutoMovieGeometryMath.sin(polar) * AutoMovieGeometryMath.sin(azimuth)];
+    const reach: number = 1 / AutoMovieGeometryMath.hypot(ray[0] / HALF[0], ray[1] / HALF[1], ray[2] / HALF[2]);
     return [0, 1, 2].map((k: number): number => CENTRE[k]! + reach * ray[k]!) as AutoMovieVector3Tuple;
   }
 
@@ -100,7 +101,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
 
   /** Azimuth of the surface point at a share of the half depth back and of the half height up. */
   function toward(back: number, up: number): number {
-    return Math.atan2(HALF[2] * Math.sqrt(1 - back * back - up * up), -HALF[0] * back);
+    return AutoMovieGeometryMath.atan2(HALF[2] * Math.sqrt(1 - back * back - up * up), -HALF[0] * back);
   }
 
   test("each zone ends where the source's closed form puts it", (): void => {
@@ -108,7 +109,7 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
     // Forehead midline. The recession's bell still has its tail there, above a
     // front more than 0.42 ahead of the middle.
     assert.ok(nclose(height(skin, "round", 0), 0.7 + RIM, 1e-6));
-    const tail: number = 0.08 * Math.exp(-((0.56 / 0.18) ** 2));
+    const tail: number = 0.08 * AutoMovieGeometryMath.exp(-(((0.56 / 0.18) * (0.56 / 0.18))));
     assert.ok(nclose(height(skin, "mShaped", 0), 0.7 + tail + RIM, 1e-6));
     for (const [shape, share] of [["round", 0.44], ["mShaped", 0.2]] as const) {
       // Over the middle of the ear.
@@ -198,14 +199,14 @@ describe.each(HEADS)("the hairline of a %s head", (_name, HALF, CENTRE): void =>
     }
     assert.ok(nclose(height(skin, "triangular", 0), height(skin, "round", 0), 1e-6));
     // Rectangular takes half of mShaped's temple recession, whose bell leaves half its tail at the midline.
-    const halfTail: number = 0.08 / 2 * Math.exp(-((0.56 / 0.18) ** 2));
+    const halfTail: number = 0.08 / 2 * AutoMovieGeometryMath.exp(-(((0.56 / 0.18) * (0.56 / 0.18))));
     assert.ok(nclose(height(skin, "rectangular", 0), height(skin, "round", 0) + halfTail, 1e-6));
   });
 
   test("an M recedes at the temples, and every line is the same on both sides", (): void => {
     const skin: ISkin = head(true);
     // Half the breadth to the side, over the outer brow.
-    const temple: number = Math.atan2(0.56 * HALF[2], Math.sqrt(1 - 0.56 ** 2 - 0.4 ** 2) * HALF[0]);
+    const temple: number = AutoMovieGeometryMath.atan2(0.56 * HALF[2], Math.sqrt(1 - (0.56 * 0.56) - (0.4 * 0.4)) * HALF[0]);
     assert.ok(height(skin, "mShaped", temple) > height(skin, "round", temple) + 0.05);
     for (const shape of ["round", "mShaped", "bellShaped", "rectangular", "triangular"] as const)
       for (const azimuth of [0.3, 0.9, 1.4, 1.8, 2.6])

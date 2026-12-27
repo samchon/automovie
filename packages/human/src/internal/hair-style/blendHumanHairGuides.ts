@@ -57,7 +57,8 @@ export function blendHumanHairGuides(
   const used: typeof near = same.slice(0, 3);
   const weights: number[] = used.map(({ distance }): number => {
     const d: number = Math.max(1e-3, distance);
-    return Math.max(1e-9, (Math.max(reach, 1.001 * d) - d) / d) ** 2;
+    const weight: number = Math.max(1e-9, (Math.max(reach, 1.001 * d) - d) / d);
+    return weight * weight;
   });
   if (
     first.tie === -1 &&
@@ -91,7 +92,8 @@ export function blendHumanHairGuides(
   const ways: Float64Array = new Float64Array(4 * WAYS);
   for (let k: number = 0; k < WAYS; ++k) {
     // Beside the locks all the way, and at the tie with them.
-    const apart: number = first.tie === -1 ? 1 : 1 - (k / (WAYS - 1)) ** 2;
+    const share: number = k / (WAYS - 1);
+    const apart: number = first.tie === -1 ? 1 : 1 - share * share;
     for (let axis: number = 0; axis < 4; ++axis)
       ways[4 * k +
         axis] = mix((guide: IHumanHairGuide): number => guide.ways[4 * k + axis]!) +

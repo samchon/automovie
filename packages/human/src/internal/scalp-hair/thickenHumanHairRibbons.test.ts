@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -51,7 +52,7 @@ test("backs of ribbons have corners of their own, half a hair behind the front",
   for (let i: number = 0; i < corners; ++i) {
     const step: number[] = [0, 1, 2].map((axis: number): number =>
       thick.positions[3 * (corners + i) + axis]! - thin.positions[3 * i + axis]!);
-    assert.ok(Math.abs(Math.hypot(...step) - RADIUS) < 1e-9);
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(step[0]!, step[1]!, step[2]!) - RADIUS) < 1e-9);
     // The back is on the side of the head.
     assert.ok(step[0]! < 0);
   }

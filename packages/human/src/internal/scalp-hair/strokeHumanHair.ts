@@ -154,12 +154,14 @@ export function strokeHumanHair(
         const at: number = base + 3 * nodes[m]!;
         const t: number = (arc[nodes[m]!]! - arc[a!]!) / (arc[b!]! - arc[a!]!);
         let error: number = 0;
-        for (let k: number = 0; k < 3; ++k)
-          error += (way[p! + k]! + t * (way[q! + k]! - way[p! + k]!) - way[at + k]!) ** 2;
+        for (let k: number = 0; k < 3; ++k) {
+          const delta: number = way[p! + k]! + t * (way[q! + k]! - way[p! + k]!) - way[at + k]!;
+          error += delta * delta;
+        }
         if (error > worst) { worst = error; split = m; }
       }
-      if (high - low > 1 && (arc[b!]! - arc[a!]! > reach || worst > ERROR ** 2)) {
-        if (worst <= ERROR ** 2) split = (low + high) >> 1;
+      if (high - low > 1 && (arc[b!]! - arc[a!]! > reach || worst > ERROR * ERROR)) {
+        if (worst <= ERROR * ERROR) split = (low + high) >> 1;
         refine(low, split);
         refine(split, high);
       } else out.push(b!);

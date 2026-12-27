@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanHairDesign } from "@automovie/interface";
 import { test } from "vitest";
@@ -17,7 +18,7 @@ function show(points: readonly number[], elevation: number, beside: number): num
   };
   const aim: AutoMovieVector3Tuple = aimHumanScalpPoint({ bearing: 180, elevation }, 1);
   const turn: number = beside / RADIUS;
-  const at: number[] = [aim[0] * Math.cos(turn), aim[1] * Math.cos(turn), Math.sin(turn)];
+  const at: number[] = [aim[0] * AutoMovieGeometryMath.cos(turn), aim[1] * AutoMovieGeometryMath.cos(turn), AutoMovieGeometryMath.sin(turn)];
   return showHumanHairDesign(design, {
     count: 1,
     positions: Float64Array.from(at, (value: number, axis: number): number => CENTRE[axis]! + RADIUS * value),

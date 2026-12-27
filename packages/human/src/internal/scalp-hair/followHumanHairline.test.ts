@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanScalpPoint } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -18,9 +19,9 @@ const LINE: readonly IAutoMovieHumanScalpPoint[] = [
 function point(bearing: number, elevation: number): AutoMovieVector3Tuple {
   const [turn, rise]: [number, number] = [bearing * Math.PI / 180, elevation * Math.PI / 180];
   return [
-    CENTRE[0] + RADIUS * Math.cos(rise) * Math.cos(turn),
-    CENTRE[1] + RADIUS * Math.sin(rise),
-    CENTRE[2] + RADIUS * Math.cos(rise) * Math.sin(turn),
+    CENTRE[0] + RADIUS * AutoMovieGeometryMath.cos(rise) * AutoMovieGeometryMath.cos(turn),
+    CENTRE[1] + RADIUS * AutoMovieGeometryMath.sin(rise),
+    CENTRE[2] + RADIUS * AutoMovieGeometryMath.cos(rise) * AutoMovieGeometryMath.sin(turn),
   ];
 }
 
