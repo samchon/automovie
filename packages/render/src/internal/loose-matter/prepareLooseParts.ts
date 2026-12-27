@@ -76,18 +76,24 @@ export function prepareLooseParts(
   }
   // A skinned part is read where its bones hold it now.
   object.updateWorldMatrix(true, true);
+  let every: ReadonlySet<THREE.Object3D> | undefined;
   const drawn: readonly (IDrawn | null)[] = (rig.rig.loose ?? []).map(
     (loose: IAutoMovieRigLoose): IDrawn | null =>
       loose.type === "joints"
         ? null
-        : prepareMatter(loose, { object, parts }, root, own),
+        : prepareMatter(loose, { object, parts }, root, own, every ??= new Set(parts.values())),
   );
   const hasDrawn: boolean = drawn.some((part: IDrawn | null): boolean => part !== null);
   const toBody: THREE.Matrix4 = new THREE.Matrix4();
   function writer(blocks: readonly IAutoMovieStagedLoose[]): ILooseParts["write"] {
+    const grouped: IAutoMovieStagedLoose[][] = [];
+    if (hasDrawn) for (const block of blocks) {
+      const part: number = block.part;
+      if (drawn[part]) (grouped[part] ??= []).push(block);
+    }
     const readers: readonly (IReader | undefined)[] = drawn.map(
       (part: IDrawn | null, number: number): IReader | undefined =>
-        part?.learn(blocks.filter((block: IAutoMovieStagedLoose): boolean => block.part === number)),
+        part?.learn(grouped[number] ?? []),
     );
     return (
       { loose, cells }: Pick<IAutoMovieStagedSamplePresent, "loose" | "cells">,
@@ -153,13 +159,13 @@ function prepareMatter(
   { object, parts }: Pick<IAutoMovieRenderModelObject, "object" | "parts">,
   root: THREE.Matrix4,
   own: (resource: IOwnedResource) => void,
+  every: ReadonlySet<THREE.Object3D>,
 ): IDrawn {
   // The compiler calls a loose part like the part of its model, with an ending where the name was taken.
   const id: string = loose.id.replace(/#loose$/, "");
   const named: readonly (THREE.Object3D | undefined)[] =
     loose.parts?.map((part: string): THREE.Object3D | undefined => parts.get(part)) ??
     [parts.get(loose.id) ?? parts.get(id)];
-  const every: ReadonlySet<THREE.Object3D> = new Set(parts.values());
   const shown: readonly THREE.Mesh[] = named.flatMap(
     (part: THREE.Object3D | undefined): readonly THREE.Mesh[] => meshesOf(part, every),
   );

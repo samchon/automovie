@@ -509,3 +509,23 @@ describe("prepareLooseParts", (): void => {
     assert.deepEqual(cloth.material, [red, green]);
   });
 });
+
+test("a motion distributes each block once across all the sheets", () => {
+  assert.ok(FLAG.type === "sheet");
+  const places = Float32Array.from(FLAG.rest);
+  for (const count of [0, 8, 16]) {
+    const object = new THREE.Group();
+    const sheets = Array.from({ length: count }, (_, i) => ({ ...FLAG, id: String(i) }));
+    const parts = prepareLooseParts({ object, parts: new Map() }, rigOf(...sheets), new THREE.Matrix4());
+    let reads = 0;
+    const blocks = sheets.map((_, i): IAutoMovieStagedLoose => ({
+      get part(): number { ++reads; return i; },
+      interval: { start: 0, end: 1 }, points: 4, step: 1, link: -1,
+      places, speeds: new Float32Array(12), error: 0, depth: null,
+    }));
+    const write = parts.learn(blocks);
+    write({ loose: sheets.map(() => places), cells: sheets.map(() => null) }, 0, "right");
+    assert.equal(reads, count);
+    for (const { id } of sheets) assert.ok(matterOf(object, id).visible);
+  }
+});

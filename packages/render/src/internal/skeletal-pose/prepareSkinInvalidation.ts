@@ -27,13 +27,20 @@ function listSkins(root: THREE.Object3D): () => void {
   function change(): void {
     listed = false;
   }
+  function detach({ child }: { readonly child: THREE.Object3D }): void {
+    child.traverse((object): void => {
+      object.removeEventListener("childadded", change);
+      object.removeEventListener("childremoved", detach);
+    });
+    change();
+  }
   function list(): void {
     posed = [];
     foreign = [];
     root.traverse((object: THREE.Object3D): void => {
       // A listener that an object already has is not added twice.
       object.addEventListener("childadded", change);
-      object.addEventListener("childremoved", change);
+      object.addEventListener("childremoved", detach);
       if (isAutoMovieSkinnedMesh(object)) posed.push(object);
       else if (isSkinnedMesh(object)) foreign.push(object);
     });

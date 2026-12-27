@@ -33,6 +33,30 @@ describe("prepareSkinInvalidation", (): void => {
       boundingBox === null && boundingSphere === null);
   }
 
+  test("only the current owner observes a moved subtree", () => {
+    const branch = new THREE.Group(), nested = new THREE.Group();
+    branch.add(nested);
+    const own = prepareSkinInvalidation(branch);
+    const roots = Array.from({ length: 8 }, () => new THREE.Group());
+    const walks = roots.map(() => 0);
+    const invalidate = roots.map((root, i) => {
+      root.traverse = function (visit): void {
+        walks[i] = walks[i]! + 1;
+        THREE.Object3D.prototype.traverse.call(this, visit);
+      };
+      root.add(branch);
+      return prepareSkinInvalidation(root);
+    });
+    for (const refresh of invalidate) refresh();
+    walks.fill(0);
+    const mesh = strip(false);
+    nested.add(mesh);
+    for (const [i, refresh] of invalidate.entries())
+      assert.deepEqual(cleared([mesh], refresh), [i === roots.length - 1]);
+    assert.deepEqual(walks, [0, 0, 0, 0, 0, 0, 0, 1]);
+    assert.deepEqual(cleared([mesh], own), [true]);
+  });
+
   test("walks a body once for ten writes, whoever asks", (): void => {
     const [ours, foreign] = [strip(true), strip(false)];
     const root: THREE.Group = new THREE.Group().add(new THREE.Group().add(ours), foreign);
