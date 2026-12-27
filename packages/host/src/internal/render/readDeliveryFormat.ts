@@ -77,7 +77,8 @@ const TEXT: Check = check(
 const AMOUNT: Check = check(
   "a number of zero or more",
   (value: unknown): boolean =>
-    typeof value === "number" && Number.isFinite(value) && value >= 0,
+    // A JSON exponent can overflow when the manifest is decoded.
+    typeof value === "number" && value >= 0 && value !== Infinity,
 );
 const COUNT: Check = check(
   "a whole number of one or more",

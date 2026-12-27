@@ -8,5 +8,5 @@ import { MEMORY_BUDGET_BYTES } from "../budget/MEMORY_BUDGET_BYTES";
  */
 export const PAGE_ARCHIVE_BYTES: number = Math.min(
   MEMORY_BUDGET_BYTES,
-  2 ** 31 - 1,
+  2_147_483_647,
 );

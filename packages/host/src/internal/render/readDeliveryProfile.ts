@@ -162,16 +162,15 @@ function readCrf(
 ): number {
   if (base.background === "transparent")
     throw new Error(`${at}.crf does not apply; a layer keeps its drawn frames.`);
-  if (typeof value !== "number" || !(value > 0 && value <= 51))
-    throw new Error(`${at}.crf must be a number above 0 and at most 51.`);
-  return value;
+  if (typeof value === "number" && value > 0 && value <= 51) return value;
+  throw new Error(`${at}.crf must be a number above 0 and at most 51.`);
 }
 
 /** The factor of a stated format, whose upper limit `render` knows by encoder. */
 function readRateFactor(at: string, value: unknown): number {
-  if (typeof value !== "number" || !(value >= 0 && value < Infinity))
-    throw new Error(`${at}.crf must be a number of zero or more.`);
-  return value;
+  // A JSON exponent can overflow when the manifest is decoded.
+  if (typeof value === "number" && value >= 0 && value !== Infinity) return value;
+  throw new Error(`${at}.crf must be a number of zero or more.`);
 }
 
 function readAudio(

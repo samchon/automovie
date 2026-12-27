@@ -242,7 +242,7 @@ function report(stdout: string): IPageArchiveOutcome {
 }
 
 /** Bytes of kept stage results. */
-const STAGE_BYTES: number = 1024 ** 3;
+const STAGE_BYTES: number = 1024 * 1024 * 1024;
 
 /** The display text of any thrown value. */
 function messageOf(error: unknown): string {

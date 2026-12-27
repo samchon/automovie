@@ -124,7 +124,7 @@ describe("recordReviewPlayback", () => {
     });
   });
 
-  test("refuses negative seconds and non-positive timeout before launch", async () => {
+  test("refuses negative seconds and waits outside the timer range before launch", async () => {
     await withOutput(async (out: string): Promise<void> => {
       let launched: number = 0;
       const chromium = {
@@ -139,7 +139,7 @@ describe("recordReviewPlayback", () => {
           RangeError,
         );
       }
-      for (const timeout of [0, -10]) {
+      for (const timeout of [0, -10, 2_147_483_648]) {
         await assert.rejects(
           AutoMovieHostReview.recordPlayback({
             chromium,
@@ -152,6 +152,13 @@ describe("recordReviewPlayback", () => {
           RangeError,
         );
       }
+      // Each delay fits by itself. Together they exceed the timer by 1 ms.
+      await assert.rejects(
+        AutoMovieHostReview.recordPlayback({
+          chromium, url: URL, seconds: 1, timeout: 2_147_482_648, out, env: {},
+        }),
+        RangeError,
+      );
       assert.equal(launched, 0);
     });
   });

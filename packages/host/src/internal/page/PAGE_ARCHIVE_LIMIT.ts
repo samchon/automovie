@@ -6,6 +6,6 @@ import type { IStorageLimit } from "../production/IStorageLimit";
  * project has seldom kept its bodies unchanged.
  */
 export const PAGE_ARCHIVE_LIMIT: IStorageLimit = {
-  maximumBytes: 4 * 1024 ** 3,
+  maximumBytes: 4 * 1024 * 1024 * 1024,
   maximumDays: 30,
 };

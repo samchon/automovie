@@ -29,7 +29,7 @@ export function digestProductionCheck(
 /** Give functions and infinite bounds a text, and order the fields. */
 function writeCanonical(_key: string, value: unknown): unknown {
   if (typeof value === "function") return String(value);
-  if (typeof value === "number" && !(Math.abs(value) < Infinity))
+  if (value === Infinity || value === -Infinity)
     return String(value);
   if (typeof value === "object" && value !== null && !Array.isArray(value))
     return Object.fromEntries(
