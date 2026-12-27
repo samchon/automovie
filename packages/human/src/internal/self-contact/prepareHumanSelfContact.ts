@@ -175,17 +175,19 @@ export function prepareHumanSelfContact(
     },
     inspect(
       instance: IAutoMovieHumanSkinInstance,
+      observe?: Parameters<IHumanSelfContact["inspect"]>[1],
     ): IHumanContactInspection | { readonly kind: "unknown" } {
       if (instance.prepared !== prepared) return { kind: "unknown" };
-      const start: number = performance.now();
+      observe?.("placing");
       const posed: Float64Array = place(instance);
-      const placement: number = performance.now() - start;
+      observe?.("placed");
       const snapshot: IAutoMovieHumanSkinInstanceSnapshot = instance.snapshot();
+      observe?.("measuring");
       const measurement: AutoMovieGeometryMeshInspectionOperations.IRegionContactMeasurement = surface.measure(posed);
+      observe?.("measured");
       return {
         kind: "placed",
         positions: posed,
-        placement,
         measurement,
         model: {
           pose: JSON.stringify(snapshot.pose),
