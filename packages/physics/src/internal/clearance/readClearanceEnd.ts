@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IClearanceEnd } from "./IClearanceEnd";
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePose } from "./IClearancePose";
@@ -28,7 +30,10 @@ export function readClearanceEnd(
   if (read !== null) {
     const distance: number = read(places);
     readBallDistance("apart", balls, 0, 1, places, atA, atB, work, best);
-    const valid: number = Number.isFinite(distance) ? distance : NaN;
+    // Measured callbacks can overflow to ±Infinity; replace infinities with NaN before subtracting gap so opposite infinities cannot cancel.
+    const valid: number = AutoMovieGeometryMath.overflowsBinary64(distance)
+      ? NaN
+      : distance;
     best.near = valid;
     best.far = valid;
     best.distance = valid;

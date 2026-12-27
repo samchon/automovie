@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
@@ -6,6 +9,8 @@ import type { IFluidWave } from "./IFluidWave";
 import type { IFluidWavesHorizontal } from "./IFluidWavesHorizontal";
 import type { IFluidWavesPlanPoint } from "./IFluidWavesPlanPoint";
 import { checkedWavePhase } from "./checkedWavePhase";
+
+const { writeSineCosine } = AutoMovieGeometryBinary64Operations;
 
 /**
  * Bind admitted waves into the Eulerian, Lagrangian and ground readers.
@@ -88,6 +93,7 @@ export function prepareWaveSum(
   const cosineAt = new Float64Array(sineAt.length);
   const anglesAt = new Float64Array(waves.length);
   const timePhasesAt = new Float64Array(waves.length);
+  const trig = new Float64Array(2);
   const fillPhasesAt = (t: number, out: Float64Array): Float64Array => {
     for (let i: number = 0; i < waves.length; ++i) {
       const wave: IFluidWave = waves[i]!;
@@ -122,8 +128,9 @@ export function prepareWaveSum(
       const wave: IFluidWave = waves[i]!;
       const angle: number =
         phases[i]! + wave.kx * offset.x + wave.kz * offset.z;
-      const sine: number = AutoMovieGeometryMath.sin(angle);
-      const cosine: number = AutoMovieGeometryMath.cos(angle);
+      writeSineCosine(angle, trig, 0);
+      const sine: number = trig[0]!;
+      const cosine: number = trig[1]!;
       sineAt[i] = sine;
       cosineAt[i] = cosine;
       x += wave.shiftX * sine;
@@ -205,8 +212,9 @@ export function prepareWaveSum(
       const angle: number = checkedWavePhase(
         wave.kx * x + wave.kz * z + timePhases[i]!,
       );
-      const sine: number = AutoMovieGeometryMath.sin(angle);
-      const cosine: number = AutoMovieGeometryMath.cos(angle);
+      writeSineCosine(angle, trig, 0);
+      const sine: number = trig[0]!;
+      const cosine: number = trig[1]!;
       height += wave.amplitude * cosine;
       nx += wave.slopeX * sine;
       nz += wave.slopeZ * sine;
@@ -252,8 +260,9 @@ export function prepareWaveSum(
         const angle: number = checkedWavePhase(
           phases[i]! + wave.kx * offset.x + wave.kz * offset.z,
         );
-        sine = AutoMovieGeometryMath.sin(angle);
-        cosine = AutoMovieGeometryMath.cos(angle);
+        writeSineCosine(angle, trig, 0);
+        sine = trig[0]!;
+        cosine = trig[1]!;
       } else {
         sine = sineAt[i]!;
         cosine = cosineAt[i]!;
@@ -308,16 +317,18 @@ export function prepareWaveSum(
             kxArr[i]! * rest[2 * place]! + kzArr[i]! * rest[2 * place + 1]! +
               waves[i]!.phase,
           );
-          restSine[place * count + i] = AutoMovieGeometryMath.sin(angle);
-          restCosine[place * count + i] = AutoMovieGeometryMath.cos(angle);
+          writeSineCosine(angle, trig, 0);
+          restSine[place * count + i] = trig[0]!;
+          restCosine[place * count + i] = trig[1]!;
         }
       return (t) => {
         const timeSine = new Float64Array(count);
         const timeCosine = new Float64Array(count);
         for (let i: number = 0; i < count; ++i) {
           const angle: number = checkedWavePhase(waves[i]!.frequency * t);
-          timeSine[i] = AutoMovieGeometryMath.sin(angle);
-          timeCosine[i] = AutoMovieGeometryMath.cos(angle);
+          writeSineCosine(angle, trig, 0);
+          timeSine[i] = trig[0]!;
+          timeCosine[i] = trig[1]!;
         }
         return {
           sampleInto: (
@@ -392,9 +403,10 @@ export function prepareWaveSum(
       for (let i: number = 0; i < waves.length; ++i) {
         const wave: IFluidWave = waves[i]!;
         const angle: number = phases[i]!;
-        const sine: number = AutoMovieGeometryMath.sin(angle);
+        writeSineCosine(angle, trig, 0);
+        const sine: number = trig[0]!;
         point.x -= wave.shiftX * sine;
-        point.y += wave.amplitude * AutoMovieGeometryMath.cos(angle);
+        point.y += wave.amplitude * trig[1]!;
         point.z -= wave.shiftZ * sine;
       }
       // Summed horizontal shifts can overflow far from the origin.

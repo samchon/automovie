@@ -21,6 +21,7 @@ import { countsSliding } from "./countsSliding";
 import { easePress } from "./easePress";
 import { isSoft } from "./isSoft";
 import { listAnswering } from "./listAnswering";
+import { prepareLayers } from "./prepareLayers";
 import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
 import { readDampingRatio } from "./readDampingRatio";
@@ -103,6 +104,7 @@ export function writeTouches(
   }
 
   const touches: ILooseTouch[] = [];
+  const preparedByRule: Map<ILooseRule, ReturnType<typeof prepareLayers>> = new Map();
   for (const [index, pair] of pairs.entries()) {
     const { item, points, solid, cord, slot, rule } = pair;
     const had: ILooseMark | undefined = from.marks.get(slot);
@@ -229,9 +231,23 @@ export function writeTouches(
       const lies = rule.layers.length > 0 && !middle
         ? areaOfContact({ edge: 2 * long, round: 0, radius: thick }, depth)
         : { area: 0, growth: 0 };
+      let preparedLayers: ReturnType<typeof prepareLayers> | undefined;
+      if (!middle && rule.layers.length > 0) {
+        preparedLayers = rule.preparedLayers ?? preparedByRule.get(rule);
+        if (preparedLayers === undefined) {
+          preparedLayers = prepareLayers(rule.layers);
+          preparedByRule.set(rule, preparedLayers);
+        }
+      }
       const pressed = middle
         ? { force: 0, give, first: 0 }
-        : pressMatter(rule, from.give, { area: lies.area, part: 1 }, depth);
+        : pressMatter(
+            rule,
+            from.give,
+            { area: lies.area, part: 1 },
+            depth,
+            preparedLayers,
+          );
       const speed: readonly number[] = readSpeed(after, at);
       const goes: [number, number, number] = [0, 0, 0];
       for (let axis: number = 0; axis < 3; ++axis) {

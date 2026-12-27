@@ -6,7 +6,7 @@ import type {
 
 import type { IGarmentRing } from "./IGarmentRing";
 import { frameGarmentPart } from "./frameGarmentPart";
-import { standGarment } from "./standGarment";
+import { prepareGarmentPlacement } from "./prepareGarmentPlacement";
 
 /**
  * Stand every flat piece at its declared place. GarmentCode's bodies all face
@@ -30,23 +30,43 @@ export function placeGarment(
     along: { x: 0, y: 1, z: 0 },
     front: { x: -left.z, y: 0, z: left.x },
   };
-  const frames: Map<string, IGarmentRing.IFrame> = new Map(
-    Object.entries(placements).map(([id, { around, within }]) => {
-      const ring: IGarmentRing | undefined = within && around !== undefined
-        ? rings?.get(around)
-        : undefined;
-      return [id, ring ? frameGarmentPart(ring) : own];
-    }),
-  );
+  const prepared: Map<
+    string,
+    {
+      readonly frame: IGarmentRing.IFrame;
+      readonly placement: ReturnType<typeof prepareGarmentPlacement>;
+    }
+  > = new Map();
+  for (const [id, placement] of Object.entries(placements)) {
+    const { around, within } = placement;
+    const ring: IGarmentRing | undefined = within && around !== undefined
+      ? rings?.get(around)
+      : undefined;
+    prepared.set(id, {
+      frame: ring ? frameGarmentPart(ring) : own,
+      placement: prepareGarmentPlacement(placement),
+    });
+  }
   const positions: Float64Array = new Float64Array(3 * topology.flat.length);
-  for (const [i, { x, y }] of topology.flat.entries()) {
+  for (let i: number = 0; i < topology.flat.length; ++i) {
+    const { x, y } = topology.flat[i]!;
     const id: string = topology.panels[i]!;
-    const { origin, side, along, front } = frames.get(id)!;
-    const [aside, up, before] = standGarment(placements[id]!, x, y);
-    for (const [k, axis] of (["x", "y", "z"] as const).entries())
-      positions[3 * i +
-        k] =
-        origin[axis] + aside * side[axis] + up * along[axis] + before * front[axis];
+    const { frame: { origin, side, along, front }, placement: p } = prepared.get(id)!;
+    const dx: number = x - p.pivotX;
+    const dy: number = y - p.pivotY;
+    const across: number = dx * p.cy;
+    const out: number = -dx * p.sy;
+    const upLocal: number = dy * p.cp - out * p.sp;
+    const aside: number = p.tx + across * p.cr - upLocal * p.sr;
+    const up: number = p.ty + across * p.sr + upLocal * p.cr;
+    const before: number = p.tz + dy * p.sp + out * p.cp;
+    const base: number = 3 * i;
+    positions[base] =
+      origin.x + aside * side.x + up * along.x + before * front.x;
+    positions[base + 1] =
+      origin.y + aside * side.y + up * along.y + before * front.y;
+    positions[base + 2] =
+      origin.z + aside * side.z + up * along.z + before * front.z;
   }
   return positions;
 }

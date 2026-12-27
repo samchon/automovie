@@ -3,8 +3,10 @@ import { test } from "vitest";
 
 import type { ILooseLayer } from "./ILooseLayer";
 import type { ILooseRule } from "./ILooseRule";
+import { easePress } from "./easePress";
 import { pressDepth } from "./pressDepth";
 import { pressMatter } from "./pressMatter";
+import { readRunOut } from "./readRunOut";
 
 const RULE: ILooseRule = {
   statement: -1, kind: "meets", friction: 0, sliding: 0, restitution: 0, guesses: [], stated: false, ratio: 0,
@@ -42,5 +44,114 @@ test.each<readonly [string, ILooseRule]>([
 
 test("nothing is pushed that does not overlap, and nothing is left between two firm sides", (): void => {
   assert.equal(pressDepth({ ...RULE, give: 1e-5 }, 1e-7, 1, 0, 0, 1e-3, 1 / 480), 0);
+  assert.equal(pressDepth({ ...RULE, give: 1e-5 }, 1e-7, 1, -0.01, 0, 1e-3, 1 / 480), 0);
   assert.equal(pressDepth(RULE, 1e-7, 1, 0.002, 0, 1e-3, 1 / 480), 2);
+  assert.equal(pressDepth(RULE, 1e-7, 1, 0.002, 0, 0, 1 / 480), 0);
+  assert.equal(pressDepth({ ...RULE, give: 1e-5 }, 1e-7, 1, 0.002, 0, 0, 1 / 480), 200);
+});
+
+test("linear springs resolve in closed form across begun branches while capped and layered controls iterate", (): void => {
+  const firm: number = 1e-7;
+  const area: number = 0.5;
+  const length: number = 1 / 480;
+  const linearRules: readonly ILooseRule[] = [
+    { ...RULE, give: 1e-5, ratio: 0.4 },
+    {
+      ...RULE,
+      give: 5e-5,
+      ratio: 0.6,
+      sides: [
+        { compliance: 2e-5, most: Infinity, damping: 0.01 },
+        { compliance: 3e-5, most: Infinity, damping: 0.02 },
+      ],
+    },
+    {
+      ...RULE,
+      give: 5e-5,
+      ratio: 0.3,
+      sides: [
+        { compliance: 2e-5, most: Infinity, damping: null },
+        { compliance: 3e-5, most: Infinity, damping: null },
+      ],
+    },
+  ];
+  for (const base of linearRules) {
+    for (const depth of [1e-4, 0.01]) {
+      for (const begun of [-depth, 0, 0.5 * depth, 5 * depth]) {
+        for (const light of [1e-7, 1e-4, 1e-2]) {
+          let readings: number = 0;
+          const counted: ILooseRule = {
+            ...base,
+            get ratio(): number {
+              ++readings;
+              return base.ratio;
+            },
+          };
+          const push: number = pressDepth(counted, firm, area, depth, begun, light, length);
+          assert.ok(readings <= 2, `linear spring took ${readings} reads (begun=${begun}, depth=${depth}, light=${light})`);
+          const own: number = depth - push * light;
+          assert.ok(own >= 0 && own <= depth + 1e-12 * depth, `own=${own} out of [0, ${depth}]`);
+          const { force, give, first } = pressMatter(base, firm, { area, part: 1 }, own);
+          const late: number = own > 0 && force > 0
+            ? readRunOut(base, first, own, (length * length) / light, force / own)
+            : 0;
+          const expectedPush: number = own > 0 && force > 0
+            ? easePress(force, 1 / give, own, (own - begun) / length, late, length).press
+            : 0;
+          assert.ok(
+            Math.abs(expectedPush * light - push * light) <= (1 / 1_048_576) * depth,
+            `residual ${Math.abs(expectedPush * light - push * light)} > share*depth for begun=${begun}`,
+          );
+        }
+      }
+    }
+  }
+  // Unloading where damping cancels the linear spring completely (`share <= 0`) yields zero push.
+  let unloadReads: number = 0;
+  const damped: ILooseRule = {
+    ...RULE,
+    give: 1e-5,
+    sides: [
+      { compliance: 5e-6, most: Infinity, damping: 0.1 },
+      { compliance: 5e-6, most: Infinity, damping: 0.1 },
+    ],
+    get ratio(): number {
+      ++unloadReads;
+      return 0;
+    },
+  };
+  assert.equal(pressDepth(damped, firm, area, 0.001, 0.005, 1e-4, length), 0);
+  assert.ok(unloadReads <= 2, `unloading took ${unloadReads} reads`);
+
+  // Positive control 1: capped two-side spring past its saturation depth falls back to Illinois (> 6 reads).
+  let cappedReads: number = 0;
+  const capped: ILooseRule = {
+    ...RULE,
+    give: 5e-5,
+    sides: [
+      { compliance: 1e-5, most: 5e-4, damping: null },
+      { compliance: 4e-5, most: 4e-3, damping: null },
+    ],
+    get ratio(): number {
+      ++cappedReads;
+      return 0.5;
+    },
+  };
+  const cappedPush: number = pressDepth(capped, firm, area, 0.04, 0, 1e-5, length);
+  assert.ok(cappedPush > 0);
+  assert.ok(cappedReads > 6, `capped positive control took ${cappedReads} reads`);
+
+  // Positive control 2: layered material pushed past its saturation wall falls back to Illinois (> 6 reads).
+  let layeredReads: number = 0;
+  const layered: ILooseRule = {
+    ...RULE,
+    layers: LAYERS,
+    get ratio(): number {
+      ++layeredReads;
+      return 0.5;
+    },
+  };
+  const layeredPush: number = pressDepth(layered, firm, area, 0.1, 0, 1e-4, length);
+  assert.ok(layeredPush > 0);
+  assert.ok(layeredReads > 6, `layered positive control took ${layeredReads} reads`);
 });
