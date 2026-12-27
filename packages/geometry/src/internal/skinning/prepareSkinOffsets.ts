@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ISkinFoldTopology } from "./ISkinFoldTopology";
-import { prepareSkinFolds } from "./prepareSkinFolds";
+import { prepareFoldOffsets } from "./prepareFoldOffsets";
 
 /**
  * Prepare what a pose adds to the rest vertices of a skin with folds: their
@@ -22,16 +22,5 @@ export function prepareSkinOffsets(
   rest: readonly IAutoMovieResolvedBone[],
   topology?: ISkinFoldTopology,
 ): (posed: readonly IAutoMovieResolvedBone[]) => Float64Array {
-  const correctives = mesh.skin!.correctives!;
-  const fair: ReturnType<typeof prepareSkinFolds> =
-    prepareSkinFolds(mesh, correctives, rest, topology);
-  const offsets: Float64Array = new Float64Array(mesh.positions.length);
-  return (posed): Float64Array => {
-    for (let i: number = 0; i < correctives.moved.length; ++i) {
-      const o: number = 3 * correctives.moved[i]!;
-      offsets.fill(0, o, o + 3);
-    }
-    fair(posed, offsets);
-    return offsets;
-  };
+  return prepareFoldOffsets(mesh, rest, topology).offsets;
 }

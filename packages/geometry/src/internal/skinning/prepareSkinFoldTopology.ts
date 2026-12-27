@@ -1,6 +1,8 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { ISkinFoldTopology } from "./ISkinFoldTopology";
+import { resolveFoldGroups } from "./resolveFoldGroups";
+import { skinFoldIndices } from "./skinFoldIndices";
 
 /**
  * Precompute immutable rest seam groups and directed welded neighbors for a
@@ -8,53 +10,18 @@ import type { ISkinFoldTopology } from "./ISkinFoldTopology";
  * same topology without rescanning positions or triangle indices.
  */
 export function prepareSkinFoldTopology(
-  mesh: Pick<IAutoMovieMesh, "positions" | "indices">,
+  mesh: Pick<IAutoMovieMesh, "positions" | "indices" | "physicalVertices">,
 ): ISkinFoldTopology {
   const positions: ArrayLike<number> = mesh.positions;
-  const indices: ArrayLike<number> = mesh.indices ?? [];
+  const indices: ArrayLike<number> = skinFoldIndices(mesh);
   const vertexCount: number = positions.length / 3;
   const indexCount: number = indices.length;
 
-  // Weld vertices with identical rest positions in input vertex order.
-  const spots: number[] = [];
-  const last: Map<number, number> = new Map();
-  const before: number[] = [];
-  const groupOf: Int32Array = new Int32Array(vertexCount);
+  const groupOf: Int32Array = resolveFoldGroups(mesh);
   const groupCounts: number[] = [];
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const px: number = positions[3 * v]!;
-    const py: number = positions[3 * v + 1]!;
-    const pz: number = positions[3 * v + 2]!;
-    const sum: number = px + Math.E * py + Math.PI * pz;
-    let found: number = -1;
-    for (
-      let at: number | undefined = last.get(sum);
-      at !== undefined && at !== -1;
-      at = before[at]
-    ) {
-      const one: number = spots[at]!;
-      if (
-        positions[3 * one] === px &&
-        positions[3 * one + 1] === py &&
-        positions[3 * one + 2] === pz
-      ) {
-        found = at;
-        break;
-      }
-    }
-    if (found < 0) {
-      found = spots.length;
-      spots.push(v);
-      before.push(last.get(sum) ?? -1);
-      last.set(sum, found);
-      groupCounts.push(1);
-    } else {
-      groupCounts[found] = groupCounts[found]! + 1;
-    }
-    groupOf[v] = found;
-  }
-
-  const groupCount: number = spots.length;
+  for (const group of groupOf)
+    groupCounts[group] = (groupCounts[group] ?? 0) + 1;
+  const groupCount: number = groupCounts.length;
   const groupOffsets: Int32Array = new Int32Array(groupCount + 1);
   for (let g: number = 0; g < groupCount; ++g)
     groupOffsets[g + 1] = groupOffsets[g]! + groupCounts[g]!;

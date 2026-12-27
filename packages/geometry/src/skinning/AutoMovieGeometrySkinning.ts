@@ -8,6 +8,7 @@ import type { IBoneHeat as internalIBoneHeat } from "../internal/model-skin/IBon
 import type { IBoneHeatInput as internalIBoneHeatInput } from "../internal/model-skin/IBoneHeatInput";
 import { meshBoneHeat as meshBoneHeatOwner } from "../internal/model-skin/meshBoneHeat";
 import type { ILinkContactRequest as internalILinkContactRequest } from "../internal/skinning/ILinkContactRequest";
+import type { IPreparedFoldOffsets as internalIPreparedFoldOffsets } from "../internal/skinning/IPreparedFoldOffsets";
 import type { ISkinBone as internalISkinBone } from "../internal/skinning/ISkinBone";
 import type { ISkinContactBinding as internalISkinContactBinding } from "../internal/skinning/ISkinContactBinding";
 import type { ISkinEnvelopeInput as internalISkinEnvelopeInput } from "../internal/skinning/ISkinEnvelopeInput";
@@ -18,6 +19,7 @@ import type { ISkinSlopeLayout as internalISkinSlopeLayout } from "../internal/s
 import type { ISkinStance as internalISkinStance } from "../internal/skinning/ISkinStance";
 import { computePoseEnvelope as computePoseEnvelopeOwner } from "../internal/skinning/computePoseEnvelope";
 import { createSkinEnvelopeWorkspace as createSkinEnvelopeWorkspaceOwner } from "../internal/skinning/createSkinEnvelopeWorkspace";
+import { prepareFoldOffsets as prepareFoldOffsetsOwner } from "../internal/skinning/prepareFoldOffsets";
 import { prepareRestSphere as prepareRestSphereOwner } from "../internal/skinning/prepareRestSphere";
 import { prepareSkinContact as prepareSkinContactOwner } from "../internal/skinning/prepareSkinContact";
 import { prepareSkinHanging as prepareSkinHangingOwner } from "../internal/skinning/prepareSkinHanging";
@@ -65,6 +67,25 @@ export namespace AutoMovieGeometrySkinning {
     matrices?: Float64Array,
   ) => Float64Array {
     return prepareSkinMeshIntoOwner(mesh, rest);
+  }
+
+  /** The physical group of each rest vertex and the prepared fold evaluator. */
+  export type IPreparedFoldOffsets = internalIPreparedFoldOffsets;
+
+  /**
+   * Prepare the skin's fold offsets and share the same points with another pass.
+   *
+   * @param mesh A skinned mesh with correctives. Physical sources identify
+   *   copies. Without a source table folds join exact rest positions only.
+   * @param rest The links at rest.
+   * @returns A writable group table and an independent evaluator. Changing
+   *   the table after preparation has no effect on subsequent offsets.
+   */
+  export function prepareFoldOffsets(
+    mesh: IAutoMovieMesh,
+    rest: readonly IAutoMovieResolvedBone[],
+  ): IPreparedFoldOffsets {
+    return prepareFoldOffsetsOwner(mesh, rest);
   }
 
   /**

@@ -7,10 +7,12 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieGeometrySkinning } from "../../skinning/AutoMovieGeometrySkinning";
 import { multiply } from "../rotation/quaternion";
 import { prepareSkinFoldTopology } from "./prepareSkinFoldTopology";
 import { prepareSkinMesh } from "./prepareSkinMesh";
 import { prepareSkinOffsets } from "./prepareSkinOffsets";
+import { resolveFoldGroups } from "./resolveFoldGroups";
 
 const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 /** The hinge's two bones, the upper one turned by `angle` about an axis. */
@@ -218,4 +220,107 @@ describe("prepareSkinOffsets", (): void => {
     const inactive = ordinaryReuse(bones("z", 0.1));
     for (let k: number = 0; k < inactive.length; ++k) assert.equal(inactive[k], 0);
   });
+});
+
+/** Opposite triangles in metres meet at two independent render vertices. */
+function oppositeFans(moved: number[] = [0, 3]): IAutoMovieMesh {
+  return {
+    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, -1, 0],
+    indices: [0, 1, 2, 3, 4, 5],
+    normals: null,
+    uvs: null,
+    physicalVertices: {
+      sources: [{ domain: "sheet", id: 4, count: 6 }],
+      vertices: [0, 1, 2, 3, 4, 5],
+    },
+    skin: {
+      influences: 1, joints: ["chassis", "mast"],
+      boneIndices: [0, 0, 0, 0, 0, 0], weights: [1, 1, 1, 1, 1, 1],
+      correctives: {
+        moved,
+        folds: [{
+          center: { x: 0, y: 0, z: 0 }, radius: { x: 0.25, y: 0.25, z: 0.25 },
+          share: 0.5, passes: 1, plateau: 0.38, from: 0.1, to: 1,
+          swings: [{
+            bone: "mast", parent: "chassis", axis: { x: 1, y: 0, z: 0 },
+            toward: { x: 0, y: 1, z: 0 },
+          }],
+        }],
+      },
+    },
+  };
+}
+
+test("separate folds follow their own triangles on indexed and expanded skins", () => {
+  const rest: IAutoMovieResolvedBone[] = ["chassis", "mast"].map((bone) => ({
+    bone, localRotation: STILL, worldRotation: STILL, worldPosition: { x: 0, y: 0, z: 0 },
+  }));
+  const turn: IAutoMovieQuaternion = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+  const posed: IAutoMovieResolvedBone[] = [rest[0]!, { ...rest[1]!, localRotation: turn, worldRotation: turn }];
+  for (const moved of [[0], [0, 3]]) {
+    const mesh: IAutoMovieMesh = oppositeFans(moved);
+    const wanted: Float64Array = new Float64Array(18);
+    wanted[0] = wanted[1] = 0.25;
+    if (moved.length === 2) wanted[9] = wanted[10] = -0.25;
+    for (const indices of [mesh.indices, null]) {
+      const surface: IAutoMovieMesh = { ...mesh, indices };
+      const { groups, offsets } = AutoMovieGeometrySkinning.prepareFoldOffsets(surface, rest);
+      assert.deepEqual([...groups], [0, 1, 2, 3, 4, 5]);
+      groups.fill(0);
+      assert.deepEqual(offsets(posed), wanted);
+      assert.deepEqual(offsets(rest), new Float64Array(18));
+      assert.deepEqual(offsets([...posed].reverse()), wanted);
+      const topology = prepareSkinFoldTopology(surface);
+      assert.deepEqual(prepareSkinOffsets(surface, rest, topology)(posed), wanted);
+      assert.deepEqual(AutoMovieGeometrySkinning.prepareSkinOffsets(surface, rest)(posed), wanted);
+      const seam: IAutoMovieMesh = {
+        ...surface,
+        physicalVertices: { ...surface.physicalVertices!, vertices: [0, 1, 2, 0, 4, 5] },
+      };
+      // Opposing fans cancel when both copies move. A fixed copy pins both.
+      for (const saved of [undefined, topology, prepareSkinFoldTopology(seam)])
+        assert.deepEqual(prepareSkinOffsets(seam, rest, saved)(posed), new Float64Array(18));
+    }
+  }
+});
+
+test("omitted fold sources weld exact rest positions while nulls use the mesh distance", () => {
+  const mesh: IAutoMovieMesh = oppositeFans();
+  const both = (): number[] => [...resolveFoldGroups(mesh)];
+  const separate: number[] = [0, 1, 2, 3, 4, 5];
+  const together: number[] = [0, 1, 2, 0, 3, 4];
+  mesh.physicalVertices!.vertices[3] = null;
+  assert.deepEqual(both(), separate);
+  mesh.physicalVertices!.vertices[0] = null;
+  mesh.positions[9] = 5e-13;
+  assert.deepEqual(both(), together);
+  delete mesh.physicalVertices;
+  assert.deepEqual(both(), separate);
+  mesh.positions[9] = -0;
+  assert.deepEqual(both(), together);
+  mesh.physicalVertices = { sources: [{ domain: "a", id: 0, count: 6 }], vertices: [0, 1, 2, 0, 4, 5] };
+  mesh.positions[9] = 5e-12;
+  assert.throws(both, /aliases stand at different points/);
+  mesh.physicalVertices.vertices[3] = 3;
+  mesh.physicalVertices.sources[0]!.domain = " ";
+  assert.throws(both, /physicalVertices/);
+  mesh.physicalVertices.sources[0]!.domain = "a";
+  assert.deepEqual(both(), separate);
+});
+
+test("one ordered source run needs one reference read per vertex and no spatial search", () => {
+  for (const count of [6, 12]) {
+    let reads: number = 0;
+    const vertices: number[] = Array.from({ length: count }, (_, i: number) => i);
+    const positions: number[] = Array<number>(3 * count).fill(0);
+    for (let i: number = 0; i < count; ++i) {
+      Object.defineProperty(vertices, i, { get(): number { ++reads; return i; } });
+      Object.defineProperty(positions, 3 * i, { get(): number { throw new Error("read an unrelated position"); } });
+    }
+    const groups: Int32Array = resolveFoldGroups({
+      positions, physicalVertices: { sources: [{ domain: "plate", id: 0, count }], vertices },
+    });
+    assert.equal(reads, count);
+    assert.deepEqual([...groups], Array.from({ length: count }, (_, i: number) => i));
+  }
 });
