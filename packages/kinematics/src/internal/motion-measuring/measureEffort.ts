@@ -173,9 +173,8 @@ export function measureEffort(
   );
   /** What a coordinate has to give alone, 0 where only rounding is left, or `null` where nothing tells it. */
   const needOf = (coordinate: number): IAutoMovieQuantity | null => {
-    if (!direct || isTied(coordinate)) return null;
+    if (!direct || isTied(coordinate) || direct.open.has(rig.coordinates[coordinate]!.link)) return null;
     const load: number = Math.abs(direct.loads[coordinate]!);
-    if (Number.isNaN(load)) return null;
     return { value: load <= slight ? 0 : load, unit: own.moved.freedoms[coordinate]!.slides ? "N" : "N*m" };
   };
   /** Tell that a coordinate states no strength, and what it had to give. */
