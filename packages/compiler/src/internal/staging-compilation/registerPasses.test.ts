@@ -23,6 +23,7 @@ import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerReco
 import { createDatabase } from "../records/createDatabase";
 import { read } from "../test/read";
 import { registerPasses } from "./registerPasses";
+import { registerSurfaces } from "./registerSurfaces";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
 const origin = { position: { x: 0, y: 0, z: 0 }, rotation: still };
@@ -457,6 +458,59 @@ describe("The recorded passes of a compilation", (): void => {
       ]);
     } finally {
       db.close();
+    }
+  });
+
+  test("a prepared body borrows its surfaces once in each active record", () => {
+    const session = open();
+    const calls: string[] = [];
+    const db = createDatabase({
+      observe({ name, type }) {
+        if (name === "stagingCompilation.lines" || name === "stagingCompilation.gaps")
+          calls.push(`${type} ${name}`);
+      },
+    });
+    try {
+      const records = AutoMovieCompilerRecording.create({ registry: db });
+      let active: IAutoMovieCompilerQueryContext | undefined;
+      const prepare = registerSurfaces(records)(() => {
+        assert.ok(active, "outside a pose");
+        return active;
+      });
+      const { staging } = openStaging(session, 30);
+      const body = prepare(staging).bodies[0]! as unknown as Required<AutoMovieKinematicsSurfacePreparing.ISurfaces>;
+      const lines = AutoMovieKinematicsSurfacePreparing.lines(staging.bodies[0]!.rig);
+      const gaps = AutoMovieKinematicsSurfacePreparing.gaps(staging.bodies[0]!.rig);
+      const solve = records.record<string, number, never, never>({
+        name: "test.surfaces",
+        compute(current) {
+          active = current;
+          try {
+            const shapes = body.lines();
+            const distances = body.gaps();
+            assert.deepEqual(shapes.map(({ link }) => link), lines.map(({ link }) => link));
+            assert.deepEqual(distances, gaps);
+            assert.equal(body.lines(), shapes);
+            assert.equal(body.gaps(), distances);
+            return { success: true, value: shapes.length };
+          } finally {
+            active = undefined;
+          }
+        },
+      });
+      assert.deepEqual(calls, []);
+      for (const key of ["left", "right", "left"]) {
+        assert.equal(read(db, (context) => solve(context, key).value), lines.length);
+        assert.throws(() => body.lines(), /outside a pose/);
+        assert.throws(() => body.gaps(), /outside a pose/);
+      }
+      const names = ["stagingCompilation.lines", "stagingCompilation.gaps"];
+      assert.deepEqual(calls, ["execute", "reuse"].flatMap((type) => names.map((name) => `${type} ${name}`)));
+      const requests = [...db.store.records.values()].filter(({ query }) => query.name === "test.surfaces");
+      assert.deepEqual(requests.map(({ lent }) => lent.map(({ query }) => query.name)), [names, names]);
+    } finally {
+      db.close();
+      session.close();
     }
   });
 

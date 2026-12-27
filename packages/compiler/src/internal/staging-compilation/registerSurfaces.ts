@@ -97,13 +97,32 @@ export function registerSurfaces(
     ...stage,
     bodies: stage.bodies.map((body) => ({
       ...body,
-      lines: askOnce(() => mappedLines(typeof context === "function" ? context() : context, body.rig).value),
-      gaps: askOnce(() => canonicalGaps(typeof context === "function" ? context() : context, body.rig).value),
+      lines: askOnce(context, (current) => mappedLines(current, body.rig).value),
+      gaps: askOnce(context, (current) => canonicalGaps(current, body.rig).value),
     })),
   });
 }
 
-function askOnce<Value>(ask: () => Value): () => Value {
-  let answer: { readonly value: Value } | null = null;
-  return () => (answer ??= { value: ask() }).value;
+/**
+ * A prepared body can pass from one pose record to the next. Each record
+ * must borrow the surfaces it uses, even when the solver keeps that body.
+ */
+function askOnce<Value extends object>(
+  context: IAutoMovieCompilerQueryContext | (() => IAutoMovieCompilerQueryContext),
+  ask: (current: IAutoMovieCompilerQueryContext) => Value,
+): () => Value {
+  if (typeof context !== "function") {
+    let answer: Value | undefined;
+    return () => answer ??= ask(context);
+  }
+  // A completed query and its frame must be releasable before the play ends.
+  let answers: WeakMap<IAutoMovieCompilerQueryContext, Value> | undefined;
+  return () => {
+    const current = context();
+    const known = answers?.get(current);
+    if (known) return known;
+    const value = ask(current);
+    (answers ??= new WeakMap()).set(current, value);
+    return value;
+  };
 }
