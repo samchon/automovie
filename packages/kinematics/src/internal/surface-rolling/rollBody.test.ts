@@ -100,7 +100,7 @@ test("rolling sections keep declaration order without consulting every relation 
   assert.ok(roller && typeof roller !== "string");
   for (const count of [32, 64]) {
     let reads = 0;
-    const leads = Array.from({ length: count }, (_, i) => ({
+    const leads = Array.from({ length: count }, (_, i): Parameters<typeof listRollSections>[0][number] => ({
       lead: { roller, round: true, shifts: false, turns: false, coordinates: [0], pivot: TRIAL_ORIGIN.position },
       get interval() { ++reads; return { start: count - i - 1, end: count - i }; },
     }));

@@ -792,7 +792,7 @@ test.each(["clear", "same side", "blocked", "failed", "warning", "missed"] as co
           kind: "missing", severity: mode === "failed" ? "error" : "warning", segments: ["bodies", 0],
           value: null, expected: "A pad", reason: "The retry has no pad.", fix: "State the pad.",
         });
-        if (mode === "failed") return { success: false, value: null, errors: [finding] };
+        if (mode === "failed") return { success: false, value: solved.value, errors: [finding] };
         if (mode === "warning") return { ...solved, warnings: [finding] };
         if (mode === "missed") {
           // Read the overlapping initial pose with no rounds to move away.

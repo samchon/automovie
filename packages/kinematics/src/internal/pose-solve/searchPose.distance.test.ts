@@ -134,7 +134,7 @@ test("a part too small to change the remainder preserves the full miss", () => {
     const problem = stateProblem(askPose(stated));
     const first = readState(problem, stated.pose);
     const ground = { ...problem.ground, get sweepPlan(): never {
-      assert.fail("a repeated target must not enter the next pose reading");
+      return assert.fail("a repeated target must not enter the next pose reading");
     } };
     const answer = followBase({ ...problem, ground }, first, 20);
     assert.equal(answer.stopped, "stalled");

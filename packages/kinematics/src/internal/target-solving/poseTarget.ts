@@ -309,8 +309,11 @@ export function poseTarget(
     // A small turn at a long link can still correct a miss at its tip. Keep
     // the base in that case only if it met the wish before the solve.
     let changed: boolean | undefined;
-    const needsChange = (): boolean => changed ??= resolved.statement.type === "relation" ||
-      !isSamePose(staging, from, last.knot.pose) || !isGoalMet(timed, pieces, number, last.near, second);
+    const needsChange = (): boolean => {
+      changed ??= resolved.statement.type === "relation" ||
+        !isSamePose(staging, from, last.knot.pose) || !isGoalMet(timed, pieces, number, last.near, second);
+      return changed;
+    };
     return may.map((one) => {
       const before = from.bodies.find(({ body }) => body === one.body);
       const after = last.knot.pose.bodies.find(({ body }) => body === one.body);

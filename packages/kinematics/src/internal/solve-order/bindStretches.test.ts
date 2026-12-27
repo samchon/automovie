@@ -59,30 +59,56 @@ test("other seconds ask nothing of the rigs again, and another form of the stagi
       } } };
     }),
   };
-  const reads: IProps["reads"] = readsOf(plain);
+  // Numbering now reads the rigs while preparing the statement reads.
+  const prepared = readsOf(declared);
+  assert.ok(count > 0);
+  let preparations = 0;
+  const reads: IProps["reads"] = {
+    ...prepared,
+    get ties() {
+      ++preparations;
+      return prepared.ties;
+    },
+  };
   const order = bindStretches();
   // The cut into phases reads the rigs as well, so every question is written before the reads are counted.
   const asked: IProps = askAt(declared, reads, 1);
   const others: readonly number[] = [1.5, 2, 1];
   const later: readonly IProps[] = others.map((passes) => askAt(declared, reads, passes));
   count = 0;
+  preparations = 0;
   const first = acceptStaged(order(asked));
-  assert.ok(count > 0);
-  count = 0;
+  assert.equal(count, 0);
+  assert.equal(preparations, 1);
+  preparations = 0;
   const kept = later.map((props) => acceptStaged(order(props)));
   assert.equal(count, 0);
-  assert.deepEqual(kept, others.map((passes) => acceptStaged(AutoMovieKinematicsStretchOrder.order(askAt(plain, reads, passes)))));
+  assert.equal(preparations, 0);
+  assert.deepEqual(kept, others.map((passes) => acceptStaged(AutoMovieKinematicsStretchOrder.order(askAt(plain, prepared, passes)))));
   assert.deepEqual(kept.at(-1), first);
 
   // Without the one that takes it, the load waits for the giver alone.
   const bends: number = plain.statements.findIndex(({ address }) => address.path.at(-1) === "bends");
   const taken: number = plain.statements.findIndex(({ address }) => address.path.at(-1) === "taker-holds");
   const silent: IAutoMovieResolvedStaging = silenceStatements(declared, new Set([bends, taken]));
-  const alone = acceptStaged(order(askAt(silent, readsOf(silenceStatements(plain, new Set([bends, taken]))), 1)));
+  const changed = readsOf(silenceStatements(plain, new Set([bends, taken])));
+  const separate = askAt(silent, {
+    ...changed,
+    get ties() {
+      ++preparations;
+      return changed.ties;
+    },
+  }, 1);
+  count = 0;
+  preparations = 0;
+  const alone = acceptStaged(order(separate));
+  assert.equal(count, 0);
+  assert.equal(preparations, 1);
   assert.notDeepEqual(alone, first);
   // The first form is still at hand.
-  count = 0;
+  preparations = 0;
   assert.deepEqual(acceptStaged(order(asked)), first);
+  assert.equal(preparations, 0);
   assert.equal(count, 0);
 });
 
