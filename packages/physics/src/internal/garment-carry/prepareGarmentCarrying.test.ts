@@ -563,8 +563,11 @@ describe("garment carrying", () => {
       };
       const after = compare(worn);
       const before = compare(carried);
-      const detail = JSON.stringify({ apart, before, after }, (_, v) =>
-        typeof v === "number" && !Number.isFinite(v) ? String(v) : v);
+      const describePose = ({ peak, coordinate, poses }: ReturnType<typeof compare>) =>
+        `peak ${peak} m at coordinate ${coordinate}, ` + poses.map(({ minimum, maximum, other, along }, i) =>
+          `${i ? "paired" : "alone"} ${minimum} to ${maximum} m, neighbour ${other} m, turn cosine ${along}`,
+        ).join(", ");
+      const detail = `Spacing ${apart} m. Before settling ${describePose(before)}. After settling ${describePose(after)}.`;
       for (const [i, value] of near!.entries())
         assert.ok(Math.abs(value - alone![i]!) < 1e-4, `${i}: ${value - alone![i]!} ${detail}`);
       for (const { minimum, maximum, along } of after.poses) {
