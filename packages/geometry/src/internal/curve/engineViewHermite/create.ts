@@ -23,7 +23,7 @@ export function create(
   const first: number[] = [];
   const second: number[] = [];
   // Own subtraction can overflow binary64 on wide representable spans.
-  if (n < 2 || !(span > 0) || !Number.isFinite(span))
+  if (n < 2 || span <= 0 || span === Infinity)
     return refuseGeometry("surface", "normalized source jets need a positive whole parameter span");
   if (
     range !== undefined &&
