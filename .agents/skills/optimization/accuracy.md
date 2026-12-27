@@ -9,4 +9,5 @@
 
 ## Approximate
 
-- Add a key to a curve only where it misses the tolerance, and start a new curve at each jump. Check the limits on the finished curve.
+- Fit a simpler function on each piece of a curve or interpolation table. Split at each jump, event and change of contact. Preserve both one-sided values and rates, event order and cancellations.
+- Add a key inside a piece only where it misses the tolerance. Check the error, extrema and limits on the finished approximation.

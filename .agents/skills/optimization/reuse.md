@@ -2,11 +2,11 @@
 
 ## Decide
 
-- Pass a result directly where one caller reaches all its consumers.
+- Lend frozen data to readers for as long as it stays valid. Give a writer its own copy and copy any buffer another owner can change before storing it.
 - Build call-scoped or request-scoped O(1) index maps and prepared query objects once for the life of a call or preparation, then discard them when it ends, instead of repeating linear scans.
-- Store it only if equal inputs return and the calculation costs more than the key, comparison and copy.
+- Store a result only if equal inputs recur and the calculation costs more than the key, comparison and copy.
 - Never add a cache to hide repeated preparation or work that belongs in an earlier stage; hoist that preparation instead.
-- Keep a store across requests only in the `@automovie/compiler` session, with one owner, a release and a size limit no smaller than the number of inputs that alternate.
+- Keep a store across requests only in the `@automovie/compiler` session, with one owner and a release. Derive its capacity from the inputs that alternate and hold at least that many.
 - Never store in a module-level cache, a `WeakMap`, a property of an input or a cache passed as a parameter.
 - Keep a scratch buffer across calls only if no call reads what another left, no reference escapes and a nested call gets its own.
 
@@ -18,7 +18,7 @@
 ## Change an input
 
 - Recompute a dependent result only when it is requested. When the new one equals the old, findings included, keep what was derived from it.
-- Copy a buffer that another owner can change before you store it. Give a reader that changes a stored value its own copy.
+- Track a curve by the pieces between adjacent knots. Rebuild only pieces that read a changed input, including either neighbor that uses a changed endpoint or rate.
 - Replace a stored result only with a complete one whose inputs are still current. An edit that gives no result leaves the stored one in place.
 
 ## Test
@@ -30,5 +30,6 @@
 ## Tables
 
 - Generate a table with a program from its source calculation, and keep both in the table's package.
+- Measure generation, regeneration, retained bytes, memory accesses, lookups and misses over real requests. Test the valid range, its boundaries and each failure condition under the [approximation rules](accuracy.md#approximate).
 - Outside the table's range, use the source calculation or give the nearest value with a finding.
 - A table of measured values names its source, conditions and range. A table with neither a calculation nor a source is hardcoding.

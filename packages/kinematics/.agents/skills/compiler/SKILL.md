@@ -9,7 +9,8 @@ To test a pass for generality, add an operation or bind a declaration, read [Dec
 
 ## Track the reads
 
-- After an edit or a correction, play again only the bodies that changed, what hangs on them and the changed interval, up to the keys on both sides of it. Keep the other curves.
+- After an edit or correction, play only the [affected pieces](../../../../../.agents/skills/optimization/reuse.md#change-an-input) of changed bodies and their dependents, including links through holders, supports and partners. Keep the other curves.
+- [Share a pose](../../../../../.agents/skills/optimization/work.md#demand) across probes of the same body and motion at the same second and side of a cut. Include the carrier, corrections and requested rates in that decision.
 - A [valid miss](../../../../interface/.agents/skills/findings/SKILL.md#verdicts) skips the reads that only a hit needs.
 
 ## Agree on a clock

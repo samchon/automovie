@@ -1,18 +1,24 @@
 # Solve and search
 
+## Simplify
+
+- Prepare common coefficients once. Use analytic derivatives where they replace finite differences at lower cost.
+- Try a simpler formula or a recurrence for successive terms. Check accumulated error against the [tolerance](#tolerance).
+
 ## Search
 
 - Fix every value the request prescribes, and search only the freedom that remains.
 - Compute the ranges the limits allow before you search. An empty range proves a request infeasible only if each limit's range holds every value that limit allows.
 - Choose a branch, such as the side an elbow bends to, once for all the keys it serves.
 - Prune or stream combinatorial search spaces lazily with certified outward-rounded bounds; skip a candidate untested only when a bound proves that it fails or loses.
-- Start from a closed-form estimate, or during preparation from the previous key. Never start from the last call's result, because equal inputs would then give different results.
+- Start from a closed-form estimate or, within one preparation, from the previous key. Never start from the last call's result, because equal inputs would then give different results.
 - Put limits inside the solve. Never clamp a solution afterwards.
 
 ## Linear systems
 
+- Use linear programming for a linear objective under linear constraints. Within one preparation, start the next program from the previous basis only if it remains valid and preserves the choice among ties.
 - Split independent or block-diagonal subsystems by connected components and solve each block at its own size instead of assembling one coupled matrix.
-- Reuse one prepared symbolic or numeric factorization across repeated solves with the same sparsity pattern or matrix, and solve multiple right-hand sides together against one factorization.
+- Share the matrix across right-hand sides and solve them together. Reuse the symbolic factorization while the sparsity pattern holds and the numeric factorization while the matrix stays the same.
 
 ## Tolerance
 
