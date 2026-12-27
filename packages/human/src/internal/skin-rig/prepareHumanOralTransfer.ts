@@ -74,7 +74,7 @@ export function prepareHumanOralTransfer(
     const v: number = positions[3 * c + 1]! - positions[3 * a + 1]!;
     const w: number = positions[3 * c + 2]! - positions[3 * a + 2]!;
     // Six times the barycentric area. The common factor cancels.
-    const mass: number = Math.hypot(
+    const mass: number = AutoMovieGeometryMath.hypot(
       y * w - z * v,
       z * u - x * w,
       x * v - y * u,

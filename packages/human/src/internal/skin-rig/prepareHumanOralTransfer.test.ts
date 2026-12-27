@@ -1,9 +1,11 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { nclose } from "@automovie/config";
 
+import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { HUMAN_TEST_FACES } from "../test/skin-rig/HUMAN_TEST_FACES";
 import type { IHumanOralTransfer } from "./IHumanOralTransfer";
 import { prepareHumanOralTransfer } from "./prepareHumanOralTransfer";
@@ -67,7 +69,7 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanOralTransfer on a %
   test("a turn of the whole patch with the jaw passes unchanged", (): void => {
     const input = create(mouth);
     input.jawWeights.fill(1);
-    const [cos, sin] = [Math.cos(0.2), Math.sin(0.2)];
+    const [cos, sin] = [AutoMovieGeometryMath.cos(0.2), AutoMovieGeometryMath.sin(0.2)];
     const [px, py]: AutoMovieVector3Tuple = input.pivot;
     const turn = (p: readonly number[], out: number[]): void => {
       const [x, y] = [p[0]! - px, p[1]! - py];
@@ -116,4 +118,34 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanOralTransfer on a %
     const shift: Float64Array = pull(other, wide.positions.length);
     expected.forEach((value, i): void => assert.ok(nclose(shift[i]!, value, 1e-12)));
   });
+});
+
+test("opening and closing use the same material neighbours", (): void => {
+  const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace(1);
+  const x: number = mouth.vestibule.x / 1000;
+  const y: number = mouth.stomion / 1000;
+  const h: number = 0.002;
+  function transfer(reverse: boolean): Float64Array {
+    const positions: number[] = [];
+    const moves: number[] = [];
+    for (const side of [-1, 1])
+      for (const [u, v] of [[0, -h], [0, h], [h, 0]] as const) {
+        positions.push(x + u, y + side * (reverse ? h : 0), v);
+        moves.push(0, (reverse ? -side : side) * h, 0);
+      }
+    const opening: Float64Array = Float64Array.from(moves);
+    const fit: ReturnType<typeof prepareHumanOralTransfer> = prepareHumanOralTransfer({
+      positions, indices: [0, 1, 2, 3, 5, 4], mouth, opening, pivot: [x, y, 0],
+      jawWeights: new Float64Array(6), lining: new Uint8Array(6), attached: new Uint8Array(6),
+    });
+    assert.ok(fit);
+    fit.apply(opening, (p: readonly number[], out: number[]): void => {
+      for (let a: number = 0; a < 3; ++a) out[a] = p[a]!;
+    });
+    return opening;
+  }
+  const forward: Float64Array = transfer(false);
+  const backward: Float64Array = transfer(true);
+  for (let k: number = 0; k < forward.length; ++k)
+    assert.ok(Math.abs(forward[k]! + backward[k]!) < 1e-12);
 });

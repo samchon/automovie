@@ -13,6 +13,11 @@ describe("AutoMovieHumanJawPose", (): void => {
   }).metric;
 
   test("converts an opening and a distance to flexion and back", (): void => {
+    // A chord as long as its radius completes an equilateral triangle.
+    const circle = { ...jaw, travel: 70, reach: 50, flexionLimit: 90 };
+    const opened = AutoMovieHumanJawPose.read({ jaw: circle }, { opening: 50 });
+    assert.ok(Math.abs(opened.flexion - 60) < 1e-9);
+    assert.ok(Math.abs(AutoMovieHumanJawPose.opening({ jaw: circle }, 60) - 50) < 1e-9);
     for (const share of [0, 0.1, 0.5, 0.9, 1]) {
       const opening: number = share * jaw.travel;
       const { flexion } = AutoMovieHumanJawPose.read({ jaw }, { opening });
@@ -37,9 +42,9 @@ describe("AutoMovieHumanJawPose", (): void => {
 
   test("takes the nearest place for motions that end short and names each", (): void => {
     const far: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(
-      { jaw }, { opening: -3, protrusion: 9, lateralExcursion: NaN },
+      { jaw }, { opening: -3, protrusion: 9, lateralExcursion: 13 },
     );
-    assert.deepEqual([far.flexion, far.jawForward, far.jawLeft, far.jawRight], [0, 1, 0, 0]);
+    assert.deepEqual([far.flexion, far.jawForward, far.jawLeft, far.jawRight], [0, 1, 1, 0]);
     assert.equal(far.diagnostics?.length, 3);
     const wide: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.readSeparation({ jaw }, 90);
     assert.equal(wide.flexion, jaw.flexionLimit);

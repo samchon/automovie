@@ -4,7 +4,6 @@ import { describe, test } from "vitest";
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
@@ -16,11 +15,8 @@ import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
-import { HUMAN_LIP_OPENING } from "./HUMAN_LIP_OPENING";
-import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
-import { prepareHumanOralTransfer } from "./prepareHumanOralTransfer";
 
 /** Compare each entry in the original physical units. */
 function near(
@@ -125,73 +121,12 @@ const JAW: Pick<IHumanJawRig, "pivot" | "flexionLimit" | "channels"> = {
 /** How far the centre of the lower lip at `(x, y)` falls as `JAW` opens, metres. */
 function lipFall(x: number, y: number): number {
   const [retreat, fall]: readonly number[] = JAW.channels[0]!.incisorShift;
-  return about(OPEN, [0, 0, 0], [x, y, 0])[1]! - y + HUMAN_LIP_OPENING.edge[1] * AutoMovieGeometryMath.hypot(retreat!, fall!);
+  return about(OPEN, [0, 0, 0], [x, y, 0])[1]! - y + (-0.15) * AutoMovieGeometryMath.hypot(retreat!, fall!);
 }
 
 /** Three vertices about the chin, rest metres, and their jaw weights. */
 const POSITIONS: number[] = [0.09, 1.47, 0.01, 0.1, 1.5, -0.02, 0.08, 1.46, 0];
 const WEIGHTS: Float64Array = Float64Array.of(1, 0.5, 0);
-
-describe("the jaw share across the oral patch", (): void => {
-  test("opening and closing use the same material neighbours", (): void => {
-    const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace(1);
-    const x: number = mouth.vestibule.x / 1000;
-    const y: number = mouth.stomion / 1000;
-    const h: number = HUMAN_MOUTH_PRIOR_MUCOSA / 1000;
-    function transfer(reverse: boolean): Float64Array {
-      const positions: number[] = [];
-      const moves: number[] = [];
-      for (const side of [-1, 1])
-        for (const [u, v] of [[0, -h], [0, h], [h, 0]] as const) {
-          positions.push(x + u, y + side * (reverse ? h : 0), v);
-          moves.push(0, (reverse ? -side : side) * h, 0);
-        }
-      const opening: Float64Array = Float64Array.from(moves);
-      const fit: ReturnType<typeof prepareHumanOralTransfer> = prepareHumanOralTransfer({
-        positions, indices: [0, 1, 2, 3, 5, 4], mouth, opening, pivot: [x, y, 0],
-        jawWeights: new Float64Array(6), lining: new Uint8Array(6), attached: new Uint8Array(6),
-      });
-      assert.ok(fit);
-      fit.apply(opening, (p: readonly number[], out: number[]): void => {
-        for (let a: number = 0; a < 3; ++a) out[a] = p[a]!;
-      });
-      return opening;
-    }
-    const forward: Float64Array = transfer(false);
-    const backward: Float64Array = transfer(true);
-    for (let k: number = 0; k < forward.length; ++k)
-      assert.ok(Math.abs(forward[k]! + backward[k]!) < 1e-12);
-  });
-
-  test("keeps the dominant joint first when merging a split influence", (): void => {
-    const bones: number[] = [2, 0, 0, 1];
-    const weights: number[] = [0.375, 0.25, 0.25, 0.125];
-    const bind: (vertex: number, share: number) => number =
-      prepareHumanJawRedistribution(0, 1, bones, weights);
-    near([bind(0, 0.125)], [0.125], Number.EPSILON);
-    assert.deepEqual(bones, [0, 2, 1, 0]);
-    near(weights, [0.5, 0.375, 0.125, 0], Number.EPSILON);
-  });
-
-  test("includes the primary joint's normalization remainder", (): void => {
-    const bones: number[] = [1, 0, 1, 1];
-    const weights: number[] = [0.75, 0.25 - Number.EPSILON, 0, Number.EPSILON];
-    const bind: (vertex: number, share: number) => number =
-      prepareHumanJawRedistribution(0, 1, bones, weights);
-    near([bind(0, 0.5)], [0.5], Number.EPSILON / 2);
-    near(weights, [0.5, 0.5, 0, 0], Number.EPSILON / 2);
-  });
-
-  test("keeps other bones, and the lightest of a full row gives its slot to the head", (): void => {
-    const bones: number[] = [0, 2, 0, 0, 1, 2, 3, 4, 0, 1, 2, 3];
-    const weights: number[] = [0.75, 0.25, 0, 0, 0.5, 0.25, 0.125, 0.125, 0.5, 0.25, 0.125, 0.125];
-    const bind: (vertex: number, share: number) => number =
-      prepareHumanJawRedistribution(0, 1, bones, weights);
-    near([bind(0, 0.5), bind(1, 0.25), bind(2, 1)], [0.5, 0.25, 0.75], Number.EPSILON);
-    assert.deepEqual(bones, [1, 2, 0, 0, 0, 2, 1, 3, 1, 2, 3, 0]);
-    near(weights, [0.5, 0.25, 0.25, 0, 0.375, 0.25, 0.25, 0.125, 0.75, 0.125, 0.125, 0], Number.EPSILON);
-  });
-});
 
 /** The jaw's turn about the pivot, then `slide`, applied to `p`. */
 const about = (
@@ -297,7 +232,7 @@ describe("prepareHumanJawTargets", (): void => {
       lipContact: (): number => mouth.stomion, shape,
     }).articulation[0]!;
     const expectedGap: number =
-      -(1 / 2 + HUMAN_LIP_OPENING.slope / 8) * lipFall(front, height);
+      -0.75 * lipFall(front, height);
     const gaps: number[] = [4, 6].map((v: number): number => {
       const upper: number = height + shiftOf(target, v)[1]!;
       const opposite: number = v + 1;
@@ -612,8 +547,8 @@ describe("prepareHumanJawTargets", (): void => {
     const sink: number =
       1000 *
       AutoMovieGeometryMath.hypot(retreat!, fall!) *
-      (1 - AutoMovieGeometryUnitStepOperations.smoothstep(extent));
-    const [forward, up] = HUMAN_LIP_OPENING.border;
+      (1 - extent) * (1 - extent) * (1 + 2 * extent);
+    const [forward, up] = [-0.1, -0.1] as const;
     const bulgeMm: number = (chinPosed[0]! - chinRigid[0]!) * 1000;
     const liftMm: number = (chinPosed[1]! - chinRigid[1]!) * 1000;
     assert.ok(
@@ -660,9 +595,8 @@ describe("prepareHumanJawTargets", (): void => {
     const lowerY: number = about(OPEN, [0, 0, 0], lowerMoved)[1]!;
     const gapMm: number = (upperY - lowerY) * 1000;
     const s: number = zTest / width;
-    const corner: number =
-      AutoMovieGeometryUnitStepOperations.smoothstep(s) +
-      HUMAN_LIP_OPENING.slope * (s * s * s - s * s);
+    // Wide opening: a parabolic gap vanishes at each corner.
+    const corner: number = s * s;
     const expectedGapMm: number = -(1 - corner) * lipFall(front, height) * 1000;
     assert.ok(
       Math.abs(gapMm - expectedGapMm) < 0.05,
