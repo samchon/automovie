@@ -4,19 +4,16 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { holdsAt } from "../staged-motion/holdsAt";
 import type { IForceContact } from "./IForceContact";
 import type { IForceSystem } from "./IForceSystem";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
-import type { IMovedBody } from "./IMovedBody";
 import type { IWeighedBody } from "./IWeighedBody";
 import { anchorFrame } from "./anchorFrame";
 import { nameStatement } from "./nameStatement";
 import { openMeasure } from "./openMeasure";
 import type { prepareBearingMeasure } from "./prepareBearingMeasure";
-import { weighBody } from "./weighBody";
 
 /**
  * Gather a body with every other one that relations join to it, up to those that never
@@ -26,12 +23,11 @@ import { weighBody } from "./weighBody";
  * both, in opposite directions.
  */
 export function gatherForces(
-  { motion, pieces, schedule, staging }: IMeasureContext,
-  read: (body: number) => IMovedBody,
+  { motion, schedule, staging }: IMeasureContext,
   second: number,
   side: AutoMovieCompilerSide,
   body: number,
-  measure?: ReturnType<typeof prepareBearingMeasure>,
+  measure: ReturnType<typeof prepareBearingMeasure>,
 ): IForceSystem | IMeasureOpen {
   const open = (missing: string): IMeasureOpen => ({
     type: "open",
@@ -64,31 +60,17 @@ export function gatherForces(
         numbers.push(other);
     }
 
+  const { weigh } = measure.at(second, side);
   const members: IWeighedBody[] = [];
   for (const number of numbers) {
-    const weighed: IWeighedBody | string = weighBody(
-      number,
-      staging.bodies[number]!,
-      read(number),
-      staging.staging.gravity,
-    );
+    const weighed: IWeighedBody | string = weigh(number);
     if (typeof weighed === "string") return open(weighed);
     members.push(weighed);
   }
   const contacts: IForceContact[] = [];
   const seen: Set<number> = new Set();
   for (const [member, number] of numbers.entries()) {
-    const found = measure
-      ? measure.contactsAt(phase, number, second)
-      : AutoMovieKinematicsContactReading.read({
-          staging,
-          schedule,
-          pieces,
-          bodies: Int32Array.of(number),
-          phase,
-          second,
-          slips: false,
-        });
+    const found = measure.contactsAt(phase, number, second);
     if (!found.success) return openMeasure(found);
     for (const { at: contact } of found.value) {
       if (seen.has(contact.relation)) continue;

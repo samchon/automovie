@@ -51,7 +51,26 @@ export function prepareBearingMeasure(
   const { gravity } = staging.staging;
   const phaseReaders: Map<string, IPhaseContactReader> = new Map();
   const nonSlipPhaseReaders: Map<string, IPhaseContactReader> = new Map();
-  const solver = prepareBoundedFeasibility();
+  let solver: ReturnType<typeof prepareBoundedFeasibility> | undefined;
+  let current: IInstant | undefined;
+
+  // Joint effort and contact balance both need the very same link accelerations.
+  // Only this instant holds onto the links. Earlier readings keep their answers alone.
+  function at(second: number, side: AutoMovieCompilerSide): IInstant {
+    if (current && Object.is(current.second, second) && current.side === side) return current;
+    const read = moveBodies(motion, second, side);
+    const known: Map<number, IWeighedBody | string> = new Map();
+    const weigh = (body: number): IWeighedBody | string => {
+      let found: IWeighedBody | string | undefined = known.get(body);
+      if (found === undefined) {
+        found = weighBody(body, staging.bodies[body]!, read(body), gravity);
+        known.set(body, found);
+      }
+      return found;
+    };
+    current = { second, side, read, weigh };
+    return current;
+  }
   let lastBearing: {
     readonly contacts: readonly AutoMovieKinematicsMassSupport.IContact[];
     readonly resolution: number;
@@ -116,19 +135,10 @@ export function prepareBearingMeasure(
     const contacts = reader.readInstant(second);
     if (!contacts.success) return openMeasure(contacts);
 
-    const links: (body: number) => IMovedBody = moveBodies(
-      motion,
-      second,
-      side,
-    );
+    const { weigh } = at(second, side);
     const weighed: IWeighedBody[] = [];
     for (const body of group) {
-      const one: IWeighedBody | string = weighBody(
-        body,
-        staging.bodies[body]!,
-        links(body),
-        gravity,
-      );
+      const one: IWeighedBody | string = weigh(body);
       if (typeof one === "string") return open(one);
       weighed.push(one);
     }
@@ -205,7 +215,7 @@ export function prepareBearingMeasure(
     const props: AutoMovieKinematicsMassSupport.IProps = supportOf(sample, resolution, true);
     const answer = (loads: IBearing["loads"]): IBearing => ({ bodies: sample.group, contacts: sample.placed, loads });
     if (asksSupport(sample)) {
-      const support = measureMassSupport(props, solver.search);
+      const support = measureMassSupport(props, (solver ??= prepareBoundedFeasibility()).search);
       return support.success ? answer(support.value.loads) : openMeasure(support);
     }
     const kept: IAutoMovieStagingResult<number> = readReserve(sample, resolution, false);
@@ -229,7 +239,7 @@ export function prepareBearingMeasure(
     );
     if ("type" in sample) return sample;
     if (asksSupport(sample)) {
-      const support = measureMassSupport(supportOf(sample, resolution, false), solver.search);
+      const support = measureMassSupport(supportOf(sample, resolution, false), (solver ??= prepareBoundedFeasibility()).search);
       return support.success ? support.value.reserve : openMeasure(support);
     }
     const found: IAutoMovieStagingResult<number> = readReserve(sample, resolution, exact);
@@ -249,7 +259,7 @@ export function prepareBearingMeasure(
     ) {
       reader = lastBearing.reader;
     } else {
-      reader = prepareBearingReader(placed, gravity, resolution, solver);
+      reader = prepareBearingReader(placed, gravity, resolution, solver ??= prepareBoundedFeasibility());
       lastBearing = { contacts: placed, resolution, reader };
     }
     return reader.read(
@@ -280,7 +290,7 @@ export function prepareBearingMeasure(
     return reader.readAt(second);
   }
 
-  return { bearing, reserve, contactsAt };
+  return { at, bearing, reserve, contactsAt };
 }
 
 interface ISampleInput {
@@ -292,7 +302,16 @@ interface ISampleInput {
   readonly acceleration: IAutoMovieVector3;
 }
 
+/** Motion and required forces of each body at one instant. */
+interface IInstant {
+  readonly second: number;
+  readonly side: AutoMovieCompilerSide;
+  readonly read: (body: number) => IMovedBody;
+  readonly weigh: (body: number) => IWeighedBody | string;
+}
+
 interface IBearingMeasure {
+  readonly at: (second: number, side: AutoMovieCompilerSide) => IInstant;
   readonly bearing: (
     bodies: Iterable<number>,
     second: number,

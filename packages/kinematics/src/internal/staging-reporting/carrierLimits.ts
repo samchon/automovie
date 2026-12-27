@@ -8,6 +8,7 @@ import type {
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import type { ITrack } from "../motion-measuring/ITrack";
+import type { prepareBearingMeasure } from "../motion-measuring/prepareBearingMeasure";
 import { prepareTrack } from "../motion-measuring/prepareTrack";
 import { sourceMeasure } from "../motion-measuring/sourceMeasure";
 import { sourcePower } from "../motion-measuring/sourcePower";
@@ -50,11 +51,13 @@ interface IBorne {
  *
  * @param stated Seconds in which the author stated what a meeting does, so that forces are not
  * asked.
+ * @param measure Reads what the contacts bear.
  */
 export function carrierLimits(
   { context, masses }: IReportBasis,
   number: number,
   stated: readonly IAutoMovieMotionInterval[],
+  measure?: ReturnType<typeof prepareBearingMeasure>,
 ): readonly IAskedLimit[] {
   const { motion, staging } = context;
   const { rig } = staging.bodies[number]!;
@@ -135,7 +138,7 @@ export function carrierLimits(
       ...ask("roll", roll, "deg/s", [-1, 1], travel("roll")),
       ...(power === undefined
         ? []
-        : [{ ...askLimit(own.link, "power", power, "W", (interval) => [askWithin(sourcePower(context, number, interval), -Infinity, power, 0, READ * power)]), without: stated }]),
+        : [{ ...askLimit(own.link, "power", power, "W", (interval) => [askWithin(sourcePower(context, number, interval, measure), -Infinity, power, 0, READ * power)]), without: stated }]),
     ];
   });
 }

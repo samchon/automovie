@@ -7,6 +7,8 @@ import type {
 
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { cutSeconds } from "../least-work/cutSeconds";
+import { keepBearings } from "../motion-measuring/keepBearings";
+import { prepareBearingMeasure } from "../motion-measuring/prepareBearingMeasure";
 import type { IAskedLimit } from "./IAskedLimit";
 import type { IReportBasis } from "./IReportBasis";
 import { answerSources } from "./answerSources";
@@ -55,6 +57,8 @@ export function reportLimits(
       answer: { interval, part: null, outcome: { type: "nearest", remains, against }, worst },
     })),
   ];
+  // The limits of all bodies ask at the same seconds what the same contacts bear.
+  const measure: ReturnType<typeof keepBearings> = keepBearings(prepareBearingMeasure(context));
   return motion.bodies.flatMap((body, number) => {
     const times: readonly IAutoMovieMotionInterval[] = clipTimes(body.exists, motion.interval);
     const stated: readonly IAutoMovieMotionInterval[] = meetings.filter((
@@ -62,12 +66,15 @@ export function reportLimits(
     ) => bodies.has(number)).map((
       { interval },
     ) => interval);
+    // Strengths weigh the links for the contact solve. Sites then need only the resulting forces.
+    const loads: readonly IAskedLimit[] = loadLimits(context, number, stated, effort, measure);
     const asked: readonly IAskedLimit[] = [
       ...coordinateLimits(context, number),
       ...ballLimits(context, number),
       ...couplingLimits(context, number),
-      ...carrierLimits(basis, number, stated),
-      ...loadLimits(context, number, stated, effort),
+      ...carrierLimits(basis, number, stated, measure),
+      ...loads.filter(({ field }) => field === "strength"),
+      ...loads.filter(({ field }) => field !== "strength"),
     ];
     const read: readonly IAutoMovieStagingReportLimit[] = asked.flatMap((
       { any, ask, cuts, direction, field, kept, limit, part, without },

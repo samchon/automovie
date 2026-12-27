@@ -34,12 +34,15 @@ import { sourceOpen } from "./sourceOpen";
  *
  * It is what the contacts have to give for the played movement, so it is read from that movement
  * at the seconds that are asked, and nothing bounds it between two of them.
+ *
+ * @param measure Reads what the contacts bear.
  */
 export function sourceLoad(
   context: IMeasureContext,
   statement: number,
   part: "normal" | "across",
   interval: IAutoMovieMotionInterval,
+  measure: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(context),
 ): IMeasureSource {
   const resolved: IAutoMovieResolvedStatement | undefined = context.staging.statements[statement];
   if (resolved?.statement.type !== "relation" || resolved.frames.length < 2)
@@ -51,7 +54,6 @@ export function sourceLoad(
   if (!relation)
     return sourceOpen("N", `relation ${nameStatement(resolved.address)}`);
   const player: IFramePlayer = prepareFramePlayer(context, [relation.a]);
-  const measure = prepareBearingMeasure(context);
   const { address, frames } = resolved;
   const [aBodies, bBodies]: readonly [readonly number[], readonly number[]] = [
     frameBodies(frames[0]!).filter((body) => !context.staging.bodies[body]!.fixed),

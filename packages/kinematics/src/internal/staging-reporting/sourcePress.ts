@@ -7,6 +7,7 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import { instantRange } from "../motion-measuring/instantRange";
 import { nameStatement } from "../motion-measuring/nameStatement";
+import type { prepareBearingMeasure } from "../motion-measuring/prepareBearingMeasure";
 import { sampleSeen } from "../motion-measuring/sampleSeen";
 import { sourceLoad } from "../motion-measuring/sourceLoad";
 import { sourceOpen } from "../motion-measuring/sourceOpen";
@@ -17,11 +18,14 @@ import { holdsAt } from "../staged-motion/holdsAt";
  *
  * Each force stands along the normal of its relation. While no relation holds the site nothing
  * presses.
+ *
+ * @param measure Reads what the contacts bear.
  */
 export function sourcePress(
   context: IMeasureContext,
   relations: readonly IAutoMovieStagedRelation[],
   interval: IAutoMovieMotionInterval,
+  measure?: ReturnType<typeof prepareBearingMeasure>,
 ): IMeasureSource {
   const loads: readonly {
     readonly during: IAutoMovieMotionInterval;
@@ -32,7 +36,7 @@ export function sourcePress(
     return {
       during,
       source: resolved?.statement.type === "relation" && resolved.frames.length >= 2
-        ? sourceLoad(context, index, "normal", interval)
+        ? sourceLoad(context, index, "normal", interval, measure)
         : {
             ...sourceOpen("N", `staging relation ${nameStatement(statement)}`),
             cuts: [during.start, during.end],
