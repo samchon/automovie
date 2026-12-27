@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
+import { groupPieces } from "../piece-joining/groupPieces";
 import { CurveList } from "./CurveList";
 import type { IJoinedCoordinates } from "./IJoinedCoordinates";
 import type { IWritingBase } from "./IWritingBase";
@@ -51,11 +52,12 @@ export function writeCurves(
   );
   const { cover, join, relations: prepared, spans }: IWritingBase = base ?? prepareWriting(staging, schedule, end);
   const { numbers } = prepared;
+  const grouped = groupPieces(pieces);
   const entries: readonly (readonly IAutoMovieResolvedPieces[])[] = spans.map(
     (_, body) =>
       cover(
         body,
-        pieces.filter((one) => one.body === body).sort(
+        (grouped.get(body) ?? []).sort(
           (a, b) => a.interval.start - b.interval.start,
         ),
         report,
@@ -81,8 +83,13 @@ export function writeCurves(
       still,
     };
   };
+  const starts = new Map<number, AutoMovieKinematicsMotionWriting.IStart>();
+  for (const own of props.starts ?? []) {
+    const { body } = own;
+    if (!starts.has(body)) starts.set(body, own);
+  }
   const startOf = (number: number): Pick<IAutoMovieStagedBody, "start"> => {
-    const own = props.starts?.find(({ body }) => body === number);
+    const own = starts.get(number);
     return own === undefined ? {} : { start: { root: own.root, values: own.values } };
   };
   const { bodies, holdings }: ReturnType<typeof openRings> = openRings(

@@ -24,6 +24,32 @@ describe("A movement with the fewest numbers", (): void => {
   const curve = (times: readonly number[], rows: readonly (readonly number[])[]): IAutoMovieStagedCurve =>
     ({ kind: "scalar", width: 1, times: Float64Array.from(times), coefficients: Float64Array.from(rows.flat()) });
 
+  test("the demands of four bodies are read once across eight pieces", (): void => {
+    const pieces = Array.from({ length: 8 }, (_, body) => ({
+      body, holder: -1, interval: { start: 0, end: 1 }, place: null, attitude: null,
+      coordinates: [curve([0, 1], [[body, 1, 0, 0]])], still: new Float64Array(1),
+    }));
+    let visited = 0;
+    const demand: AutoMovieKinematicsMotionDemand.IDemand = {
+      statements: new Int32Array(), unread: new Int32Array(),
+      unknowns: [0, 2, 4, 6].map((body) => ({
+        from: 0, to: 1, unknown: {
+          get body() {
+            ++visited;
+            return body;
+          },
+          root: false, coordinates: Int32Array.of(0),
+        },
+      })),
+    };
+    const folded = acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces, corrections: [], demand, tolerance }));
+    assert.equal(visited, 4);
+    for (const [i, piece] of folded.entries()) {
+      if (i % 2 === 0) assert.equal(piece, pieces[i]);
+      else assert.deepEqual(piece.coordinates, [null]);
+    }
+  });
+
   test("a correction is added and every value is the sum", (): void => {
     const { pieces } = raiseBoom(60);
     const body = pieces[1];
@@ -39,6 +65,28 @@ describe("A movement with the fewest numbers", (): void => {
       const added: number = second < 2 || second > 4 ? 0 : (evaluateStagedCurve(bump, second)[0] ?? 0);
       const expected: number = (evaluateStagedCurve(body.coordinates[1], second)[0] ?? 0) + added;
       assert.ok(Math.abs((evaluateStagedCurve(after, second)[0] ?? 0) - expected) < 1e-9);
+    }
+  });
+
+  test("disjoint corrections in reverse order read only their own piece and preserve both neighbours", (): void => {
+    for (const count of [16, 32, 64]) {
+      let visits = 0;
+      const pieces = Array.from({ length: count }, (_, start) => ({
+        body: 0, holder: -1, interval: { start, end: start + 1 }, place: null, attitude: null,
+        coordinates: [curve([start, start + 1], [[start, 1, 0, 0]])], still: new Float64Array(1),
+      }));
+      const corrections = pieces.map(({ interval, ...piece }) => ({
+        ...piece,
+        get interval() {
+          ++visits;
+          return interval;
+        },
+        coordinates: [curve([interval.start, interval.end], [[1, 0, 0, 0]])],
+      })).reverse();
+      const folded = acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces, corrections, demand: null, tolerance }));
+      assert.ok(visits <= 10 * count, `${visits} reads for ${count} pieces`);
+      for (const [index, piece] of folded.entries())
+        assert.deepEqual(piece.coordinates[0]!.coefficients, Float64Array.of(index + 1, 1, 0, 0));
     }
   });
 

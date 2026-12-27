@@ -28,6 +28,7 @@ import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
+import { foldAll } from "./foldAll";
 import { playMovement } from "./playMovement";
 
 const RADIUS: number = 0.25;
@@ -131,5 +132,31 @@ describe("The movement as it is played", (): void => {
       const afterResumed: number = cartAt(resumedTimed, secondLeg, 2)[1];
       near(afterResumed, beforeResumed, 1e-6, "prior root correction counted once at resumed boundary");
     });
+  });
+});
+
+test("ten finished pieces reach the next leg unchanged and only the last piece reaches the fold", (): void => {
+  withTimed(stage([]), (timed) => {
+    const pieces = Array.from({ length: 11 }, (_, start) => {
+      const interval = { start, end: start + 1 };
+      return {
+        body: CART, interval, holder: -1, still: Float64Array.of(0),
+        place: standCurve("place", [0, 0, start], interval),
+        attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+        coordinates: [standCurve("scalar", [0], interval)],
+      };
+    });
+    const correction = { ...pieces[10]!, place: null, attitude: null, coordinates: [standCurve("scalar", [1], pieces[10]!.interval)] };
+    const calls: number[][] = [];
+    const folded = valueOf(foldAll({ ...timed, passes: {
+      ...timed.passes, foldMotion: (props) => {
+        calls.push(props.pieces.map((piece) => piece.interval.start));
+        return timed.passes.foldMotion(props);
+      },
+    } }, pieces, [correction], new Set(pieces.slice(0, 10))));
+    assert.deepEqual(calls, [[10]]);
+    assert.equal(folded.length, 11);
+    for (let index = 0; index < 10; ++index) assert.equal(folded[index], pieces[index]);
+    assert.deepEqual(folded[10], valueOf(foldAll(timed, [pieces[10]!], [correction]))[0]);
   });
 });

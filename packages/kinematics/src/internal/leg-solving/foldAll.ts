@@ -13,13 +13,17 @@ import type { ITimed } from "./ITimed";
  * an earlier one is laid on by a fold behind it.
  */
 export function foldAll(
-  { passes, staging: { staging: { tolerance } }, demand }: Pick<ITimed, "passes" | "staging" | "demand">,
+  { passes, staging: { staging: { tolerance } }, demand, replay }: Pick<ITimed, "passes" | "staging" | "demand" | "replay">,
   pieces: readonly IAutoMovieResolvedPieces[],
   corrections: readonly IAutoMovieResolvedPieces[],
+  finished?: ReadonlySet<IAutoMovieResolvedPieces>,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
+  // Only sections restored verbatim can bypass folding. A piece straddling
+  // the cut must keep its full cubic, including the extrema before the cut.
+  const skip = finished !== undefined && finished.size > 0;
   let sum: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = {
     success: true,
-    value: pieces,
+    value: skip ? pieces.filter((piece) => !finished.has(piece)) : pieces,
   };
   for (
     let rest: readonly IAutoMovieResolvedPieces[] = corrections;
@@ -27,11 +31,22 @@ export function foldAll(
   ) {
     const now: IAutoMovieResolvedPieces[] = [];
     const later: IAutoMovieResolvedPieces[] = [];
-    for (const one of rest)
-      (now.some((other) => meetsCorrection(one, other)) ? later : now).push(one);
+    const current = new Map<number, IAutoMovieResolvedPieces[]>();
+    for (const one of rest) {
+      let same = current.get(one.body);
+      if (same === undefined) current.set(one.body, same = []);
+      if (same.some((other) => meetsCorrection(one, other))) later.push(one);
+      else {
+        same.push(one);
+        now.push(one);
+      }
+    }
     sum =
-      passes.foldMotion({ pieces: sum.value, corrections: now, demand: demand ?? null, tolerance });
+      passes.foldMotion({ pieces: sum.value, corrections: now, demand: demand ?? null, tolerance, ...(replay && { replay }) });
     rest = later;
   }
-  return sum;
+  if (!skip || !sum.success) return sum;
+  const folded = sum.value;
+  let index = 0;
+  return { success: true, value: pieces.map((piece) => finished.has(piece) ? piece : folded[index++]!) };
 }
