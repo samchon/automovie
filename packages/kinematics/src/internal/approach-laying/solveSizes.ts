@@ -30,7 +30,7 @@ export function solveSizes(
       if (Math.abs(rows[row]![slot]!) > Math.abs(rows[pivot]![slot]!))
         pivot = row;
     const size = Math.abs(rows[pivot]![slot]!);
-    if (!Number.isFinite(size) || size < LEAST_PIVOT) return column;
+    if (size < LEAST_PIVOT) return column;
     [rows[column], rows[pivot]] = [rows[pivot]!, rows[column]!];
     [right[column], right[pivot]] = [right[pivot]!, right[column]!];
     for (let row: number = column + 1; row < end; ++row) {

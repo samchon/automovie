@@ -72,3 +72,12 @@ test("a symmetric through point keeps its height and zero slope at the middle", 
     assert.ok(Math.abs(slope) < 1e-12);
   }
 });
+
+test("the two bends each need a distinct second and a pivot at the threshold still decides the rate", () => {
+  const next = 1 + Number.EPSILON;
+  const values = [Float64Array.of(1)];
+  assert.deepEqual(passThrough(1, [next], 2, [1, 2], values), []);
+  assert.deepEqual(passThrough(0, [1], next, [0, next], values), []);
+  assert.equal(solveSizes([[5e-7]], [Float64Array.of(2e-6)]), 0);
+  assert.deepEqual(solveSizes([[1e-6]], [Float64Array.of(2e-6)]), [Float64Array.of(2)]);
+});

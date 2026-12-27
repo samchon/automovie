@@ -19,7 +19,7 @@ const WIDTH: number = 3 * BAND + 1;
  * @param values One list of components for each second.
  * @param bends The bends of the movement to which it is added. Where one does not lie between an end
  *   and the second next to it, the middle of both takes its place.
- * @returns One term per component, or none when a bend or a cubic cannot be represented.
+ * @returns One term per component, or none if a bend has no room or the equations leave a rate open.
  */
 export function passThrough(
   from: number,
@@ -38,7 +38,7 @@ export function passThrough(
   times.set(seconds, 2);
   times[times.length - 2] = bends[1] > last && bends[1] < to ? bends[1] : (last + to) / 2;
   times[times.length - 1] = to;
-  if (!(from < times[1]! && times[1]! < first && last < times.at(-2)! && times.at(-2)! < to))
+  if (times[1]! <= from || times[1]! >= first || times.at(-2)! <= last || times.at(-2)! >= to)
     return [];
   const inner: number = times.length - 2;
   const width: number = values[0]!.length;
@@ -87,7 +87,7 @@ export function passThrough(
   const solved = solveSizes(rows, right, BAND);
   if (typeof solved === "number") return [];
 
-  const terms = Array.from({ length: width }, (_, c): ICurveTerm => {
+  return Array.from({ length: width }, (_, c): ICurveTerm => {
     const valueAt = (at: number): number => {
       if (at === 0 || at === inner + 1) return 0;
       if (at === 1) return solved[0]![c]! * spanOf(0);
@@ -104,5 +104,4 @@ export function passThrough(
       other,
     ) => (other === c ? 1 : 0)) };
   });
-  return terms.every((term) => term.coefficients.every(Number.isFinite)) ? terms : [];
 }
