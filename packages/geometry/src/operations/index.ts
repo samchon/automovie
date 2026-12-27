@@ -63,6 +63,7 @@ export * as AutoMovieGeometrySurfaceClearanceOperations from "./AutoMovieGeometr
 export * as AutoMovieGeometrySurfaceGapOperations from "./AutoMovieGeometrySurfaceGapOperations";
 export * as AutoMovieGeometrySurfaceGroundOperations from "./AutoMovieGeometrySurfaceGroundOperations";
 export * as AutoMovieGeometrySurfaceLineOperations from "./AutoMovieGeometrySurfaceLineOperations";
+export * as AutoMovieGeometrySurfaceTreeOperations from "./AutoMovieGeometrySurfaceTreeOperations";
 export * as AutoMovieGeometryTextureAdmissionOperations from "./AutoMovieGeometryTextureAdmissionOperations";
 export * as AutoMovieGeometryTriangleGeometryOperations from "./AutoMovieGeometryTriangleGeometryOperations";
 export * as AutoMovieGeometryUnitStepOperations from "./AutoMovieGeometryUnitStepOperations";
