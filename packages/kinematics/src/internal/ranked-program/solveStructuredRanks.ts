@@ -2,6 +2,7 @@ import type { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieK
 import type { IRankedState } from "./IRankedState";
 import type { IStructuredRank } from "./IStructuredRank";
 import { RANKED_LIMITS } from "./RANKED_LIMITS";
+import { enterRow } from "./enterRow";
 import { leastDistance } from "./leastDistance";
 import { loadStructuredRanks } from "./loadStructuredRanks";
 import { measurePressures } from "./measurePressures";
@@ -17,6 +18,25 @@ import { settleRows } from "./settleRows";
 export function solveStructuredRanks(
   props: IStructuredProps,
 ): AutoMovieKinematicsRankedProgram.IStep {
+  // A common multiplier of all costs does not change the minimizing
+  // step. Remove extreme cost units before multiplying by row entries.
+  let light = Infinity;
+  let heavy = 0;
+  for (const cost of props.weights) {
+    light = Math.min(light, cost);
+    heavy = Math.max(heavy, cost);
+  }
+  if (heavy > 0 && (light < 1e-100 || light > 1e100)) {
+    const scale = Math.max(light, heavy / (Number.MAX_VALUE / 2));
+    const normalized = { ...props, weights: props.weights.map((cost) => cost / scale) };
+    const answer = serveByLength(normalized, solveComponents);
+    // Only shortest-step pressures have the unit of the unknown costs.
+    let last = 0;
+    for (const [rank, misses] of answer.missed.entries())
+      if (misses.some((value) => Math.abs(value) > RANKED_LIMITS.missed)) last = rank;
+    return { ...answer, pressures: answer.pressures.map((loads, rank) =>
+      rank < last ? loads : loads.map((load) => load * scale)) };
+  }
   return serveByLength(props, solveComponents);
 }
 
@@ -59,7 +79,7 @@ function solveComponents(
   } = partitionRankComponents(size, ranks, invSqrtWeights, ends);
 
   // A damped preference needs each component's residual even in small systems.
-  if (single || (size <= 8 && !ranks.some((rank) => rank.kind === "rows" && rank.damp)))
+  if (single || (size <= 8 && ranks[0]?.kind === "room" && !ranks.some((rank) => rank.kind === "rows" && rank.damp)))
     return solveSingleComponent(props, ends, origFirst, origLast, compColsList[0]!);
 
   const compCount: number = compColsList.length;
@@ -248,7 +268,9 @@ function solveComponents(
       hitRounds = false;
       for (let c: number = 0; c < activeComps.length; ++c) {
         const comp: IActiveComponent = activeComps[c]!;
-        comp.state = loadStructuredRanks(comp.props, false, rankScales);
+        // A contradiction makes the first rank soft. Its independent
+        // blocks cannot trade residuals, so each needs its own scale.
+        comp.state = loadStructuredRanks(comp.props, false, rankScales, true);
         snapshots[c] = {
           vector: comp.state.vector.slice(),
           active: [],
@@ -392,6 +414,7 @@ function solveSingleComponent(
   const { size, ranks } = props;
   const rankCount: number = ranks.length;
   let state: IRankedState = loadStructuredRanks(props, true);
+  if (props.start?.[0]) startFirst(state, props.start[0]);
   let stopped: "settled" | "rounds" = "settled";
   let open: number = 0;
   let completedRanks: number = rankCount;
@@ -703,7 +726,28 @@ function sidesOf(rank: IStructuredRank): Int8Array | undefined {
   return rank.kind === "rows" ? rank.sides : undefined;
 }
 
+/** Reuse a complete first-rank hint only if it includes the cold entering row.
+ * Choosing the same pivot and side preserves the cold solution on nearly tied bounds. */
+function startFirst(state: IRankedState, rows: Int32Array): void {
+  const end = state.ends[1] ?? 0;
+  if (!rows.length || !end) return;
+  let gap = RANKED_LIMITS.violation;
+  let chosen = -1;
+  for (let row = 0; row < end; ++row) {
+    const miss = Math.max(state.least[row]!, -state.most[row]!);
+    if (miss > 0 && !rows.includes(row)) return;
+    if (miss > gap) {
+      gap = miss;
+      chosen = row;
+    }
+  }
+  if (chosen < 0) return;
+  state.side[chosen] = state.least[chosen]! > 0 ? -1 : 1;
+  enterRow(state, chosen, 0);
+}
+
 interface IStructuredProps {
+  readonly start?: readonly Int32Array[];
   readonly size: number;
   readonly ranks: readonly IStructuredRank[];
   readonly weights: Float64Array;

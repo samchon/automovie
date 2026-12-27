@@ -32,6 +32,7 @@ export function loadStructuredRanks(
   },
   apart: boolean,
   forcedScales?: Float64Array,
+  localFirst: boolean = false,
 ): IRankedState {
   const ends: Int32Array = new Int32Array(ranks.length + 1);
   for (let rank: number = 0; rank < ranks.length; ++rank)
@@ -202,7 +203,7 @@ export function loadStructuredRanks(
     }
 
     scales[rank] =
-      forcedScales !== undefined
+      forcedScales !== undefined && !(localFirst && rank === 0)
         ? forcedScales[rank]!
         : maxNorm > 0
           ? 1 / maxNorm

@@ -23,22 +23,56 @@ import { RANKED_LIMITS } from "./RANKED_LIMITS";
  * @reference [Van Loan 1985](https://doi.org/10.1137/0722051): weighting tends to equality constraints.
  */
 export function serveByLength<
-  Props extends { readonly ranks: readonly IStructuredRank[]; readonly weights: Float64Array; readonly miss?: number },
+  Props extends { readonly ranks: readonly IStructuredRank[]; readonly weights: Float64Array; readonly miss?: number; readonly rounds: number },
 >(
   props: Props,
   solve: (props: Props) => AutoMovieKinematicsRankedProgram.IStep,
 ): AutoMovieKinematicsRankedProgram.IStep {
   const { ranks, weights, miss = 0 } = props;
   const roots: Float64Array = weights.map(Math.sqrt);
+  const original = new Map<IStructuredRank, readonly number[]>();
   const parted: readonly (readonly IStructuredRank[])[] = ranks.map(
-    (rank, place) => (place === 0 || isDamped(rank) ? [rank] : partRank(rank, roots, miss / 2)),
+    (rank, place) => (place === 0 || isDamped(rank) ? [rank] : partRank(rank, roots, miss / 2, original)),
   );
   if (parted.every(({ length }) => length === 1)) return solve(props);
 
   const first: AutoMovieKinematicsRankedProgram.IStep = solve({ ...props, ranks: parted.flat() });
-  if (first.stopped === "rounds") return { ...solve(props), stopped: "rounds" };
+  // If all requests hold, the partition has the same feasible set and the
+  // same shortest vector. Its pressures already balance the absolute step.
+  // A solve about that vector would give only the pressure of the correction.
+  if (first.stopped === "rounds" || (miss === 0 &&
+    first.missed.every((rows) => rows.every((value) => Math.abs(value) <= RANKED_LIMITS.missed)))) {
+    const active: Int32Array[] = [];
+    const pressures: Float64Array[] = [];
+    let part = 0;
+    const missed = parted.map((pieces, rank) => {
+      const spec = ranks[rank]!;
+      const residual = new Float64Array(spec.lower.length);
+      const loads = new Map<number, number>();
+      for (const piece of pieces) {
+        const order = original.get(piece);
+        for (const [index, row] of first.active[part]!.entries())
+          loads.set(order?.[row] ?? row, first.pressures[part]?.[index] ?? 0);
+        for (const [row, value] of first.missed[part]!.entries())
+          residual[order?.[row] ?? row] = value;
+        ++part;
+      }
+      if (miss !== 0 && pieces.length > 1)
+        for (let row = 0; row < residual.length; ++row) {
+          let value = 0;
+          visitRow(spec, row, weights.length, (col, share) => { value += share * first.step[col]!; });
+          residual[row] = value - Math.max(spec.lower[row]!, Math.min(spec.upper[row]!, value));
+        }
+      const held = Int32Array.from(loads.keys()).sort();
+      active.push(held);
+      if (first.pressures.length) pressures.push(Float64Array.from(held, (row) => loads.get(row)!));
+      return residual;
+    });
+    return { ...first, missed, active, pressures };
+  }
   const second: AutoMovieKinematicsRankedProgram.IStep = solve({
     ...props,
+    rounds: props.rounds - first.rounds,
     ranks: ranks.map((rank) => countFrom(rank, first.step)),
   });
   let place: number = 0;
@@ -64,7 +98,12 @@ function isDamped(rank: IStructuredRank): boolean {
  * @param roots Square root of the weight of each unknown.
  * @param room What a row beside a far longer one may miss, in its own unit.
  */
-function partRank(rank: IStructuredRank, roots: Float64Array, room: number): readonly IStructuredRank[] {
+function partRank(
+  rank: IStructuredRank,
+  roots: Float64Array,
+  room: number,
+  original: Map<IStructuredRank, readonly number[]>,
+): readonly IStructuredRank[] {
   const lengths: Float64Array = rank.lower.map((_: number, row: number): number => {
     let peak: number = 0;
     visitRow(rank, row, roots.length, (unknown: number, share: number): void => {
@@ -84,7 +123,11 @@ function partRank(rank: IStructuredRank, roots: Float64Array, room: number): rea
   }
   return groups.length < 2
     ? [rank]
-    : groups.map((rows, place) => takeRows(rank, rows, roots.length, place === 0 ? 0 : room));
+    : groups.map((rows, place) => {
+        const part = takeRows(rank, rows, roots.length, place === 0 ? 0 : room);
+        original.set(part, rows);
+        return part;
+      });
 }
 
 /** Some rows of a rank as a rank of their own, with room on both sides of their bounds. */
