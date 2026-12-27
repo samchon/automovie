@@ -8,6 +8,7 @@ import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { M_AVERAGE_PARAMETERS } from "../../../executable/M_AVERAGE_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { readHumanHip } from "../../test/skin-rig/readHumanHip";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
@@ -156,6 +157,28 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
           assert.ok(Math.abs(left!) <= Math.abs(start!) && Math.abs(right!) <= Math.abs(end!), JSON.stringify(samples));
           assert.ok(after! < before!, JSON.stringify(samples));
         }
+      }
+      // Down to the tape in the armpit the skin that shows, of the trunk or of the shipped arm, has no groove: a bed below both of its banks.
+      // The foot of a slope that only falls from the breast to the arm is the fold of the armpit and no groove.
+      const pit = HUMAN_MEASURE_PLANES.axillaryArmCircumference({ joints }, body);
+      const { rows } = layout().arm!;
+      const middle: AutoMovieVector3Tuple = joints.leftUpperArm!;
+      const groove = (k: number, sign: 1 | -1): number => {
+        const course = rows.filter((row) => V.dot(V.sub(pit.point, row[k]!), pit.normal) > 0).map((row) => {
+          const [x, y, z] = row[k]!;
+          const under: number[] = Array.from({ length: 200 }, (_, i) => i).filter((i) => (gap([x, y, middle[2] + sign * i]) ?? 1) <= 0);
+          return Math.max(sign * (z - middle[2]), ...under);
+        });
+        return Math.max(0, ...course.slice(1, -1).map((out, i) => Math.min(Math.max(...course.slice(0, i + 1)), Math.max(...course.slice(i + 2))) - out));
+      };
+      for (const sign of [1, -1] as const) {
+        // The columns that face straight ahead or back beside the joint, and two on either side of them.
+        const beside = rows.reduce((near, row) => (Math.abs(row[0]![0] - middle[0]) < Math.abs(near[0]![0] - middle[0]) ? row : near));
+        const far: number = beside.reduce((best, point, k) => (sign * point[2] > sign * beside[best]![2] ? k : best), 0);
+        const columns: number[] = [-2, -1, 0, 1, 2].map((off) => (far + off + beside.length) % beside.length);
+        const found: number[] = columns.map((k) => groove(k, sign));
+        // ESTIMATE: 3 mm. A soft fold may have 5, and the seat that left 4.6 behind the ridge drew an edge there.
+        assert.ok(Math.max(...found) <= 3, `${sign > 0 ? "front" : "back"}: ${found.map((one) => one.toFixed(1)).join(", ")}`);
       }
     });
 

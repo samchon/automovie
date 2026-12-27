@@ -96,8 +96,11 @@ export namespace seatHumanShoulder {
           const own = sign * (point[2] - head[2]);
           const wall = depthOf(trunk, point, head[2], sign, half!);
           const under = wall === null ? -Infinity : wall - UNDER;
-          const depth = i < joint && wall !== null ? under : Math.max(own, under);
-          course.push({ along, own, depth, trunk: depth === under });
+          const free = i < joint && wall !== null ? under : Math.max(own, under);
+          // Beside the ridge and the tape the skin keeps part of its own depth. What cannot move back carries the skin beside it as well.
+          const at = reads[i];
+          const depth = at && own > free ? own + (free - own) * facing[i]! * at.share : free;
+          course.push({ along, own, depth, trunk: free === under });
         }
         const hull = hullOf(course);
         const last = hull.filter((one) => one.trunk).at(-1);
