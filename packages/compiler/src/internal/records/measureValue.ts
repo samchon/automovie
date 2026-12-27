@@ -21,7 +21,7 @@ interface IMeasured {
  * hold the same points are charged for them together and only the first is walked. A part that is a kept answer brings
  * what is known of it. The value comes back as the session keeps it: a view that shows a
  * part of its buffer or a shared one is copied, and a map stands in the order of its
- * keys. Nothing else is copied.
+ * keys. A snapshot also strips fields outside the plain data model.
  *
  * @param options.detach Copy whatever somebody could still change. A frozen list or
  *   record is kept as it is where all that it holds is.
@@ -31,7 +31,7 @@ export function measureValue(
   value: unknown,
   options?: {
     readonly detach?: boolean;
-    /** A frozen export may retain a data property, never a getter. */
+    /** Keep own enumerable fields and indexed slots, with accessors evaluated once. */
     readonly snapshot?: boolean;
     /** Visit after the value with the same object identities and a separate charge. */
     readonly findings?: object;
@@ -144,19 +144,20 @@ export function measureValue(
   }
 
   function visitList(item: readonly unknown[]): readonly unknown[] {
-    let own: unknown[] | undefined = detach && !Object.isFrozen(item)
+    const ordinary = Object.getPrototypeOf(item) === Array.prototype;
+    let own: unknown[] | undefined = (detach && !Object.isFrozen(item)) || (snapshot && !ordinary)
       ? new Array(item.length)
       : undefined;
+    let present = 0;
     for (let i: number = 0; i < item.length; ++i) {
       // Freezing a getter does not freeze its result. Take that slot
       // once and keep no reference to the caller's accessor.
       if (snapshot && own === undefined) {
         const slot = Object.getOwnPropertyDescriptor(item, i);
-        if (slot && !("value" in slot)) {
-          own = item.slice(0, i);
-          own.length = item.length;
-        }
-      }
+        if (!slot) continue;
+        ++present;
+        if (!slot.enumerable || !("value" in slot)) own = copyPrefix(item, i);
+      } else if (snapshot && (!ordinary || i in Array.prototype) && !Object.hasOwn(item, i)) continue;
       const part: unknown = item[i];
       if (part === undefined && !Object.hasOwn(item, i)) continue;
       const next: unknown = visit(part);
@@ -165,11 +166,22 @@ export function measureValue(
         continue;
       }
       if (Object.is(next, part)) continue;
-      own = item.slice(0, i);
-      own.length = item.length;
+      own = copyPrefix(item, i);
       own[i] = next;
     }
+    // Only the length and the slots we measured can travel with the list.
+    if (snapshot && own === undefined && Reflect.ownKeys(item).length !== present + 1)
+      return copyPrefix(item, item.length);
     return own ?? item;
+  }
+
+  // The prefix has only data slots. Neither an inherited slot nor a caller's
+  // slice method or array species may take part in making the owned copy.
+  function copyPrefix(item: readonly unknown[], end: number): unknown[] {
+    const result = new Array<unknown>(item.length);
+    for (let i = 0; i < end; ++i)
+      if (Object.hasOwn(item, i)) result[i] = item[i];
+    return result;
   }
 
   function visitMap(
@@ -200,6 +212,8 @@ export function measureValue(
       : undefined;
     // Names alone, because a pair for each field of each corner of a mesh costs more than its visit.
     const names = Object.keys(item);
+    if (snapshot && own === undefined && Reflect.ownKeys(item).length !== names.length)
+      own = prototype === null ? Object.create(null) : {};
     for (let index: number = 0; index < names.length; ++index) {
       const name = names[index]!;
       const descriptor = snapshot && own === undefined ? Object.getOwnPropertyDescriptor(item, name) : undefined;

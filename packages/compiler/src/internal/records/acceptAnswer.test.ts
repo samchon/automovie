@@ -25,6 +25,7 @@ test("an answer that equals the one before is walked once and never taken into t
   assert.equal(reads[1], 1);
   db.submit("", { update: [sequence("a", "blue")] });
   assert.equal(read(db, (context) => letters(context, "a")).count, 4);
+  assert.deepEqual(reads, [1, 1, 1]);
   db.close();
 });
 
@@ -713,6 +714,85 @@ test("partial immutable answer reads a frozen accessor once and keeps only its v
   assert.equal(next.points[7], 8);
 });
 
+test("partial immutable answer strips unmeasured fields and copies sparse slots without calling array hooks", () => {
+  const db = createDatabase();
+  const hidden = Uint8Array.of(7);
+  const secret = Symbol("bytes");
+  const sibling = Object.freeze({ visible: 1 });
+  const record = Object.freeze(Object.defineProperties({ sibling, [secret]: hidden }, {
+    handle: { value: hidden },
+    trap: { get() { return assert.fail("hidden getter"); } },
+  }));
+  const extra = Object.freeze(Object.assign([1, 2], { extra: hidden, [secret]: hidden }));
+  const slots = new Array<number>(6);
+  slots[1] = 3;
+  let reads = 0;
+  Object.defineProperties(slots, {
+    3: { get() { ++reads; return 4; } },
+    5: { value: 5 },
+    slice: { get() { return assert.fail("slice was read"); } },
+    constructor: { get() { return assert.fail("array species was read"); } },
+  });
+  Object.freeze(slots);
+  const inherited = new Array<number>(2);
+  Object.setPrototypeOf(inherited, Object.create(Array.prototype, {
+    0: { get() { return assert.fail("inherited hole was read"); } },
+  }));
+  inherited[1] = 8;
+  Object.freeze(inherited);
+  const source = Object.freeze({ record, extra, slots, inherited });
+  const call = db.register<number, typeof source, never>({
+    name: "sparse", frozen: true, key: (input) => input,
+    execute: () => ({ success: true, value: source }),
+  });
+  const answer = read(db, (context) => call(context, { input: 0 }));
+  assert.ok(answer.success);
+  const value = answer.value;
+  assert.deepEqual(Reflect.ownKeys(value.record), ["sibling"]);
+  assert.equal(value.record.sibling, sibling);
+  assert.deepEqual(Reflect.ownKeys(value.extra), ["0", "1", "length"]);
+  assert.deepEqual(value.extra, [1, 2]);
+  assert.deepEqual(Reflect.ownKeys(value.slots), ["1", "3", "5", "length"]);
+  assert.deepEqual(Object.keys(value.slots), ["1", "3", "5"]);
+  assert.equal(Object.getOwnPropertyDescriptor(value.slots, 3)?.value, 4);
+  assert.equal(value.slots[1], 3);
+  assert.equal(value.slots[5], 5);
+  assert.equal(Object.getPrototypeOf(value.inherited), Array.prototype);
+  assert.equal(Object.hasOwn(value.inherited, 0), false);
+  assert.equal(value.inherited[1], 8);
+  assert.equal(reads, 1);
+  assert.equal(db.store.charges.has(hidden.buffer), false);
+  db.close();
+});
+
+test("partial immutable answer snapshots a non-frozen child before a frozen reader keeps it", () => {
+  const db = createDatabase();
+  let reads = 0;
+  let label = "first";
+  const child = query(db, "accessor", (context) => {
+    const name = context.member("sequence", "kind")!.field("name")!.value!;
+    return Object.freeze({ get label() { ++reads; return label; }, name });
+  });
+  const parent = db.register<string, { readonly label: string; readonly name: string }, never>({
+    name: "snapshot-child", frozen: true,
+    execute: (context) => ({ success: true, value: child(context, "") }),
+  });
+  const at = (name: string) => {
+    assert.ok(db.submit("", [sequence("kind", name)]).success);
+    const result = read(db, (context) => parent(context, { input: "" }));
+    assert.ok(result.success);
+    return result.value;
+  };
+  const before = at("a");
+  label = "second";
+  const after = at("b");
+  label = "outside";
+  db.close();
+  assert.deepEqual(before, { label: "first", name: "a" });
+  assert.deepEqual(after, { label: "second", name: "b" });
+  assert.equal(reads, 2);
+});
+
 test("partial immutable answer preserves joins and splits between a value and its findings", () => {
   for (const projected of [false, true]) {
     const db = createDatabase();
@@ -918,16 +998,22 @@ test("partial immutable answer preserves dictionary lookups through detachment, 
   for (const projected of [false, true]) {
     const db = createDatabase();
     type Table = Record<string, Uint8Array>;
+    const make = (mode: string): Table => {
+      const value: Table = mode === "record" ? {} : Object.create(null);
+      const bytes = Uint8Array.of(0, 9, 0).subarray(1, 2);
+      Object.defineProperty(value, "__proto__", { value: bytes, enumerable: true });
+      value.part = bytes;
+      return value;
+    };
+    const byMode = db.register<string, Table, never>({
+      name: "by-mode", frozen: true, key: (mode) => mode,
+      execute: (_context, { input }) => ({ success: true, value: make(input) }),
+    });
     const table = db.register<string, Table, never>({
       name: "table", frozen: true,
-      ...(projected && { key: (input: string) => input }),
       execute(context) {
-        const mode = context.member("sequence", "kind")!.field("name")!.value;
-        const value: Table = mode === "record" ? {} : Object.create(null);
-        const bytes = Uint8Array.of(0, 9, 0).subarray(1, 2);
-        Object.defineProperty(value, "__proto__", { value: bytes, enumerable: true });
-        value.part = bytes;
-        return { success: true, value };
+        const mode = context.member("sequence", "kind")!.field("name")!.value!;
+        return projected ? byMode(context, { input: mode }) : { success: true, value: make(mode) };
       },
     });
     let runs = 0;
@@ -953,6 +1039,9 @@ test("partial immutable answer preserves dictionary lookups through detachment, 
       assert.ok(result.value.part);
       assert.deepEqual(result.value.part, Uint8Array.of(9));
       result.value.part[0] = 0;
+      const again = read(db, (context) => table(context, { input: "" }));
+      assert.ok(again.success);
+      assert.deepEqual(again.value.part, Uint8Array.of(9));
     }
     assert.equal(runs, 4);
     db.close();

@@ -33,9 +33,8 @@ export function acceptAnswer(
   previous: IAnswer | null = record.answer,
 ): IAnswer {
   const { query, answer: before }: IRecord = record;
-  // Frozen answers need a single snapshot of their accessors and alias graph
-  // before deciding whether this record may keep its earlier serial.
-  if (before && !query.opaque && !query.frozen && equalValues(before, answer)) return before;
+  // Compare the snapshot. Comparing the raw result first would call an
+  // accessor twice whenever this record actually changed.
   const fresh: {
     readonly answer: IAnswer;
     readonly owners: ReadonlyMap<object, number>;
@@ -149,7 +148,9 @@ function ownPlain(
     : undefined;
   const value = measureValue(store, raw, {
     detach: query.key !== undefined,
-    snapshot: query.frozen,
+    // Even a non-frozen child can be the value of a frozen parent. Every
+    // root admitted to store.kept must already consist of data properties.
+    snapshot: true,
     lists: lists?.matches,
     findings,
   });
