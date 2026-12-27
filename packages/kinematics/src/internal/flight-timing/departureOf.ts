@@ -183,7 +183,15 @@ export function departureOf(
       }
     }
   }
-  if (wishes.length === 0) return answerWith(null, findings);
+  if (wishes.length === 0) {
+    const { angular, turnTolerance } = stated.value;
+    if (angular === null) return answerWith(null, findings);
+    // A release continues at its incoming speed. A strike may still change it.
+    return answerWith({
+      before, turning, linear: before.velocity, speedTolerance: null,
+      angular, turnTolerance: turnTolerance ?? 0,
+    }, findings);
+  }
 
   const outside: ReturnType<typeof forcesOnFlight> = forcesOnFlight({
     timed: heard,
@@ -339,8 +347,8 @@ interface IDeparture {
   /** Speed of its centre of mass afterwards, metres per second. */
   readonly linear: IAutoMovieVector3;
 
-  /** Greatest speed error in metres per second. A prescribed initial state is exact. */
-  readonly speedTolerance: number;
+  /** Greatest speed error in metres per second, or null if only the turning is stated. */
+  readonly speedTolerance: number | null;
 
   /** Its turning speed afterwards, degrees per second, or `null` when nothing states it. */
   readonly angular: IAutoMovieVector3 | null;

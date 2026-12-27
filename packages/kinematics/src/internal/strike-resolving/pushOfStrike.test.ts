@@ -1,5 +1,7 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
+  IAutoMovieRig,
   IAutoMovieStagedCurve,
   IAutoMovieStagedEvent,
   IAutoMovieStagingAimFrame,
@@ -16,6 +18,8 @@ import type { ITimed } from "../leg-solving/ITimed";
 import type { IStop } from "../joint-keeping/IStop";
 import type { IOutside } from "../outside-influence/IOutside";
 import { EMPTY_OUTSIDE } from "../outside-influence/EMPTY_OUTSIDE";
+import { turnRoot } from "../root-carrying/turnRoot";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
@@ -24,6 +28,7 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { playBlow } from "../test/trial/playBlow";
 import { spanOf } from "../test/trial/spanOf";
+import { withTimed } from "../test/trial/withTimed";
 import type { IPushed } from "./IPushed";
 import type { IStrike } from "./IStrike";
 import { eventsOfImpacts } from "./eventsOfImpacts";
@@ -34,7 +39,7 @@ import { strikesAt } from "./strikesAt";
 
 interface IDepartureReading {
   readonly speedTolerance: number;
-  readonly tolerance: number | undefined;
+  readonly tolerance: number | null | undefined;
   readonly push: number | undefined;
   readonly loss: readonly (string | undefined)[][];
   readonly gain: number | undefined;
@@ -45,7 +50,7 @@ interface ILaunchReading {
   readonly reverse: boolean;
   readonly strikes: number;
   readonly push: number | undefined;
-  readonly tolerance: number | undefined;
+  readonly tolerance: number | null | undefined;
   readonly angular: number | undefined;
   readonly expectedTurn: number | undefined;
   readonly findings: readonly string[];
@@ -266,6 +271,91 @@ describe("What a strike has to give", (): void => {
         const answer: ReturnType<typeof impactsAt> = impactsAt(timed, pieces, strikesAt(timed).get(1)!);
         assert.equal(answer.value.turnings.get(1)?.z, 20);
         assert.deepEqual(findingsOf(answer).map(({ kind, severity, value }) => [kind, severity, value]), told);
+      });
+    }
+  });
+
+  test("the stated spin survives both an open speed and a demand for no linear gain", () => {
+    for (const speed of [null, 0, 3]) {
+      const spin: IAutoMovieStagingGoal = {
+        type: "goal", id: "spin", when: { type: "moment", at: atMoment("hit") },
+        aim: {
+          type: "frame", in: TRIAL_WORLD, frame: onBody("block"), turnTolerance: 1,
+          hold: { x: { type: "open" }, y: { type: "open" }, z: { type: "open" } },
+          velocity: {
+            angular: { x: 0, y: 0, z: 20 },
+            ...(speed === null ? {} : { linear: { x: 0, y: speed, z: 0 } }),
+          },
+        },
+      };
+      for (const short of [0, 0.25]) {
+        playBlow({ law: { type: "solid", rebound: 1 }, more: [spin], short }, (timed, pieces) => {
+          const answer = impactsAt(timed, pieces, strikesAt(timed).get(1)!);
+          const events = eventsOfImpacts(timed, pieces, 3);
+          const turns = turnRoot(timed, pieces, {
+            body: 1, until: 3, isLed: true, isAhead: false,
+            phases: [{ start: 0, end: 1 }, { start: 1, end: 3 }].map((interval, phase) => ({
+              interval, phase, bodies: [1], contacts: [], burdens: [],
+            })),
+          }, () => false);
+          assert.ok(turns.success);
+          const own = { rotation: TRIAL_ORIGIN.rotation, angular: TRIAL_ORIGIN.position };
+          near(turns.value.read(1, "left", own).angular.z, 0, 1e-9, "before the blow");
+          near(turns.value.read(1, "right", own).angular.z, short ? 0 : 20, 1e-9, "after the blow");
+          assert.deepEqual(events.map(({ second, impulse }) => [second, impulse?.y]), short ? [] : [[1, 6]]);
+          const gain = answer.value.gains.find(({ body }) => body === 1);
+          assert.equal(gain?.impulse.y ?? 0, short || speed === 0 ? 0 : 6);
+          assert.deepEqual(findingsOf(answer).map(({ kind, severity, value }) => [kind, severity, value]),
+            short ? [] : [["missed", "warning", 20], ...(speed === 0 ? [["missed", "warning", 3]] : [])]);
+        });
+      }
+    }
+  });
+
+  test("a ball receives only the spin perpendicular to its push from a point on its surface", () => {
+    for (const [parallel, across] of [[15, 0], [0, 15], [15, 15], [60, 15]] as const) {
+      const spin: IAutoMovieStagingGoal = {
+        type: "goal", id: "spin", when: { type: "moment", at: atMoment("hit") },
+        aim: {
+          type: "frame", in: TRIAL_WORLD, frame: onBody("block"), turnTolerance: 1,
+          hold: { x: { type: "open" }, y: { type: "open" }, z: { type: "open" } },
+          velocity: {
+            linear: { x: 0, y: 1, z: 0 },
+            angular: { x: 0, y: AutoMovieGeometryMath.degrees(parallel), z: AutoMovieGeometryMath.degrees(across) },
+          },
+        },
+      };
+      playBlow({ law: { type: "solid", rebound: 1 }, more: [spin] }, ({ staging: { staging } }, pieces) => {
+        const [hand, ball] = staging.bodies;
+        assert.ok(hand && ball && ball.rig.type === "rig");
+        const rig: IAutoMovieRig = {
+          ...ball.rig,
+          links: [{
+            id: "blockBody", mass: { mass: 1, centre: TRIAL_ORIGIN.position, moments: { x: 0.004, y: 0.004, z: 0.004 }, products: TRIAL_ORIGIN.position },
+            solids: [{ id: "blockSolid", material: "surface", kind: "sphere", radius: 0.1, transform: TRIAL_ORIGIN }],
+          }],
+        };
+        withTimed({ ...staging, bodies: [hand, { ...ball, rig }] }, (timed) => {
+          const strikes = strikesAt(timed).get(1)!;
+          const asked = pushOfStrike(timed, { pieces }, strikes[0]!).value;
+          assert.ok(asked?.normal);
+          const { at, normal, push } = asked;
+          near(AutoMovieGeometryVector3.length(normal), 1, 1e-14, "unit normal");
+          near(AutoMovieGeometryVector3.length(at), 0.1, 1e-14, "radius in metres");
+          near(normal.x, across ? -0.6 : 0, 1e-14, "transverse part");
+          near(normal.y, across ? 0.8 : 1, 1e-14, "forward part");
+          const moment = AutoMovieGeometryVector3.cross(at, push);
+          near(moment.z, 0.004 * across, 1e-14, "angular impulse about Z");
+          near(moment.y, 0, 1e-14, "no torque about the push");
+          const answer = impactsAt(timed, pieces, strikes);
+          assert.deepEqual(answer.value.met[0]!.normal, normal);
+          assert.deepEqual(eventsOfImpacts(timed, pieces, 1)[0]!.normal, normal);
+          // The named point of this blow is the centre, so the actual impulse cannot spin the ball.
+          const turns = findingsOf(answer).filter(({ expected }) => expected.includes("deg/s"));
+          assert.equal(turns.length, 1);
+          assert.equal(turns[0]!.severity, "warning");
+          near(Number(turns[0]!.value), AutoMovieGeometryMath.degrees(Math.sqrt(parallel * parallel + across * across)), 1e-9, "unmet turning");
+        });
       });
     }
   });

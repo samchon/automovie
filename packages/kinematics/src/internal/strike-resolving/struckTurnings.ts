@@ -39,6 +39,12 @@ export function struckTurnings(
     )
       continue;
     const { gains, turnings } = impactsAt(timed, pieces, strikes).value;
+    // A stated angular velocity overrides the increment even for zero linear impulse.
+    const angular = turnings.get(body);
+    if (angular !== undefined) {
+      found.set(second, { change: { x: 0, y: 0, z: 0 }, angular });
+      continue;
+    }
     const gain: IStop | undefined = gains.find((one) => one.body === body);
     if (gain === undefined) continue;
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
@@ -92,7 +98,7 @@ export function struckTurnings(
     );
     found.set(second, {
       change: AutoMovieGeometryQuaternion.rotateVector(rotation, change),
-      angular: turnings.get(body) ?? null,
+      angular: null,
     });
   }
   return found;

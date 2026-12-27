@@ -84,20 +84,14 @@ export function pushOfStrike(
     if (link === undefined || another !== undefined || solid?.kind !== "sphere")
       return given;
     const own: IAutoMovieRigMass = AutoMoviePhysicsImpact.weigh(link);
-    const { cross, add, addScaled, length, scale } = AutoMovieGeometryVector3;
-    const amount: number = length(change);
-    const sine: number = (own.moments.x *
-      amount *
-      AutoMovieGeometryMath.radians(1)) /
-      (solid.radius *
-      size);
-    // More than the whole push cannot go sideways, and the impact then tells what is missing.
-    if (amount === 0 || sine >= 1) return given;
-    const axis: IAutoMovieVector3 = scale(change, 1 / amount);
-    const normal: IAutoMovieVector3 = add(
-      scale(along, Math.sqrt(1 - sine * sine)),
-      scale(cross(axis, along), sine),
-    );
+    const { cross, add, addScaled, dot, scale } = AutoMovieGeometryVector3;
+    // (-R n) cross J can supply only the change perpendicular to J.
+    // Its component along J is left for the comparison after the impact.
+    const tangent = scale(cross(change, along), own.moments.x * AutoMovieGeometryMath.radians(1) / (solid.radius * size));
+    const squared = dot(tangent, tangent);
+    const normal = squared < 1
+      ? add(scale(along, Math.sqrt(1 - squared)), tangent)
+      : along;
     return { normal, at: addScaled(centre, normal, -solid.radius) };
   }
 }

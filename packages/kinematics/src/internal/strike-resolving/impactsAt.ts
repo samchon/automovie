@@ -114,6 +114,7 @@ export function impactsAt(
         const struck: number = bodies.findIndex(({ pose: { body: own } }) => own === body);
         compare(strike, asked, one.impulse, impact.value.bodies[struck]?.angular ?? null);
         if (asked.angular !== null) turnings.set(body, asked.angular);
+        if (asked.tolerance === null) continue;
         departures.set(body, {
           statement: strike.statement,
           body,
@@ -233,6 +234,7 @@ export function impactsAt(
         reason: `The strike at ${second} s would let ${id} leave with a turning that is ${turns.toPrecision(3)} deg/s away from the stated one. It leaves as stated.`,
         fix: "Let the strike meet it elsewhere or along another direction, or state another turning.",
       })));
+    if (most === null) return;
     const missed: number = AutoMovieGeometryVector3.distance(push, impulse ?? { x: 0, y: 0, z: 0 }) /
       mass;
     if (missed <= most) return;
