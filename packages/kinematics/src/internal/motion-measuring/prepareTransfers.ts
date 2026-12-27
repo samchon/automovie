@@ -27,10 +27,22 @@ function basis(rows: readonly IAutoMovieQuadraticRow[], primal: ArrayLike<number
   const count = primal.length;
   if (!(primal[0]! > 0)) return null;
   const active: number[] = [];
-  // This tolerance only nominates a candidate. It cannot certify an answer.
-  for (let i = 1; i < rows.length; ++i) {
-    const row = rows[i]!;
-    if (Math.abs(dot(row, primal) - row.upper!) <= 1e-9) active.push(i);
+  // Raising and lowering are opposite constraints on the same transfer.
+  // At a positive peak at most one can bind for a coordinate with strength.
+  // When every coordinate must bind, use the nearer side to nominate it.
+  // A residual in force units can exceed the error in the peak by the
+  // entire strength of a coordinate. Only the exact checks below certify it.
+  const slack = (row: IAutoMovieQuadraticRow): number => Math.abs(dot(row, primal) - row.upper!);
+  if (rows.length === 1 + 2 * count) {
+    for (let i = 1; i < rows.length; i += 2) {
+      const up = slack(rows[i]!);
+      const down = slack(rows[i + 1]!);
+      if (up === down) return null;
+      active.push(up < down ? i : i + 1);
+    }
+  } else {
+    for (let i = 1; i < rows.length; ++i)
+      if (slack(rows[i]!) <= 1e-9) active.push(i);
   }
   if (active.length !== count) return null;
   // Eliminate transfers before the shared peak. Pivoting on the dense

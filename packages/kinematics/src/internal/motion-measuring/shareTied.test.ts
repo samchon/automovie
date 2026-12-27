@@ -71,6 +71,21 @@ test("one transfer basis takes a new direction and refuses a changed row or an i
   ], [1, 0]), null);
 });
 
+test("a rounded peak nominates opposite constraints but only an exact equilibrium certifies it", () => {
+  const transfers = prepareTransfers();
+  const rows = [
+    { indices: [0], weights: [1], lower: 0, upper: null },
+    { indices: [0, 1], weights: [-1, -1], lower: null, upper: -1 },
+    { indices: [0, 1], weights: [-1, 1], lower: null, upper: 1 },
+    { indices: [0, 1], weights: [-7, 1], lower: null, upper: 0 },
+    { indices: [0, 1], weights: [-7, -1], lower: null, upper: 0 },
+  ];
+  assert.equal(transfers.remember(rows, [0.1250000002358512, 0.875]), 0.125);
+  assert.equal(transfers.read(rows, 2), 0.125);
+  assert.equal(transfers.remember(rows, [0.125, -0.875]), null);
+  assert.equal(transfers.read(rows, 2), null);
+});
+
 test("one transfer basis keeps an exact peak through different load positions", () => {
   for (const n of [3, 5]) {
     const transfers = prepareTransfers();
