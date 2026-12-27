@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -11,11 +12,11 @@ const NECK: AutoMovieVector3Tuple = [10, 1430, 0];
 /** Direction of the curve at a share, in degrees forward of upright. */
 function lean(curve: ReturnType<typeof humanSpineCurve>, share: number): number {
   const [a, b] = [curve(share - 1e-5), curve(share + 1e-5)];
-  return Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI;
+  return AutoMovieGeometryMath.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI;
 }
 
 function near(actual: AutoMovieVector3Tuple, expected: AutoMovieVector3Tuple, tolerance: number = 1e-9): void {
-  assert.ok(Math.hypot(...actual.map((value, i) => value - expected[i]!)) <= tolerance, `${actual} is not ${expected}`);
+  assert.ok(AutoMovieGeometryMath.hypot(actual[0] - expected[0], actual[1] - expected[1], actual[2] - expected[2]) <= tolerance, `${actual} is not ${expected}`);
 }
 
 describe("the curve of the spine", (): void => {
@@ -50,6 +51,8 @@ describe("the curve of the spine", (): void => {
   test("stands on a neck straight ahead of the hips as well", (): void => {
     const curve = humanSpineCurve([0, 900, 0], [500, 900, 0], { lordotic: 30, kyphotic: 30 });
     near(curve(1), [500, 900, 0]);
-    assert.ok(Number.isFinite(curve(0.5)[1]));
+    const [forward, up, side] = curve(0.5);
+    assert.ok(forward > 0 && forward < 500);
+    near([forward, up, side], [forward, 900, 0]);
   });
 });

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -45,5 +46,5 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanArmBonesPlace of the %s",
 });
 
 function distance(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  return AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }

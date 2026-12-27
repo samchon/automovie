@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type {
   AutoMovieBodySide,
@@ -102,7 +103,7 @@ function named(list: readonly IAutoMovieHumanCalibrationBone[]): Bones {
 
 function length(bones: Bones, name: string): number {
   const { position: a, toward: b }: { position: AutoMovieVector3Tuple; toward: AutoMovieVector3Tuple } = bones.get(name)!;
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  return AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
 function near(actual: number, expected: number, label: string): void {

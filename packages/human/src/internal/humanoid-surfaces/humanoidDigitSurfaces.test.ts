@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -34,7 +35,7 @@ function rays(hits: [string, IAutoMovieVector3, IAutoMovieVector3][]) {
     }),
     surface: (bone: string, origin: IAutoMovieVector3, direction: IAutoMovieVector3) => {
       hits.push([bone, origin, direction]);
-      const size: number = Math.hypot(direction.x, direction.y, direction.z);
+      const size: number = AutoMovieGeometryMath.hypot(direction.x, direction.y, direction.z);
       const normal: IAutoMovieVector3 = { x: direction.x / size, y: direction.y / size, z: direction.z / size };
       return { point: { x: origin.x + 0.02 * normal.x, y: origin.y + 0.02 * normal.y, z: origin.z + 0.02 * normal.z }, normal };
     },
@@ -62,8 +63,8 @@ describe("humanoidDigitSurfaces", () => {
     // About +y it carries +x to -z.
     const out = humanoidDigitSurfaces(rays([]), { ...PROFILE, closing: new Map([["leftThumbDistal", { x: 0, y: 1, z: 0 }]]) });
     const thumb = out.thumbPadLeft!;
-    assert.ok(Math.hypot(thumb.normal.x, thumb.normal.y, thumb.normal.z + 1) <= 1e-12);
-    assert.ok(Math.hypot(thumb.point.x - 1.01, thumb.point.y, thumb.point.z + 0.02) <= 1e-12);
+    assert.ok(AutoMovieGeometryMath.hypot(thumb.normal.x, thumb.normal.y, thumb.normal.z + 1) <= 1e-12);
+    assert.ok(AutoMovieGeometryMath.hypot(thumb.point.x - 1.01, thumb.point.y, thumb.point.z + 0.02) <= 1e-12);
     assert.deepEqual(out.thumbPadRight!.normal, { x: 0, y: -1, z: 0 });
     assert.deepEqual(out.indexPadLeft!.normal, { x: 0, y: -1, z: 0 });
   });

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -13,7 +13,7 @@ test("the four fingers of both hands of the T-pose point along the arm, whatever
   assert.equal(fingers.length, 24);
   const off: string[] = fingers.flatMap(({ joint, center, toward }): string[] => {
     const along: number = V.dot(V.normalize(V.subtract(toward!, center)), { x: joint.startsWith("left") ? 1 : -1, y: 0, z: 0 });
-    return along > 1 - 1e-12 ? [] : [`${joint} by ${(Math.acos(along) * 180 / Math.PI).toFixed(1)} degrees`];
+    return along > 1 - 1e-12 ? [] : [`${joint} by ${(AutoMovieGeometryMath.acos(along) * 180 / Math.PI).toFixed(1)} degrees`];
   });
   assert.deepEqual(off, []);
 });

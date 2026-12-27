@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -65,7 +66,7 @@ describe.each(PEOPLE)("humanLegBonesOf of the %s", (_name, INPUT) => {
       const turned: IHumanLegBones.IBones = humanLegBonesOf({ ...INPUT, hipAbduction });
       const { hip, ankle } = turned;
       assert.deepEqual(hip, estimated.hip);
-      assert.ok(nclose(Math.atan2(ankle[2] - hip[2], hip[1] - ankle[1]) * 180 / Math.PI, hipAbduction, TOLERANCE));
+      assert.ok(nclose(AutoMovieGeometryMath.atan2(ankle[2] - hip[2], hip[1] - ankle[1]) * 180 / Math.PI, hipAbduction, TOLERANCE));
       assert.ok(nclose(femur(turned), femur(estimated), TOLERANCE));
       assert.ok(nclose(tibia(turned), tibia(estimated), TOLERANCE));
     }
@@ -100,7 +101,7 @@ describe.each(PEOPLE)("humanLegBonesOf of the %s", (_name, INPUT) => {
 
   test("puts the knee on the straight hip-to-ankle line, the femur and tibia summing to it", () => {
     const { hip, ankle } = estimated;
-    const whole: number = Math.hypot(hip[0] - ankle[0], hip[1] - ankle[1], hip[2] - ankle[2]);
+    const whole: number = AutoMovieGeometryMath.hypot(hip[0] - ankle[0], hip[1] - ankle[1], hip[2] - ankle[2]);
     assert.ok(Math.abs(femur(estimated) + tibia(estimated) - whole) <= TOLERANCE);
   });
 
@@ -111,9 +112,9 @@ describe.each(PEOPLE)("humanLegBonesOf of the %s", (_name, INPUT) => {
 });
 
 function femur({ hip, knee }: IHumanLegBones.IBones): number {
-  return Math.hypot(hip[0] - knee[0], hip[1] - knee[1], hip[2] - knee[2]);
+  return AutoMovieGeometryMath.hypot(hip[0] - knee[0], hip[1] - knee[1], hip[2] - knee[2]);
 }
 
 function tibia({ knee, ankle }: IHumanLegBones.IBones): number {
-  return Math.hypot(knee[0] - ankle[0], knee[1] - ankle[1], knee[2] - ankle[2]);
+  return AutoMovieGeometryMath.hypot(knee[0] - ankle[0], knee[1] - ankle[1], knee[2] - ankle[2]);
 }

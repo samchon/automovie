@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
@@ -9,6 +10,10 @@ import { resolveHumanPosture } from "../../body-anatomy/posture/resolveHumanPost
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanLimbRest } from "../IHumanLimbRest";
 import { humanLimbRestCreate } from "./humanLimbRestCreate";
+
+function lengthOf(v: readonly number[]): number {
+  return AutoMovieGeometryMath.hypot(v[0]!, v[1]!, v[2]!);
+}
 
 const mirrored = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): boolean =>
   a[0] === b[0] && a[1] === b[1] && a[2] === -b[2];
@@ -60,25 +65,25 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanLimbRestCreate of the %s"
       const upper = elbow.map((v, i) => v - shoulder[i]!);
       const lower = wrist.map((v, i) => v - elbow[i]!);
       const dot = upper.reduce((s, v, i) => s + v * lower[i]!, 0);
-      const projection = dot / Math.hypot(...upper) ** 2;
+      const projection = dot / upper.reduce((sum, n) => sum + n * n, 0);
       const flexion = lower.map((v, i) => v - projection * upper[i]!);
       assert.ok(upper[1]! < 0 && (side === "left" ? upper[2]! > 0 : upper[2]! < 0));
       assert.ok(dot > 0 && flexion[0]! > 0);
       // Roundoff when subtracting projected vectors in millimetres.
-      assert.ok(Math.hypot(flexion[1]!, flexion[2]!) <= 1e-10);
+      assert.ok(AutoMovieGeometryMath.hypot(flexion[1]!, flexion[2]!) <= 1e-10);
       // A straight wrist keeps metacarpal III on the elbow-to-wrist line
       // and the radial side forward, with the palms facing each other.
       const { Index, Middle, Little } = hand.fingers;
       const metacarpal = Middle.centres[0]!.map((v, i) => v - wrist[i]!);
-      const length = Math.hypot(...metacarpal);
+      const length = lengthOf(metacarpal);
       assert.ok(length > 0 && Index.centres[0]![0] > Little.centres[0]![0]);
       // The bent finger leaves the line of the hand toward the palm.
       const finger = Middle.centres[3]!.map((v, i) => v - Middle.centres[0]![i]!);
-      const along = finger.reduce((s, v, i) => s + v * metacarpal[i]!, 0) / length ** 2;
+      const along = finger.reduce((s, v, i) => s + v * metacarpal[i]!, 0) / (length * length);
       const palmar = finger[2]! - along * metacarpal[2]!;
       assert.ok(side === "left" ? palmar < 0 : palmar > 0);
-      assert.ok(Math.hypot(...metacarpal.map((v, i) =>
-        v - length * lower[i]! / Math.hypot(...lower),
+      assert.ok(lengthOf(metacarpal.map((v, i) =>
+        v - length * lower[i]! / lengthOf(lower),
       )) <= 1e-10);
     }
   });
@@ -105,7 +110,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanLimbRestCreate of the %s"
       return [
         [shoulder, elbow, wrist], [hip, knee, ankle],
         ...[hand.thumb, ...Object.values(hand.fingers)].map(({ centres }) => centres),
-      ].flatMap((chain) => chain.slice(1).map((p, i) => Math.hypot(...p.map((v, k) => v - chain[i]![k]!))));
+      ].flatMap((chain) => chain.slice(1).map((p, i) => lengthOf(p.map((v, k) => v - chain[i]![k]!))));
     });
     const drawn: number[] = lengths(rest);
     for (const base of ["t", "anatomical"] as const) {
