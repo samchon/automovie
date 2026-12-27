@@ -19,7 +19,9 @@ const MAX_REFINE: number = 10;
  *
  * In a small step two solids near each other evenly, so their distance at its begin and their depth at its end
  * tell the second of the touch. The step is made once more up to there, while nothing pushes that
- * was not in touch before. It aims at a depth of half of the tolerance, so that they do touch.
+ * was not in touch before. It aims at a depth of half of the tolerance, so that they do touch. A step
+ * that ends no deeper than the tolerance ends at the touch already and stays whole, so a run that is
+ * made again up to a strike ends at that strike.
  *
  * @param end A second at which they overlap.
  * @param budget Operations that are left. They are counted down.
@@ -62,7 +64,7 @@ export function findStrike(
     return most;
   };
   const wholeSinks: number = maxSinks(whole);
-  if (share >= 1 && wholeSinks <= one.distance) return whole;
+  if (wholeSinks <= one.distance) return whole;
   const duration: number = end - second;
   let low: number = 0;
   let high: number = 1;
