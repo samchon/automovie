@@ -99,6 +99,49 @@ describe("The time of a flight that nobody states", (): void => {
     });
   });
 
+  test.each([64, 128])("two short flights in %d phases share clipped moment names", (count) => {
+    withTimed({
+      ...TRIAL_SETTING, id: "clipped", end: atMoment("end"), bodies: [placeBody("ball", BALL)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", count), momentAt("a", 2.25), momentAt("b", 2.75),
+        momentAt("c", count - 1.5), momentAt("d", count - 1.25),
+        goalOnPlace("leave", atMoment("a"), onBody("ball"), at([1, 0, 0])),
+        goalOnPlace("again", atMoment("c"), onBody("ball"), at([2, 0, 0])),
+      ],
+    }, (timed) => {
+      let visits = 0;
+      let names = 0;
+      const phases = Array.from({ length: count }, (_, phase) => ({
+        ...timed.schedule.phases[0]!,
+        get interval() { ++visits; return { start: phase, end: phase + 1 }; },
+      }));
+      const holders = [count - 2, 2].map((phase) => ({ ...timed.holders[0]!, phase }));
+      const statements = timed.reads.statements.map((one) => ({
+        ...one, get may() { ++names; return one.may; },
+      }));
+      const input = {
+        ...timed, schedule: { ...timed.schedule, phases }, holders,
+        reads: { ...timed.reads, statements },
+      };
+      const section = (start: number, end: number) => ({
+        body: 0, interval: { start, end }, by: "rest" as const, holder: -1, depth: 0,
+      });
+      const { seconds } = timed.schedule;
+      const from = (index: number): number => timed.staging.statements[index]!.from;
+      assert.deepEqual(flightsOf(input, [section(2.25, 2.75), section(count - 1.5, count - 1.25)]), [
+        { body: 0, phase: 2, from: from(6), to: seconds.indexOf(2.75), interval: { start: 2.25, end: 2.75 } },
+        { body: 0, phase: count - 2, from: from(7), to: seconds.indexOf(count - 1.25), interval: { start: count - 1.5, end: count - 1.25 } },
+      ]);
+      // Each search needs at most eight probes, its own phase and the next one.
+      // The open-root check also inspects both holders for each section.
+      assert.ok(visits <= 2 * (8 + 2 + holders.length), String(visits));
+      assert.equal(names, statements.length);
+      names = 0;
+      assert.deepEqual(flightsOf(input, [section(3, 4)]), []);
+      assert.equal(names, 0);
+    });
+  });
+
   test.each([true, false])("root preparation follows the free clock (fixed %s)", (fixed): void => {
     const arrives = fixed ? momentAt("arrives", 1) : later("arrives", atMoment("begin"));
     const destination = at([3, 0, 0]);

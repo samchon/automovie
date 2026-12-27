@@ -12,6 +12,7 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IAskedDuration } from "./IAskedDuration";
+import { firstPhaseEndingAfter } from "./firstPhaseEndingAfter";
 import { missingTime } from "./missingTime";
 import { needsTime } from "./needsTime";
 
@@ -296,21 +297,6 @@ function phaseOverlaps(
     );
   }
   return phase.start < interval.end && interval.start < phase.end;
-}
-
-/** First index in `phases` whose `interval.end > value`, or `phases.length` if none. */
-function firstPhaseEndingAfter(
-  phases: readonly IAutoMovieResolvedPhase[],
-  value: number,
-): number {
-  let left: number = 0;
-  let right: number = phases.length;
-  while (left < right) {
-    const mid: number = (left + right) >>> 1;
-    if (phases[mid]!.interval.end <= value) left = mid + 1;
-    else right = mid;
-  }
-  return left;
 }
 
 /** First index in `[lo, hi)` whose `second > value`, or `hi` if none. */

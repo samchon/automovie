@@ -95,7 +95,8 @@ export function timeFlights(
     if (arrives === null) return [];
     const to: number = arrives.moment;
     const end: number = seconds[to]!;
-    if ((!free.has(from) && !free.has(to)) || !(start < end)) return [];
+    const movable = start < end && (free.has(from) || free.has(to));
+    if (!movable) return [];
 
     /** Take an answer, or tell why there is none. */
     const take = <Value>(
@@ -228,7 +229,8 @@ export function timeFlights(
     for (const finding of findingsOf(timing))
       tell({ ...finding, segments: [] });
     const { least, most, prefers } = timing.value;
-    if (!(prefers > 0 && prefers < Infinity)) return [];
+    const timedFlight = prefers > 0 && prefers < Infinity;
+    if (!timedFlight) return [];
     const bound = { from, statement: null, limit: null };
     return [
       { bound: { ...bound, to, least, most, prefers }, statement: arrives.statement },
@@ -262,22 +264,21 @@ export function timeFlights(
         return { ...taken, statement: next.by, in: otherOf(staging.statements[next.by]!, asked.body) };
       // A thing without joints lies where its flight has brought it, whatever it lies on.
       const isJointed: boolean = rig.links.some(({ count }) => count > 0);
-      const asks: readonly number[] = [...staging.statements.keys()].filter((
-        number,
-      ) => {
-        const { type } = staging.statements[number]!.statement;
-        if (type !== "goal" && !(type === "relation" && isJointed))
-          return false;
+      let latest: number | undefined;
+      let last = asked.interval.start;
+      for (const [number, { statement: { type } }] of staging.statements.entries()) {
+        if (type !== "goal" && (type !== "relation" || !isJointed)) continue;
         const { start: begins, end: ends } = statementInterval(staging, seconds, number);
-        const isIn: boolean = asked.interval.start < begins && begins <= asked.interval.end;
-        return isIn && (type === "goal" || asked.interval.end <= ends) && mayMove(number, asked.body);
-      });
-      const secondOf = (number: number): number => seconds[staging.statements[number]!.from]!;
-      const latest: number | undefined = [...asks].sort(
-        (a, b) => secondOf(b) - secondOf(a) || rankOf(a) - rankOf(b) || a - b,
-      )[0];
+        const inFlight = begins > asked.interval.start && begins <= asked.interval.end &&
+          begins >= last && (type === "goal" || ends >= asked.interval.end);
+        if (!inFlight) continue;
+        if (latest !== undefined && begins === last && rankOf(number) >= rankOf(latest)) continue;
+        if (!mayMove(number, asked.body)) continue;
+        latest = number;
+        last = begins;
+      }
       if (latest === undefined) return null;
-      const isLast: boolean = secondOf(latest) === asked.interval.end;
+      const isLast: boolean = last === asked.interval.end;
       return {
         moment: isLast ? asked.to : staging.statements[latest]!.from,
         isTaken: isLast && next !== undefined,
@@ -303,16 +304,12 @@ export function timeFlights(
       if (type !== "goal" || !mayMove(statement, body)) continue;
       for (const moment of new Set([from, to])) {
         const second: number = seconds[moment]!;
-        if (!(interval.start < second && second < interval.end)) continue;
+        const inside = interval.start < second && second < interval.end;
+        if (!inside) continue;
         const height: number | null = read(second);
-        if (
-          height === null ||
-          height <= Math.max(begins, ends) + tolerance.distance ||
-          height - begins <= (best?.above ??
-          0)
-        )
-          continue;
-        best = { statement, moment, above: height - begins };
+        if (height !== null && height > Math.max(begins, ends) + tolerance.distance &&
+          height - begins > (best?.above ?? 0))
+          best = { statement, moment, above: height - begins };
       }
     }
     return best;
