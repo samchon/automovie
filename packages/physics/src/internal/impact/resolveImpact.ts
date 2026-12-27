@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryDisjointSetOperations as Sets,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -19,6 +18,7 @@ import { composeImpactSystem } from "./composeImpactSystem";
 import { directTouch } from "./directTouch";
 import { dropJoin } from "./dropJoin";
 import { findLoosenedJoin } from "./findLoosenedJoin";
+import { groupImpactRows } from "./groupImpactRows";
 import { prepareContacts } from "./prepareContacts";
 import { prepareImpactBody } from "./prepareImpactBody";
 import { projectJoins } from "./projectJoins";
@@ -97,81 +97,91 @@ export function resolveImpact(
     touches,
     origin,
   );
-  const whole: IImpactSystem = composeImpactSystem(rows);
-  let work: number = pushBodies(props, prepared, whole, origin);
   const goals: Float64Array = Float64Array.from(
     joins.flatMap(({ speeds }) => [...speeds]),
   );
   const statements: readonly number[] = joins.flatMap(({ statement, speeds }) =>
     Array.from(speeds, () => statement),
   );
-  let projected: IProjectedJoins = projectJoins(whole, free, goals);
-  while (projected.conflict) {
-    const { row, by, rest } = projected.conflict;
-    // Each pass drops one row, so it ends.
+  const groups = groupImpactRows(bodies.length, touches.length, rows).map(([label, indices]) => {
+    const local = indices.map((index) => rows[index]!);
+    const whole: IImpactSystem = composeImpactSystem(local);
+    const held: readonly number[] = indices.filter((index) => index >= free).map((index) => index - free);
+    return {
+      label, indices, local, whole, held,
+      count: indices.length - held.length,
+      wanted: Float64Array.from(held, (index) => goals[index]!),
+    };
+  });
+  let work: number = pushBodies(props, prepared, groups.map(({ whole }) => whole), origin);
+
+  // Elimination is independent, but the first conflicting row is always the
+  // first in the declaration, even when joins of two groups alternate.
+  const projected: IProjectedJoins[] = groups.map(({ whole, count, wanted }) => projectJoins(whole, count, wanted));
+  for (;;) {
+    let first: number = -1;
+    for (const [index, { conflict }] of projected.entries())
+      if (conflict && (first < 0 || groups[index]!.held[conflict.row]! < groups[first]!.held[projected[first]!.conflict!.row]!))
+        first = index;
+    if (first < 0) break;
+    const { local, whole, held, count, wanted } = groups[first]!;
+    const { row, by, rest } = projected[first]!.conflict!;
     const dropped: number = Math.max(row, by);
-    const [own, against]: readonly [number, number] = [
-      statements[dropped],
-      by < 0 ? -1 : statements[Math.min(row, by)],
-    ];
+    const own: number = statements[held[dropped]!]!;
+    const against: number = by < 0 ? -1 : statements[held[Math.min(row, by)]!]!;
     told.push(tellImpact(
       "conflict", [own, against], "Held directions that can all hold at once",
       `Statement ${own} holds a direction at a speed that ${by < 0 ? "nothing here can give it" : `statement ${against} rules out`}. Both lie ${rest[0].toPrecision(4)} apart in that direction, and the hold of statement ${own} is left out there.`,
       "Leave this direction to one of the statements, or give both the same speed.",
     ));
-    dropJoin(rows, whole, goals, dropped);
-    projected = projectJoins(whole, free, goals);
+    dropJoin(local, whole, wanted, dropped);
+    projected[first] = projectJoins(whole, count, wanted);
   }
-  const { system, given, answer } = projected;
-  const contacts: readonly IImpactContact[] = prepareContacts(
-    whole,
-    system,
-    touches,
-    told,
-  );
-
-  const before: Float64Array = system.speeds.slice();
-  const labels: readonly number[] = Sets.labelDisjointSet(
-    bodies.length,
-    rows.flatMap((sides): (readonly [number, number])[] => {
-      const [first, second] = sides.filter(({ body }) => prepared[body]);
-      return first && second ? [[first.body, second.body]] : [];
-    }),
-  );
   const amounts: Float64Array = new Float64Array(rows.length);
-  for (const label of new Set(labels)) {
-    const group: readonly IImpactContact[] = contacts.filter(({ row }) =>
-      rows[row].some(({ body }) => prepared[body] && labels[body] === label),
+  const touched: AutoMoviePhysicsImpact.ITouched[] = [];
+  const contactFindings: IFinding[][] = [];
+  const unsettled: IFinding[] = [];
+  let loosened: number = -1;
+  for (const [index, { label, indices, whole, count, held, wanted }] of groups.entries()) {
+    const { system, given, answer } = projected[index]!;
+    const met: IImpactTouch[] = [];
+    for (let row: number = 0; row < count && indices[row]! < 3 * touches.length; row += 3)
+      met.push({ ...touches[indices[row]! / 3]!, row });
+    const contacts: readonly IImpactContact[] = prepareContacts(
+      whole, system, met, indices, (row, finding) => (contactFindings[row] ??= []).push(finding),
     );
+    const before: Float64Array = system.speeds.slice();
+    const own: Float64Array = new Float64Array(indices.length);
     const residual: { max: number } = { max: 0 };
-    const rest: number = group.length
-      ? resolveRounds(system, group, amounts, residual)
-      : 0;
+    const rest: number = contacts.length ? resolveRounds(system, contacts, own, residual) : 0;
     if (rest > 0)
-      told.push(tellImpact(
+      unsettled.push(tellImpact(
         "undecided", rest, "Touches that part, or stay together",
         `The touches of the bodies around body ${label} still approach each other with ${rest.toPrecision(4)} of the speeds there after the last step. They go on with the speeds of that step.`,
         "Give one of the bodies between them no rebound, or join those that move as one.",
       ));
     else if (residual.max > STILL)
-      told.push(tellImpact(
+      unsettled.push(tellImpact(
         "undecided", residual.max, "Contact pushes converged within solver tolerance",
         `The coupled contact solve around body ${label} reached its step cap with relative impulse change ${residual.max.toPrecision(4)} still above ${STILL}. The impulses of the last step are returned.`,
         "Reduce simultaneous friction coupling or relax redundant constraints.",
       ));
+    for (const [join, push] of given.entries()) {
+      own[count + join] = push;
+      for (let row: number = 0; row < count; ++row)
+        own[count + join] -= answer[join * count + row]! * own[row]!;
+    }
+    for (const [row, amount] of own.entries()) amounts[indices[row]!] = amount;
+    const lost: number = findLoosenedJoin(whole, wanted, own);
+    if (lost >= 0 && (loosened < 0 || held[lost]! < loosened)) loosened = held[lost]!;
+    for (const touch of met)
+      touched[indices[touch.row]! / 3] = readImpactTouch(
+        touch, system, -before[touch.row]!, contacts.find(({ row }) => row === touch.row)?.normal ?? 0, own,
+      );
   }
-  for (const [held, push] of given.entries()) {
-    amounts[free + held] = push;
-    for (let row: number = 0; row < free; ++row)
-      amounts[free +
-      held] -= answer[held * free +
-      row] * amounts[row];
-  }
-  for (const [row, amount] of amounts.entries())
-    work +=
-    pushImpactRow(prepared, rows[row], amount);
-
-  const loosened: number = findLoosenedJoin(whole, goals, amounts);
+  told.push(...contactFindings.flat(), ...unsettled);
+  // Work and final velocities accumulate in the original row order.
+  for (const [row, amount] of amounts.entries()) work += pushImpactRow(prepared, rows[row]!, amount);
   if (loosened >= 0)
     told.push(tellImpact(
       "conflict", statements[loosened], "A join that both sides can keep",
@@ -189,15 +199,7 @@ export function resolveImpact(
       bodies: bodies.map((body, index) =>
         readImpactAfter(body, prepared[index], origin),
       ),
-      touches: touches.map((touch) =>
-        readImpactTouch(
-          touch,
-          system,
-          -before[touch.row],
-          contacts.find(({ row }) => row === touch.row)?.normal ?? 0,
-          amounts,
-        ),
-      ),
+      touches: touched,
       joins: joins.map(({ speeds }) => {
         const own: Float64Array = amounts.slice(begin, begin + speeds.length);
         begin += speeds.length;

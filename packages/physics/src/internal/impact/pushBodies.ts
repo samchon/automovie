@@ -18,7 +18,7 @@ import { writeImpactShares } from "./writeImpactShares";
 export function pushBodies(
   { bodies, pushes }: AutoMoviePhysicsImpact.IProps,
   prepared: readonly (IImpactBody | null)[],
-  { rows, speeds, scales }: IImpactSystem,
+  systems: readonly IImpactSystem[],
   origin: Vector,
 ): number {
   let work: number = 0;
@@ -36,18 +36,19 @@ export function pushBodies(
       origin,
     );
     work += pushImpactRow(prepared, sides, 1);
-    for (const { body, moved } of sides)
-      for (const [row, reading] of rows.entries())
-        for (const { body: other, read } of reading)
-          for (
-            let at: number = 0;
-            moved && other === body && at < read.length;
-            ++at
-          ) {
-            const term: number = read[at] * moved[at];
-            speeds[row] += term;
-            scales[row] = Math.max(scales[row], Math.abs(term));
-          }
+    for (const { rows, speeds, scales } of systems)
+      for (const { body, moved } of sides)
+        for (const [row, reading] of rows.entries())
+          for (const { body: other, read } of reading)
+            for (
+              let at: number = 0;
+              moved && other === body && at < read.length;
+              ++at
+            ) {
+              const term: number = read[at] * moved[at];
+              speeds[row] += term;
+              scales[row] = Math.max(scales[row], Math.abs(term));
+            }
   }
   return work;
 }

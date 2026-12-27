@@ -33,18 +33,21 @@ const BOUND: Pick<AutoMoviePhysicsImpact.IResponse, "friction" | "restitution" |
  * @param whole All rows without the joins.
  * @param system The free rows while the joins hold.
  * @param touches The touches, whose rows come first.
- * @param told What is wrong. It is added to.
+ * @param indices Original row numbers.
+ * @param tell Records a finding at the original row.
  */
 export function prepareContacts(
   whole: IImpactSystem,
   { rows, inverse, speeds, scales }: IImpactSystem,
   touches: readonly IImpactTouch[],
-  told: IFinding[],
+  indices: readonly number[],
+  tell: (index: number, finding: IFinding) => void,
 ): readonly IImpactContact[] {
   const free: number = rows.length;
   const contacts: IImpactContact[] = [];
   for (let row: number = 0, count: number = 1; row < free; row += count) {
     const touch: IImpactTouch | undefined = touches[Math.floor(row / 3)];
+    const original: number = indices[row]!;
     count = touch ? 3 : 1;
     const response = touch ? touch.source.response : BOUND;
     let greatest: number = 0;
@@ -65,9 +68,9 @@ export function prepareContacts(
       (value, at) => Math.abs(value - block[(at % count) * count + Math.floor(at / count)]) > STILL * greatest,
     );
     if (skew)
-      told.push(tellImpact(
-        "conflict", row / 3, "A side that answers all touches and joins of one pair, or none",
-        `The bodies of touch ${row / 3} answer it on one side and are held to each other on both, so its push does not come back along the same line. It is resolved with the mean of both ways.`,
+      tell(original, tellImpact(
+        "conflict", original / 3, "A side that answers all touches and joins of one pair, or none",
+        `The bodies of touch ${original / 3} answer it on one side and are held to each other on both, so its push does not come back along the same line. It is resolved with the mean of both ways.`,
         "Let both sides answer the touch, or let the join go at this second.",
       ));
     const slips: boolean = count > 1 &&
@@ -82,9 +85,9 @@ export function prepareContacts(
     );
     if (contact.normal > 0) contacts.push(contact);
     else if (speeds[row] < -STILL * scales[row])
-      told.push(tellImpact(
-        "conflict", touch ? row / 3 : null, "Two sides that can part",
-        `What holds the sides of ${touch ? `touch ${row / 3}` : "a joint at its bound"} drives them into each other, and no push between them can change it. The hold wins, and they go into each other.`,
+      tell(original, tellImpact(
+        "conflict", touch ? original / 3 : null, "Two sides that can part",
+        `What holds the sides of ${touch ? `touch ${original / 3}` : "a joint at its bound"} drives them into each other, and no push between them can change it. The hold wins, and they go into each other.`,
         "Let the join go in the direction of the touch, or let the pair pass.",
       ));
   }
