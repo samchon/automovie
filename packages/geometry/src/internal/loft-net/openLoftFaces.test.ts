@@ -59,6 +59,46 @@ test("the two raised corners of a rim decide which side of their edge faces out"
     assert.ok(rateLoftFace(indices, positions, normals, face) > 0);
 });
 
+test("a fold closer than a quarter of the tangent step leaves room to open a face", (): void => {
+  // The bottom face points outward past y = 2. The opposite two
+  // clearances agree at (y - 2) / sqrt(5) = 3 - y. Even a quarter
+  // of that step from y = 2 crosses the crease at y = 2 + 1/8.
+  const crease: number = 2 + 1 / 8;
+  const fixed: number[] = [0, 2, 0, -3, 0, 1, 3, 0, 1, 3, 3, 0, -3, 3, 0];
+  const positions: Float64Array = Float64Array.from(fixed);
+  const normals: Float64Array = Float64Array.of(0, 0, 1, 0, -1, 0, 0, -1, 0, 0, 0, 1, 0, 0, 1);
+  const indices: Uint32Array = Uint32Array.of(0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1);
+  const trials: Uint32Array = new Uint32Array(5);
+  let crossed: boolean = false;
+  let accepted: number = 0;
+  openLoftFaces({
+    graph: prepareLoftGraph(indices, new Int32Array(5), 5),
+    indices, positions, normals, count: 5, thin: NONE,
+    land: (id, [x, y, z]) => {
+      ++trials[id]!;
+      if (id !== 0) {
+        const k: number = 3 * id;
+        return {
+          point: [fixed[k]!, fixed[k + 1]!, fixed[k + 2]!],
+          normal: [normals[k]!, normals[k + 1]!, normals[k + 2]!],
+        };
+      }
+      if (y <= crease) return { point: [x, y, 0], normal: [0, 0, 1], accept: () => { accepted = y; } };
+      crossed = true;
+      // Orthogonal projection onto the slope with tangent (0,3,4).
+      const t: number = (3 * (y - crease) + 4 * z) / 25;
+      return { point: [x, crease + 3 * t, 4 * t], normal: [0, -0.8, 0.6] };
+    },
+  });
+  assert.ok(crossed && trials.every((n) => n <= 8 * 3));
+  assert.ok(accepted > 2 && accepted <= crease);
+  assert.equal(positions[1], accepted);
+  assert.equal(positions[2], 0);
+  assert.equal(normals[2], 1);
+  for (let face: number = 0; face < indices.length; face += 3)
+    assert.ok(rateLoftFace(indices, positions, normals, face) > 0);
+});
+
 test("a vertex close to its neighbour goes to the middle, and one that has turned faces over as well", (): void => {
   for (const share of [0.9, 1.5]) {
     const { moved, forms } = open(share, NONE);

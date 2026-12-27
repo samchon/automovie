@@ -5,6 +5,7 @@ import { carryLoftSkinNet } from "../../internal/loft-net/carryLoftSkinNet";
 import { findAddedLoftJoins } from "../../internal/loft-net/findAddedLoftJoins";
 import { loftChartDirections } from "../../internal/loft-net/loftChartDirections";
 import { loftNetLayout } from "../../internal/loft-net/loftNetLayout";
+import { loftNetSource } from "../../internal/loft-net/loftNetSource";
 import { prepareLoftSkinNet } from "../../internal/loft-net/prepareLoftSkinNet";
 import type { ILoftComposition } from "../../internal/loft-solid/ILoftComposition";
 import type { ILoftFrame } from "../../internal/loft-solid/ILoftFrame";
@@ -61,6 +62,8 @@ export namespace AutoMovieGeometryLoftAssembly {
 
   /** Mesh of a tree written as places on its parts, which other sizes of the same parts can take over. */
   export type INet = ILoftSkinNet & {
+    /** Authored coordinates and joins for detecting changes within a saved neighbourhood. */
+    readonly source: Float64Array;
     readonly directions: readonly boolean[];
     readonly layout: readonly string[];
     readonly symmetric: boolean;
@@ -134,7 +137,8 @@ export namespace AutoMovieGeometryLoftAssembly {
     const symmetric: boolean = mirror !== undefined;
     const body: ILoftComposition = shareLoftSkin(composeLoftNodes(tree, view), symmetric);
     const cut: IMesh = contourLoftComposition(body, symmetric);
-    const net: INet = { ...prepareLoftSkinNet(cut, body, symmetric), layout: loftNetLayout(tree), directions: loftChartDirections(body), symmetric, view };
+    const source: Float64Array = cut.parts.length > 1 ? Float64Array.from(loftNetSource(tree, view)) : new Float64Array();
+    const net: INet = { ...prepareLoftSkinNet(cut, body, symmetric), source, layout: loftNetLayout(tree), directions: loftChartDirections(body), symmetric, view };
     return { mesh: leaveView(view, cut), net };
   }
 
@@ -165,7 +169,7 @@ export namespace AutoMovieGeometryLoftAssembly {
     });
     if (incompatible.length) return { incompatible };
     const { positions, normals, charts, residual, lost } = carryLoftSkinNet(net, body);
-    const added = findAddedLoftJoins(net, body, positions);
+    const added = findAddedLoftJoins(net, body, positions, loftNetSource(tree, view));
     turnBack(view, positions, normals);
     return {
       incompatible: null, positions, normals, charts, residual, added,

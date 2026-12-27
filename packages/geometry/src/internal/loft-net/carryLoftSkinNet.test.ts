@@ -36,8 +36,9 @@ const part = (name: string, solid: ILoftSolid, frame: ILoftComposition.IPart["fr
   ({ type: "part", name, solid, frame, root: 0 });
 
 /** Smallest angle of a triangle in degrees, and faces that lie against their normals. */
-function judge({ positions, normals }: Pick<ILoftMesh, "positions" | "normals">, indices: Uint32Array): { sharpest: number; turned: number } {
-  let [greatest, turned]: [number, number] = [-1, 0];
+function judge({ positions, normals }: Pick<ILoftMesh, "positions" | "normals">, indices: Uint32Array): { sharpest: number; turned: number; offsets: number[] } {
+  let greatest: number = -1;
+  const offsets: number[] = [];
   const minus = (p: number[], q: number[]): number[] => p.map((v, i) => v - q[i]!);
   const inner = (p: number[], q: number[]): number => p[0]! * q[0]! + p[1]! * q[1]! + p[2]! * q[2]!;
   for (let f: number = 0; f < indices.length; f += 3) {
@@ -49,9 +50,30 @@ function judge({ positions, normals }: Pick<ILoftMesh, "positions" | "normals">,
     }
     const [u, v] = [minus(b, a), minus(c, a)] as [number[], number[]];
     const face: number[] = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
-    if (inner(face, [0, 1, 2].map((axis) => [0, 1, 2].reduce((sum, i) => sum + at(normals, i)[axis]!, 0))) <= 0) ++turned;
+    if (inner(face, [0, 1, 2].map((axis) => [0, 1, 2].reduce((sum, i) => sum + at(normals, i)[axis]!, 0))) <= 0) offsets.push(f);
   }
-  return { sharpest: acos(greatest) * 180 / Math.PI, turned };
+  return { sharpest: acos(greatest) * 180 / Math.PI, turned: offsets.length, offsets };
+}
+
+/** Keep one set of positions fixed while changing the normals, and conversely. */
+function describeTurn(
+  offset: number, net: ILoftSkinNet, mesh: ILoftMesh, carried: ReturnType<typeof carryLoftSkinNet>,
+): string {
+  const ids: number[] = Array.from(net.indices.subarray(offset, offset + 3));
+  const read = (values: Float64Array, id: number): number[] => Array.from(values.subarray(3 * id, 3 * id + 3));
+  const support = (positions: Float64Array, normals: Float64Array): number[] => {
+    const [a, b, c] = ids.map((id) => read(positions, id)) as [number[], number[], number[]];
+    const u: number[] = b.map((v, i) => v - a[i]!);
+    const v: number[] = c.map((w, i) => w - a[i]!);
+    const area: number[] = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+    return ids.map((id) => read(normals, id).reduce((sum, n, i) => sum + n * area[i]!, 0));
+  };
+  return JSON.stringify({
+    offset, ids, owners: ids.map((id) => net.parts[net.owners[id]!]),
+    before: ids.map((id) => read(mesh.positions, id)), after: ids.map((id) => read(carried.positions, id)),
+    original: support(mesh.positions, mesh.normals), positionsOnly: support(carried.positions, mesh.normals),
+    normalsOnly: support(mesh.positions, carried.normals), final: support(carried.positions, carried.normals),
+  });
 }
 
 /** Farthest that a vertex lies from the joined skin. */
@@ -73,7 +95,10 @@ function carry(from: ILoftComposition, to: ILoftComposition, symmetric: boolean 
   const allowed: number = miss(to, contourLoftComposition(to, symmetric));
   assert.deepEqual(carried.lost, []);
   assert.equal(reference.turned, 0, "the contour turns faces over that the net then keeps");
-  assert.equal(now.turned, 0);
+  assert.equal(now.turned, 0, now.turned === 0 ? undefined : [
+    `${now.turned} turned, angle ${now.sharpest} vs ${reference.sharpest / 2}, miss ${left} vs ${Math.max(allowed, 0.02 * DETAIL)}`,
+    ...now.offsets.map((offset) => describeTurn(offset, net, mesh, carried)),
+  ].join("\n"));
   assert.ok(now.sharpest >= reference.sharpest / 2, `${now.sharpest} instead of ${reference.sharpest} degrees`);
   assert.ok(left <= Math.max(allowed, 0.02 * DETAIL), `${left} instead of ${allowed}`);
   return { mesh, net, carried };
@@ -251,4 +276,10 @@ test("the added-join search skips a repeated surface and distant tools but reads
   assert.equal(reads, 0);
   assert.deepEqual(findAddedLoftJoins(net, cut(5), skin.positions), [["outer", "tool"]]);
   assert.ok(reads > 0);
+  // Moving a patch to the cutter reaches outside the saved neighbourhood
+  // even when every number defining both solids is unchanged.
+  const moved: Float64Array = skin.positions.slice();
+  moved.set([28, 0, 0], 0);
+  const source: Float64Array = Float64Array.of(25);
+  assert.deepEqual(findAddedLoftJoins({ ...net, source }, before, moved, source.slice()), [["outer", "tool"]]);
 });

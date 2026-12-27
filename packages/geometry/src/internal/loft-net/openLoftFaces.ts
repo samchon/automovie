@@ -9,8 +9,8 @@ type Landing = { readonly point: Vector; readonly normal: Vector; readonly accep
 /** Most rounds. Each opens faces that the one before has made room for. */
 const ROUNDS: number = 8;
 
-/** Shares of the tangent step that a vertex tries. */
-const TRIES: readonly number[] = [1, 0.5, 0.25];
+/** Landing budget per vertex in one round, including the full step. */
+const TRIES: number = 3;
 
 /** Share of its form that a face keeps which is thin in the net already. ESTIMATE: below it the smallest angle of a needle is less than two thirds of its own. */
 const KEPT: number = 2 / 3;
@@ -95,11 +95,27 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
           if (formOf(face) <= 0) turned.add(face);
       const [point, normal]: [Vector, Vector] = [read(positions, id), read(normals, id)];
       let best: Landing = { point, normal };
-      for (const share of TRIES) {
+      let share: number = 1;
+      for (let trial: number = 0; trial < TRIES; ++trial) {
         const landed = land(id, [point[0] + share * way[0], point[1] + share * way[1], point[2] + share * way[2]]);
         put(id, landed.point, landed.normal);
         const now: number = worstOf(id, turned);
         if (now > worst) [worst, best, opened] = [now, landed, true];
+        // Beyond a fold the step can come down on the opposite slope.
+        // The two tangent planes meet where (point + t way - landed)·n
+        // vanishes. Bisect the part on this side of that intersection
+        // while the face is still turned, not the whole overlong step.
+        if (worst <= 0 && now <= 0 && trial + 1 < TRIES) {
+          const [x, y, z]: Vector = landed.normal;
+          const along: number = x * way[0] + y * way[1] + z * way[2];
+          if (along !== 0) {
+            const offset: number = x * (landed.point[0] - point[0])
+              + y * (landed.point[1] - point[1]) + z * (landed.point[2] - point[2]);
+            const edge: number = offset / along;
+            if (edge > 0 && edge < share) share = edge;
+          }
+        }
+        share /= 2;
       }
       put(id, best.point, best.normal);
       best.accept?.();

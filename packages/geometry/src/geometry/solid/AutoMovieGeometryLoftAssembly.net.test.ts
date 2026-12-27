@@ -78,6 +78,25 @@ test("a new join is reported even when both parts already lay within the search 
   assert.deepEqual(met.lost, []);
 });
 
+test("changing only a placement in the saved sketch can create a join", () => {
+  const sketch: Assembly.ISketch = ball([0, 0, 0], 10, 7);
+  const origin: [number, number, number] = [24, 0, 0];
+  const tree: Assembly.INode = { type: "union", radius: 1, children: [
+    { type: "part", name: "left", sketch },
+    { type: "part", name: "right", sketch, places: [{ origin, axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }] },
+  ] };
+  const { net } = Assembly.prepareNet(tree);
+  // The two skins are four units apart. Their incident triangles
+  // can reach into the search band without any change to the join.
+  const unchanged = Assembly.carry(net, tree);
+  assert.equal(unchanged.incompatible, null);
+  assert.deepEqual(unchanged.added, []);
+  origin[0] = 12;
+  const moved = Assembly.carry(net, tree);
+  assert.equal(moved.incompatible, null);
+  assert.deepEqual(moved.added, [["left", "right"]]);
+});
+
 test("a changed tree, frame or winding is refused before reading saved vertices", () => {
   const sketch = ball([0, 0, 0], 6, 6);
   const part: Assembly.IPart = { type: "part", name: "one", sketch };

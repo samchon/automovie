@@ -14,7 +14,8 @@ import { measureLoftJoins } from "./measureLoftJoins";
  * A hit is a reason to contour again, not proof that the two surfaces intersect.
  */
 export function findAddedLoftJoins(
-  net: ILoftSkinNet, tree: ILoftComposition, positions: Float64Array,
+  net: ILoftSkinNet & { readonly source?: Float64Array }, tree: ILoftComposition, positions: Float64Array,
+  source?: Iterable<number>,
 ): string[][] {
   if (net.parts.length < 2) return [];
   const stands: ILoftComposition.IPart[] = [];
@@ -29,6 +30,11 @@ export function findAddedLoftJoins(
   const same = (a: number, b: number): boolean =>
     net.placements[a] === net.placements[b] && current[a] === current[b];
   if (stands.every((_, i: number): boolean => same(0, i))) return [];
+  // A patch may move beyond its saved neighbours even on the original
+  // surface. Within them an unchanged assembly cannot introduce a join.
+  // The placement comparison also distinguishes copied and shared frames.
+  const unchanged: boolean = current.every((first, i) => first === net.placements[i])
+    && sameSource(net.source, source);
   const { count, indices, owners, near, starts, parts } = net;
   const widths = measureLoftJoins(tree);
   const radii = new Float64Array(count);
@@ -97,7 +103,7 @@ export function findAddedLoftJoins(
         if (x < low[0]! - band || x > high[0]! + band || y < low[1]! - band || y > high[1]! + band
           || z < low[2]! - band || z > high[2]! + band) continue;
         let known = false;
-        if (joined.has(pair)) for (let k = starts[id]!; k < starts[id + 1]!; ++k) if (near[k] === other) known = true;
+        if (unchanged || joined.has(pair)) for (let k = starts[id]!; k < starts[id + 1]!; ++k) if (near[k] === other) known = true;
         if (known || nearestLoftTriangle(part, ...enterLoftFrame(part.frame, x, y, z), limit, hit) < 0) continue;
         found.add(pair);
         result.push([parts[Math.min(one, other)]!, parts[Math.max(one, other)]!]);
@@ -106,4 +112,11 @@ export function findAddedLoftJoins(
     });
   });
   return result;
+}
+
+function sameSource(saved: Float64Array | undefined, source: Iterable<number> | undefined): boolean {
+  if (!saved || !source) return false;
+  let i: number = 0;
+  for (const value of source) if (!Object.is(value, saved[i++])) return false;
+  return i === saved.length;
 }
