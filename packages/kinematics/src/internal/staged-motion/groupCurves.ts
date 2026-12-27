@@ -1,22 +1,22 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { ITimeGroup } from "./ITimeGroup";
 import { equalNumbers } from "./equalNumbers";
 import { isStill } from "./isStill";
-import { locatePiece } from "./locatePiece";
 import type { momentWithin } from "./momentWithin";
 
 /**
  * Lay the curves with equal times and as many passes beside each other.
  *
- * A curve of one piece without a rate or a rise is a number: it goes into `still` and is
+ * A curve of constant pieces without a rate or a rise is a number: it goes into `still` and is
  * never evaluated.
  *
  * @param curves All curves of the motion.
  * @param places Where the first component of each curve lies in the values, -1 for one
  *   that is left out.
  * @param still The values, into which the constants are written.
- * @param only The only moment that is read, or `null`. Curves that do not come again lay just their piece there.
+ * @param only The only moment that is read, or `null`. Only the piece at this moment is laid.
  */
 export function groupCurves(
   curves: readonly IAutoMovieStagedCurve[],
@@ -24,22 +24,50 @@ export function groupCurves(
   still: Float64Array,
   only: ReturnType<typeof momentWithin> | null = null,
 ): readonly ITimeGroup[] {
+  if (only !== null) {
+    const groups: ITimeGroup[] = [];
+    for (let index = 0; index < places.length; ++index) {
+      const place = places[index]!;
+      if (place < 0) continue;
+      const { times, repeats, coefficients, width } = curves[index]!;
+      const passes = repeats?.count ?? 1;
+      const at = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
+        times, only.second, only.side, passes,
+      );
+      const first = 4 * width * at.piece;
+      const piece = coefficients.subarray(first, first + 4 * width);
+      // A constant segment of a moving curve still goes through the cubic.
+      // Only the sign of zero can distinguish that reading from a direct copy.
+      if (isStill(piece, width) && (!repeats || repeats.rise.every((rise) => rise === 0))) {
+        const signed = piece.some(isNegativeZero) || coefficients.subarray(0, 4 * width).some(isNegativeZero);
+        if (!signed || isStill(coefficients, width)) {
+          const values = signed ? coefficients : piece;
+          for (let c = 0; c < width; ++c) still[place + c] = values[4 * c]!;
+          continue;
+        }
+      }
+      groups.push({
+        at,
+        times: times.subarray(at.piece, at.piece + 2),
+        passes,
+        passLength: times[times.length - 1]! - times[0]!,
+        width,
+        coefficients: piece,
+        rises: repeats?.rise ?? new Float64Array(width),
+        slots: Int32Array.from({ length: width }, (_, i) => place + i),
+        bucketStart: EMPTY_BUCKETS,
+        invBucketWidth: 0,
+      });
+    }
+    return groups;
+  }
   const buckets: Map<string, Map<string, number[][]>> = new Map();
   for (let number: number = 0; number < curves.length; ++number) {
     const place: number = places[number]!;
     if (place < 0) continue;
     const { times, width, coefficients, repeats } = curves[number]!;
-    if (
-      isStill(coefficients, width) &&
-      (!repeats ||
-      repeats.rise.every((
-      one,
-    ) => one === 0))
-    ) {
-      for (let component: number = 0; component < width; ++component)
-        still[place +
-        component] = coefficients[4 *
-        component]!;
+    if (isStill(coefficients, width) && (!repeats || repeats.rise.every((one) => one === 0))) {
+      for (let c = 0; c < width; ++c) still[place + c] = coefficients[4 * c]!;
       continue;
     }
     const key: string = `${passesOf(curves[number]!)} ${times.length} ${times[0]!} ${times[times.length >> 1]!} ${times[times.length - 1]!}`;
@@ -55,7 +83,7 @@ export function groupCurves(
     else bucket.push([number]);
   }
   return [...buckets.values()].flatMap((series) => [...series.values()].flat()).map((numbers) =>
-    layGroup(curves, places, numbers, only),
+    layGroup(curves, places, numbers),
   );
 }
 
@@ -63,14 +91,9 @@ function layGroup(
   curves: readonly IAutoMovieStagedCurve[],
   places: Int32Array,
   numbers: readonly number[],
-  only: ReturnType<typeof momentWithin> | null,
 ): ITimeGroup {
-  const first: IAutoMovieStagedCurve = curves[numbers[0]!]!;
-  const from: number = only === null || passesOf(first) > 1
-    ? 0
-    : locatePiece(first.times, first.times.length - 1, only.second, only.side);
-  const times: Float64Array = only === null || passesOf(first) > 1 ? first.times
-    : first.times.subarray(from, from + 2);
+  const first = curves[numbers[0]!]!;
+  const times = first.times;
   const width: number = numbers.reduce(
     (sum, number) => sum + curves[number]!.width,
     0,
@@ -88,7 +111,7 @@ function layGroup(
       slots[column +
       component] = places[number]! + component;
     for (let piece: number = 0; piece < times.length - 1; ++piece)
-      coefficients.set(own.coefficients.subarray(4 * own.width * (from + piece), 4 * own.width * (from + piece + 1)), 4 * (width * piece + column));
+      coefficients.set(own.coefficients.subarray(4 * own.width * piece, 4 * own.width * (piece + 1)), 4 * (width * piece + column));
     column += own.width;
   }
   const pieceCount: number = times.length - 1;
@@ -125,4 +148,8 @@ const EMPTY_BUCKETS: Int32Array = new Int32Array(0);
 
 function passesOf({ repeats }: IAutoMovieStagedCurve): number {
   return repeats?.count ?? 1;
+}
+
+function isNegativeZero(value: number): boolean {
+  return Object.is(value, -0);
 }

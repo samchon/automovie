@@ -100,3 +100,39 @@ test("many relations ending and starting at a single cut keep the order of survi
   assert.deepEqual([...sections[cut - 1]!.relations], relations.flatMap((one, i) => one.interval.start < 1 ? [i] : []));
   assert.deepEqual([...sections[cut]!.relations], relations.flatMap((one, i) => one.interval.end > 1 ? [i] : []));
 });
+
+test("one requested body skips historical holders and searches the active placement by its side", () => {
+  const base = carryMotion(2);
+  const asked = [false, false, true, false];
+  const body = base.bodies[2]!;
+  const [first, held, last] = body.placements;
+  for (const count of [32, 64]) {
+    let visits = 0;
+    const placements = Array.from({ length: count }, (_, i) => ({
+      ...held!,
+      get interval() {
+        ++visits;
+        return { start: 1 + i / count, end: 1 + (i + 1) / count };
+      },
+    }));
+    const motion = {
+      ...base,
+      bodies: base.bodies.map((one, i) => i === 2 ? {
+        ...body, placements: [first!, ...placements, last!],
+      } : one),
+    };
+    const full = prepareStagedMotion(motion, asked);
+    for (const side of ["left", "right"] as const) {
+      visits = 0;
+      const one = prepareStagedMotion(motion, asked, undefined, { second: 2, side });
+      assert.ok(visits <= 10, String(visits));
+      const sample = playMoment(one, 2, side, true);
+      assert.deepEqual([...sample.bodies.keys()], side === "left" ? [0, 1, 2] : [2]);
+      assert.deepEqual(sample.bodies, playMoment(full, 2, side, true).bodies);
+      assert.equal(one.curves[first!.place], -1);
+      assert.equal(one.curves[held!.place]! >= 0, side === "left");
+      assert.equal(one.curves[last!.place]! >= 0, side === "right");
+      assert.equal(one.coordinates[0] !== null, side === "left");
+    }
+  }
+});

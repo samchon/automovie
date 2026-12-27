@@ -32,14 +32,21 @@ export function prepareStagedMotion(
   only: ReturnType<typeof momentWithin> | null = null,
 ): IPlayback {
   const computed: boolean[] = [...asked];
-  const open: number[] = asked.flatMap((one, number) => (one ? [number] : []));
-  const requested: number = open.length;
-  for (const number of open)
-    for (const placement of motion.bodies[number]!.placements)
-      if (placement.type === "held" && !computed[placement.body]) {
-        computed[placement.body] = true;
-        open.push(placement.body);
-      }
+  if (!only) {
+    const open = asked.flatMap((one, number) => one ? [number] : []);
+    for (const number of open)
+      for (const placement of motion.bodies[number]!.placements)
+        if (placement.type === "held" && !computed[placement.body]) {
+          computed[placement.body] = true;
+          open.push(placement.body);
+        }
+  }
+  const cuts = cutSections(motion, computed, computed.some((one, i) => one && !asked[i]) ? asked : null, only);
+  const here = only ? cuts.sections[0]! : null;
+  if (here) {
+    computed.fill(false);
+    for (const index of here.order) computed[index] = true;
+  }
 
   const curves: Int32Array = new Int32Array(motion.curves.length).fill(-1);
   let size: number = 0;
@@ -61,7 +68,10 @@ export function prepareStagedMotion(
   const coordinates: readonly (Int32Array | null)[] = motion.bodies.map(
     (body, number) => {
       if (!computed[number]) return null;
-      for (const root of [...body.placements, ...(body.parted ?? [])]) {
+      const roots = here
+        ? [body.placements[here.placements[number]!]!, ...here.parted[number]!]
+        : [...body.placements, ...(body.parted ?? [])];
+      for (const root of roots) {
         lay(root.place);
         lay(root.attitude);
       }
@@ -100,7 +110,7 @@ export function prepareStagedMotion(
     loose: motion.bodies.map((body, number) => (asked[number]
       ? spanLoose(body)
       : [])),
-    ...cutSections(motion, computed, open.length > requested ? asked : null, only),
+    ...cuts,
     scratch: { depth: 0, values: [], rates: [] },
   };
 }

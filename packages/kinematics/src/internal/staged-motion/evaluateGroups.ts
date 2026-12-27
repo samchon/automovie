@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { AutoMovieCompilerSide } from "@automovie/interface";
 
 import type { ITimeGroup } from "./ITimeGroup";
@@ -25,6 +26,7 @@ export function evaluateGroups(
   const isLeft: boolean = side === "left";
   for (let g: number = 0; g < groups.length; ++g) {
     const {
+      at,
       times,
       passes,
       passLength,
@@ -43,7 +45,10 @@ export function evaluateGroups(
     let outside: boolean;
 
     const endSecond: number = passes > 1 ? times[last]! + (passes - 1) * passLength : times[last]!;
-    if (isLeft ? !(t0 < second) : !(t0 <= second)) {
+    if (at !== undefined) {
+      piece = 0;
+      ({ pass, seconds, outside } = at);
+    } else if (isLeft ? second <= t0 : second < t0) {
       piece = 0;
       pass = 0;
       seconds = 0;
@@ -55,22 +60,9 @@ export function evaluateGroups(
       outside = true;
     } else {
       outside = false;
-      pass = 0;
-      if (passes > 1 && passLength > 0) {
-        pass = Math.floor((second - t0) / passLength);
-        if (pass < 0) pass = 0;
-        else if (pass >= passes) pass = passes - 1;
-        while (pass < passes - 1) {
-          const nextStart: number = t0 + (pass + 1) * passLength;
-          if (isLeft ? nextStart < second : nextStart <= second) ++pass;
-          else break;
-        }
-        while (pass > 0) {
-          const currStart: number = t0 + pass * passLength;
-          if (isLeft ? !(currStart < second) : !(currStart <= second)) --pass;
-          else break;
-        }
-      }
+      pass = passes > 1
+        ? AutoMovieGeometryCubicPieceOperations.locateCurvePass(times, second, side, passes)
+        : 0;
       const shift: number = pass * passLength;
       // 1. Check call-local finger cursor first (O(1) on sequential/batch reads).
       let found: number = -1;
@@ -102,13 +94,13 @@ export function evaluateGroups(
           low = bucketStart[b]!;
           high = Math.min(last, bucketStart[b + 1]! + 1);
           // Guard boundary rounding against shift/bucket edge.
-          if (low > 0 && (isLeft ? !(times[low]! + shift < second) : !(times[low]! + shift <= second)))
+          if (low > 0 && (isLeft ? times[low]! + shift >= second : times[low]! + shift > second))
             low = 0;
           if (high < last && (isLeft ? times[high]! + shift < second : times[high]! + shift <= second))
             high = last;
         }
         while (high - low > 1) {
-          const middle: number = (low + high) >> 1;
+          const middle: number = low + Math.floor((high - low) / 2);
           const midSecond: number = times[middle]! + shift;
           if (isLeft ? midSecond < second : midSecond <= second) low = middle;
           else high = middle;

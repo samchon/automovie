@@ -4,6 +4,13 @@
  * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): uniform time-bucket index for O(1) spline piece lookup.
  */
 export interface ITimeGroup {
+  /** For a single reading only. The chosen piece starts at coefficient zero. */
+  readonly at?: {
+    readonly pass: number;
+    readonly seconds: number;
+    readonly outside: boolean;
+  };
+
   /** Seconds of one pass, one more than there are pieces. */
   readonly times: Float64Array;
 
