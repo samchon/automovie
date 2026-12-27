@@ -1,23 +1,21 @@
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
+import { watchMath } from "../test/watchMath";
 import { inverseLeftJacobian } from "./inverseLeftJacobian";
 import { leftJacobian } from "./leftJacobian";
 import { leftJacobianOfTurn } from "./leftJacobianOfTurn";
 import { turnOfVector } from "./turnOfVector";
 import { vectorOfTurn } from "./vectorOfTurn";
 
-/** The angles whose quarter turns were taken out. */
-const REDUCED: number[] = vi.hoisted(() => []);
-vi.mock(import("../binary64/binary64Operations/reduceAngle"), async (load) => {
-  const { reduceAngle } = await load();
-  return {
-    reduceAngle(x: number, out: Float64Array): number {
-      REDUCED.push(x);
-      return reduceAngle(x, out);
-    },
-  };
-});
+/**
+ * The angles beyond an eighth of a turn whose quarter turns an act takes out.
+ *
+ * Each such reduction cuts one number, the quarter turns in the angle and a half, to a whole one.
+ */
+function reduced(act: () => void): number[] {
+  return watchMath("trunc", act).map(([quarters]) => (quarters! - 0.5) * Math.PI / 2);
+}
 
 const AXES: readonly (readonly [number, number, number])[] = [[1, 0, 0], [0, -1, 0], [0.6, 0, 0.8], [2 / 7, -3 / 7, 6 / 7]];
 
@@ -35,23 +33,21 @@ describe("Turns as rotation vectors", (): void => {
   });
 
   test("the sine and the cosine of the half angle come from one reduction", (): void => {
-    REDUCED.length = 0;
-    turn(0.4, -2.1, 1.2);
-    // A vector of the length 7, whose half is 3.5.
-    turn(2, -3, 6);
-    assert.equal(REDUCED.length, 2);
-    assert.equal(REDUCED[1], 3.5);
+    // Vectors of the lengths 3 and 7.
+    const angles: number[] = reduced(() => {
+      turn(1, -2, 2);
+      turn(2, -3, 6);
+    });
+    assert.equal(angles.length, 2);
+    near(angles, [1.5, 3.5], 1e-15);
   });
 
   test("the matrix is read from the turn without another angle", (): void => {
     const [made, matrix]: Float64Array[] = [turn(2, -3, 6), new Float64Array(9)];
-    REDUCED.length = 0;
-    leftJacobianOfTurn(2, -3, 6, made!, 0, matrix!, 0);
-    assert.equal(REDUCED.length, 0);
+    assert.deepEqual(reduced(() => leftJacobianOfTurn(2, -3, 6, made!, 0, matrix!, 0)), []);
     // The turn about the vector leaves the vector as it is, and so does the matrix.
     near([0, 3, 6].map((row) => 2 * matrix![row]! - 3 * matrix![row + 1]! + 6 * matrix![row + 2]!), [2, -3, 6], 1e-14);
-    leftJacobian(2, -3, 6, matrix!, 0);
-    assert.equal(REDUCED.length, 1);
+    assert.equal(reduced(() => leftJacobian(2, -3, 6, matrix!, 0)).length, 1);
   });
 
   test("a vector comes back from its turn up to half a turn, and from its other sign", (): void => {
