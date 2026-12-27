@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { keepHumanSkinParts } from "../../test/skin-rig/keepHumanSkinParts";
@@ -12,6 +14,7 @@ import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { composeHumanSkin } from "../composeHumanSkin";
 import { HUMAN_FINGER_FORMS } from "../limb/HUMAN_FINGER_FORMS";
 import { HUMAN_TOE_FORMS } from "../limb/HUMAN_TOE_FORMS";
+import { reflectHumanJoints } from "../reflectHumanJoints";
 
 /** The average woman, from whom the net is cut, and adults of other sizes and builds. */
 const WEARERS: Readonly<Record<string, IAutoMovieHumanParameters>> = {
@@ -97,7 +100,7 @@ function once<K, T>(make: (key: K) => T): (key: K) => T {
 
 describe("the net of an average woman fits her and other adults", () => {
   const draw = once((params: IAutoMovieHumanParameters): Record<string, IHumanSkinSketch> => Object.fromEntries(
-    Object.entries(drawHumanTestBody(params).sketches)
+    Object.entries(drawHumanTestBody(params, undefined, reflectHumanJoints(humanCanonicalJointsOf(params)) ? undefined : "limbs").sketches)
       .map(([part, sketch]) => [part, { ...sketch, detail: (TOES.includes(part.replace(".right", "")) ? COARSE.toes : COARSE.body) * sketch.detail }])));
   for (const [join, parts] of Object.entries(JOINS)) {
     const compose = (params: IAutoMovieHumanParameters): ReturnType<typeof composeHumanSkin> =>
@@ -115,10 +118,29 @@ describe("the net of an average woman fits her and other adults", () => {
       test(`${join} of ${name}`, () => {
         const { net, reference } = cut(WEARERS.averageWoman!);
         const own = compose(params);
-        const { positions, normals, lost } = AutoMovieGeometryLoftAssembly.carry(net, own.tree, own.mirror);
+        const carried = AutoMovieGeometryLoftAssembly.carry(net, own.tree, own.mirror);
+        if (carried.incompatible !== null) assert.fail(carried.incompatible.join("; "));
+        const { positions, normals, charts, residual, lost, added } = carried;
+        assert.equal(charts.length, 2 * net.owners.length);
+        const sketches = draw(params);
+        const ends = net.parts.map((part) => (sketches[part] ?? sketches[part.replace(/\.right$/u, "")]!).rows.length);
+        for (let id = 0; id < net.owners.length; ++id) {
+          const station = charts[2 * id]!;
+          const turn = charts[2 * id + 1]!;
+          const owner = net.owners[id]!;
+          if (station >= -1 && station <= ends[owner]! && turn >= 0 && turn <= 1) continue;
+          assert.fail(`vertex ${id} on ${net.parts[owner]} has station ${station}, turn ${turn}`);
+        }
+        assert.ok(residual.vertex >= 0 && residual.vertex < net.count);
         const { sharpest, at, turned } = judge({ positions, normals }, net.indices);
+        assert.deepEqual(carried.turned, {
+          count: turned.length, at: turned.length ? read(positions, net.indices[turned[0]!]!) : null,
+        });
         const names: readonly string[] = lost.map((on) => on.join(" and "));
         assert.deepEqual([
+          ...added.map((on) => `possible new join of ${on.join(" and ")}`),
+          ...(residual.distance >= 0 && residual.distance <= 1000 * HUMAN_SKIN_ACCURACY
+            ? [] : [`local residual ${residual.distance} mm at vertex ${residual.vertex}`]),
           ...[...new Set(names)].map((on) =>
             `${on} no longer meet at ${names.filter((other) => other === on).length} of ${net.crossings.length} crossings`),
           ...tellTurned(net, positions, turned),
