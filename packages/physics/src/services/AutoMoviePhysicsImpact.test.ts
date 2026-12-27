@@ -16,7 +16,7 @@ describe("Speeds after an impact", (): void => {
 
   /** A solid sphere. */
   const ball = (mass: number, linear: Vector, centre: Vector = zero, radius = 0.1, angular: Vector = zero): Body => {
-    const inertia: number = 0.4 * mass * radius ** 2;
+    const inertia: number = 0.4 * mass * (radius * radius);
     return {
       body: 0, root: "answers", freedoms: [],
       links: [{ origin: centre, centre, mass, inertia: Float64Array.of(inertia, inertia, inertia, 0, 0, 0), linear, angular }],
@@ -140,6 +140,19 @@ describe("Speeds after an impact", (): void => {
       }
   });
 
+  test("a missing normal points only at the affected touch in either order", () => {
+    const bodies = [ball(1, zero), ball(2, zero)];
+    const good = touch(side(-1), side(0), zero, answer(0));
+    const bad = touch(side(-1), side(1), zero, answer(0), zero);
+    for (const touches of [[good, bad], [bad, good]]) {
+      const result = ask({ bodies, touches });
+      assert.ok(!result.success);
+      const index = touches.indexOf(bad);
+      assert.deepEqual(result.errors.map(({ kind, segments, value }) => [kind, segments, value]),
+        [["range", ["touches", index, "normal"], index]]);
+    }
+  });
+
   test("a spinning ball leaves the ground with its share of the speed and what friction takes", (): void => {
     for (let index: number = 0; index < 200; ++index) {
       const { between, direction } = draws(1, index);
@@ -225,7 +238,7 @@ describe("Speeds after an impact", (): void => {
           touches: [touch(side(-1), side(0), zero, answer(share, 0, false)), touch(side(0), side(1), V.create(0, 0.2), answer(share, 0, false))],
         });
         assert.ok(light && heavy && light.linear.y > -1e-7 && heavy.linear.y - light.linear.y > -1e-7);
-        const left: number = (light.linear.y ** 2 + mass * heavy.linear.y ** 2) / 2;
+        const left: number = ((light.linear.y * light.linear.y) + mass * (heavy.linear.y * heavy.linear.y)) / 2;
         near(lost, mass / 2 - left, 1e-9 * mass);
         // Between great masses the light one is met about pi times the root of their ratio, which is more than ten rounds, so the heavy one stops.
         if (mass >= 100) near(heavy.linear.y, 0, 1e-7);
@@ -296,8 +309,10 @@ describe("Speeds after an impact", (): void => {
           same(touches[0]!.slip, V.create(slip), 1e-10);
           same(bodies[0]!.linear, V.create(slide + rub / 2, -1 + push / 2), 1e-10);
           const spin = 1.5 * (y * rub - x * push);
-          const energy = (slide + rub / 2) ** 2 + (-1 + push / 2) ** 2 + spin ** 2 / 3;
-          near(lost, slide ** 2 + 1 - energy, 1e-10);
+          const along = slide + rub / 2;
+          const away = -1 + push / 2;
+          const energy = along * along + away * away + spin * spin / 3;
+          near(lost, (slide * slide) + 1 - energy, 1e-10);
           assert.ok(lost >= -1e-12);
         }
     assert.deepEqual(modes, new Set(["sticks", "slides", "reverses"]));
@@ -367,7 +382,7 @@ describe("Speeds after an impact", (): void => {
     const target: Body = ball(0.4, V.create(1), V.create(0.2, 0.3));
     // Both joints give the point the same speed along -x, 0.3 for each unit. Their mass
     // matrix is 0.18, 0.03 and 0.03 between them, so the end moves by 3 for a unit push.
-    const mobility: number = (0.3 ** 2 * (0.18 + 0.03 - 2 * 0.03)) / (0.18 * 0.03 - 0.03 ** 2);
+    const mobility: number = ((0.3 * 0.3) * (0.18 + 0.03 - 2 * 0.03)) / (0.18 * 0.03 - (0.03 * 0.03));
     // The point arrives with 6 m/s against the ball, which comes with 1. Any rates that give it this speed do the same.
     for (const share of [0, 0.4, 1]) {
       const rate: number = 6 / 0.3;
@@ -449,19 +464,19 @@ describe("Speeds after an impact", (): void => {
     });
     same(after?.linear, V.create(3), 1e-12);
     same(after?.angular, V.create(0, Math3.degrees(0.02 / 0.008), -Math3.degrees(0.4 / 0.008)), 1e-9);
-    near(lost, -(8 + (0.02 ** 2 + 0.4 ** 2) / 0.016), 1e-9);
+    near(lost, -(8 + ((0.02 * 0.02) + (0.4 * 0.4)) / 0.016), 1e-9);
   });
 
   test("speeds do not change with the size of everything", (): void => {
     const at = (size: number) => resolve({
-      bodies: [ball(size ** 3, V.create(1, 2), V.create(0, -0.1 * size), 0.1 * size), ball(4 * size ** 3, V.create(0, -3), V.create(0, 0.1 * size), 0.1 * size)],
+      bodies: [ball(Math3.pow(size, 3), V.create(1, 2), V.create(0, -0.1 * size), 0.1 * size), ball(4 * Math3.pow(size, 3), V.create(0, -3), V.create(0, 0.1 * size), 0.1 * size)],
       touches: [touch(side(0), side(1), zero, answer(0.4, 0.2, false))],
     });
     const base = at(1);
     for (const size of [0.01, 100]) {
       const scaled = at(size);
       for (const [index, { linear }] of scaled.bodies.entries()) same(linear, base.bodies[index].linear, 1e-12);
-      same(V.scale(scaled.touches[0].impulse, 1 / size ** 3), base.touches[0].impulse, 1e-11);
+      same(V.scale(scaled.touches[0].impulse, 1 / Math3.pow(size, 3)), base.touches[0].impulse, 1e-11);
     }
   });
 
@@ -513,8 +528,8 @@ describe("Speeds after an impact", (): void => {
     const sL: number = 2.5;
     const scaled = AutoMoviePhysicsImpact.weigh({ mass: null, solids: [boxSolid(sL)] });
     assert.ok(base.mass > 0);
-    near(scaled.mass / base.mass, sL ** 3, 1e-12);
-    near(scaled.moments.x / base.moments.x, sL ** 5, 1e-12);
+    near(scaled.mass / base.mass, Math3.pow(sL, 3), 1e-12);
+    near(scaled.moments.x / base.moments.x, Math3.pow(sL, 5), 1e-12);
   });
 
   test("reports undecided when opposing non-answering walls close on a body, and rescales respond compliance by units", (): void => {

@@ -60,6 +60,7 @@ export function prepareImpactBody(
     weighed =
       { ...source, links: links.map((link, at) => (unknown.includes(at) ? { ...link, mass: mean } : link)) };
     told.push(tellImpact(
+      ["bodies", index],
       "missing", [index, ...unknown], "The mass of each link that answers an impact",
       `Link ${unknown.join(" and ")} of body ${index} has to answer the impact and has no mass. It counts as ${mean} kilograms${known.length > 0 ? ", the mean of the other links" : ""}.`,
       "State the mass of the link, or let this side go on as it was.",
@@ -78,6 +79,7 @@ export function prepareImpactBody(
   }
   if (held.size > 0)
     told.push(tellImpact(
+      ["bodies", index],
       "range", [index, ...held], "A mass or an inertia behind each movement",
       `A movement of link ${[...held].join(" and ")} of body ${index} moves nothing that has mass, or no more than the movements before it. No push changes that movement.`,
       "Give the link a mass and an inertia, or make the joint stiff.",

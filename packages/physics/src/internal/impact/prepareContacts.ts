@@ -54,7 +54,8 @@ export function prepareContacts(
     for (let at: number = 0; at < count; ++at)
       greatest =
         Math.max(greatest, whole.inverse[(row + at) * (whole.rows.length + 1)]);
-    if (!response || !(greatest > 0)) continue;
+    const movable = greatest > 0;
+    if (!response || !movable) continue;
 
     const block: Float64Array = new Float64Array(count * count);
     for (let i: number = 0; i < count; ++i)
@@ -69,7 +70,7 @@ export function prepareContacts(
     );
     if (skew)
       tell(original, tellImpact(
-        "conflict", original / 3, "A side that answers all touches and joins of one pair, or none",
+        ["touches", original / 3], "conflict", original / 3, "A side that answers all touches and joins of one pair, or none",
         `The bodies of touch ${original / 3} answer it on one side and are held to each other on both, so its push does not come back along the same line. It is resolved with the mean of both ways.`,
         "Let both sides answer the touch, or let the join go at this second.",
       ));
@@ -86,7 +87,7 @@ export function prepareContacts(
     if (contact.normal > 0) contacts.push(contact);
     else if (speeds[row] < -STILL * scales[row])
       tell(original, tellImpact(
-        "conflict", touch ? original / 3 : null, "Two sides that can part",
+        touch ? ["touches", original / 3] : [], "conflict", touch ? original / 3 : null, "Two sides that can part",
         `What holds the sides of ${touch ? `touch ${original / 3}` : "a joint at its bound"} drives them into each other, and no push between them can change it. The hold wins, and they go into each other.`,
         "Let the join go in the direction of the touch, or let the pair pass.",
       ));
