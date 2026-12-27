@@ -18,13 +18,14 @@ async function main(): Promise<void> {
   for (const { id } of MOTIONS) {
     if (only.length !== 0 && !only.includes(id)) continue;
     const started: number = Date.now();
-    const { value, errors } = prepareMotion(id, RECIPES[id]());
-    for (const { path: at, reason } of errors) console.error(`  ${id}: ${at}: ${reason}`);
+    const { value, findings, errors, warnings } = prepareMotion(id, RECIPES[id]());
+    for (const { severity, path: at, reason } of findings)
+      console.error(`  ${id}: ${severity} ${at}: ${reason}`);
     if (value === null) throw new Error(`${id} does not play`);
     const size: number = await bake<IPreparedMotion>("motions", id, value);
     console.log(
       `${id}: ${value.motion.interval.end.toFixed(2)} s of motion, ${size} KiB, ` +
-        `${errors.length} errors, prepared in ${((Date.now() - started) / 1000).toFixed(1)} s`,
+        `${errors} errors, ${warnings} warnings, prepared in ${((Date.now() - started) / 1000).toFixed(1)} s`,
     );
   }
 }
