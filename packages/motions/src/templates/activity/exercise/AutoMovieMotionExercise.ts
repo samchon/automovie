@@ -119,8 +119,7 @@ export namespace AutoMovieMotionExercise {
       const does: (p: exerciseBody.IBody) => IExerciseCourse = KINDS[kind];
       const { goes, rests = [], set, closes } = does(exerciseBody({
         body, stood, ground, act: "goes", side, count, alternates, on: { site: on?.site ?? ground },
-        // The number of a repetition is the end of a name.
-        whole: Object.keys(seconds ?? {}).some((name) => /\d$/.test(name)),
+        seconds: Object.keys(seconds ?? {}),
       }));
       const who = { body, stood };
       const weights: readonly string[] = [...new Set(SIDES.flatMap((hand) => hands[hand] ?? []))];

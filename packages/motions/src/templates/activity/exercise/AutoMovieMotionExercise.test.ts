@@ -1,4 +1,4 @@
-import type { AutoMovieBodySide, IAutoMovieNumberSum } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieNumberSum, IAutoMovieStagingGroup } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -31,8 +31,8 @@ const supportsOf = (props: IProps): readSupports.ISupports =>
   readSupports(findStatement(AutoMovieMotionExercise.exercise(props), "way/goes", "group"), "a");
 
 /** What bears the body from a moment of an exercise with repetitions on. */
-const sitesOf = (props: IProps): ((moment: string) => readonly string[]) => {
-  const act = AutoMovieMotionExercise.exercise(props);
+const sitesOf = (props: IProps | IAutoMovieStagingGroup): ((moment: string) => readonly string[]) => {
+  const act = "kind" in props ? AutoMovieMotionExercise.exercise(props) : props;
   return borneAt(act, "a", findStatement(act, "way", "group").statements.flatMap(({ id }) => (["goes", "reps", "closes"].includes(id) ? [`way/${id}`] : [])));
 };
 
@@ -49,8 +49,64 @@ describe("Exercises by their names", (): void => {
     const lowOf = (side: AutoMovieBodySide): readonly string[] => [`${side}Heel`, `${side}ToePads`, `${otherOf(side)}ToePads`].sort();
     const [right, left] = [lowOf("right"), lowOf("left")];
     const props: IProps = { ...START, kind: "reverseLunge", alternates: true, count: 4 };
-    assert.deepEqual([1, 2, 3, 4].map((n) => sitesOf(props)(`low${n}`)), [right, left, right, left]);
-    assert.deepEqual(findStatement(AutoMovieMotionExercise.exercise(props), "way/reps/way/pass", "cycle").until, { type: "passes", count: 2 });
+    const pairs = AutoMovieMotionExercise.exercise(props);
+    const sites = sitesOf(pairs);
+    assert.deepEqual([1, 2, 3, 4].map((n) => sites(`low${n}`)), [right, left, right, left]);
+    assert.deepEqual(findStatement(pairs, "way/reps/way/pass", "cycle").until, { type: "passes", count: 2 });
+    const odd = AutoMovieMotionExercise.exercise({ ...props, count: 3 });
+    assert.deepEqual(["low1", "low2", "low3", "end"].map(sitesOf(odd)), [right, left, right, FEET]);
+    assert.deepEqual(findStatement(odd, "way/reps/way/pass", "cycle").until, { type: "passes", count: 1 });
+  });
+
+  test.each([3, 32, 64])("the clock of %i curls states each duration once, including a numbered exception", (count): void => {
+    for (const changed of [false, true]) {
+      const act = AutoMovieMotionExercise.exercise({
+        ...START, kind: "curl", count, ...(changed ? { seconds: { effort1: 1.5 } } : {}),
+      });
+      const cycle = findStatement(act, "way/reps/way/pass", "cycle");
+      const prefixes = new Map<number, IAutoMovieNumberSum>();
+      const terms = new Set<IAutoMovieNumberSum.ITerm>();
+      const periods = new Set<IAutoMovieNumberSum>();
+      // Traverse each shared statement just once, without serializing all its repeated time fields.
+      const seen = new Set<object>();
+      JSON.stringify(cycle, (_, part) => {
+        if (part?.type === "between" && part.of !== undefined) {
+          const { share, of }: { share: IAutoMovieNumberSum; of: IAutoMovieNumberSum } = part;
+          periods.add(of);
+          const key = share.terms.length;
+          if (prefixes.has(key)) assert.equal(prefixes.get(key), share);
+          prefixes.set(key, share);
+          for (const term of share.terms) terms.add(term);
+          return undefined;
+        }
+        if (part !== null && typeof part === "object") {
+          if (seen.has(part)) return undefined;
+          seen.add(part);
+        }
+        return part;
+      });
+      const length: number = changed ? 4 * count : 4;
+      assert.deepEqual(cycle.until, { type: "passes", count: changed ? 1 : count });
+      assert.deepEqual([terms.size, prefixes.size, periods.size], [length, length, 1]);
+      const period = [...periods][0]!;
+      assert.equal(prefixes.get(length), period);
+      assert.deepEqual(period.terms.map(({ value }) => value), Array.from({ length: length / 4 }, (_, i) =>
+        [changed && i === 0 ? 1.5 : 1, 0.2, 1.2, 0.3]).flat());
+      assert.equal(act.statements.filter(({ id }) => /^effort\d+$/.test(id)).length, count);
+    }
+  });
+
+  test("only the named turn changes its time and a foreign beat creates no extra positions", (): void => {
+    const props = { ...START, kind: "curl", count: 4 } as const;
+    const common = AutoMovieMotionExercise.exercise({ ...props, seconds: { effort: 2, effort5: 7, missing2: 3, effort01: 4 } });
+    assert.deepEqual(findStatement(common, "way/reps/way/pass", "cycle").until, { type: "passes", count: 4 });
+    const changed = AutoMovieMotionExercise.exercise({ ...props, seconds: { effort: 2, effort2: 1.5, effort4: 1 } });
+    assert.deepEqual(findStatement(changed, "way/reps/way/pass", "cycle").until, { type: "passes", count: 1 });
+    for (const [act, expected] of [[common, [2, 2, 2, 2]], [changed, [2, 1.5, 2, 1]]] as const) {
+      const at = secondsOf(act);
+      for (const [i, duration] of expected.entries())
+        assertNear(at(`effort${i + 1}`) - at(i === 0 ? "ready" : `rest${i}`), duration, `effort ${i + 1}`, 1e-9);
+    }
   });
 
   test("both feet are in the air twice in each jumping jack and stay down from one to the next", (): void => {

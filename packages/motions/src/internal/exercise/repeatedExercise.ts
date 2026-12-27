@@ -15,14 +15,15 @@ export function repeatedExercise(p: exerciseBody.IBody, { tempo: [out, stop, bac
     poses.map((pose, index) => ({ ...pose, name: `${name}x${index}`, as: (n) => `${name}${n}x${index}` }));
   /** What is up from the start on, and not in the effort alone. */
   const up: readonly string[] = lifts?.since === "ready" ? lifts.parts : [];
-  const [leaving, staying] = [p.feet().filter(({ part }) => up.includes(part)), p.feet().filter(({ part }) => !up.includes(part))];
+  const feet = way === null || up.length > 0 ? p.feet() : [];
+  const leaving = feet.filter(({ part }) => up.includes(part));
   return {
     goes: {
       positions: [...(way?.positions ?? []), { ...start, name: "ready", arrives: 0.8 }],
       contacts: way !== null ? [...way.contacts, ...way.on(null)] : leaving.map(({ on: down }) => down({ from: "begin", to: "still", sets: null })),
       balanced: [{ from: way === null ? "begin" : "stance", to: null }],
     },
-    rests: way === null ? staying : [],
+    rests: way === null ? feet.filter(({ part }) => !up.includes(part)) : [],
     set: p.set(p.same(2), () => ({
       positions: [
         ...between("passes", passes), { ...effort, name: "effort", arrives: out }, ...(stop === 0 ? [] : [{ ...effort, name: "held", arrives: stop }]),

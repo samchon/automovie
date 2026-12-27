@@ -3,7 +3,6 @@ import type { IAutoMovieInstantReference, IAutoMovieNumberSum } from "@automovie
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import { at } from "../statement/at";
-import { sum } from "../statement/sum";
 import { stanceOf } from "../whole-body/stanceOf";
 import type { standsOn } from "../whole-body/standsOn";
 import { timed } from "../whole-body/timed";
@@ -24,13 +23,33 @@ export function exerciseSet({ who, bodies, set: { count, turns }, rests, begins,
     return positions.map((position, index): IStep => ({ position, turn, seconds: own[index]!.arrives, id: `${position.name}${turn + 1}x` }));
   });
   const last: number = all.length - 1;
-  const period: IAutoMovieNumberSum = sum(...all.map((step) => step.seconds));
+  const terms: readonly IAutoMovieNumberSum.ITerm[] = all.map(({ seconds }) => ({ value: seconds }));
+  const period: IAutoMovieNumberSum = { type: "sum", terms };
+  const boundaries: number[] = [0];
+  const names = turns.map(({ positions }) => {
+    const first: Map<string, number> = new Map();
+    const start: number = boundaries.at(-1)!;
+    for (const [index, { name }] of positions.entries())
+      if (!first.has(name)) first.set(name, start + index);
+    boundaries.push(start + positions.length);
+    return first;
+  });
   /** Index of the position with a name in a turn, and of its last one without a name. -1 is the begin of the pass. */
-  const indexOf = (turn: number, name: string | null): number => name === "begin" ? all.filter((step) => step.turn < turn).length - 1
-    : name === null || name === "end" ? all.filter((step) => step.turn <= turn).length - 1 : all.findIndex((step) => step.turn === turn && step.position.name === name);
+  const indexOf = (turn: number, name: string | null): number => name === "begin" ? boundaries[turn]! - 1
+    : name === null || name === "end" ? boundaries[turn + 1]! - 1 : names[turn]!.get(name) ?? -1;
+  const sums: Map<number, IAutoMovieNumberSum> = new Map([[last, period]]);
   /** Seconds of the pass up to a position, and those of a whole pass more. */
-  const until = (index: number, wraps: boolean = false): number | IAutoMovieNumberSum =>
-    index < 0 && !wraps ? 0 : sum(...(wraps ? all : []).map((step) => step.seconds), ...all.slice(0, index + 1).map((step) => step.seconds));
+  const until = (index: number, wraps: boolean = false): number | IAutoMovieNumberSum => {
+    const end: number = wraps ? terms.length + index : index;
+    if (end < 0) return 0;
+    const known = sums.get(end);
+    if (known !== undefined) return known;
+    // Keep the addition order even over a pass boundary. Repeated names share the same written time.
+    const prefix = terms.slice(0, index + 1);
+    const value: IAutoMovieNumberSum = { type: "sum", terms: wraps ? terms.concat(prefix) : prefix };
+    sums.set(end, value);
+    return value;
+  };
   const touched = ({ from: _from, to: _to, sets: _sets, ...join }: IContact, { from, to, wraps, comes }: ISpan): AutoMovieMotionReach.IRepeat.ITouch =>
     ({ ...join, from: until(from), to: until(to, wraps), of: period, sets: null, ...(comes === undefined ? {} : { comes: until(comes) }) });
 

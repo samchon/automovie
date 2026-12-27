@@ -21,8 +21,14 @@ import type { IExerciseCourse } from "./IExerciseCourse";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
+/** Which side works in successive repetitions, beginning on the chosen side. */
+interface ISides {
+  readonly length: number;
+  readonly alternate: boolean;
+}
+
 /** Whoever does an exercise, with the lengths of that body and the side that works, in which every exercise is stated. */
-export function exerciseBody({ side, count, alternates, whole, on, ...who }: exerciseBody.IWho) {
+export function exerciseBody({ side, count, alternates, seconds, on, ...who }: exerciseBody.IWho) {
   const { body, stood, ground } = who;
   const { leg, arm, arms, legs } = limbsOf(body);
   const { footing, footRaised } = standsOn(who);
@@ -44,8 +50,8 @@ export function exerciseBody({ side, count, alternates, whole, on, ...who }: exe
   const armed = (own: IArm, fingers: IExerciseCourse.IHand["fingers"] = FINGERS.eased): NonNullable<IExerciseCourse.IPosition["hands"]> => ({ left: { arm: own, fingers }, right: { arm: own, fingers } });
 
   /** Both sides in turn. */
-  const alternating = (usual: number): readonly AutoMovieBodySide[] => times(usual).map((n) => (n % 2 === 0 ? other : side));
-  const same = (usual: number): readonly AutoMovieBodySide[] => times(usual).map(() => side);
+  const alternating = (usual: number): ISides => ({ length: count ?? usual, alternate: true });
+  const same = (usual: number): ISides => ({ length: count ?? usual, alternate: false });
 
   return {
     /** The side that works or begins, and the other one. */
@@ -56,10 +62,20 @@ export function exerciseBody({ side, count, alternates, whole, on, ...who }: exe
     same, alternating, turns: alternates ? alternating : same,
 
     /** Repetitions whose sides are given. Those that come again with the same sides are the passes of one cycle. */
-    set: (sides: readonly AutoMovieBodySide[], write: (side: AutoMovieBodySide) => IExerciseCourse.IRepetition): IExerciseCourse.ISet => {
-      const every: number = whole ? sides.length : sides.findIndex((_, index) =>
-        sides.length % (index + 1) === 0 && sides.every((own, turn) => own === sides[turn % (index + 1)])) + 1;
-      return { count: sides.length / every, turns: sides.slice(0, every).map(write) };
+    set: ({ length, alternate }: ISides, write: (side: AutoMovieBodySide) => IExerciseCourse.IRepetition): IExerciseCourse.ISet => {
+      const pattern = alternate && length > 1 ? [write(side), write(other)] : [write(side)];
+      // A numbered beat can interrupt a pass only if this exercise has it on that turn.
+      const individual = seconds.some((beat) => {
+        const match = /(\d+)(?:x\d+)?$/.exec(beat);
+        if (match === null) return false;
+        const turn = Number(match[1]);
+        return turn >= 1 && turn <= length && pattern[(turn - 1) % pattern.length]!.positions.some(
+          ({ name, as }) => (as === undefined ? `${name}${turn}` : as(turn)) === beat,
+        );
+      });
+      if (!individual && length % pattern.length === 0)
+        return { count: length / pattern.length, turns: pattern };
+      return { count: 1, turns: Array.from({ length }, (_, turn) => pattern[turn % pattern.length]!) };
     },
 
     /** Both ends of both feet where they stood, from the begin on. */
@@ -111,8 +127,8 @@ export namespace exerciseBody {
     /** Whether the sides change from one repetition to the next. */
     readonly alternates: boolean;
 
-    /** Whether every repetition is written for itself, as where one of them has a time of its own. */
-    readonly whole: boolean;
+    /** Names of the beats that the author times. */
+    readonly seconds: readonly string[];
 
     readonly on: IOn;
   }

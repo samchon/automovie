@@ -22,6 +22,19 @@ const group = (reference: IAutoMovieInstantReference): IAutoMovieStagingGroup =>
 });
 
 describe("Data that is read from one scope further in", (): void => {
+  test("a time shared by both bounds is not traversed to move the name beside it", (): void => {
+    let reads: number = 0;
+    const time = { type: "sum", terms: [{ get value(): number { ++reads; return 0.125; } }] } as const;
+    const moved = outward.statements([after("next", named("begin"), time)]);
+    assert.equal(reads, 0);
+    const instant = moved[0]!;
+    assert.ok(instant.type === "instant");
+    const bound = instant.bounds![0]!;
+    assert.deepEqual(bound.after, named("../begin"));
+    assert.equal(bound.least, time);
+    assert.equal(bound.most, time);
+  });
+
   test("a group's track values stay unread and its planned end stays local", (): void => {
     let reads: number = 0;
     const base: IAutoMovieStagingGroup = group(named("last"));

@@ -41,6 +41,8 @@ function walk(data: unknown, scopes: readonly ReadonlySet<string>[]): unknown {
   if (typeof data !== "object" || data === null || ArrayBuffer.isView(data))
     return data;
   const record = data as Readonly<Record<string, unknown>>;
+  // A numeric sum contains only authored quantities and their scales. A rig coupling has a range.
+  if (record.type === "sum" && "terms" in record && !("range" in record)) return data;
   if (
     record.type === "group" ||
     record.type === "cycle" ||
@@ -124,8 +126,16 @@ function walkFields<T extends object>(
 
 /** The list with each member changed, or the list itself where none is. */
 function each<T>(list: readonly T[], change: (one: T) => T): readonly T[] {
-  const changed: readonly T[] = list.map(change);
-  return changed.some((one, index) => one !== list[index]) ? changed : list;
+  let changed: T[] | undefined;
+  for (let index: number = 0; index < list.length; ++index) {
+    const one = list[index]!;
+    const next = change(one);
+    if (next !== one) {
+      changed ??= list.slice();
+      changed[index] = next;
+    }
+  }
+  return changed ?? list;
 }
 
 function outers(names: readonly string[], scopes: readonly ReadonlySet<string>[]): readonly string[] {
