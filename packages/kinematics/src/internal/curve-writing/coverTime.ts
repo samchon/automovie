@@ -15,7 +15,7 @@ export function coverTime(
   curve: IAutoMovieStagedCurve,
   { start, end }: IAutoMovieMotionInterval,
 ): IAutoMovieStagedCurve {
-  const whole: IAutoMovieStagedCurve = unrollCurve(curve);
+  const whole: IAutoMovieStagedCurve = unrollCurve(curve, { start, end });
   const [first, last]: readonly [number, number] = [
     whole.times[0]!,
     whole.times.at(-1)!,
