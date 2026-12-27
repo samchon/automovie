@@ -216,15 +216,13 @@ export function transferAttitudes(
           return { least: least - start, most: most - start };
         });
         const found = fitSlides(directions, requested, bounds);
-        let residual = requested;
         motion.slides.forEach(({ coordinate }, index) => {
-          residual = V.addScaled(residual, directions[index]!, -found.values[index]!);
           if (followers.has(coordinate)) return;
           at[coordinate] = values[coordinate]! + found.values[index]!;
           if (found.cut[index]! > CLIP_DEGENERATE)
             note(coordinate, found.cut[index]!, frame.time);
         });
-        const miss = V.length(residual);
+        const miss = found.omitted;
         if (
           miss > 16 * Number.EPSILON * V.length(requested) && slide.scale !== 0
         )

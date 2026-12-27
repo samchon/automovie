@@ -15,18 +15,22 @@ export function fitSlides(
   axes: readonly IAutoMovieVector3[],
   wanted: IAutoMovieVector3,
   bounds: readonly IAutoMovieRigRange[],
-): { readonly values: readonly number[]; readonly cut: readonly number[] } {
+): { readonly values: readonly number[]; readonly cut: readonly number[]; readonly omitted: number } {
   if (axes.length === 1) {
     const { least, most } = bounds[0]!;
     const axis = axes[0]!;
     const squared = V.dot(axis, axis);
     const goal = squared === 0 ? 0 : V.dot(axis, wanted) / squared;
     const value = Math.max(least, Math.min(most, goal));
-    return { values: [value], cut: [Math.abs(value - goal)] };
+    return {
+      values: [value], cut: [Math.abs(value - goal)],
+      omitted: V.length(V.addScaled(wanted, axis, least === most ? -value : -goal)),
+    };
   }
   const values = bounds.map(({ least, most }) =>
     Math.max(least, Math.min(0, most)),
   );
+  let omitted: number | undefined;
   const fixed = new Set<number>();
   const cut = values.map(() => 0);
   for (const [i, { least, most }] of bounds.entries())
@@ -52,6 +56,14 @@ export function fitSlides(
           left,
         )
       : [];
+    // The first projection spans every available direction. A later bound
+    // restricts its reach, but cannot make the axis itself go missing.
+    if (omitted === undefined) {
+      let residual = left;
+      for (const [k, i] of free.entries())
+        residual = V.addScaled(residual, axes[i]!, -goal[k]!);
+      omitted = V.length(residual);
+    }
     let share = 1;
     let stop = -1;
     let edge = 0;
@@ -94,5 +106,5 @@ export function fitSlides(
     fixed.delete(release);
     cut[release] = 0;
   }
-  return { values, cut };
+  return { values, cut, omitted: omitted ?? 0 };
 }
