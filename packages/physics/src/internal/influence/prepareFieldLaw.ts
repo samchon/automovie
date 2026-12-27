@@ -79,7 +79,10 @@ export function prepareFieldLaw(
         [link, x, y, z, radius],
       ) => {
         const [px, py, pz] = readPoint(links[body], FRAME * link, { x, y, z });
-        const depth: number = radius - Math.sqrt((px - frame[0]) ** 2 + (py - frame[1]) ** 2 + (pz - frame[2]) ** 2);
+        const dx: number = px - frame[0];
+        const dy: number = py - frame[1];
+        const dz: number = pz - frame[2];
+        const depth: number = radius - Math.sqrt(dx * dx + dy * dy + dz * dz);
         return depth > deepest[1] ? [link, depth] : deepest;
       }, [-1, -Infinity]);
     },

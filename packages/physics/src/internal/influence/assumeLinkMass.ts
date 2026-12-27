@@ -26,7 +26,12 @@ export function assumeLinkMass(
   );
   const radius: number = Math.max(
     0,
-    ...spheres.map(([a, b, c, wide]) => wide + Math.sqrt((a - x) ** 2 + (b - y) ** 2 + (c - z) ** 2)),
+    ...spheres.map(([a, b, c, wide]) => {
+      const dx: number = a - x;
+      const dy: number = b - y;
+      const dz: number = c - z;
+      return wide + Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }),
   );
   const even: number = BALL * mass * radius * radius;
   return {

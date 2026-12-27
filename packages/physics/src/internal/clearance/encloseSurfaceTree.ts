@@ -8,8 +8,9 @@ export function encloseSurfaceTree(tree: Float64Array): void {
       axis]!, high: number = tree[SURFACE_TREE_HEADER +
       3 +
       axis]!;
+    const half: number = (high - low) / 2;
     tree[1 + axis] = (low + high) / 2;
-    square += ((high - low) / 2) ** 2;
+    square += half * half;
   }
   tree[4] = Math.sqrt(square);
 }

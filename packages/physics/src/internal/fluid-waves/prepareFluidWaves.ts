@@ -120,8 +120,10 @@ export function prepareFluidWaves(
       lowest, highest, count, seed: sea.seed, spread: 90,
       direction: { x: dx, y: 0, z: dz },
       // Convert the omega^-5 tail to k using omega^2 = g k.
-      density: (k: number): number =>
-        0.00405 * AutoMovieGeometryMath.exp(-((inverseScale / k) ** 2)) / k / k / k,
+      density: (k: number): number => {
+        const ratio: number = inverseScale / k;
+        return 0.00405 * AutoMovieGeometryMath.exp(-(ratio * ratio)) / k / k / k;
+      },
       dispersion: (k: number): number => root * Math.sqrt(k),
     })) {
       const k: number = AutoMovieGeometryMath.hypot(
