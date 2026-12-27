@@ -122,6 +122,25 @@ describe("scene mount lifecycle", () => {
     }
   });
 
+  test("renders the placed scene itself in a surface pass without a WebGL renderer", async (): Promise<void> => {
+    const { host, report, subject, mounted } = await mountRecorded(readInspectorAddress("at=1&shade=clay"));
+    try {
+      const renderer = host.renderers[0]!;
+      const drawn: [THREE.Object3D, string][] = [];
+      renderer.render = (scene: THREE.Object3D): void => {
+        const hero = scene.getObjectByName("hero") as THREE.Mesh;
+        drawn.push([scene, (hero.material as THREE.Material).type]);
+      };
+      await host.run(0);
+      assert.deepEqual(report.errors, []);
+      assert.equal(drawn.length, 1);
+      assert.equal(drawn[0]![0], subject.instance!.scene);
+      assert.equal(drawn[0]![1], "MeshLambertMaterial");
+    } finally {
+      mounted.dispose();
+    }
+  });
+
   test("advances playback by elapsed frame time and stops at the duration", async (): Promise<void> => {
     const { host, playhead, subject, mounted } = await mountRecorded(request);
     try {
@@ -339,6 +358,22 @@ describe("scene mount samples of a paused picture", () => {
       assert.deepEqual(report.errors, []);
     } finally {
       mounted.dispose();
+    }
+  });
+
+  test("draws a surface pass by its own drawer with the settings and the size of the request", async (): Promise<void> => {
+    for (const [range, first, count] of [["relative", ["640x360", "320x180"], 12], ["linear", ["canvas"], 1]] as const) {
+      const { mounted, clock, targets, report } = await mountPaused(false, `at=1&shade=depth&depth=${range}`);
+      try {
+        targets.length = 0;
+        await clock.run(16);
+        assert.deepEqual(report.errors, []);
+        // Only the relative range is drawn into a target of the picture's size, and halved ten times down to one pixel.
+        assert.deepEqual(targets.slice(0, first.length), first, range);
+        assert.deepEqual([targets.length, targets.at(-1)], [count, "canvas"], range);
+      } finally {
+        mounted.dispose();
+      }
     }
   });
 
