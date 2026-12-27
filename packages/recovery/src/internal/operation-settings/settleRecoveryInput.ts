@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieError,
+  IAutoMovieErrorBase,
   IAutoMovieResult,
 } from "@automovie/interface";
 import type { IAutoMovieRecoveryError } from "../contracts";
@@ -20,7 +20,7 @@ export function settleRecoveryInput<
   Input extends object,
   Name extends keyof Input & string,
   T,
-  Finding extends IAutoMovieError,
+  Finding extends IAutoMovieErrorBase,
   Fallback,
 >(
   input: Input,
