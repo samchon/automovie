@@ -66,7 +66,7 @@ test("both tape ends survive between regular rows and columns and the notch alon
     assert.ok(places.every((p, i) => !i || p > places[i - 1]!));
     assert.deepEqual(turns, [{ row: places.indexOf(0.08), points: [rows[0]!.length / 2] }]);
     for (const mark of [side, { place: 0.03, turn }]) {
-      const row = rows[places.indexOf(mark.place)]!;
+      const row: readonly AutoMovieVector3Tuple[] = rows[places.indexOf(mark.place)]!;
       const [x, y, z] = tube.at(mark.place, mark.turn);
       const at = row.findIndex(([left, , fore]) => left === x && fore === z);
       assert.deepEqual(row[at], [x, y, z]);
