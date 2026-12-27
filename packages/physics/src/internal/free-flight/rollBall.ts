@@ -15,6 +15,7 @@ import { preparePatch } from "./preparePatch";
 import { readGap } from "./readGap";
 import { readPassing } from "./readPassing";
 import { readPull } from "./readPull";
+import { rollOnLevel } from "./rollOnLevel";
 import { writeRoot } from "./writeRoot";
 
 /** Share of a step below which its end counts as that of the whole one. */
@@ -51,10 +52,14 @@ export function rollBall(
   const response = other.response as AutoMoviePhysicsImpact.IResponse;
   const radius: number = given.ball!;
   const sliding: number = readSliding(response);
-  const wide: (press: number) => number = preparePatch(response, radius);
   const shape: Float64Array = new Float64Array(15);
   body.read(start, shape);
   const inertia: number = (shape[6] + shape[7] + shape[8]) / 3;
+  if (end - start > PICTURE && shape[0] === 0 && shape[1] === 0 && shape[2] === 0) {
+    const level = rollOnLevel(given, solid, state, start, end, still, inertia, sliding);
+    if (level) return level;
+  }
+  const wide: (press: number) => number = preparePatch(response, radius);
   const frame: Float64Array = new Float64Array(FRAME);
 
   /** Speed of the lowest point against the solid, and that of the solid there. */
@@ -94,7 +99,8 @@ export function rollBall(
     };
     const [before, after] = [pass(state, start, normal), pass(free, to, normal)];
     const press: number = -mass * dot(after.slip, normal);
-    if (!(press > 0)) return null;
+    const supported = press > 0;
+    if (!supported) return null;
     readMoveFrame(other, to, frame, 0);
     const turned: number = dot(frame.subarray(15, 18), normal);
 
