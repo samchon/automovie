@@ -14,13 +14,16 @@ type Mesh = Pick<AutoMovieGeometryLoftAssembly.IMesh, "positions" | "indices">;
 /**
  * Mesh the crowns of a mouth, one for each kind of tooth and share of its height that wear has left.
  *
- * A kind states its crown in shares of width, depth and height, so all teeth of a kind are one body that is stretched
- * along its own three axes. The cervical width stretches with the height, and the root under the gum with the recession.
+ * Incisors and canines share a grid on the loft. Its rows are curves through
+ * the neck and the root, with knots set by the chords of each tooth. Scaling
+ * by width at a given height would move those rows off the curved surface.
+ * The compound biting surfaces keep the cuts of the reference tooth.
  *
  * Derived: a stretched mesh has cells longer by the greatest stretch, so the cells are those that each tooth of the kind
  * allows, divided by its stretch.
  *
- * @param teeth The teeth that are not missing.
+ * @param teeth The complete arch including the dimensions at empty sockets.
+ *   A kind is meshed only when one of its teeth is requested.
  * @param accuracy Greatest distance between the mesh and the crown, millimetres.
  * @returns The mesh of one of these teeth at its place, in millimetres.
  */
@@ -28,22 +31,35 @@ export function meshHumanCrowns(
   teeth: readonly IAutoMovieHumanToothPlacement[], accuracy: number,
 ): (tooth: IAutoMovieHumanToothPlacement) => Mesh {
   const kinds: Map<string, IAutoMovieHumanToothPlacement[]> = new Map();
-  for (const tooth of teeth) kinds.set(kindOf(tooth.crown), [...kinds.get(kindOf(tooth.crown)) ?? [], tooth]);
-  const meshes: Map<string, Mesh> = new Map();
+  for (const tooth of teeth) {
+    const kind: string = kindOf(tooth.crown);
+    const group: IAutoMovieHumanToothPlacement[] | undefined = kinds.get(kind);
+    if (group) group.push(tooth);
+    else kinds.set(kind, [tooth]);
+  }
+  const meshes: Map<string, AutoMovieGeometryLoftAssembly.IMesh> = new Map();
   return (tooth) => {
     const kind: string = kindOf(tooth.crown);
     const alike: readonly IAutoMovieHumanToothPlacement[] = kinds.get(kind) ?? [tooth];
     const model: Crown = alike[0]!.crown;
-    // A cell grows with the root of the accuracy and of the radius (`humanMouthCell`).
-    const finest: number = Math.min(...alike.map(({ crown }) => {
-      const stretch: number = Math.max(crown.width / model.width, crown.depth / model.depth, crown.height / model.height);
-      return Math.min(crown.width, crown.depth) / (Math.min(model.width, model.depth) * stretch * stretch);
-    }));
-    const mesh: Mesh = meshes.get(kind) ?? AutoMovieGeometryLoftAssembly.mesh(sketchHumanTooth(
-      { ...alike[0]!, neck: [0, 0, 0], axis: [0, 1, 0], along: [1, 0, 0], out: [0, 0, 1] }, accuracy * finest));
-    meshes.set(kind, mesh);
+    let mesh: AutoMovieGeometryLoftAssembly.IMesh | undefined = meshes.get(kind);
+    if (!mesh) {
+      // A cell grows with the root of the accuracy and of the radius (`humanMouthCell`).
+      const finest: number = Math.min(...alike.map(({ crown }) => {
+        const stretch: number = Math.max(crown.width / model.width, crown.depth / model.depth, crown.height / model.height);
+        return Math.min(crown.width, crown.depth) / (Math.min(model.width, model.depth) * stretch * stretch);
+      }));
+      mesh = AutoMovieGeometryLoftAssembly.mesh(sketchHumanTooth(
+        { ...alike[0]!, neck: [0, 0, 0], axis: [0, 1, 0], along: [1, 0, 0], out: [0, 0, 1] }, accuracy * finest));
+      meshes.set(kind, mesh);
+    }
 
     const { crown } = tooth;
+    if (crown.kind === "incisor" || crown.kind === "canine") {
+      const node: AutoMovieGeometryLoftAssembly.INode = sketchHumanTooth(tooth, accuracy);
+      if (node.type !== "part") throw new Error("A cut crown has no single chart.");
+      return { positions: AutoMovieGeometryLoftAssembly.sample(node.sketch, mesh.charts), indices: mesh.indices };
+    }
     const { at }: IHumanToothCrownSections = humanToothCrownSections(tooth);
     const root: number = rootOf(crown) / rootOf(model);
     const positions: Float64Array = new Float64Array(mesh.positions.length);

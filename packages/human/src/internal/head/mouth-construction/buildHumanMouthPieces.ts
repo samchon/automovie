@@ -42,7 +42,8 @@ export function buildHumanMouthPieces(
   );
   const selected: Parameters<typeof checkHumanTuskSpace>[0][number][] = [];
   const share: number = humanMouthAccuracy(accuracy);
-  const meshOf: ReturnType<typeof meshHumanCrowns> = meshHumanCrowns(teeth.filter(({ crown }) => !crown.missing), share);
+  // A replacement and an empty socket both leave the other teeth on the same grid.
+  const meshOf: ReturnType<typeof meshHumanCrowns> = meshHumanCrowns(teeth, share);
   const jaw = (name: "upper" | "lower"): IHumanMouthPiece[] => {
     const row: IAutoMovieHumanToothPlacement[] = teeth.filter((tooth): boolean => tooth.jaw === name);
     const joint: string = name === "upper" ? "head" : "jaw";

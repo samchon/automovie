@@ -15,9 +15,9 @@ describe("one mesh for all crowns of a kind", (): void => {
   const meshOf: ReturnType<typeof meshHumanCrowns> = meshHumanCrowns(TEETH, ACCURACY);
 
   test("has the same faces on every tooth of the kind", (): void => {
-    const faces: Map<string, Set<number>> = new Map();
+    const faces: Map<string, Set<Uint32Array>> = new Map();
     for (const tooth of TEETH)
-      faces.set(tooth.crown.kind, (faces.get(tooth.crown.kind) ?? new Set<number>()).add(meshOf(tooth).indices.length));
+      faces.set(tooth.crown.kind, (faces.get(tooth.crown.kind) ?? new Set<Uint32Array>()).add(meshOf(tooth).indices));
     assert.deepEqual([...faces.values()].map(({ size }) => size), [...faces.keys()].map(() => 1));
   });
 
