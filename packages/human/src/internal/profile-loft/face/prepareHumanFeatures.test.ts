@@ -165,41 +165,44 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
   } };
   const prepare = (rows: IAutoMovieHumanParts.IFeature[]): ReturnType<typeof prepareHumanFeatures> =>
     prepareHumanFeatures(rows, factories, joints, measures, head, 0.25, notes);
-  let baseline: ReturnType<typeof drawHumanFace>;
-  let edited: typeof baseline;
-  let before: ReturnType<typeof registerHumanSkinFace>["mouth"];
-  let after: typeof before;
 
-  /** The plain face, and the one with a builder for each opening of its right side and for the mouth. */
-  beforeAll((): void => {
-    const neck = layHumanTestNeck(joints, measures, head);
-    calls.length = 0;
-    const features: ReturnType<typeof prepare> = prepare([choose("lids", "right"), choose("socket", "right"), choose("nostril", "right"),
-      choose("lips"), choose("mouth"), choose("tongue")]);
-    baseline = drawHumanFace(joints, measures, head, neck, []);
-    edited = drawHumanFace(joints, measures, head, neck, notes, undefined, undefined, factories, 0.00025, features);
-    before = registerHumanSkinFace(baseline, joints, measures.sex, 0.00025).mouth;
-    after = registerHumanSkinFace(edited, joints, measures.sex, 0.00025, undefined, notes, features).mouth;
-  });
+  describe("for each opening of the right side and for the mouth", (): void => {
+    let baseline: ReturnType<typeof drawHumanFace>;
+    let edited: typeof baseline;
+    let before: ReturnType<typeof registerHumanSkinFace>["mouth"];
+    let after: typeof before;
 
-  test("each is asked once, in the order of the drawing, and joins what lies beside it", (): void => {
-    assert.deepEqual(calls, ["lids.right", "lips", "socket.right", "nostril.right", "tongue", "mouth"]);
-    assert.deepEqual(notes.filter(({ contract }: IAutoMovieConstructionDiagnostic): boolean => contract === "compatible facial joins"), []);
-  });
+    /** The plain face, and the one with these builders. */
+    beforeAll((): void => {
+      const neck = layHumanTestNeck(joints, measures, head);
+      calls.length = 0;
+      const features: ReturnType<typeof prepare> = prepare([choose("lids", "right"), choose("socket", "right"), choose("nostril", "right"),
+        choose("lips"), choose("mouth"), choose("tongue")]);
+      baseline = drawHumanFace(joints, measures, head, neck, []);
+      edited = drawHumanFace(joints, measures, head, neck, notes, undefined, undefined, factories, 0.00025, features);
+      before = registerHumanSkinFace(baseline, joints, measures.sex, 0.00025).mouth;
+      after = registerHumanSkinFace(edited, joints, measures.sex, 0.00025, undefined, notes, features).mouth;
+    });
 
-  test("one of the right side leaves the left side and the ear", (): void => {
-    for (const id of ["lids", "globe", "nostril"]) {
-      assert.deepEqual(edited.sketches[id], baseline.sketches[id]);
-      assert.notDeepEqual(edited.sketches[id + ".right"], baseline.sketches[id + ".right"] ?? baseline.sketches[id]);
-    }
-    assert.deepEqual(edited.sketches.ear, baseline.sketches.ear);
-  });
+    test("each is asked once, in the order of the drawing, and joins what lies beside it", (): void => {
+      assert.deepEqual(calls, ["lids.right", "lips", "socket.right", "nostril.right", "tongue", "mouth"]);
+      assert.deepEqual(notes.filter(({ contract }: IAutoMovieConstructionDiagnostic): boolean => contract === "compatible facial joins"), []);
+    });
 
-  test("those of the lips, the tongue and the mouth change these and leave the teeth", (): void => {
-    assert.notDeepEqual(edited.sketches.lipSlit, baseline.sketches.lipSlit);
-    assert.deepEqual(after.teeth, before.teeth);
-    assert.ok(after.tongue.dorsum > before.tongue.dorsum);
-    assert.notDeepEqual(sketchHumanOralLining(after, 0.00025).rows, sketchHumanOralLining(before, 0.00025).rows);
+    test("one of the right side leaves the left side and the ear", (): void => {
+      for (const id of ["lids", "globe", "nostril"]) {
+        assert.deepEqual(edited.sketches[id], baseline.sketches[id]);
+        assert.notDeepEqual(edited.sketches[id + ".right"], baseline.sketches[id + ".right"] ?? baseline.sketches[id]);
+      }
+      assert.deepEqual(edited.sketches.ear, baseline.sketches.ear);
+    });
+
+    test("those of the lips, the tongue and the mouth change these and leave the teeth", (): void => {
+      assert.notDeepEqual(edited.sketches.lipSlit, baseline.sketches.lipSlit);
+      assert.deepEqual(after.teeth, before.teeth);
+      assert.ok(after.tongue.dorsum > before.tongue.dorsum);
+      assert.notDeepEqual(sketchHumanOralLining(after, 0.00025).rows, sketchHumanOralLining(before, 0.00025).rows);
+    });
   });
 
   test("one of a relief changes its own swelling alone, whatever stands beside it", (): void => {
