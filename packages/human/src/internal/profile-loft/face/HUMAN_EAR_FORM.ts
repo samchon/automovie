@@ -45,7 +45,8 @@ export const HUMAN_EAR_FORM = {
    */
   edge: {
     reach: { places: [1.04, 0.955, 0.98, 1.095, 1.22, 1.24, 1.225, 1.15, 0.83, 0.85, 0.95, 1.02] },
-    height: { places: [0.015, 0.037, 0.044, 0.067, 0.138, 0.247, 0.324, 0.295, 0.169, 0.036, -0.026, -0.018] },
+    // The front of the lobe sinks towards the cheek that it leaves. ESTIMATE: by 2 mm, or it would stand beside it as a plate.
+    height: { places: [-0.03, 0.022, 0.044, 0.067, 0.138, 0.247, 0.324, 0.295, 0.169, 0.036, -0.06, -0.085] },
   },
   /** Upper end of the wall round the concha: the antihelix behind, the antitragus below, the tragus in front and the lower crus above. The intertragic notch parts the two tragi. */
   rim: {

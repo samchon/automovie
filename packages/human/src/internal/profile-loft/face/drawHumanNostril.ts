@@ -18,9 +18,10 @@ const ENDS: readonly [below: number, dome: number] = [0.24, -0.55];
 /**
  * The opening is a drop: from its middle its breadth grows by this share towards the rear end and shrinks by it towards the front one.
  *
- * ESTIMATE: descriptions of the nostril name a broad round end behind and outside and a narrow one towards the tip.
+ * ESTIMATE: descriptions of the nostril name a broad round end behind and outside and a narrow one towards the tip. A broader front end
+ * would leave a wing that is thinner there than its round rim.
  */
-const DROP: number = 0.2;
+const DROP: number = 0.28;
 /** Over the opening the passage follows the side of the nose to the midline, by this much for each millimetre. */
 const LEAN: number = 0.15;
 

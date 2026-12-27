@@ -95,8 +95,64 @@ test.each(["averageWoman", "averageMan"] as const)("the skin of %s runs from the
   }));
   const red: number = labraleSuperius[1] - subnasale[1];
   const ridge = (up: number): number => Math.max(...[3, 4, 5, 6].map((left) => at(left, up))) - at(0, up);
+  // Down a ridge over the peak of the border into the red. ESTIMATE: a round of 10 mm turns by 17 degrees over 3 mm, and a narrower one shows as a point.
+  found.push(...[3, 4, 5].flatMap((left): string[] => {
+    const line: number[] = [5, 2, -1].map((over) => at(left, red + over));
+    const [turn] = turnsOf(line, -3) as [number];
+    return turn < 17 ? [] : [`${left} aside the border of the red turns by ${turn.toFixed(0)}: ${line.map((ahead) => ahead.toFixed(2)).join(" ")}`];
+  }));
   assert.deepEqual(found, []);
   assert.ok(ridge(red + 4) > 0.3 && ridge(red - 3) < 0.3, `4 over the red the ridges stand out by ${ridge(red + 4).toFixed(1)}, 3 under its border by ${ridge(red - 3).toFixed(1)}`);
+});
+
+test.each(["averageWoman", "averageMan"] as const)("the columella of %s runs into the underside of the tip without a step", (name: Name): void => {
+  const { head: { nose } } = lay(name);
+  const { body } = readHumanNose(nose);
+  const step: number = 0.05 * nose.long;
+  const found: string[] = [0, 0.1, 0.2].flatMap((share): string[] => {
+    const left: number = share * nose.half;
+    const line: number[] = Array.from({ length: 15 }, (_, i) =>
+      AutoMovieGeometryMath.bracketedRoot((over: number): number => body(nose.place(left, 2 * step + i * step, -over)), -4, 0.3 * nose.long, 0.001));
+    const turns: number[] = turnsOf(line, step);
+    // ESTIMATE: a round of 4 mm turns by 14 degrees over a millimetre. A narrower one catches the light as an edge.
+    return turns.every((turn) => Math.abs(turn) < 14 * step) ? []
+      : [`${left.toFixed(1)} aside, over the underside from a tenth of the length ahead: ${line.map((over) => over.toFixed(2)).join(" ")}; turns ${turns.map((turn) => turn.toFixed(0)).join(" ")}`];
+  });
+  assert.deepEqual(found, []);
+});
+
+test.each(["averageWoman", "averageMan"] as const)("the fold beside the nose of %s has run out halfway down to the corner of the mouth", (name: Name): void => {
+  const { head: { front, landmarks: { alarBase, mouthSide, subnasale } } } = lay(name);
+  const found: string[] = [0.5, 0.65, 0.8].flatMap((share): string[] => {
+    const [middle, up]: [number, number] = [alarBase[0] + share * (mouthSide[0] - alarBase[0]), alarBase[1] + share * (mouthSide[1] - alarBase[1])];
+    const line: number[] = Array.from({ length: 11 }, (_, i) => front(middle - 9 + 3 * i, up));
+    const turns: number[] = turnsOf(line, 3);
+    // Aside the skin only falls back more and more. ESTIMATE: 8 degrees the other way over 3 mm are not seen as a crease, as under the corner of the mouth.
+    return turns.every((turn) => turn > -8) ? []
+      : [`${(up - subnasale[1]).toFixed(0)} over the subnasale, from ${(middle - 9).toFixed(0)} aside by 3: ${line.map((ahead) => (ahead - subnasale[2]).toFixed(1)).join(" ")}; turns ${turns.map((turn) => turn.toFixed(0)).join(" ")}`];
+  });
+  assert.deepEqual(found, []);
+});
+
+test.each(["averageWoman", "averageMan"] as const)("the forehead of %s runs on over the brow and goes back only to the fold of the lid", (name: Name): void => {
+  const { head: { front, landmarks: { glabella } }, lids: [{ eye: [, eye] }] } = lay(name);
+  const found: string[] = [21, 27, 33].flatMap((left): string[] => {
+    const line: number[] = Array.from({ length: 8 }, (_, i) => glabella[2] - front(left, eye + 39 - 3 * i));
+    // The hair of the brow lies 20 mm over the pupil. ESTIMATE: 4 mm down to there are the slope of a forehead and the ridge of a brow, and more is a hollow over the eye.
+    return Math.max(...line) - Math.min(...line) < 4 ? [] : [`${left} aside, behind the glabella from 39 over the pupil down by 3: ${line.map((back) => back.toFixed(1)).join(" ")}`];
+  });
+  assert.deepEqual(found, []);
+});
+
+test.each(["averageWoman", "averageMan"] as const)("the skin round the mouth of %s is found without a jump", (name: Name): void => {
+  const { head: { front, stomion } } = lay(name);
+  const found: string[] = Array.from({ length: 15 }, (_, i) => stomion - 12 + 2 * i).flatMap((up): string[] => {
+    const line: number[] = Array.from({ length: 61 }, (_, i) => front(i / 2, up));
+    // A round of 2 mm bends by an eighth of a millimetre over half of one. A place that was not found lies out of its neighbours by more.
+    return line.flatMap((ahead, i) => i === 0 || i === line.length - 1 || Math.abs(line[i - 1]! - 2 * ahead + line[i + 1]!) < 0.125 ? []
+      : [`${i / 2} aside, ${(up - stomion).toFixed(0)} over the line: ${line.slice(i - 1, i + 2).map((one) => (one - line[0]!).toFixed(2)).join(" ")}`]);
+  });
+  assert.deepEqual(found, []);
 });
 
 /** Heights over the subnasale, on the upper lip. */

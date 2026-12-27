@@ -23,6 +23,13 @@ export const HUMAN_HEAD_SITES = {
     frontotemporale: { place: 2.2225, direction: 51.16 },
     // The outer end of the brow over the edge of the orbit.
     zygofrontale: { place: 2.124, direction: 48 },
+    // The outer edge of the orbit beside the eye.
+    orbitSide: { place: 2.072, direction: 50 },
+    // The brow over the pupil, where its hair lies, and over that as high as the glabella.
+    supraorbitale: { place: 2.153, direction: 70 },
+    superciliare: { place: 2.18, direction: 70.5 },
+    // The inner end of the brow.
+    browHead: { place: 2.162, direction: 78 },
     zygion: { place: 1.965, direction: 25 },
     // From the sellion to the glabella the nasion lies two fifths of the way.
     nasion: { place: 2.1228, direction: 90 },
@@ -48,7 +55,7 @@ export const HUMAN_HEAD_SITES = {
     alarBase: { place: 1.88, direction: 75.5 },
     mouthSide: { place: 1.715, direction: 71.5 },
     // The cheek beside the upper lip, over the hind teeth, over the ramus, beside the lower lip and beside the chin.
-    lipSide: { place: 1.83, direction: 75 },
+    lipSide: { place: 1.813, direction: 71.4 },
     lipFront: { place: 1.83, direction: 82.6 },
     // On the way from the base of the wing to the hind teeth.
     cheekFront: { place: 1.887, direction: 70 },
@@ -56,6 +63,8 @@ export const HUMAN_HEAD_SITES = {
     masseter: { place: 1.655, direction: 42 },
     jowl: { place: 1.61, direction: 66 },
     chinSide: { place: 1.617, direction: 71.2 },
+    // In the fold over the chin, halfway to there.
+    chinFold: { place: 1.616, direction: 81.5 },
     // The border of the jaw from the chin back to its angle.
     jawFront: { place: 1.34, direction: 70.5 },
     jawMiddle: { place: 1.375, direction: 52.5 },

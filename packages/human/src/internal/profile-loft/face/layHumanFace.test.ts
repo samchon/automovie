@@ -135,6 +135,14 @@ test.each(["averageWoman", "averageMan"] as const)("the nose of %s has an unders
     return flesh(left, up - subnasale[1], forward - subnasale[2]) ? [] : [i];
   });
   assert.deepEqual(bare, [], "places of the rim without a wall");
+  // A tenth of the length over the opening the wing has the round rim of the cut on both of its sides. A thinner one is torn into rags.
+  const over: readonly AutoMovieVector3Tuple[] = cut.rows[2]!;
+  const centre: AutoMovieVector3Tuple = V.scale(over.reduce<AutoMovieVector3Tuple>((sum, point) => V.add(sum, point), [0, 0, 0]), 1 / over.length);
+  const thin: string[] = over.flatMap((point): string[] => {
+    const out: AutoMovieVector3Tuple = V.unit(V.sub(point, centre))!;
+    return out[0] < 0.5 || body(V.add(point, V.scale(out, 1.5))) < 0 ? [] : [V.sub(point, subnasale).map((one) => one.toFixed(1)).join()];
+  });
+  assert.deepEqual(thin, [], "places of the opening beside which the wing is thinner than 1.5 mm");
   assert.ok(!flesh(middle[0], middle[1] - subnasale[1], middle[2] - subnasale[2]), "the nostril is open");
   // The way round the opening gives the square to its plane, which rises as the underside does.
   const square: AutoMovieVector3Tuple = rim.reduce<AutoMovieVector3Tuple>((sum, point, i) => V.add(sum, V.cross(point, rim[(i + 1) % rim.length]!)), [0, 0, 0]);
@@ -355,6 +363,9 @@ test.each(["averageWoman", "averageMan"] as const)("the ear of %s stands off the
   const low: number = Math.min(...edge.map(({ up }) => up));
   const loose = edge.filter(({ up, back, off }) => back < -4 && off > 2 && up > top.up - 0.82 * (top.up - low));
   assert.equal(loose.length, 0, told);
+  // The front of the lobe lies on the cheek with its own thickness. ESTIMATE: a lobe is 4 to 5 mm thick, and one that stands farther off is a plate beside the face.
+  const plate = edge.filter(({ up, back, off }) => up < -20 && back < 2 && off > 5);
+  assert.equal(plate.length, 0, told);
 });
 
 test.each(["averageWoman", "averageMan"] as const)("no notch runs round the lids of %s where their skin goes under the head's", (name: "averageWoman" | "averageMan"): void => {

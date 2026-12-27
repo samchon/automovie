@@ -24,9 +24,10 @@ const RED: readonly number[] = [0.16, 0.34, 0.52, 0.7, 0.86, 0.95];
  * lip. Its two inner points lie at the first shares of the lip's height from the
  * border, and stand the second shares of it before the border and the contact.
  * ESTIMATE: no survey states the curve. The front lies as far ahead as surgeons read it, and both
- * lips round into the line between them at about 50 degrees, so that neither ends in a shelf.
+ * lips round into the line between them at about 50 degrees, so that neither ends in a shelf. The red of the upper lip is fullest under its
+ * border and not on it. Without that round it would be a wedge under an edge.
  */
-const UPPER = { over: [0.478, 0.85], stand: [0.22, 0.3] } as const;
+const UPPER = { over: [0.45, 0.85], stand: [0.33, 0.34] } as const;
 const LOWER = { over: [0.3, 0.8], stand: [0.5, 0.25] } as const;
 
 /** Places of the skin outside the red as shares of its breadth, and the lift of the border (white roll) as a share of the mouth's width. */
@@ -104,6 +105,7 @@ function lip(head: IHumanHead, mouth: IHumanMouth, x: number, name: "upper" | "l
   const fall: number = (1 - flat) * (contact[1] - border[1]);
   // The ridges beside the philtrum end at the red, which leaves its border from the arch of the teeth.
   const arch: number = name === "upper" && x < mouth.half ? archHumanLip((side) => mouth.border(side, name)[1], x / mouth.half) : border[1];
+  const ridge: number = border[1] - arch;
   const course: readonly (readonly [number, number])[] = [
     border, [border[0] - away * over[0] * high, arch + over[0] * fall + stand[0] * full],
     [border[0] - away * over[1] * high, contact[1] - (1 - over[1]) * fall + stand[1] * press], contact,
@@ -115,7 +117,8 @@ function lip(head: IHumanHead, mouth: IHumanMouth, x: number, name: "upper" | "l
       const up: number = top + away * share * Math.sqrt(Math.max(floorSq, mouth.breadth * mouth.breadth - past * past));
       return [up, skinAt(head, mouth, x, up)];
     }),
-    [border[0], border[1] + roll],
+    // A ridge of the philtrum runs into the roll. One on top of the other would stand as a point on the red.
+    [border[0], ridge > 0 ? arch + AutoMovieGeometryMath.hypot(ridge, roll) : border[1] + roll],
     ...RED.map((t): AutoMovieVector2Tuple => {
       const oneMinus: number = 1 - t;
       const shares: readonly number[] = [oneMinus * oneMinus * oneMinus, 3 * t * oneMinus * oneMinus, 3 * t * t * oneMinus, t * t * t];

@@ -59,6 +59,15 @@ const FOLD: readonly [full: number, share: number] = [-0.015, 0.36];
 /** The same between the corner of the mouth and the border of the jaw. ESTIMATE: the muscle that pulls the corner down lies over the bone there, and the skin has no hollow beside it. */
 const JOWL: number = 0.11;
 /**
+ * The same between the base of the wing and the corner of the mouth, and between the middle of that way and the hind teeth, with the share
+ * of the second way at which the skin is held. ESTIMATE: the ring muscle of the mouth and the fat of the cheek fill the fold beside the
+ * nose, so that it has run out halfway down. A place held in the fold itself would keep it.
+ */
+const LIP: number = 0.15;
+const PAST: readonly [full: number, share: number] = [0.1, 0.2];
+/** The same between the base of the wing and the hind teeth, and the share of that way at which the skin is held. The fat of the cheek is thickest beside the fold. */
+const CHEEK: readonly [full: number, share: number] = [0.12, 0.3];
+/**
  * Share of the way from the cheekbone to the border of the jaw at which the skin over the ramus is held. The chewing muscle lies under it
  * down to the border, so it keeps its round there and does not go in before the border stands out again.
  */
@@ -108,6 +117,20 @@ const BORDER: readonly [side: number, back: number, middle: number, front: numbe
 const CHIN: readonly [women: number, men: number] = [0.57, 0.48];
 /** Breadth between the outer ends of the brow over the least breadth of the forehead, 111.3 over 103.3 and 113.3 over 105.1 mm (Gordon et al. 1989), women then men. */
 const ORBIT: readonly [women: number, men: number] = [1.077, 1.078];
+/**
+ * Height of the brow over the pupil as a share of that of the glabella: 18 mm of 23. Its hair lies 19.8 mm over the pupil in women of 20
+ * to 30 (PMID 19935315), and the edge of the bone some 2 mm under that. The skin goes back to the fold of the lid only below it.
+ *
+ * ESTIMATE: seen from above, the brow is a parabola through the glabella and both of its outer ends.
+ */
+const BROW: number = 0.78;
+/**
+ * The outer edge of the orbit lies this share of the length of the eye's opening past its outer corner, as deep as the middle of the
+ * eyeball: a cornea stands 15 to 17 mm before that bone (Hertel), 12 before the middle, and the skin over the bone is 3 to 4 mm thick.
+ */
+const EDGE: number = 0.17;
+/** The inner end of the brow against the pupil's way aside, and its height by the same share. ESTIMATE: it lies over the inner corner of the eye. */
+const HEAD: readonly [aside: number, share: number] = [0.6, 0.85];
 /**
  * How far a tape from ear to ear may change the face: the depths beside the nose as a share of their usual ones, the power of the
  * jaw's border, and the share to which each is found, under a tenth of a millimetre.
@@ -227,9 +250,15 @@ export function measureHumanHead(
     const [, y, z]: AutoMovieVector3Tuple = put(point);
     return [wide * head.minimumFrontalWidth / 2, y, z];
   };
+  const zygofrontale: AutoMovieVector3Tuple = brow(ORBIT[sex], landmarks.zygofrontale);
+  /** The ridge of the brow, as many times as far aside as the pupil, at a share of the way up from there to the glabella. */
+  const ridge = (aside: number, share: number): AutoMovieVector3Tuple => {
+    const outward: number = aside * eye[0] / zygofrontale[0];
+    return [aside * eye[0], eye[1] + share * (glabella[1] - eye[1]), glabella[2] + outward * outward * (zygofrontale[2] - glabella[2])];
+  };
   const power: number = taped(head.bitragionMentonArc, CHIN[sex], TAPE.chin, (part) => [border(3, part), border(4, part), menton]);
   const mouthSide: AutoMovieVector3Tuple = [mouth.width / 2, stomionPoint[1], subnasale[2] - MOUTH[sex] * (subnasale[2] - forward)];
-  const lipSide = (flat: number): AutoMovieVector3Tuple => between(alarBase(flat), mouthSide);
+  const lipSide = (flat: number): AutoMovieVector3Tuple => between(alarBase(flat), mouthSide, LIP);
   /**
    * Halfway aside to it the upper lip lies on the arch of the teeth, a parabola seen from below. The groove of the philtrum is sunk into
    * its top. ESTIMATE: the skin follows the teeth at one depth.
@@ -253,6 +282,7 @@ export function measureHumanHead(
   // The inner edge of the orbit runs straight down into the cheek.
   const noseRoot: AutoMovieVector3Tuple = [ROOT.aside * intercanthalWidth, sellion[1], sellion[2] - ROOT.back[sex] * head.length];
   const buccal: AutoMovieVector3Tuple = between(cheekbone(flat), jawMiddle);
+  const chinSide: AutoMovieVector3Tuple = between(mouthSide, jawFront, ...FOLD);
   const noseSide: AutoMovieVector3Tuple = [SIDE * nose.width / 2, (sellion[1] + pronasale[1]) / 2, sellion[2] / 3 + 2 * alarBase(flat)[2] / 3];
   return { stomion: stomionPoint[1], pronasale, tragion, goals: {
     // The form's vault already has the length, the breadth and the height of the person's head.
@@ -262,13 +292,15 @@ export function measureHumanHead(
     labraleSuperius, stomion: stomionPoint, labraleInferius, sublabiale,
     pogonion, menton, cervical,
     zygion,
-    frontotemporale: brow(1, landmarks.frontotemporale), zygofrontale: brow(ORBIT[sex], landmarks.zygofrontale),
+    frontotemporale: brow(1, landmarks.frontotemporale), zygofrontale, supraorbitale: ridge(1, BROW), superciliare: ridge(1, 1), browHead: ridge(...HEAD),
+    orbitSide: [intercanthalWidth / 2 + (1 + EDGE) * eyePair.left.palpebralFissureLength, eye[1], eye[2]],
     orbitale: cheek(eye[0], BESIDE.orbitale, 1), subpupil: cheek(eye[0], BESIDE.subpupil, flat), cheekbone: cheekbone(flat), alarBase: alarBase(flat),
-    lipSide: lipSide(flat), lipFront: lipFront(lipSide(flat)), jowl: between(mouthSide, jawMiddle, JOWL),
-    // Beside the wing the cheek is as round as over the teeth, so that no dent lies between the base of the wing and the place under the pupil.
-    cheekFront: between(alarBase(flat), buccal, FULL, 0.3),
+    lipSide: between(lipSide(flat), buccal, ...PAST), lipFront: lipFront(lipSide(flat)), jowl: between(mouthSide, jawMiddle, JOWL),
+    // Held here, no dent lies between the base of the wing and the place under the pupil.
+    cheekFront: between(alarBase(flat), buccal, ...CHEEK),
     buccal, masseter: between(cheekbone(flat), jawBack, FULL, MASSETER),
-    chinSide: between(mouthSide, jawFront, ...FOLD),
+    // Under the lower lip the skin is as round from side to side as over the teeth, so the fold keeps its depth beside the midline.
+    chinSide, chinFold: between(sublabiale, chinSide, FULL, 0.45),
     mouthSide, jawFront, jawMiddle, jawBack, jawSide, gonion: jaw,
   } };
 }

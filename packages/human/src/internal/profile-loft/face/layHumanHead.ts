@@ -51,7 +51,7 @@ const CHIN: { readonly place: number; readonly drop: number } = { place: 1.38, d
  * the forehead, and a ring halfway between the widest place and the vertex. The opisthocranion closes it behind.
  */
 const STAY: readonly (readonly [turn: number, places: readonly number[]])[] = [
-  [90, [0, 0.35, 0.7, 2.306, 2.45, 2.6]], [60, [0, 0.35, 0.7]], [45, [2.306, 2.6]], [30, [0, 0.5, 1, 1.2]],
+  [90, [0, 0.35, 0.7, 2.306, 2.45, 2.6]], [69, [2.306]], [60, [0, 0.35, 0.7]], [45, [2.306, 2.6]], [30, [0, 0.5, 1, 1.2]],
   [0, [0, 0.5, 1, 1.2, 1.98, 2.1, 2.2, 2.26, 2.4, 2.6]],
   ...[-30, -60].map((turn) => [turn, [0, 0.5, 1, 1.3, 1.6, 1.9, 2.2]] as const), [-45, [2.6]], [-90, [0, 0.3, 0.6, 0.9, 1.2, 1.52]],
 ];

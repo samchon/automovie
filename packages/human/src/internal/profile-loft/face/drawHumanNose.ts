@@ -30,7 +30,7 @@ interface ISection {
  */
 const RIDGE: readonly ISection[] = [
   { at: 0, base: 0.58, crest: 0.42, tip: 0 }, { at: 0.1, base: 0.61, crest: 0.4, tip: 0 }, { at: 0.25, base: 0.7, crest: 0.36, tip: 0 },
-  { at: 0.48, base: 0.8, crest: 0.31, tip: 0 }, { at: 0.7, base: 0.88, crest: 0.38, tip: 0.2 }, { at: 0.85, base: 0.93, crest: 0.48, tip: 0.6 },
+  { at: 0.48, base: 0.8, crest: 0.31, tip: 0 }, { at: 0.7, base: 0.88, crest: 0.49, tip: 0.2 }, { at: 0.85, base: 0.93, crest: 0.63, tip: 0.6 },
   { at: 1, base: 0.94, crest: 0.55, tip: 1 },
 ];
 /** Millimetres of the radius in which the forehead goes over into the ridge under the root. ESTIMATE: the bend between both looks round on a face. */
@@ -61,7 +61,7 @@ const BEHIND = { beside: 0.35, middle: 0.5 } as const;
  *
  * ESTIMATE: a lobule half as broad as the wings.
  */
-const TIP = { round: 0.4, half: 0.49 } as const;
+const TIP = { round: 0.4, half: 0.47 } as const;
 const POINTS: number = 24;
 
 /** An oval across a body that runs from behind to the front. All ways ahead and out are shares of the length, all ways aside of half the width. */
@@ -76,15 +76,15 @@ interface IOval {
 }
 /**
  * The wing rises obliquely out of the cheek, is widest and highest at the alare and runs thinner into the side of the tip. Its free rim
- * lies in the plane of the nostril, which rises less to the front than the columella, so one hardly looks into the nose from before it.
+ * is an arch from the cheek to the tip. It rises less to the front than the columella, so one hardly looks into the nose from before it.
  *
  * ESTIMATE: an angle of 75 degrees between both alaria at the tip, 80.9 +- 8.3 on women, a wing 12 mm high on a nose 32.6 mm wide, and a
- * rim 1 mm over the subnasale at the widest place, over which the columella shows by as much from the side.
+ * rim 1.5 mm over the subnasale at the widest place, over which the columella shows by as much from the side.
  */
 const WING: readonly IOval[] = [
-  { ahead: -0.62, aside: 0.68, inside: 0.16, low: -0.05, high: -0.42 }, { ahead: -0.36, aside: 0.9, inside: 0.28, low: -0.03, high: -0.56 },
-  { ahead: -0.06, aside: 1, inside: 0.34, low: -0.05, high: -0.65 }, { ahead: 0.2, aside: 0.88, inside: 0.32, low: -0.02, high: -0.62 },
-  { ahead: 0.44, aside: 0.66, inside: 0.2, low: 0.035, high: -0.5 }, { ahead: 0.64, aside: 0.44, inside: 0.08, low: 0.01, high: -0.36 },
+  { ahead: -0.62, aside: 0.68, inside: 0.16, low: -0.12, high: -0.44 }, { ahead: -0.36, aside: 0.9, inside: 0.28, low: -0.09, high: -0.57 },
+  { ahead: -0.06, aside: 1, inside: 0.34, low: -0.075, high: -0.65 }, { ahead: 0.2, aside: 0.88, inside: 0.32, low: -0.035, high: -0.62 },
+  { ahead: 0.44, aside: 0.68, inside: 0.25, low: -0.005, high: -0.5 }, { ahead: 0.64, aside: 0.32, inside: 0.08, low: -0.04, high: -0.36 },
 ];
 /** Powers of its section: under the middle it is a rim round by about half its thickness beside the nostril, and upwards it thins out into the wall. */
 const RIM: readonly [under: number, upper: number] = [0.72, 1.35];
@@ -92,12 +92,13 @@ const RIM: readonly [under: number, upper: number] = [0.72, 1.35];
 const WING_ENDS: readonly [behind: number, front: number] = [-0.85, 0.82];
 /**
  * The columella runs from the lip to the tip. Its foot spreads under both nostrils into their sills, which lie higher than it.
- * Between them it takes the share of the width that `layHumanNose` leaves beside the nostrils.
+ * Between them it takes the share of the width that `layHumanNose` leaves beside the nostrils. Its front end lies inside the ball of the
+ * tip, whose underside it touches, so that neither ends in a step.
  */
 const COLUMELLA: readonly IOval[] = [
   { ahead: -0.3, aside: 0.72, inside: -0.72, low: -0.04, high: -0.5 }, { ahead: -0.1, aside: 0.66, inside: -0.66, low: -0.03, high: -0.5 },
-  { ahead: 0.04, aside: 0.4, inside: -0.4, low: 0, high: -0.45 }, { ahead: 0.2, aside: 0.24, inside: -0.24, low: 0.02, high: -0.4 },
-  { ahead: 0.42, aside: 0.21, inside: -0.21, low: 0.035, high: -0.4 }, { ahead: 0.62, aside: 0.26, inside: -0.26, low: 0.02, high: -0.4 },
+  { ahead: 0.04, aside: 0.4, inside: -0.4, low: 0, high: -0.45 }, { ahead: 0.2, aside: 0.24, inside: -0.24, low: 0.015, high: -0.4 },
+  { ahead: 0.42, aside: 0.21, inside: -0.21, low: 0.015, high: -0.4 }, { ahead: 0.62, aside: 0.24, inside: -0.24, low: -0.02, high: -0.4 },
 ];
 const COLUMELLA_ENDS: readonly [behind: number, front: number] = [-0.5, 0.8];
 
