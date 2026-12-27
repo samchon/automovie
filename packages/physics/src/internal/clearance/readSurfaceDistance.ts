@@ -439,7 +439,6 @@ export function readSurfaceDistance(
           limit,
           touch,
           work,
-          undefined,
           poses === places && limit === within && options?.frontier
             ? options.frontier
             : undefined,

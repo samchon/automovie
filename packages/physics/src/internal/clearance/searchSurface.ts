@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometrySeparationOperations as Separation,
-  AutoMovieGeometrySurfaceGapOperations,
   AutoMovieGeometryTriangleGeometryOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
@@ -31,7 +30,6 @@ export function searchSurface(
   within: number,
   touch: number,
   work: IClearanceWorkspace,
-  fill: typeof AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle = AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle,
   frontier?: ISurfaceFrontier,
   witness?: ISurfaceWitness,
 ): number {
@@ -107,12 +105,12 @@ export function searchSurface(
     if (frontier.root !== null) visit(frontier.branches, frontier.root);
     // Through-cuts need the original first intersecting leaf and its witnesses.
     if (least <= touch)
-      return searchSurface(core, atA, tree, atB, places, within, touch, work, fill);
+      return searchSurface(core, atA, tree, atB, places, within, touch, work);
   } else if (between(0) < within) descend(0);
   // Require a real narrowphase result within the bound before trusting any
   // omissions. A numerically inconclusive search replays the original traversal.
   if (upper < within && least > upper)
-    return searchSurface(core, atA, tree, atB, places, within, touch, work, fill);
+    return searchSurface(core, atA, tree, atB, places, within, touch, work);
   if (prior && winner >= 0 && least > touch) {
     prior.triangle = corners + 9 * winner;
     project(found.pointA, core.vertices, 0, prior.weights, 0);
@@ -226,7 +224,7 @@ export function searchSurface(
             if (facetAxisGap(obstacle, core.vertices, 0, bound, planeError) > bound) continue;
           }
         }
-        const triangle = readSurfaceTriangle(work, tree, corners, triIndex, fill);
+        const triangle = readSurfaceTriangle(work, tree, corners, triIndex);
         if (
           Separation.separateCores(core, places, atA, triangle, places, atB, bestLimit, separation, found)
         ) {

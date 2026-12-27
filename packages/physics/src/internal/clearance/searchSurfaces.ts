@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometrySeparationOperations as Separation,
-  AutoMovieGeometrySurfaceGapOperations,
 } from "@automovie/geometry";
 
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
@@ -30,7 +29,6 @@ export function searchSurfaces(
   within: number,
   touch: number,
   work: IClearanceWorkspace,
-  fill: typeof AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle = AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle,
 ): number {
   const { separation, found } = work;
   const cornersA: number = SURFACE_TREE_HEADER + 8 * a[0]!;
@@ -102,9 +100,9 @@ export function searchSurfaces(
       const firstIndexA: number = a[fromA + 6]!;
       const firstIndexB: number = b[fromB + 6]!;
       for (let i: number = 0; i < countA; ++i) {
-        const triangleA = readSurfaceTriangle(work, a, cornersA, firstIndexA + i, fill);
+        const triangleA = readSurfaceTriangle(work, a, cornersA, firstIndexA + i);
         for (let j: number = 0; j < countB; ++j) {
-          const triangleB = readSurfaceTriangle(work, b, cornersB, firstIndexB + j, fill);
+          const triangleB = readSurfaceTriangle(work, b, cornersB, firstIndexB + j);
           if (
             Separation.separateCores(
               triangleA,
