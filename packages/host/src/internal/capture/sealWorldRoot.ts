@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import type { IAutoMovieRetainedWorldRootComparison } from "@automovie/interface";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -20,9 +21,6 @@ import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
  * source with the record's digest and both hashes of every input. A file
  * changed during the capture shows as different hashes, which the comparison
  * reports as stale.
- *
- * The frame digest covers the frame's name, its up axis and its metres per
- * unit. Every world is measured in metres with y up, so only the name differs.
  */
 export async function sealWorldRoot(
   root: string,
@@ -37,12 +35,13 @@ export async function sealWorldRoot(
       hashFile(path.join(root, name)),
     ),
   );
-  const frame: IWorldFrame = { id: query.frame, up: "y", metersPerUnit: 1 };
   const source: IAutoMovieRetainedWorldRootComparison.ISource = {
     role: query.role,
     entity: query.path.split("/")[0]!,
     rootPath: query.path,
-    worldFrameSha256: hashText(JSON.stringify(frame)),
+    worldFrameSha256: hashText(
+      AutoMovieGeometryCaptureRecord.describeWorldFrame(query.frame),
+    ),
     manifestSha256: hashText(
       JSON.stringify(
         names.map((name: string, k: number): [string, string] => [
@@ -91,16 +90,4 @@ export async function sealWorldRoot(
       return { file, sha256: hashText(text) };
     },
   };
-}
-
-/** The coordinate frame a world root is measured in. */
-interface IWorldFrame {
-  /** Name of the frame. */
-  id: string;
-
-  /** Axis that points up. */
-  up: "y";
-
-  /** Metres that one unit of a coordinate stands for. */
-  metersPerUnit: number;
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import { createHash, randomUUID } from "node:crypto";
 import {
   mkdirSync,
@@ -30,9 +30,14 @@ export function keepStageResults(
     if (program === undefined) return run(input);
     const file: string = path.join(
       folder,
-      digest(AutoMovieGeometrySkinKeys.describe([stage, program, process.versions.v8, input])).toString(
-        "hex",
-      ),
+      digest(
+        AutoMovieGeometryPlainContentOperations.writePlainBytes([
+          stage,
+          program,
+          process.versions.v8,
+          input,
+        ]),
+      ).toString("hex"),
     );
     const bytes: Buffer | undefined = read(file);
     if (bytes !== undefined) {
