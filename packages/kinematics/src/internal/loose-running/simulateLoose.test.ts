@@ -209,7 +209,7 @@ describe("Loose things over a time", (): void => {
     });
   });
 
-  test("a cut keeps the direct simulation's first error, warning and fallback motion", (): void => {
+  test("a cut keeps the direct simulation's distinct errors, warning and fallback motion", (): void => {
     run(placeBody("stone", BLOCK), (timed, pieces, request) => {
       const whole = valueOf(simulateLoose(timed, { pieces }, request, 1, null));
       const course = { before: null, members: looseKey(timed.staging, request), bodies: Int32Array.of(0), leaders: request.leaders, runs: [whole], stopped: [] };
@@ -223,16 +223,19 @@ describe("Loose things over a time", (): void => {
           const error = stagingFinding({
             kind: "undecided", segments: [], value: 1, expected: "A decision", reason: "No decision", fix: "Resolve it.",
           });
+          // The same body and reason can have two measured values. Only the copy repeats.
           return {
-            success: false, value: result.value, errors: [error, { ...error, value: 2 }],
+            success: false, value: result.value, errors: [error, { ...error, value: 2 }, { ...error }],
             warnings: [{ ...error, severity: "warning", kind: "missing" }],
           };
         },
       } };
       const direct = simulateLoose(counted, { pieces }, request, 0.5, null);
+      assert.equal(direct.success, false);
       const found = findingsOf(direct);
       assert.deepEqual(found.map(({ kind, severity, segments, value }) => [kind, severity, segments, value]), [
         ["undecided", "error", ["bodies", 0], 1],
+        ["undecided", "error", ["bodies", 0], 2],
         ["missing", "warning", ["bodies", 0], 1],
       ]);
       const [cut] = AutoMovieKinematicsLooseStopping.stop(counted, { pieces }, [course], [request], 0.5, null);
