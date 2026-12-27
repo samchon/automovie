@@ -54,7 +54,7 @@ export function divideSweepRows(sweep: Pick<IPreparedSweep, "round" | "marks" | 
     const bent: boolean = sweep.round && dot(start.place.frame.normal, end.place.frame.normal) < TURN
       || (depth > HALVINGS - SMOOTHING && bends(start, probes[1]!, end));
     if (bent && depth === HALVINGS) {
-      const count = firstDivision(start, probes[1]!, end, sweep.round, deviation);
+      const count = firstDivision(start, probes, end, sweep.round, deviation);
       if (count > 2) {
         // Keep the same upper bound of 256 subintervals per marked stretch.
         let remaining = depth;
@@ -98,14 +98,23 @@ export function divideSweepRows(sweep: Pick<IPreparedSweep, "round" | "marks" | 
  * For other walls this is a first estimate only. The actual probes still
  * decide every remaining split. A mitre ends a stretch and has no smooth turn.
  */
-function firstDivision(start: IRow, middle: IRow, end: IRow, round: boolean, deviation: number): number {
+function firstDivision(start: IRow, probes: readonly IRow[], end: IRow, round: boolean, deviation: number): number {
+  const middle = probes[1]!;
   const limit = 1 << HALVINGS;
   let count = round ? roundSegments(0, angleBetween(start.place.frame.normal, end.place.frame.normal) * (180 / Math.PI)) : 1;
   for (const [l, loop] of middle.loops.entries()) {
     for (const [j, point] of loop.entries()) {
       const a = start.loops[l]![j]!, b = end.loops[l]![j]!;
-      const half = angleBetween(subtract(point, a), subtract(b, point));
+      const first = subtract(point, a), last = subtract(b, point);
+      const half = angleBetween(first, last);
       if (half <= BEND) continue;
+      // On a circular arc of at most one revolution, the chord to a
+      // quarter cannot exceed the chord to the middle from the same end.
+      // A wall near the centre of a bend can double back instead. Divide
+      // that turn locally with the existing probes, as for an inflection.
+      const left = subtract(probes[0]!.loops[l]![j]!, a);
+      const right = subtract(b, probes[2]!.loops[l]![j]!);
+      if (dot(left, left) > dot(first, first) || dot(right, right) > dot(last, last)) continue;
       const sine = sinBinary64(half / 2);
       const bow = measureChordMiss(point, a, b);
       // Even the finest chord misses by at least bow / limit².

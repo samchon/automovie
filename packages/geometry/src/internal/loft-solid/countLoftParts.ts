@@ -1,12 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-
-/**
- * Share of a detail by which a reading may miss the loft for lack of samples.
- * ESTIMATE: a contour lands to a hundredth of a detail, and a tenth of that does not show in it.
- */
-export const LOFT_READING_MISS: number = 1e-3;
+import { LOFT_READING_MISS } from "./LOFT_READING_MISS";
 
 /** A line of a loft from one sketch point to the next, along the loft or round it. */
 interface ILine {

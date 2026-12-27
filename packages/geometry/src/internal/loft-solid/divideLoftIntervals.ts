@@ -2,7 +2,8 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ICubicKnots } from "./ICubicKnots";
-import { countLoftParts, LOFT_READING_MISS } from "./countLoftParts";
+import { LOFT_READING_MISS } from "./LOFT_READING_MISS";
+import { countLoftParts } from "./countLoftParts";
 import { countLoftTurns } from "./countLoftTurns";
 
 /**
