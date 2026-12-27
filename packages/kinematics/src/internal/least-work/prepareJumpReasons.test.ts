@@ -16,7 +16,7 @@ test("a strike reaches what hangs on the struck body but nothing behind a fixed 
   const relations: readonly IAutoMovieStagingStatement[] = [
     meetAt("hangs", whole, onBody("hand"), onBody("bag")),
     meetAt("rests", whole, onBody("floor", "top"), onBody("chair")),
-    meetAt("lands", spanOf(atMoment("hit"), atMoment("last")), onBody("floor", "top"), onBody("bag"), { begin: { speed: 1 } }),
+    meetAt("lands", spanOf(atMoment("hit"), atMoment("last")), onBody("floor", "top"), onBody("bag"), { begin: { over: 0, speed: 1 } }),
   ];
   const chain = (id: string) => ({ rig: drawChain(id, [{ length: 0.2 }]) });
   for (const statements of [relations, [...relations].reverse()]) {

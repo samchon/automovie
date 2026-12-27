@@ -46,7 +46,7 @@ function takeOver(motion: IAutoMovieRigAxis["motion"], speed: number): { readonl
       { id: "second", rig: createArm(motion) },
       { id: "box", rig: createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] }), by: { relation: "holds", body: "first", link: 1 } },
     ],
-    statements: [holding("holds", "first", "start"), { ...holding("takes", "second", "taken"), begin: { speed } }],
+    statements: [holding("holds", "first", "start"), { ...holding("takes", "second", "taken"), begin: { over: 0, speed } }],
   });
   const whole = { ...played, curves: [...played.curves, STOPS] };
   const bodies = whole.bodies.map((one, body) => (body === 0 ? { ...one, coordinates: Int32Array.of(whole.curves.length - 1) } : one));
