@@ -10,6 +10,16 @@ const corners = [0, 1, 2, 3];
 const rounding = 8 * 24 * 6 * 32 * Number.EPSILON;
 
 describe("prepareFitRigidMeshTransform", () => {
+  test("rejects either sign of overflow in the selected target only", () => {
+    for (const edge of [-Number.MAX_VALUE, Number.MAX_VALUE]) {
+      const target = [edge, 0, 0, -edge, 0, 0, -edge, 0, 0, 0, 0, 0];
+      const fit = prepareFitRigidMeshTransform(tetrahedron, [0, 1, 2]);
+      assert.throws(() => fit(target), /overflowed its coordinate arithmetic/);
+      const single = prepareFitRigidMeshTransform(tetrahedron, [0]);
+      assert.equal(single(target).targetCenter.x, edge);
+    }
+  });
+
   test("fits proper rotations and translations without mutating correspondences", () => {
     const reference = [...tetrahedron];
     const fit = prepareFitRigidMeshTransform(reference, corners);
