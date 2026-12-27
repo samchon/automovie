@@ -62,6 +62,28 @@ describe("layHumanShoulder", (): void => {
     assert.ok(Math.abs(first.outside! + V.dot(side, V.sub(acromion, origin))) <= CALLIPER);
   });
 
+  test("carries the acromial depth over the joint and lets it go at the widest section", (): void => {
+    const ahead: number = humanAcromionForward(BODY);
+    const lay = (depth: number, move: number): readonly IHumanLimbForm.IStation[] => {
+      const arm: AutoMovieVector3Tuple[] = raised(0).map(([x, y]) => [x, y, ahead + depth + move]);
+      return layHumanShoulder(HUMAN_ARM_FORM, arm, { ...BODY, cervicaleForward: BODY.cervicaleForward + move }).stations;
+    };
+    const level = lay(0, 0);
+    const root = level[ARMPIT - 2]!;
+    const radius: number = root.girth.axillaryArmCircumference! * BODY.axillaryArmCircumference / (2 * Math.PI);
+    // A hanging humerus starts 45 mm under the acromion. The cap is
+    // 22 percent of 295 mm down, so the joint retains this share in depth.
+    const up: number = 1 - 45 / (0.22 * 295);
+    for (const move of [0, 30]) {
+      const carried = lay(12, move);
+      const first = carried[ARMPIT - 2]!;
+      assert.ok(Math.abs((root.front - first.front) * radius - 12 * up * up) < 1e-9);
+      assert.equal(first.place, root.place);
+      assert.equal(first.outside, root.outside);
+      assert.deepEqual(carried.slice(ARMPIT - 1), level.slice(ARMPIT - 1));
+    }
+  });
+
   test("stands out farthest over the deltoid and runs without a corner into the upper arm", (): void => {
     const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, ARM, BODY);
     const { at }: IHumanLimbTube = prepareHumanLimbTube(form, ARM, AHEAD, BODY);

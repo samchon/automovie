@@ -57,6 +57,11 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average man": M_AVERAGE_PARAM
   test("the thumb calliper spans the joint across the local bone", () => {
     const thumb = HUMAN_FINGER_FORMS.thumb!;
     const bones = layHumanDigit(thumb, joints, BACK);
+    const [[, proximal, distal, tip]] = bones;
+    const usual = prepareHumanLimbTube(thumb.skin, ...bones, body);
+    // At a bend the quadratic centre line joins the two bone midpoints.
+    // The distal joint controls it, while the skin ends on the tip itself.
+    const centre = V.combine([[1 / 8, proximal!], [3 / 4, distal!], [1 / 8, tip!]]);
     for (const share of [0.95, 1.05]) {
       const thumbBreadth = body.thumbBreadth * share;
       const tube = prepareHumanLimbTube(thumb.skin, ...bones, { ...body, thumbBreadth });
@@ -64,7 +69,12 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average man": M_AVERAGE_PARAM
       const across = Array.from({ length: 360 }, (_, turn) => V.dot(V.sub(tube.at(2, turn), origin), side));
       assert.ok(Math.abs(Math.max(...across) - Math.min(...across) - thumbBreadth) <= 0.1);
       assert.ok(Math.abs(girthOf(tube, 2) - 0.338 * body.handCircumference) < 0.5);
-      assert.deepEqual(origin, joints.leftThumbDistal);
+      assert.deepEqual(distal, joints.leftThumbDistal);
+      assert.deepEqual(proximal, joints.leftThumbProximal);
+      assert.deepEqual(origin, centre);
+      assert.deepEqual(tube.frame(2), usual.frame(2));
+      assert.deepEqual(tube.frame(3).origin, tip);
+      assert.deepEqual(tube.frame(tube.reach.to), usual.frame(usual.reach.to));
     }
   });
 

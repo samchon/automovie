@@ -112,16 +112,29 @@ export function layHumanShoulder(form: IHumanLimbForm, joints: readonly AutoMovi
       [cap - (cap - start) * up * up - (cap - end) * down * down * (3 - 2 * down), outer],
     ]));
   };
-  const outside = (place: number): number => {
+  const layOutside = (index: number): void => {
+    const station: IHumanLimbForm.IStation = stations[index]!;
+    const { place } = station;
     const way: number = AutoMovieGeometryIllinois.root((one) => frame.ahead(arc(one), place), from, to, LEVEL, SEARCHES)
       ?? (frame.ahead(arc(from), place) > 0 ? from : to);
-    const { origin, side: inner } = frame(place);
-    return V.dot(inner, V.sub(origin, arc(way)));
+    const { origin, side: inner, front: local } = frame(place);
+    const outside: number = V.dot(inner, V.sub(origin, arc(way)));
+    // ESTIMATE: the deltoid over the humeral head carries the depth of
+    // its acromial attachment down the same parabola as the outer line.
+    // Take its share at the joint (way zero), not at the slanting plane's
+    // outer edge. The widest section already lies in the humeral plane.
+    let shift: number = 0;
+    if (index === armpit - 2 && from < 0 && level > 0) {
+      const up: number = level / (level - from);
+      const radius: number = (station.girth.axillaryArmCircumference ?? 0) * axillaryArmCircumference / (2 * Math.PI);
+      if (radius > 0) shift = (forward - shoulder[2]) * local[2] * up * up / radius;
+    }
+    stations[index] = { ...station, outside, front: station.front + shift };
   };
   const first: number = placeOf(arc(from), [stations[armpit - 3]!.place + APART, stations[armpit]!.place - 2 * APART]);
   stations[armpit - 2] = { ...stations[armpit - 2]!, place: first };
   stations[armpit - 1] = { ...stations[armpit - 1]!, place: placeOf(arc(level), [first + APART, stations[armpit]!.place - APART]) };
-  for (let i: number = armpit - 2; i < middle; ++i) stations[i] = { ...stations[i]!, outside: outside(stations[i]!.place) };
+  for (let i: number = armpit - 2; i < middle; ++i) layOutside(i);
   if (sideNeckPointHeight === undefined || neckCircumference === undefined) return { ...form, stations };
 
   /** Point of the line from the acromion to the side of the neck at a share of its height. */
