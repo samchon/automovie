@@ -93,7 +93,6 @@ const wished = (id: string, second: number, aim: Partial<Extract<Extract<IAutoMo
     hold: { x: { type: "open" }, y: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, ...aim,
   },
 });
-const quick: IAutoMovieStagingStatement = wished("quick", 0, { velocity: { linear: { x: 0, y: 0, z: 1 } }, speedTolerance: 0.05 });
 
 /** The farthest that the arm comes from a second on. Its bar ends in half a ball, whose foremost point is the tip only while the bar is level. */
 function farthest(played: IPlayedActs, from: number): number {
@@ -256,13 +255,23 @@ describe("What the touch of a blow does", (): void => {
     assertNear(some! / none!, 1.3, "a rebound of 0.3 against none", 0.05);
   });
 
-  test("a wish on what is struck states the speed of the blow", (): void => {
-    assertNear(leaving(playActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 }, beside: [quick] })), 0.91), 1, "speed", 0.05);
+  // The joints of the arm are stated through the touch, so the arm keeps its speed there whatever is wished of the thing.
+  // A thing that shall leave more slowly than that is run into. So both wishes ask what the law makes of this blow.
+  test("a wish on what is struck states the speed that the blow gives it", (): void => {
+    const free = playActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 } }));
+    const arrives: number = (free.frame("arm", "tip", 0.9, "left").position.z - free.frame("arm", "tip", 0.899).position.z) / 0.001;
+    const leaves: number = leaving(free, 0.91);
+    assert.ok(leaves > arrives, `it leaves with ${leaves} m/s before an arm of ${arrives} m/s`);
+    const [from, to] = [0.91, 1.91].map((second) => free.frame("pad", null, second).position) as [IAutoMovieVector3, IAutoMovieVector3];
+    // Nothing acts on it behind the touch, so its way in one second is its speed.
+    const quick = wished("quick", 0, { velocity: { linear: { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z } }, speedTolerance: 0.05 });
+    const played = playActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 }, beside: [quick] }));
+    assertNear(leaving(played, 0.91), leaves, "speed", 0.05);
+    assert.equal(played.motion.events.filter(({ kind }) => kind === "impact").length, 1);
   });
 
   test("a wish on where it comes to after the touch is met without a second one", (): void => {
-    // Nothing acts on it behind the touch, so it goes 0.8 m in one second.
-    const aim: IAutoMovieVector3 = { ...STRUCK, z: STRUCK.z + 0.8 };
+    const aim: IAutoMovieVector3 = playActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 } })).frame("pad", null, 1.9).position;
     const there = wished("there", 1, { in: worldAt(aim), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } });
     const played = playActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 }, beside: [there] }));
     assertNear(distanceOf(played.frame("pad", null, 1.9).position, aim), 0, "place");
