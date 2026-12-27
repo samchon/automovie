@@ -65,6 +65,36 @@ const nearPlace = (actual: readonly number[], expected: readonly number[], toler
   expected.forEach((value, axis) => near(actual[axis]!, value, tolerance, `${label}, axis ${axis}`));
 
 describe("The movement that is stated by itself", (): void => {
+  test("a ground reuses the whole silent plan but never another contact or clock", () => {
+    withTimed(createDrive([RESTS]), (timed) => {
+      let laid: number = 0;
+      const passes = { ...timed.passes, layBase: (...args: Parameters<ITimed["passes"]["layBase"]>) => {
+        ++laid;
+        return timed.passes.layBase(...args);
+      } };
+      const replay: NonNullable<ITimed["replay"]> = { now: { targets: [], spans: [], folds: [] } };
+      const first = valueOf(groundMovement({ ...timed, passes, replay }));
+      assert.ok(laid > 0);
+      const next = { ...timed, passes, replay: { before: replay.now, now: { targets: [], spans: [], folds: [] } } };
+      laid = 0;
+      const again = valueOf(groundMovement(next));
+      assert.equal(laid, 0);
+      assert.deepEqual(again.movement, first.movement);
+      const silent = new Set([timed.staging.statements.findIndex(({ statement }) => statement.id === "rests")]);
+      assert.ok(!silent.has(-1));
+      const changed = valueOf(groundMovement(next, silent));
+      assert.ok(laid > 0);
+      assert.deepEqual(changed.movement, valueOf(groundMovement(timed, silent)).movement);
+      const seconds = timed.schedule.seconds.slice();
+      seconds[1] = seconds[1]! + 1;
+      laid = 0;
+      const retimed = { ...next, schedule: { ...timed.schedule, seconds } };
+      const result = valueOf(groundMovement(retimed));
+      assert.ok(laid > 0);
+      assert.deepEqual(result.movement, valueOf(groundMovement({ ...retimed, replay: undefined })).movement);
+    });
+  });
+
   test("no wish counts in it", (): void => {
     const [cart, , box] = withTimed(createDrive([EVADES, reach(onBody("cart"))]), placesOf);
     nearPlace(cart!, [0, 0, 2], distance, "the cart on its way");

@@ -2,7 +2,7 @@ import type { IAutoMovieStagingGoal, IAutoMovieStagingScalar } from "@automovie/
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { ITimed } from "../leg-solving/ITimed";
 import { orderSeconds } from "../schedule-setting/orderSeconds";
 import { clockSeconds } from "../test/clockSeconds";
@@ -14,6 +14,7 @@ import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
+import { bindPoses } from "./bindPoses";
 import { narrowPose } from "./narrowPose";
 
 type IProps = AutoMovieKinematicsPoseSolve.IProps;
@@ -116,4 +117,33 @@ describe("Seconds by their order alone", (): void => {
   test("a second at which no moment lies stands between its neighbours", (): void => {
     assert.deepEqual([...orderSeconds({ second: 1, seconds: Float64Array.of(0, 2, 3) }).seconds], [-1, 1, 2]);
   });
+});
+
+test("only an identical coordinate question in another pass takes a settled answer", () => {
+  const props = ask(createBend(1, 2, 0));
+  const pass = (index: number): IProps => ({
+    ...props, staging: { ...props.staging, statements: props.staging.statements.map((one) => ({
+      ...one, address: { ...one.address, passes: [index] },
+    })) },
+  });
+  let solves = 0;
+  const { solvePose } = bindPoses({
+    prepareClearance: () => assert.fail("no solids"),
+    solvePose: (_, asked) => {
+      ++solves;
+      return AutoMovieKinematicsPoseSolve.solve(asked);
+    },
+  });
+  const first = solvePose("first", pass(0));
+  assert.ok(first.success && first.value.stopped === "settled");
+  assert.equal(first.value.answers.length, 1);
+  for (let index = 1; index < 32; ++index) assert.deepEqual(solvePose("again", pass(index)), first);
+  assert.equal(solves, 1);
+  solvePose("changed", { ...pass(32), costs: Float64Array.of(2) });
+  assert.equal(solves, 2);
+  solvePose("undo", pass(33));
+  assert.equal(solves, 3);
+  solvePose("left", { ...pass(34), side: "left" });
+  solvePose("start", { ...pass(35), former: props.near });
+  assert.equal(solves, 5);
 });

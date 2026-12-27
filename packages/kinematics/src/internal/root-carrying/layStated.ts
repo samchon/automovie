@@ -12,8 +12,9 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { overlayAdded } from "../leg-solving/overlayAdded";
 import { valueOrBefore } from "../leg-solving/valueOrBefore";
+import { sameInput } from "../span-recalling/sameInput";
 import type { ICarriedBases } from "./ICarriedBases";
-import { carryBases } from "./carryBases";
+import { prepareCarriage } from "./carryBases";
 
 /**
  * Lay what is stated for each body and what is added to it, before any root is carried.
@@ -27,9 +28,8 @@ import { carryBases } from "./carryBases";
  */
 export function layStated(timed: ITimed): Pick<IMovement, "stated" | "added"> {
   const { id } = timed.staging.staging;
-  let ways: IAutoMovieStagingResult<ICarriedBases, ICarriedBases> = carryBases(
-    timed,
-  );
+  const carry = prepareCarriage(timed);
+  let ways: IAutoMovieStagingResult<ICarriedBases, ICarriedBases> = carry();
   // The ways to come hang on the seconds alone, so their number is known from the first answer on.
   const { rounds } = ways.value;
   for (let round: number = 0; round < rounds; ++round) {
@@ -39,7 +39,10 @@ export function layStated(timed: ITimed): Pick<IMovement, "stated" | "added"> {
       ways.value.carried,
       null,
     );
-    ways = carryBases(timed, overlayAdded(below.stated, below.added));
+    const previous = ways.value.carried;
+    ways = carry(overlayAdded(below.stated, below.added));
+    // Further rounds have exactly the same inputs at a fixed point.
+    if (round + 1 < rounds && sameInput(previous, ways.value.carried)) break;
   }
   // What an earlier answer has missed may be there in the last one.
   findingsOf(ways).forEach((finding) => timed.passes.tell(finding));
