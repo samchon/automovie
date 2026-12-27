@@ -129,10 +129,12 @@ function layGroup(
   const pieceCount: number = times.length - 1;
   const passLength: number = times[pieceCount]! - times[0]!;
   let bucketStart: Int32Array = EMPTY_BUCKETS;
-  let invBucketWidth: number = 0;
-  if (pieceCount >= 4 && passLength > 0) {
+  // A positive duration can still be too short for a finite reciprocal.
+  // At the first knot, multiplying zero by infinity would lose the bucket.
+  const inverse = pieceCount >= 4 && passLength > 0 ? pieceCount / passLength : 0;
+  const invBucketWidth = Number.isFinite(inverse) ? inverse : 0;
+  if (invBucketWidth > 0) {
     const bucketCount: number = pieceCount;
-    invBucketWidth = bucketCount / passLength;
     bucketStart = new Int32Array(bucketCount + 1);
     const t0: number = times[0]!;
     let piece: number = 0;
