@@ -48,6 +48,26 @@ describe("Loads that a step has not counted", (): void => {
   const known: readonly IOutside[] = [EMPTY_OUTSIDE, EMPTY_OUTSIDE];
   const pulled = (newtons: number): Parameters<typeof findLoaded>[2] => ({ outside: pulls(newtons), masses: [] });
 
+  test("a couple that changes sign is not cancelled by its zero midpoint", () => {
+    const span = { start: 1, end: 2 };
+    const origin = standCurve("place", [0, 0, 0], span);
+    const load = (x: number, slope: number, bend: number): IOutside => {
+      const at = standCurve("place", [x, 0, 0], span);
+      at.coefficients[1] = slope;
+      at.coefficients[2] = bend;
+      return { ...EMPTY_OUTSIDE, loads: [{ of: "run", forces: [20, -20].map((y, i) => ({
+        statement: -1, body: 1, at: i ? at : origin, force: standCurve("place", [0, y, 0], span), moment: null,
+      })) }] };
+    };
+    for (const outside of [load(-0.01, 0.02, 0), load(0, 0.04, -0.04)]) {
+      const found = findLoaded(timed, known, { outside, masses: [] }, STANDS);
+      assert.ok(found);
+      assert.deepEqual([found.step, found.interval], [1, span]);
+      near(found.off, 0.2 / (2 * 9.80665), 1e-12, "maximum displacement");
+    }
+    assert.equal(findLoaded(timed, known, { outside: load(0, 0, 0), masses: [] }, STANDS), null);
+  });
+
   test("a body that is pulled answers, with the time of the pull", (): void => {
     const found = findLoaded(timed, known, pulled(MASS * G), STANDS)!;
     // The first step settled the other body, so it stands.

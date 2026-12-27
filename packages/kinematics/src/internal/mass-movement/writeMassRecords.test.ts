@@ -7,7 +7,44 @@ import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
 import { prepareLevelFrame } from "./prepareLevelFrame";
+import { tellUnknownAxles } from "./tellUnknownAxles";
 import { writeMassRecords } from "./writeMassRecords";
+
+test("a sixth-degree applied moment survives four zero samples and an independent cut", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const up = { ...zero, y: 1 };
+  const curve = (axis: number, terms: readonly number[]) => {
+    const coefficients = new Float64Array(12);
+    coefficients.set(terms, 4 * axis);
+    return { kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients } as const;
+  };
+  const at = curve(0, [0, 1 / 3, -4 / 3, 1]);
+  const force = curve(1, [0, 96, -240, 144]);
+  const interval = { start: 0, end: 1 };
+  const source = { phase: 0, interval, mass: 1, contacts: [], applied: [{ statement: 0, at, force, moment: null }], inner: null };
+  for (const seconds of [[0, 1], [0, 0.5, 1]]) {
+    const [record] = writeMassRecords(Int32Array.of(0), [{
+      begin: 0, end: 1, joins: [], pushes: [], holders: [], law: "borne", source,
+    }], { seconds, read: () => ({ place: zero, rate: zero }) }, {
+      frame: prepareLevelFrame(up), gravity: { ...zero, y: -10 }, near: 0, tolerance: 1e-6,
+    }, () => ({ force: zero, moment: zero }));
+    assert.ok(record?.load);
+    for (let i = 0; i <= 128; ++i) {
+      const t = i / 128;
+      const wanted = -t * (t - 1 / 3) * (t - 1) * 144 * t * (t - 2 / 3) * (t - 1);
+      assert.ok(Math.abs(evaluateStagedCurve(record.load.moment, t)[2]! - wanted) <= 1e-5);
+    }
+    const contact = {
+      moves: null, passes: { along: curve(0, [1]), least: null, most: null },
+      at: { relation: 0, normal: up, corners: [zero], friction: 1, most: null, share: null, force: null, habit: null, pull: null },
+    };
+    for (const top of [0, 1]) {
+      const load = { ...record.load, force: curve(0, [0, 4 * top, -4 * top]) };
+      const findings = tellUnknownAxles({ phases: [{ ...source, contacts: [contact] }] }, [{ ...record, load }], 10);
+      assert.equal(findings.length, top);
+    }
+  }
+});
 
 test("a free mass record allocates only the time and centre buffers", (): void => {
   const zero = { x: 0, y: 0, z: 0 };

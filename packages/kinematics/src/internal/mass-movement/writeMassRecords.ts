@@ -15,6 +15,8 @@ import type { IMassLaid } from "./IMassLaid";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
+import { appliedTerms } from "./appliedTerms";
+import { cutCurveNumbers } from "./cutCurveNumbers";
 import { readInnerRate } from "./readInnerRate";
 import { readVectorCurve } from "./readVectorCurve";
 import { sumAppliedForces } from "./sumAppliedForces";
@@ -45,21 +47,22 @@ export function writeMassRecords(
     while (next < seconds.length && seconds[next]! <= begin + near) ++next;
     const firstKnot: number = next;
     while (next < seconds.length && seconds[next]! < end - near) ++next;
-    const times: Float64Array = new Float64Array(next - firstKnot + 2);
+    let times: Float64Array = new Float64Array(next - firstKnot + 2);
     times[0] = begin;
     for (let i: number = firstKnot; i < next; ++i) times[i - firstKnot + 1] = seconds[i]!;
     times[times.length - 1] = end;
-    const count: number = times.length - 1;
+    let count: number = times.length - 1;
     const write = (): IAutoMovieStagedCurve => ({
       kind: "place",
       width: 3,
       times,
       coefficients: new Float64Array(12 * count),
     });
-    const centre: IAutoMovieStagedCurve = write();
-    const load: IAutoMovieResolvedMass.ILoad | null = law === "free"
+    let centre: IAutoMovieStagedCurve = write();
+    let load: IAutoMovieResolvedMass.ILoad | null = law === "free"
       ? null
       : { force: write(), moment: write() };
+    const cuts: number[] | null = load && applied.some(({ at }) => at) ? [begin] : null;
     for (let piece: number = 0; piece < count; ++piece) {
       const [from, to]: readonly [number, number] = [times[piece]!, times[piece + 1]!];
       const [first, last]: readonly IMassPoint[] = [read(from, "right"), read(to, "left")].map(
@@ -76,9 +79,46 @@ export function writeMassRecords(
           Math.min(tolerance, Number.EPSILON * (Math.abs(a) + Math.abs(b))),
         );
       }
-      if (!load) continue;
+      if (cuts) {
+        // The force arm and the push are both cubics. For their product the
+        // fourth derivative divided by 4! is bounded on the unit interval
+        // by |a4| + 5 |a5| + 15 |a6|. The product of the four distances
+        // to the interpolation nodes is at most 1/81 of the fourth power
+        // of the span. Allow for rounding the two interior nodes outward.
+        const { moment } = appliedTerms(applied, centre, { begin: from, end: to });
+        const bound = V.length(moment[4]!) + 5 * V.length(moment[5]!) + 15 * V.length(moment[6]!);
+        const budget = mass * (V.length(gravity) || 1) * tolerance;
+        const parts = Math.ceil(Math.sqrt(Math.sqrt(bound / (64 * budget))));
+        if (Number.isFinite(parts))
+          for (let j = 1; j < parts; ++j) {
+            const cut = from + (to - from) * (j / parts);
+            if (cut > cuts.at(-1)! + near && cut < to - near) cuts.push(cut);
+          }
+        cuts.push(to);
+      } else if (load) writeLoad(piece, first!.place, last!.place, load);
+    }
+    if (load && cuts) {
+      if (cuts.length !== times.length) {
+        // Restrict the original centre exactly. Refitting it from the motion
+        // here would also change the acceleration used to compute the load.
+        const original = centre;
+        times = Float64Array.from(cuts);
+        count = times.length - 1;
+        centre = write();
+        load = { force: write(), moment: write() };
+        for (let piece = 0; piece < count; ++piece) {
+          const rows = cutCurveNumbers(original, { begin: times[piece]!, end: times[piece + 1]! });
+          for (const [axis, row] of rows.entries()) centre.coefficients.set(row, 4 * (3 * piece + axis));
+        }
+      }
+      for (let piece = 0; piece < count; ++piece)
+        writeLoad(piece, readVectorCurve(centre, times[piece]!, "right"), readVectorCurve(centre, times[piece + 1]!, "left"), load);
+    }
+    function writeLoad(piece: number, start: Vector, finish: Vector, target: IAutoMovieResolvedMass.ILoad): void {
+      const from = times[piece]!;
+      const to = times[piece + 1]!;
       const [begun, ended]: readonly IWrench[] = [[from, "right"] as const, [to, "left"] as const].map(
-        ([second, side]) => loadAt(second, side, piece, side === "left" ? last!.place : first!.place),
+        ([second, side]) => loadAt(second, side, piece, side === "left" ? finish : start),
       );
       const span = to - from;
       const firstThird = from + span / 3;
@@ -94,7 +134,7 @@ export function writeMassRecords(
       for (const [axis, name] of AXES.entries()) {
         const offset = 4 * (3 * piece + axis);
         for (const field of ["force", "moment"] as const) {
-          const numbers = load[field].coefficients;
+          const numbers = target[field].coefficients;
           const a = begun![field][name];
           const b = ended![field][name];
           const slope = (b - a) / span;
@@ -107,9 +147,9 @@ export function writeMassRecords(
           const c = (left[field][name] - a - u * slope) / (u * (u - span));
           const d = (right[field][name] - a - v * slope) / (v * (v - span));
           const change = (d - c) / (v - u);
-          const start = c - u * change;
-          numbers[offset + 1] = slope - span * start;
-          numbers[offset + 2] = start - span * change;
+          const initial = c - u * change;
+          numbers[offset + 1] = slope - span * initial;
+          numbers[offset + 2] = initial - span * change;
           numbers[offset + 3] = change;
         }
       }

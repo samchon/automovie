@@ -6,7 +6,6 @@ import {
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
@@ -17,6 +16,9 @@ import { askLed } from "../mass-leading/askLed";
 import { findTipped } from "../mass-leading/findTipped";
 import { massOfRig } from "../mass-leading/massOfRig";
 import { reachOf } from "../mass-leading/reachOf";
+import { appliedTerms } from "../mass-movement/appliedTerms";
+import { listCurveKnots } from "../mass-movement/listCurveKnots";
+import { peakMagnitude } from "../mass-movement/peakMagnitude";
 import type { IOutside } from "../outside-influence/IOutside";
 import { SIZE_WITHOUT_REACH } from "../outside-influence/SIZE_WITHOUT_REACH";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
@@ -75,9 +77,10 @@ export function findLoaded(
         AutoMovieGeometryGravity.STANDARD;
       const reach: number = reachOf(passes, rig);
       if (!(weight > 0)) continue;
-      const borders: readonly number[] = [...new Set([time.start, time.end, ...[...before, ...after].flatMap((
-        { force },
-      ) => [...force.times])])]
+      const borders: readonly number[] = [...new Set([time.start, time.end, ...[...before, ...after].flatMap(
+        ({ force, moment, at }) => [force, moment, at].flatMap((curve) =>
+          curve ? listCurveKnots(curve, time.start, time.end) : []),
+      )])]
         .filter((second) => time.start <= second && second <= time.end)
         .sort((a, b) => a - b);
       // What acts alike in both changes nothing between them.
@@ -88,21 +91,16 @@ export function findLoaded(
       const middle: IAutoMovieStagedCurve | undefined = [...after, ...before].find(({ at }) => at !== undefined)?.at;
       for (const [index, end] of borders.slice(1).entries()) {
         const start: number = borders[index]!;
-        const second: number = (start + end) / 2;
-        const [gone, come]: readonly (readonly IForce[])[] = [parted(second), joined(second)];
-        if (gone!.length === 0 && come!.length === 0) continue;
-        const about: IAutoMovieVector3 = placeOf(middle, second);
-        const [old, next] = [
-          sumOf(gone!, second, about),
-          sumOf(come!, second, about),
-        ];
-        const force: number = AutoMovieGeometryVector3.distance(old.force, next.force) *
-          (reach < Infinity ? reach : SIZE_WITHOUT_REACH);
-        const moment: number = AutoMovieGeometryVector3.distance(
-          old.moment,
-          next.moment,
-        );
-        const off: number = Math.max(force, moment) / weight;
+        const gone = parted(start);
+        const come = joined(start);
+        if (!gone.length && !come.length) continue;
+        const span = { begin: start, end };
+        const old = appliedTerms(gone, middle, span);
+        const next = appliedTerms(come, middle, span);
+        const difference = (key: "force" | "moment"): number =>
+          peakMagnitude(old[key].map((term, i) => AutoMovieGeometryVector3.subtract(term, next[key][i]!)));
+        const force = difference("force") * (reach < Infinity ? reach : SIZE_WITHOUT_REACH);
+        const off = Math.max(force, difference("moment")) / weight;
         if (off <= distance) continue;
         found = found === null
           ? { step, bodies: [body], interval: { start, end }, off }
@@ -150,8 +148,8 @@ interface ILoaded {
   readonly off: number;
 }
 
-function spanOf({ times }: IAutoMovieStagedCurve): IAutoMovieMotionInterval {
-  return { start: times[0]!, end: times.at(-1)! };
+function spanOf({ times, repeats }: IAutoMovieStagedCurve): IAutoMovieMotionInterval {
+  return { start: times[0]!, end: AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, times.length - 1, (repeats?.count ?? 1) - 1) };
 }
 
 /** Go along some forces in order of time, so that each of them comes and goes once. */
@@ -161,42 +159,7 @@ function followForces(forces: readonly IForce[]): IActing {
   return (second) => {
     const first: number = next;
     while (next < waiting.length && waiting[next]!.force.times[0]! <= second) ++next;
-    acting = [...acting, ...waiting.slice(first, next)].filter(({ force }) => second <= force.times.at(-1)!);
+    acting = [...acting, ...waiting.slice(first, next)].filter(({ force }) => second < spanOf(force).end);
     return acting;
   };
-}
-
-/** The common force of the forces that act at a second, and their common moment about a place. */
-function sumOf(
-  forces: readonly IForce[],
-  second: number,
-  about: IAutoMovieVector3,
-): { readonly force: IAutoMovieVector3; readonly moment: IAutoMovieVector3 } {
-  const { add, cross, subtract } = AutoMovieGeometryVector3;
-  let sum = { force: { x: 0, y: 0, z: 0 }, moment: { x: 0, y: 0, z: 0 } };
-  for (const { force, moment, at } of forces) {
-    const own: IAutoMovieVector3 = placeOf(force, second);
-    const arm: IAutoMovieVector3 = at === undefined
-      ? { x: 0, y: 0, z: 0 }
-      : subtract(placeOf(at, second), about);
-    sum =
-      { force: add(sum.force, own), moment: add(add(sum.moment, cross(arm, own)), placeOf(moment ?? undefined, second)) };
-  }
-  return sum;
-}
-
-/** Three numbers of a curve at a second, or zeros without one. */
-function placeOf(
-  curve: IAutoMovieStagedCurve | undefined,
-  second: number,
-): IAutoMovieVector3 {
-  if (curve === undefined) return { x: 0, y: 0, z: 0 };
-  const values: Float64Array = new Float64Array(3);
-  AutoMovieGeometryCubicPieceOperations.readStagedCurve(
-    curve,
-    second,
-    "right",
-    values,
-  );
-  return { x: values[0]!, y: values[1]!, z: values[2]! };
 }

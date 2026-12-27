@@ -16,10 +16,11 @@ export function cutCurveNumbers(
   { times, coefficients, width, repeats }: IAutoMovieStagedCurve,
   { begin, end }: IMassSpan,
 ): readonly (readonly number[])[] {
+  const middle = begin + (end - begin) / 2;
   const { piece, pass, seconds, outside } = Cubic.locateCurvePiece(
     times,
-    (begin + end) / 2,
-    "right",
+    middle,
+    middle === end && end > begin ? "left" : "right",
     repeats?.count ?? 1,
   );
   const read: Float64Array = new Float64Array(4);
@@ -29,7 +30,7 @@ export function cutCurveNumbers(
       0,
       coefficients,
       4 * (width * piece + component),
-      outside ? seconds : seconds - (end - begin) / 2,
+      outside ? seconds : begin - Cubic.curveKnotSecond(times, piece, pass),
     );
     if (repeats) read[0]! += pass * repeats.rise[component]!;
     return outside ? [read[0]!, 0, 0, 0] : Array.from(read);
