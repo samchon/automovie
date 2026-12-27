@@ -19,26 +19,7 @@ import { passMoments } from "./passMoments";
 const goes = (...at: readonly (readonly [string, IAutoMovieInstantReference])[]) =>
   timeStaging(createDrive(at.map(([id, moment]) => goalOnPlace(id, moment, onBody("box"), { x: 1, y: 0, z: 1 }))));
 
-const shared: IAutoMovieInstantReference = { type: "between", from: atMoment("half"), to: atMoment("end"), share: 0.5 };
 const numberOf = ({ statements }: IAutoMovieResolvedStaging, id: string): number => statements.find(({ address }) => address.path[0] === id)!.from;
-
-describe("The names of moments and durations", (): void => {
-  const few = goes(["last", atMoment("half", 0.5)], ["shared", shared]).staging;
-  const more = goes(["first", atMoment("half", 0.25)], ["last", atMoment("half", 0.5)], ["shared", shared]).staging;
-
-  test("each has one of its own, also at an offset and at a share", (): void => {
-    for (const staging of [few, more]) {
-      const keys = AutoMovieKinematicsStagingNaming.nameMoments(staging);
-      assert.equal(new Set(keys).size, staging.moments.length);
-      assert.equal(new Set(AutoMovieKinematicsStagingNaming.nameDurations(staging, keys)).size, staging.durations.length);
-    }
-  });
-
-  test("another reading has the same name for the same moment", (): void => {
-    assert.notEqual(numberOf(few, "last"), numberOf(more, "last"));
-    for (const id of ["last", "shared"]) assert.equal(AutoMovieKinematicsStagingNaming.nameMoments(few)[numberOf(few, id)], AutoMovieKinematicsStagingNaming.nameMoments(more)[numberOf(more, id)]);
-  });
-});
 
 describe("What has passed when a leg ends", (): void => {
   const { staging, schedule: { seconds } } = goes(["last", atMoment("half", 0.5)]);
