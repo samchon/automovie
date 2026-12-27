@@ -23,6 +23,8 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
 ): {
   base: readonly IAutoMovieModelPart[];
   detailed: readonly IAutoMovieModelPart[];
+  /** Published part names whose visible geometry changed. */
+  drawn: ReadonlySet<string>;
   dimensions: IAutoMovieModelPublication.IRest["dimensions"];
   /** Least and greatest x, y and z of a named part at rest, as low and high detail show it. */
   extent: (name: string) => Record<"base" | "detailed", readonly number[]>;
@@ -64,8 +66,11 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
   const grouped: boolean = !!high.drawings?.some(({ form }) =>
     form.type === "group" || (form.type === "finish" && several(form)));
   let changed: boolean = false;
+  const drawn: Set<string> = new Set();
   for (const [i, { id, geometry }] of parts.entries()) {
     if (isDeepStrictEqual(geometry, original[i]!.geometry)) continue;
+    const name = parts[i]!.name;
+    if (name !== null) drawn.add(name);
     assert.ok(geometry.type === "mesh", id);
     checkSurface(geometry.mesh, id, grouped);
     const silhouette = (reader: IAutoMovieModelReader): number[] => {
@@ -108,7 +113,7 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
     };
     return { base: read(base.reader, original), detailed: read(detail.reader, parts) };
   };
-  return { base: original, detailed: parts, dimensions: base.model.dimensions, extent };
+  return { base: original, detailed: parts, drawn, dimensions: base.model.dimensions, extent };
 }
 
 /** The volume in a closed surface. */

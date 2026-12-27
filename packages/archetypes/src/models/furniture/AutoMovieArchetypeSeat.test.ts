@@ -52,11 +52,11 @@ describe("AutoMovieArchetypeSeat", (): void => {
         form: { ...office, spokes },
         mass: 14,
       });
-      requireArchetypeFixture(compiler.model.compile(seat));
+      const { model } = prepareArchetype(seat);
       for (const part of ["spoke", "caster"])
-        assert.equal(
-          seat.parts.filter(({ id }) => id.startsWith(`${part}-`)).length,
-          spokes,
+        assert.deepEqual(
+          model.parts.map(({ name }) => name).filter((name) => name?.startsWith(`${part}-`)),
+          Array.from({ length: spokes }, (_, index) => `${part}-${index}`),
         );
     }
   });

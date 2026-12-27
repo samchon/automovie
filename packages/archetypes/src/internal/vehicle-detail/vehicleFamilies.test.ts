@@ -136,10 +136,13 @@ for (const [name, { create, shows, state, hull }] of Object.entries(FAMILIES))
   test(`high detail shows the parts of the ${name} and moves none of them`, (): void => {
     const high = create({ detail: "high" });
     const drawn = high.drawings!.map(({ part }) => typeof part === "string" ? part : part.path[0]!);
-    assert.deepEqual(shows.filter((part) => !drawn.some((id) => part.test(id))), []);
     const states = state === undefined ? [] : [state];
     if (hull) {
       assert.deepEqual(create({ detail: "low" }), create({}));
-      assertArchetypeDetail(create({}), high, states);
-    } else assertDetailSelection(create, drawn[0]!, states);
+      const result = assertArchetypeDetail(create({}), high, states);
+      assert.deepEqual(shows.filter((part) => ![...result.drawn].some((id) => part.test(id))), []);
+    } else {
+      assert.deepEqual(shows.filter((part) => !drawn.some((id) => part.test(id))), []);
+      assertDetailSelection(create, drawn[0]!, states);
+    }
   });
