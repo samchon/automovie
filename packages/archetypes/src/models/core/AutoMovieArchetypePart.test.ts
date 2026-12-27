@@ -1464,5 +1464,126 @@ test("retains both boundary targets and continuity tolerances", () => {
   }
 });
 
-// Open until AC23 evaluates continuous seam tolerances on bound visual boundaries.
-test.todo("realizes coaxial cylinder G1 seam at zero strip and rejects 45-degree taper G1 seam");
+test("realizes coaxial cylinder G1 seam at zero strip and rejects 45-degree taper G1 seam", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const draw: IAutoMovieModelDraw<"radius"> = {
+      family: "seam-cylinders",
+      seed: 1,
+      units: { radius: "m" },
+      fixed: { radius: 0.05 },
+    };
+    const r = { dimension: "radius" } as const;
+    const r45: IAutoMovieModelDeclaration.IExpression<string> = {
+      operator: "+",
+      left: r,
+      right: 0.1,
+    };
+    const straightLower = loftedLeaf(cylinderLoft("lower", r, r, 0.1), {
+      loop: "outer",
+      end: "last",
+      strip: 0,
+      cap: "remove",
+      material: "steel",
+      uv: "continuous",
+    });
+    const straightUpper = loftedLeaf(cylinderLoft("upper", r, r, 0.1), {
+      loop: "outer",
+      end: "first",
+      strip: 0,
+      cap: "remove",
+      material: "steel",
+      uv: "continuous",
+    });
+    const taperedUpper = loftedLeaf(cylinderLoft("taper45", r, r45, 0.1), {
+      loop: "outer",
+      end: "first",
+      strip: 0,
+      cap: "remove",
+      material: "steel",
+      uv: "continuous",
+    });
+    const g1Strict: IAutoMoviePartSeamPolicy = {
+      continuity: "G1",
+      distance: 0,
+      angle: 1,
+    };
+    const buildJoined = (
+      id: string,
+      upper: IAutoMoviePartLeaf,
+      lowerDetail: "low" | "high",
+      upperDetail: "low" | "high",
+    ): IAutoMoviePartModel =>
+      A.model(
+        id,
+        A.use(
+          A.assemble({
+            base: "lower",
+            uses: {
+              lower: A.use(straightLower, { detail: lowerDetail }),
+              upper: A.use(upper, { detail: upperDetail }),
+            },
+            joins: {
+              stack: A.fixed(A.ref("lower", "top"), A.ref("upper", "bottom")),
+            },
+            ports: {
+              bottom: A.ref("lower", "bottom"),
+              top: A.ref("upper", "top"),
+            },
+            seams: [
+              A.seam(A.ref("lower", "join"), A.ref("upper", "join"), g1Strict),
+            ],
+          }),
+          { draw },
+        ),
+      );
+
+    requireArchetypeFixture(
+      compiler.parts.replace([
+        buildJoined("coaxial-low", straightUpper, "low", "low"),
+        buildJoined("coaxial-high", straightUpper, "high", "high"),
+        buildJoined("coaxial-mixed", straightUpper, "high", "low"),
+        buildJoined("taper-high", taperedUpper, "high", "high"),
+      ]),
+    );
+
+    // Coaxial straight cylinders realize G1 seam cleanly at zero strip with identical physical mass/ports across detail modes.
+    const highAppearance = requireArchetypeFixture(
+      compiler.parts.appearance("coaxial-high"),
+    );
+    const lowAppearance = requireArchetypeFixture(
+      compiler.parts.appearance("coaxial-low"),
+    );
+    assert.ok(highAppearance.parts.length >= 2);
+    assert.ok(lowAppearance.parts.length >= 2);
+
+    const lowProps = requireArchetypeFixture(
+      compiler.model.product(
+        { type: "reference", target: "part-model", id: "coaxial-low" },
+        { type: "properties" },
+      ),
+    );
+    const highProps = requireArchetypeFixture(
+      compiler.model.product(
+        { type: "reference", target: "part-model", id: "coaxial-high" },
+        { type: "properties" },
+      ),
+    );
+    assert.ok(lowProps !== null && highProps !== null);
+    assert.equal(nclose(lowProps.mass, highProps.mass, 1e-12), true);
+
+    // 45-degree taper meeting cylinder at zero strip fails strict 1-degree G1 policy while retaining base drawings.
+    const taperResult = compiler.parts.appearance("taper-high");
+    assert.equal(taperResult.success, false);
+    assert.ok(taperResult.errors.length > 0);
+    assert.ok(taperResult.value !== null && taperResult.value.parts.length >= 2);
+
+    // Mixed detail (high + low) reports unsatisfied seam request while keeping separate drawings.
+    const mixedResult = compiler.parts.appearance("coaxial-mixed");
+    assert.equal(mixedResult.success, false);
+    assert.ok(mixedResult.errors.length > 0);
+    assert.ok(mixedResult.value !== null && mixedResult.value.parts.length >= 2);
+  } finally {
+    compiler.close();
+  }
+});
