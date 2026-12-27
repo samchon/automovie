@@ -147,6 +147,10 @@ export function impactBody(
       followers.has(coordinate) ||
       isFirm(coordinate) ||
       massive[link] === massive[last + 1];
+    // Tolerance bands may overlap. The nearest stop owns the direction,
+    // and an interior point equally close to both is free to move either way.
+    const lower = value - least;
+    const upper = most - value;
     joints.push({ coordinate, scale });
     freedoms.push({
       link,
@@ -162,9 +166,9 @@ export function impactBody(
         : origin,
       state: isStiff
         ? "stiff"
-        : value <= least + near
+        : lower <= near && lower < upper
           ? "least"
-          : value >= most - near
+          : upper <= near && upper < lower
             ? "most"
             : "free",
     });

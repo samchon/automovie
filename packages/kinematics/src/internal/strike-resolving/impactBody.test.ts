@@ -28,6 +28,54 @@ const NO_MASS: IAutoMovieRigMass = {
 };
 
 describe("impactBody", (): void => {
+  test("overlapping bound tolerances keep the correct sign at each end and free the middle", () => {
+    for (const motion of ["slide", "turn"] as const) for (const x of [-1, 1]) {
+      const most = motion === "slide" ? 0.0008 : 0.3;
+      const mass = { ...NO_MASS, mass: 1, moments: { x: 1, y: 1, z: 1 } };
+      const rig: IAutoMovieRig = {
+        type: "rig", id: "rail",
+        links: ["base", "load"].map((id) => ({ id, mass, solids: [] })),
+        joints: [{
+          id: "joint", parent: "base", child: "load", frame: { position: ORIGIN, rotation: STILL },
+          motion: { type: "axes", axes: [{
+            id: "move", motion, direction: { ...ORIGIN, x }, range: { least: 0, most }, rest: 0,
+          }] },
+        }],
+      };
+      const timed = timeStaging({
+        ...TRIAL_SETTING, tolerance: { ...TRIAL_SETTING.tolerance, distance: 0.001, angle: 0.5 },
+        id: "rail", end: atMoment("end"), bodies: [placeBody("rail", rig, {}, true)],
+        statements: [momentAt("begin", 0), momentAt("end", 1)],
+      });
+      for (const [value, state] of [[0, "least"], [most / 2, "free"], [most, "most"]] as const)
+        for (const locked of [false, true]) {
+          const result = impactBody(timed, {
+            body: 0, root: { position: ORIGIN, rotation: STILL },
+            values: Float64Array.of(value), velocity: null, rates: null,
+          }, () => locked);
+          assert.ok(result.success);
+          const { body } = result.value;
+          assert.equal(body.freedoms[0]!.axis.x, x);
+          assert.equal(body.freedoms[0]!.state, locked ? "stiff" : state);
+          for (const sign of [-1, 1]) {
+            const impulse = { ...ORIGIN, x: sign * x };
+            const answer = AutoMoviePhysicsImpact.resolve({
+              bodies: [body], joins: [], touches: [],
+              pushes: [{
+                on: { body: 0, link: 1, answers: true }, point: ORIGIN,
+                impulse: motion === "slide" ? impulse : ORIGIN,
+                moment: motion === "turn" ? impulse : null,
+              }],
+            });
+            assert.ok(answer.success);
+            const blocked = locked || (state === "least" && sign < 0) || (state === "most" && sign > 0);
+            const wanted = blocked ? 0 : sign * (motion === "slide" ? 1 : 180 / Math.PI);
+            assert.ok(Math.abs(answer.value.bodies[0]!.rates[0]! - wanted) <= 1e-10);
+          }
+        }
+    }
+  });
+
   test.each([32, 64])("an impact reads %d link declarations once along a chain", (count) => {
     const links = Array.from({ length: count }, (_, i) => ({
       id: `link${i}`, mass: i === 0 ? { ...NO_MASS, mass: 1 } : NO_MASS, solids: [],
