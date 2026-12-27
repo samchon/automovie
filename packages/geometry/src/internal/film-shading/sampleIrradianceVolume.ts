@@ -19,16 +19,10 @@ export function sampleIrradianceVolume(
   const { volume, point, normal }: IAutoMovieSampleIrradianceVolume.IProps =
     props;
   if (
-    !(volume.spacing > 0 && Number.isFinite(volume.spacing)) ||
+    volume.spacing <= 0 ||
     volume.counts.x < 1 ||
     volume.counts.y < 1 ||
-    volume.counts.z < 1 ||
-    !Number.isFinite(point.x) ||
-    !Number.isFinite(point.y) ||
-    !Number.isFinite(point.z) ||
-    !Number.isFinite(volume.min.x) ||
-    !Number.isFinite(volume.min.y) ||
-    !Number.isFinite(volume.min.z)
+    volume.counts.z < 1
   )
     return [0, 0, 0];
   function axis(

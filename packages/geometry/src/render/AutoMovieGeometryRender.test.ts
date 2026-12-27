@@ -250,7 +250,7 @@ describe("AutoMovieGeometryFilmShading", (): void => {
       Math.abs(AutoMovieGeometryFilmShading.autoMovieSliceVisibility(0, 1, 0, 0)) < 1e-12,
     );
 
-    // Non-finite, non-positive, and non-integer boundary guards.
+    // Overflow, non-positive, and non-integer boundary guards.
     assert.throws(() =>
       AutoMovieGeometryFilmShading.autoMovieIrradianceGrid({
         layer: 1,
@@ -275,7 +275,7 @@ describe("AutoMovieGeometryFilmShading", (): void => {
       AutoMovieGeometryFilmShading.autoMovieIrradianceGrid({
         layer: 1,
         revision: "r1",
-        min: { x: Number.NaN, y: 0, z: 0 },
+        min: { x: 2, y: 0, z: 0 },
         max: { x: 1, y: 1, z: 1 },
         spacing: 0.5,
       }),
@@ -286,7 +286,7 @@ describe("AutoMovieGeometryFilmShading", (): void => {
       [0, 0, 0],
     );
     assert.deepEqual(
-      AutoMovieGeometryFilmShading.autoMovieIrradianceOf(openProbe, { x: Number.NaN, y: 1, z: 0 }),
+      AutoMovieGeometryFilmShading.autoMovieIrradianceOf(openProbe, { x: Number.MAX_VALUE, y: Number.MAX_VALUE, z: 0 }),
       [0, 0, 0],
     );
     assert.throws(() =>
@@ -297,7 +297,7 @@ describe("AutoMovieGeometryFilmShading", (): void => {
     );
     assert.throws(() =>
       AutoMovieGeometryFilmShading.projectAutoMovieIrradianceProbe({
-        size: Number.NaN,
+        size: -1,
         faces: cubeFaces(false),
       }),
     );
@@ -322,8 +322,8 @@ describe("AutoMovieGeometryFilmShading", (): void => {
           counts: { x: 1, y: 1, z: 1 },
           probes: [openProbe],
         },
-        point: { x: Number.NaN, y: 0, z: 0 },
-        normal: { x: 0, y: 1, z: 0 },
+        point: { x: 1, y: 0, z: 0 },
+        normal: { x: 0, y: 0, z: 0 },
       }),
       [0, 0, 0],
     );

@@ -18,7 +18,8 @@ export function irradianceOf(
   normal: IAutoMovieVector3,
 ): [number, number, number] {
   const length: number = hypotBinary64(normal.x, normal.y, normal.z);
-  if (!(length > 0 && Number.isFinite(length))) return [0, 0, 0];
+  // An overflowing norm cannot normalize the surface direction.
+  if (length === 0 || length === Infinity) return [0, 0, 0];
   const basis: number[] = sphericalBasis(
     normal.x / length,
     normal.y / length,

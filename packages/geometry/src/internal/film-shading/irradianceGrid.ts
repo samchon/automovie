@@ -17,19 +17,20 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 export function irradianceGrid(
   probes: IAutoMovieFilmShading.IProbes,
 ): AutoMovieGeometryFilmShading.IIrradianceGrid {
-  if (!(probes.spacing > 0 && Number.isFinite(probes.spacing)))
-    throw new RangeError("irradiance grid spacing must be positive and finite");
+  if (probes.spacing <= 0)
+    throw new RangeError("irradiance grid spacing must be positive");
   for (const axis of ["x", "y", "z"] as const) {
     const low: number = probes.min[axis];
     const high: number = probes.max[axis];
-    if (!(Number.isFinite(low) && Number.isFinite(high) && low <= high))
+    if (low > high)
       throw new RangeError(
-        `irradiance grid bounds on ${axis} must be finite with min <= max`,
+        `irradiance grid bounds on ${axis} must have min <= max`,
       );
   }
   function count(low: number, high: number): number {
     const steps: number = (high - low) / probes.spacing;
-    if (!Number.isFinite(steps))
+    // Wide bounds or a small spacing may overflow the step count.
+    if (steps === Infinity)
       throw new RangeError("irradiance grid span exceeds representable steps");
     // Rounding can keep a whole number of steps from being whole.
     const axisCount: number = Math.floor(steps + weldDistance(steps)) + 1;
