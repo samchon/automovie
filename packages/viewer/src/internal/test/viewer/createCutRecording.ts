@@ -24,10 +24,11 @@ import * as THREE from "three";
  */
 export function createCutRecording(
   transition: ITransition | null,
+  edit?: { production: IAutoMovieProductionReader; start: number },
 ): createCutRecording.IRecording {
   const calls: createCutRecording.ICall[] = [];
-  const production: IAutoMovieProductionReader = prepareCut(transition);
-  const start: number = production.layout.entries[1]!.start;
+  const production: IAutoMovieProductionReader = edit?.production ?? prepareCut(transition);
+  const start: number = edit?.start ?? production.layout.entries[1]!.start;
   const runtime: number = production.duration;
   const scene: THREE.Scene = new THREE.Scene();
   const hero: THREE.Mesh = new THREE.Mesh(
