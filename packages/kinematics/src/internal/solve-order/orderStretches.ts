@@ -12,6 +12,7 @@ import type { IPiece } from "./IPiece";
 import { cutBodies } from "./cutBodies";
 import { findBodyReadings } from "./findBodyReadings";
 import { orderRings } from "./orderRings";
+import type { prepareSets } from "./prepareSets";
 import { readsWithin } from "./readsWithin";
 import { waitForContacts } from "./waitForContacts";
 
@@ -20,15 +21,18 @@ import { waitForContacts } from "./waitForContacts";
  *
  * Only bodies that wait for each other at different seconds are cut. Those that are always
  * solved together when they read each other stay whole and are one step.
+ *
+ * @param sets Who needs whom under any set of statements of this staging.
  */
 export function orderStretches(
   props: AutoMovieKinematicsStretchOrder.IProps,
+  sets: ReturnType<typeof prepareSets>,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> {
   const { staging: { bodies }, schedule: { seconds }, begin, requests = [] } = props;
   const first: number = begin === undefined
     ? Number.NEGATIVE_INFINITY
     : seconds[begin]!;
-  const found: IBodyReadings = findBodyReadings(props);
+  const found: IBodyReadings = findBodyReadings(props, sets);
   const { waits }: IBodyReadings = found;
   // Behind the bodies stand the requests, which are ordered in the same way.
   const movers: readonly Pick<AutoMovieKinematicsStretchOrder.IRun, "from" | "to">[] = [

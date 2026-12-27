@@ -247,7 +247,7 @@ export function registerPasses(
     reportStaging: reportStaging(context),
     cutPhases: AutoMovieKinematicsPhaseCut.cut,
     readHolders: AutoMovieKinematicsHolderReading.read,
-    orderStretches: AutoMovieKinematicsStretchOrder.order,
+    orderStretches: AutoMovieKinematicsStretchOrder.bind(),
     orderSolve: AutoMovieKinematicsSolveOrder.order,
     readContacts: (props) => AutoMovieKinematicsContactReading.read(staged(context, props)),
     measureSupport: AutoMovieKinematicsMassSupport.measure,
