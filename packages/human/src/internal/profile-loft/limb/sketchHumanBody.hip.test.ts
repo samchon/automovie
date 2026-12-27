@@ -94,15 +94,18 @@ describe.each(PEOPLE)("the hip of %s", (_, params): void => {
   test("has only the thighs for its skin beside the floor below the seat", (): void => {
     const { body: { buttockHeight }, sketches: { trunk, leg, "leg.right": right } } = drawBody();
     const shallow: string[] = [];
+    const end: number = Math.min(...trunk!.rows.flat().map(([, y]) => y));
     let read: number = 0;
     for (const side of [1, -1]) {
       const own = side === 1 ? leg! : (right ?? leg)!;
       const depthOf = AutoMovieGeometryLoftAssembly.prepareDistance(own);
       const blend: number = 0.1836 * own.half!;
       // Nearer to the skin than the two are joined, the end of the trunk lifts the thigh in a step round the hip.
-      // It leaves the seat evenly, so it has gone that deep a third of a thigh's radius lower.
+      // It leaves the seat evenly, so it has gone that deep a third of a thigh's radius lower. The thighs of a heavy person are wide and
+      // the crotch is close under the seat, so there the last quarter of the way to it counts.
+      const deep: number = Math.max(buttockHeight - own.half! / 3, end + (buttockHeight - end) / 4);
       for (const row of trunk!.rows) for (const [x, y, z] of row) {
-        if (y > buttockHeight - own.half! / 3 || side * x < 3 * blend) continue;
+        if (y > deep || side * x < 3 * blend) continue;
         ++read;
         const depth: number = -depthOf([side * x, y, z]);
         if (depth < blend) shallow.push(`${depth.toFixed(1)} for ${blend.toFixed(1)} at ${[x, y, z].map((one) => one.toFixed(0)).join(", ")}`);
