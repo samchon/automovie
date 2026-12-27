@@ -1,6 +1,7 @@
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { coverTime } from "../curve-writing/coverTime";
+import { curveEnd } from "../staged-motion/curveEnd";
 
 /**
  * Write curves that follow each other in time as one. Between two of them the value of
@@ -9,6 +10,7 @@ import { coverTime } from "../curve-writing/coverTime";
 export function chainCurves(
   curves: readonly IAutoMovieStagedCurve[],
 ): IAutoMovieStagedCurve {
+  if (curves.length === 1) return curves[0]!;
   // Corrections already cover adjacent intervals. Only gaps, overlaps or
   // repeated pieces need a new list with their spans laid out.
   let changed: IAutoMovieStagedCurve[] | undefined;
@@ -16,16 +18,17 @@ export function chainCurves(
   for (let index = 0; index < curves.length; ++index) {
     const curve = curves[index]!;
     const last = curve.times.at(-1)!;
-    const end = curves[index + 1]?.times[0] ?? last;
+    const repeated = curve.repeats !== undefined;
+    const end = curves[index + 1]?.times[0] ?? (repeated ? curveEnd(curve) : last);
     let part = curve;
-    if (curve.repeats !== undefined || end !== last) {
+    if (repeated || end !== last) {
       changed ??= curves.slice();
-      part = changed[index] = coverTime(curve, { start: curve.times[0]!, end });
+      part = coverTime(curve, { start: curve.times[0]!, end });
+      changed[index] = part;
     }
     pieces += part.times.length - 1;
   }
   const parts = changed ?? curves;
-  if (parts.length === 1) return parts[0]!;
   const times: Float64Array = new Float64Array(pieces + 1);
   const coefficients: Float64Array = new Float64Array(4 * parts[0]!.width * pieces);
   let piece: number = 0;
