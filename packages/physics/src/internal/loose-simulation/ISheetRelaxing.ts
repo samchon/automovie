@@ -1,14 +1,20 @@
 /** Steps that bring the potential of a sheet down. */
 export interface ISheetRelaxing {
   /**
-   * Read what bends, weighs and moves on where the sheet stands now.
+   * Read what bends where the sheet stands now.
    *
    * @param points Three numbers for each point.
    * @param places The same for each place that points share.
+   */
+  readonly look: (points: Float64Array, places: Float64Array) => void;
+
+  /**
+   * Read what weighs and moves on in a step from where the last look was. A step that begins again needs no new look.
+   *
    * @param speeds Metres per second with which each place goes on.
    * @param seconds How long the step is.
    */
-  readonly look: (points: Float64Array, places: Float64Array, speeds: Float64Array, seconds: number) => void;
+  readonly pace: (speeds: Float64Array, seconds: number) => void;
 
   /** Bring all places together toward the least, as it looks from where they stand. */
   readonly descend: (places: Float64Array, bounds: ISheetRelaxing.IBounds) => ISheetRelaxing.IDescent;
@@ -27,9 +33,12 @@ export namespace ISheetRelaxing {
     /** How many turns over the sheet it took. */
     readonly turns: number;
 
+    /** Whether any share of the step gained enough to keep its places. */
+    readonly accepted: boolean;
+
     /**
      * What the potential lost, as a share of what the slope and the stiffness promised. 0 where it could not go as far as
-     * the least seemed to lie, and 1 where all is rounded.
+     * the least seemed to lie, also where it did not go at all, and 1 where all is rounded.
      */
     readonly gain: number;
   }

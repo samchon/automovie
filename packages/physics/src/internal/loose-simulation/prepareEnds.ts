@@ -160,6 +160,20 @@ export function prepareEnds(
     const { declared, mesh, first, index } = matter;
     // Whatever parts makes a copy of a point.
     const whole: boolean = mesh.count === declared.rest.length / 3;
+    const beside: boolean = position.x !== 0 || position.y !== 0 || position.z !== 0;
+    if (whole && !framed && !beside) {
+      // A site uses the neighbours only for its axes. Sum repeated shares in declaration order,
+      // then read the points in the same order as a site on the unchanged part.
+      const shares: Map<number, number> = new Map();
+      end.points.forEach((point, k) => shares.set(point, (shares.get(point) ?? 0) + end.weights[k]));
+      const points: number[] = [...shares.keys()].filter((point) => shares.get(point) !== 0).sort((a, b) => a - b);
+      return {
+        ...NONE,
+        index,
+        points: points.map((point) => first + point),
+        weights: points.map((point) => shares.get(point)!),
+      };
+    }
     const [site] = AutoMovieGeometryLooseSiteOperations.followLooseSite(
       declared,
       Array.from(end.points, (point, k) => ({
@@ -192,9 +206,6 @@ export function prepareEnds(
       points: own.map((k) => read[k]),
       weights: own.map((k) => site.weights[k]),
     };
-    const beside: boolean = position.x !== 0 ||
-      position.y !== 0 ||
-      position.z !== 0;
     if (!framed && !beside) return bare;
     writeStillFrame(HERE, at, 0);
     return {

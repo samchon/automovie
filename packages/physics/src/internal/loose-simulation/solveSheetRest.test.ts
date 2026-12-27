@@ -8,9 +8,15 @@ import type { IGarmentObstacle } from "../garment-wear/IGarmentObstacle";
 import { raiseObstacles } from "../garment-wear/raiseObstacles";
 import { readGarmentNear } from "../garment-wear/readGarmentNear";
 import { requestGarment } from "../garment-wear/requestGarment";
+import { createState } from "./createState";
+import { layStart } from "./layStart";
+import { measurePair } from "./measurePair";
+import { prepareEnds } from "./prepareEnds";
 import { prepareLoose } from "./prepareLoose";
+import { prepareSpan } from "./prepareSpan";
 import { settleLoose } from "./settleLoose";
 import { settleLooseRest } from "./settleLooseRest";
+import { solveSheetRest } from "./solveSheetRest";
 
 describe("solveSheetRest", (): void => {
   const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -137,6 +143,67 @@ describe("solveSheetRest", (): void => {
     assert.ok(10 * aside!.work < above!.work, JSON.stringify([above, aside]));
   });
 
+  test("an intact sheet supplies the same weighted end without reading neighbours until it needs axes", (): void => {
+    const cloth = grid(1, 1, [1, 1], 0.001, 1, (x, y) => [x, y, 0]);
+    const props = requestGarment(cloth, cloth.thickness, [], [], [], NONE);
+    const report = createFindingReport("end");
+    const one = prepareLoose(report, props);
+    let reads: number = 0;
+    const declared = {
+      ...cloth,
+      get triangles(): Uint32Array {
+        ++reads;
+        return cloth.triangles;
+      },
+    };
+    const matter = { ...one.matters[0]!, first: 7, declared };
+    const read = prepareEnds(report, props, { matters: [matter], carried: [] }, [], () => null);
+    const end = {
+      type: "points" as const, body: 0, part: 0,
+      points: Uint32Array.of(3, 1, 2, 0, 3, 2), weights: Float64Array.of(0.25, 0.5, 0.25, 0, 0.25, -0.25),
+    };
+    const bare = read(0, end, false);
+    assert.deepEqual(bare?.points, [8, 10]);
+    assert.deepEqual(bare?.weights, [0.5, 0.5]);
+    assert.equal(reads, 0);
+    const framed = read(0, end, true);
+    assert.ok(reads > 0 && framed?.site);
+    assert.deepEqual(framed.points, bare?.points);
+    assert.deepEqual(framed.weights, bare?.weights);
+  });
+
+  test("a tie with a stated length cannot rest with its two ends coincident", (): void => {
+    const ply = grid(1, 1, [1, 1], 0.001, 1, (x, y) => [x, y, 0]);
+    const cloth = {
+      ...ply,
+      triangles: Uint32Array.from([...ply.triangles, ...ply.triangles.map((p) => p + 4)]),
+      flat: Float64Array.from([...ply.flat!, ...ply.flat!]),
+      rest: Float64Array.from([...ply.rest, ...ply.rest.map((v, k) => k % 3 === 2 ? 0.125 : v)]),
+      ties: Uint32Array.of(0, 4),
+    };
+    // A free pair can separate even from a coincident start. Sewing those same two points
+    // together makes the length impossible. A further tie at the shared end must not hide it.
+    for (const [together, sewn, coupled] of [[false, false, false], [true, false, false], [true, true, false], [true, true, true]] as const) {
+      const sheet = coupled ? { ...cloth, ties: Uint32Array.of(0, 4, 4, 5) } : cloth;
+      const props = requestGarment(sheet, cloth.thickness, [], [], sewn ? [[0, 4]] : [], NONE);
+      const one = prepareLoose(createFindingReport("tie"), { ...props, contacts: [] });
+      assert.deepEqual(one.holds.flatMap(({ gap }) => gap === undefined ? [] : [gap]), coupled ? [0.125, 1] : [0.125]);
+      const longest = 1 / 60;
+      const bounds = { shuts: 0, longest, way: one.distance, lasts: longest };
+      const state = createState(one, layStart(one, 0), 0, one.rest.slice());
+      if (together) state.places.set(ply.rest, ply.rest.length);
+      assert.equal(measurePair(state.places, 0, 4), together ? 0 : 0.125);
+      const span = prepareSpan(one, 0, longest, state);
+      const result = solveSheetRest(one, span, state, bounds, { left: props.most });
+      assert.ok(result);
+      const gap = measurePair(result.places, 0, 4);
+      assert.equal(result.moves === null, !sewn, JSON.stringify({ together, sewn, coupled, gap }));
+      if (sewn) assert.equal(gap, 0);
+      else assert.ok(Math.abs(gap - 0.125) <= one.distance, String(gap));
+      if (coupled) assert.ok(Math.abs(measurePair(result.places, 4, 5) - 1) <= one.distance);
+    }
+  });
+
   test("two thick plies that one tie joins rest beside each other", (): void => {
     const [cell, thickness]: [number, number] = [0.05, 0.003];
     const [low, high]: readonly IAutoMovieRigLooseSheet[] = [0, 0.02].map((z) =>
@@ -152,6 +219,12 @@ describe("solveSheetRest", (): void => {
     const apart: readonly number[] = [0, 1, 2].map((axis) => value[3 * 4 + axis]! - value[3 * 13 + axis]!);
     const gap: number = Math.sqrt(apart.reduce((sum, way) => sum + way * way, 0));
     assert.ok(gap <= thickness + 2 * readGarmentNear(thickness), String(gap));
+    // There is no load on either ply that could draw out an edge beside the fastening.
+    for (const at of [4, 13])
+      for (const offset of [-3, -2, -1, 1, 2, 3]) {
+        const extra = measurePair(value, at, at + offset) - measurePair(both.rest, at, at + offset);
+        assert.ok(extra <= readGarmentNear(thickness), String(extra));
+      }
   });
 
   test("a tube that is too narrow for the bar in it rests drawn around it", (): void => {

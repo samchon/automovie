@@ -219,12 +219,18 @@ export function solveSheetRest(
     /** How much of its way a step may go. */
     let share: number = 1;
     let begun: number = 0;
+    relaxing.look(now, places);
     for (; ; ++begun) {
       if (budget.left < 0) return leave();
-      relaxing.look(now, places, speeds, seconds);
+      relaxing.pace(speeds, seconds);
       const found: ISheetRelaxing.IDescent = relaxing.descend(places, { levels, gaps: [...bearing, ...listTies(), ...listPairs()] });
       budget.left -= found.turns * meshSweepCost(corners, 0, points, 0);
       gain = found.gain;
+      // A rejected step leaves no new places to project. Try a shorter time without carrying its speed.
+      if (!found.accepted) {
+        share = 1;
+        break;
+      }
       pair();
       share = Math.min(1, roam / goneFrom(looked));
       if (share >= CUT || begun === BEGINS) break;
@@ -307,9 +313,10 @@ export function solveSheetRest(
     return ties.reduce((far, [a, b]) => Math.max(far, measurePair(places, nodes[a]!, nodes[b]!)), 0);
   }
 
-  /** Whether the points of each tie are together. The sheet lies on itself there, so they may stand apart by its thickness. */
+  /** A seam admits the thickness between its points. A tie with a length must keep that length after all projections. */
   function shut(): boolean {
-    return ties.every(([a, b]) => measurePair(now, a, b) <= one.radii[a]! + one.radii[b]!);
+    return ties.every(([a, b]) => measurePair(now, a, b) <= one.radii[a]! + one.radii[b]!) &&
+      pairs.every(({ a, b, gap }) => Math.abs(measurePair(now, a, b) - gap) <= distance);
   }
 
   /** Let each tie pull with what it misses. */
