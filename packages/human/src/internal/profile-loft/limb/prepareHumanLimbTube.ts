@@ -23,43 +23,37 @@ export function prepareHumanLimbTube(
 ): IHumanLimbTube {
   const lay = (stations: IHumanLimbForm["stations"], told?: HumanGirthMiss): IHumanLimbTube =>
     prepareHumanLimbFit({ ...form, stations }, body, told, first)(joints, front, line, guard);
-  if (!form.stations.some(({ across }) => across)) return lay(form.stations, miss);
-  let shares: readonly number[] = form.stations.map(() => 1);
-  let before: readonly number[] = [];
-  let step: number = 1;
+  const tapes: readonly ITape[] = form.stations.flatMap(({ across, girth, place }) => (across === undefined ? [] : Object.entries(girth).map(([tape, share]) =>
+    ({ tape, level: across === true ? place : across, asked: share * (body[tape as keyof IHumanGirths] as number) }))));
+  if (tapes.length === 0) return lay(form.stations, miss);
+  // A square tape also cuts the skin of the stations beside its own. So its correction belongs to the measure, and every station that has a
+  // share of this measure takes it. A greater factor draws a skin round the smaller one, whose tape is never shorter. The reading therefore
+  // rises with the factor, a little less than in proportion, and each round comes nearer from the same side.
+  let factors: Readonly<Record<string, number>> = {};
   for (let round: number = 1; ; ++round) {
     const misses: Parameters<HumanGirthMiss>[] = [];
-    const tube: IHumanLimbTube = lay(form.stations.map(({ girth, ...station }, i) => ({
-      ...station, girth: Object.fromEntries(Object.entries(girth).map(([tape, share]) => [tape, share * shares[i]!])),
+    const tube: IHumanLimbTube = lay(form.stations.map(({ girth, ...station }) => ({
+      ...station, girth: Object.fromEntries(Object.entries(girth).map(([tape, share]) => [tape, share * (factors[tape] ?? 1)])),
     })), (...one) => misses.push(one));
-    const square: Parameters<HumanGirthMiss>[] = [];
-    const short: readonly number[] = form.stations.map(({ across, girth, place }) => {
-      if (!across) return 0;
-      const asked: number = Object.entries(girth).reduce((sum, [tape, share]) => sum + share * (body[tape as keyof IHumanGirths] as number), 0);
-      const drawn: number = tapeHumanAcross(tube, joints, place);
-      if (Math.abs(asked - drawn) >= EVEN) square.push([Object.keys(girth).join(" with "), place, asked, drawn]);
-      return asked / drawn - 1;
-    });
-    const moved: readonly number[] = short.map((one, i) => one - (before[i] ?? 0));
-    const way: number = dot(moved, moved);
-    // Where the last step moved no tape, another one would not either.
-    if (round === ROUNDS || square.length === 0 || way === 0) {
-      for (const one of [...misses, ...square]) miss?.(...one);
+    const drawn: readonly number[] = tapes.map(({ level }) => tapeHumanAcross(tube, joints, level));
+    const short: readonly ITape[] = tapes.filter(({ asked }, i) => Math.abs(asked - drawn[i]!) >= EVEN);
+    if (round === ROUNDS || short.length === 0) {
+      misses.push(...short.map((one): Parameters<HumanGirthMiss> => [one.tape, one.level, one.asked, drawn[tapes.indexOf(one)]!]));
+      for (const one of misses) miss?.(...one);
       return tube;
     }
-    // Two tapes that lie close share their sections, so a full step on each goes past or stays short of both.
-    // Source: the dynamic relaxation of Aitken, as https://arxiv.org/abs/1312.5561 states it for coupled solvers.
-    if (round > 1) step *= -dot(before, moved) / way;
-    before = short;
-    shares = shares.map((share, i) => share + step * short[i]!);
+    factors = { ...factors, ...Object.fromEntries(tapes.map(({ tape, asked }, i) => [tape, (factors[tape] ?? 1) * asked / drawn[i]!])) };
   }
 }
 
-function dot(a: readonly number[], b: readonly number[]): number {
-  return a.reduce((sum, one, i) => sum + one * b[i]!, 0);
+/** A tape square to the bone at a place on it, in bones, with its length in millimetres. */
+interface ITape {
+  readonly tape: string;
+  readonly level: number;
+  readonly asked: number;
 }
 
 /** A tape square to the bone agrees to this many millimetres. No tailor reads a tape so closely. */
 const EVEN: number = 0.05;
-/** The tape of a leaning section changes with its neighbours too. Two more fits meet it on an average arm, and four on the heaviest. */
+/** A round leaves about a tenth of a miss, which is what the marks and the skin of other measures add to the tape. ESTIMATE: calculated, not read. */
 const ROUNDS: number = 5;

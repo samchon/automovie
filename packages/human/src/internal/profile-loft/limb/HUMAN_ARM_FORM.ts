@@ -36,10 +36,10 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     // 302.4 on 46 women (Young et al. 1983, FAA-AM-83-16) and 124.9 at 319.1 on 31 men (McConville et al. 1980, AFAMRL-TR-80-119).
     // Derived: these depths, 0.376 and 0.391 of the girth, with what both folds of the armpit still add here to the corners.
     { place: 1.18, girth: { axillaryArmCircumference: 1 }, ratio: 1.735, sex: { female: 1, male: 1.176 }, square: -0.028, side: -0.32, front: -0.03 },
-    // From the armpit to the elbow, and below it, the tapes lie square to the bone. Farther up the plane of a tape runs through the trunk.
+    // From the middle of the upper arm on the tapes lie square to the bone. A station between two tapes asks for none and gives way with both.
     // ESTIMATE: half way to the middle of the upper arm the section lies half way between both. Derived: the ratios are the geometric means of
     // both neighbours. A shallower section would draw a hollow in front of the arm and behind it.
-    { place: 1.36, girth: { axillaryArmCircumference: 0.508, upperArmCircumference: 0.482 }, across: true, ratio: 1.29, sex: { female: 1, male: 1.205 }, square: -0.012, side: -0.06, front: 0.03 },
+    { place: 1.36, girth: { axillaryArmCircumference: 0.508, upperArmCircumference: 0.482 }, ratio: 1.29, sex: { female: 1, male: 1.205 }, square: -0.012, side: -0.06, front: 0.03 },
     // A relaxed upper arm is deeper than broad, more so in men. Source: 92.6 of depth at a girth of 278 on 46 women (Young et al. 1983,
     // FAA-AM-83-16) and 108.3 at 301 on 31 men (McConville et al. 1980, AFAMRL-TR-80-119). Derived: the ratios draw these
     // depths, 0.333 and 0.36 of the girth, on the average woman and man. Own: with the marks of both muscles the middle of the section lies
@@ -53,7 +53,7 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     // ESTIMATE: 3 cm below the joint, past the olecranon and the head of the radius. The breadth is that between its neighbours, so both
     // sides rise evenly into the forearm. The ulna lies under the skin from the olecranon to the wrist, so the back runs straight there and
     // the muscles swell before it.
-    { place: 2.13, girth: { forearmCircumference: 0.99 }, across: true, ratio: 1.03, square: 0.013, side: 0.05, front: 0 },
+    { place: 2.13, girth: { forearmCircumference: 0.99 }, ratio: 1.03, square: 0.013, side: 0.05, front: 0 },
     // The greatest girth of the forearm lies where both of its muscles are fullest, between the marks of the flexors and the extensors.
     // Derived: with them a third of the girth is breadth, seen with the palm to the thigh. The same scans have 0.345 with the palm turned back.
     { place: 2.21, girth: { forearmCircumference: 1 }, across: true, ratio: 1.105, square: -0.015, side: 0.05, front: 0, section: "forearm" },
