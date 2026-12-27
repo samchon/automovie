@@ -1,0 +1,275 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { BAG_BUILDS } from "../container-geometry/BAG_BUILDS";
+import { BAG_FORMS } from "../container-geometry/BAG_FORMS";
+import { BAG_HANDLE } from "../container-geometry/BAG_HANDLE";
+import { BAG_MODELS } from "../container-geometry/BAG_MODELS";
+import { BAG_PULLS } from "../container-geometry/BAG_PULLS";
+import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
+import type { IObjectPart } from "../object-parts/IObjectPart";
+import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
+import { barHandle } from "../object-parts/barHandle";
+import { declareObjectPart } from "../object-parts/declareObjectPart";
+import { joinObjects } from "../object-parts/joinObjects";
+import { ownSizes } from "../object-parts/ownSizes";
+import { rodPiece } from "../object-parts/rodPiece";
+import type { IBagPartBuild } from "./IBagPartBuild";
+import { bagShell } from "./bagShell";
+import { bagStraps } from "./bagStraps";
+import { bagWheels } from "./bagWheels";
+import { bagZip } from "./bagZip";
+
+type Measure = IObjectPart.Measure;
+type Fragment = Pick<IObjectPart, "pieces" | "moves" | "sites">;
+
+/** A bag from the parts of its kind: a hollow shell, its handles and what its author adds. */
+export function declareBagPart(
+  params: AutoMovieArchetypeBag.IPartParams,
+  reference: typeof AutoMovieArchetypeBag.REFERENCE,
+): IAutoMoviePartAssembly {
+  const kind: AutoMovieArchetypeBag.Kind = params.kind ?? "suitcase";
+  const form: AutoMovieArchetypeBag.IForm = BAG_FORMS[kind];
+  const matter: IObjectPart.Matter = params.matter ?? MATTERS[kind];
+  const { size, kg } = ownSizes(referenceOf(kind, params.model, reference), params, [
+    params.model === "lufthansa" ? undefined : params.model,
+    params.matter,
+    params.handleLength,
+    params.handleClearance,
+    params.handleDrop,
+    params.strapDrop,
+    params.lid,
+    params.hoist,
+    params.wheels,
+    params.wear,
+    params.zip,
+  ]);
+  const bag: IBagPartBuild = {
+    size,
+    build: BAG_BUILDS[kind],
+    matter,
+    bar: scaled<string>(0.5, size.handleDiameter),
+  };
+  const handles = HANDLES[kind];
+  const drop: Measure | undefined = params.handleDrop ?? reference[kind].handleDrop;
+  const clearance: Measure =
+    form.handle === "drop" && drop !== undefined
+      ? difference<string>(drop, size.handleDiameter)
+      : (params.handleClearance ?? handles.clearance);
+  const length: Measure =
+    params.handleLength ??
+    handles.length ??
+    scaled<string>(bag.build.loops.handle, size.width);
+  // The handle of an open bag stands on its front wall and the shoulder strap on its back one.
+  const edge: Measure =
+    form.opening === "open"
+      ? scaled<string>(0.5, difference<string>(size.depth, bag.build.wall))
+      : 0;
+  const strapDrop: Measure | undefined = params.strapDrop ?? reference[kind].strapDrop;
+  return declareObjectPart({
+    kg,
+    ...joinObjects(
+      bagShell(form.opening, bag, params.lid),
+      // A supplied top lid brings its own handle.
+      ...(form.opening === "top" && params.lid !== undefined
+        ? []
+        : [
+            carry("handle", bag, {
+              site: "grip",
+              foot: "HandleFoot",
+              z: edge,
+              length,
+              clearance,
+              ...(form.opening === "top" ? { on: "lid" } : {}),
+            }),
+          ]),
+      ...(form.shoulderStrap && strapDrop !== undefined
+        ? [
+            carry("strap", bag, {
+              site: "strapGrip",
+              foot: "StrapFoot",
+              z: scaled<string>(-1, edge),
+              length: scaled<string>(bag.build.loops.strap, size.width),
+              clearance: difference<string>(strapDrop, size.handleDiameter),
+            }),
+          ]
+        : []),
+      ...(form.backStraps ? [bagStraps(bag, params.wear?.strapClearance)] : []),
+      ...(form.telescope
+        ? [
+            telescope(
+              bag,
+              params.pullHeight ??
+                BAG_PULLS.suitcase[params.pull ?? "pull100"].pullHeight,
+            ),
+          ]
+        : []),
+      ...(params.hoist === true ? [hoist(bag, length, clearance)] : []),
+      ...(params.wheels !== undefined ? [bagWheels(bag, params.wheels)] : []),
+      ...(params.zip !== undefined ? [bagZip(form.opening, bag, params.zip)] : []),
+    ),
+  });
+}
+
+/** A loop over the top with the places of its hold and its two feet. */
+function carry(
+  name: "handle" | "strap",
+  { size, bar }: IBagPartBuild,
+  loop: {
+    readonly site: string;
+    readonly foot: string;
+    readonly z: Measure;
+    readonly length: Measure;
+    readonly clearance: Measure;
+    readonly on?: string;
+  },
+): Fragment {
+  const on: Pick<IObjectPart.IPlaced, "on"> =
+    loop.on !== undefined ? { on: loop.on } : {};
+  const { pieces, site } = barHandle(name, {
+    ...on,
+    lay: "x+y",
+    at: [0, size.height, loop.z],
+    length: loop.length,
+    radius: bar,
+    stand: sum<string>(loop.clearance, bar),
+    matter: "fabric",
+  });
+  const foot = (sign: 1 | -1): IObjectPart.ISite => ({
+    ...on,
+    at: [
+      scaled<string>(sign, difference<string>(scaled<string>(0.5, loop.length), bar)),
+      size.height,
+      loop.z,
+    ],
+    surface: { type: "round", radius: bar },
+    matter: "fabric",
+  });
+  return {
+    pieces,
+    sites: {
+      [loop.site]: site,
+      [`left${loop.foot}`]: foot(1),
+      [`right${loop.foot}`]: foot(-1),
+    },
+  };
+}
+
+/** A second handle on the left side, by which and the top one two hands lift the bag. */
+function hoist(
+  { size, bar }: IBagPartBuild,
+  length: Measure,
+  clearance: Measure,
+): Fragment {
+  const { pieces, site } = barHandle("side", {
+    lay: "y+x",
+    at: [scaled<string>(0.5, size.width), scaled<string>(0.5, size.height), 0],
+    length,
+    radius: bar,
+    stand: sum<string>(clearance, bar),
+    matter: "fabric",
+  });
+  return { pieces, sites: { supportGrip: site } };
+}
+
+/** A bar on two posts that slide up out of the back until the bar is at its pull height. */
+function telescope(
+  { size, build: { pull }, bar }: IBagPartBuild,
+  pullHeight: Measure,
+): Fragment {
+  const top: Measure = sum<string>(size.height, pull.rise);
+  const travel: Measure = difference<string>(pullHeight, top);
+  const z: Measure = sum<string>(scaled<string>(-0.5, size.depth), pull.inset);
+  const length: Measure = scaled<string>(pull.reach, size.width);
+  const post = (sign: 1 | -1): IObjectPart.IPiece =>
+    rodPiece(pull.post, travel, {
+      matter: "aluminium",
+      on: "telescope",
+      at: [
+        scaled<string>(sign, difference<string>(scaled<string>(0.5, length), bar)),
+        difference<string>(top, scaled<string>(0.5, travel)),
+        z,
+      ],
+    });
+  return {
+    pieces: {
+      pullBar: rodPiece(bar, length, {
+        matter: "plastic",
+        on: "telescope",
+        at: [0, top, z],
+        turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
+      }),
+      pullLeftPost: post(1),
+      pullRightPost: post(-1),
+    },
+    moves: {
+      telescope: { type: "slide", at: [0, top, z], range: [0, travel] },
+    },
+    sites: {
+      pullGrip: {
+        on: "telescope",
+        at: [0, top, z],
+        surface: {
+          type: "span",
+          length: difference<string>(length, scaled<string>(4, bar)),
+          radius: bar,
+        },
+        matter: "plastic",
+      },
+    },
+  };
+}
+
+/** The published or reference sizes of a kind, metres and kilograms. */
+function referenceOf(
+  kind: AutoMovieArchetypeBag.Kind,
+  model: AutoMovieArchetypeBag.Model | undefined,
+  reference: typeof AutoMovieArchetypeBag.REFERENCE,
+): Readonly<Record<"width" | "height" | "depth" | "handleDiameter" | "mass", number>> {
+  const own = reference[kind];
+  const cited =
+    kind === "suitcase" ? BAG_MODELS.suitcase[model ?? "lufthansa"] : undefined;
+  const read = (key: "width" | "height" | "depth"): number =>
+    cited?.[key] ?? own[key] ?? BAG_BANDS[kind][key]!.value;
+  return {
+    width: read("width"),
+    height: read("height"),
+    depth: read("depth"),
+    handleDiameter: own.handleDiameter!,
+    mass: own.mass!,
+  };
+}
+
+/** The common matter of each kind's walls. */
+const MATTERS: Readonly<Record<AutoMovieArchetypeBag.Kind, IObjectPart.Matter>> = {
+  tote: "fabric",
+  backpack: "fabric",
+  suitcase: "plastic",
+  briefcase: "leather",
+  // At its published size and mass its walls weigh as a plastic and not as sheet steel.
+  toolbox: "plastic",
+  handbag: "leather",
+  duffel: "fabric",
+};
+
+/**
+ * The carrying handle of each kind, metres. A backpack's is a short webbing loop, an estimate.
+ * A tote's takes its share of the width.
+ */
+const HANDLES: Readonly<
+  Record<
+    AutoMovieArchetypeBag.Kind,
+    { readonly length?: number; readonly clearance: number }
+  >
+> = {
+  tote: { clearance: BAG_HANDLE.clearance },
+  backpack: { length: 0.08, clearance: 0.03 },
+  suitcase: BAG_HANDLE,
+  briefcase: BAG_HANDLE,
+  toolbox: BAG_HANDLE,
+  duffel: BAG_HANDLE,
+  handbag: BAG_HANDLE,
+};

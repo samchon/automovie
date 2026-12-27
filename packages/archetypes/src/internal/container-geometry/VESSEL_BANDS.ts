@@ -7,14 +7,8 @@ import { VESSEL_POT_SOURCE } from "./VESSEL_POT_SOURCE";
 import { VESSEL_SAUCEPAN_SOURCE } from "./VESSEL_SAUCEPAN_SOURCE";
 import { VESSEL_VASE_SOURCE } from "./VESSEL_VASE_SOURCE";
 
-export const VESSEL_BANDS: Readonly<
-  Record<
-    IVesselInputs.Kind,
-    Readonly<
-      Partial<Record<IVesselInputs.Dimension, IAutoMovieModelValue>>
-    >
-  >
-> = {
+/** The published sizes of each vessel; what a source leaves out is left out here. */
+export const VESSEL_BANDS = {
   bowl: {},
   ashtray: {},
   saucepan: {
@@ -36,4 +30,11 @@ export const VESSEL_BANDS: Readonly<
   vase: {
     height: AutoMovieArchetypeBand.value("m", 0.3, VESSEL_VASE_SOURCE),
   },
-};
+} satisfies Readonly<
+  Record<
+    IVesselInputs.Kind,
+    Readonly<
+      Partial<Record<IVesselInputs.Dimension, IAutoMovieModelValue>>
+    >
+  >
+>;

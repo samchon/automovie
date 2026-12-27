@@ -3,6 +3,9 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -12,7 +15,9 @@ import { LIDDED_CASE_COLORS } from "../../../internal/container-geometry/LIDDED_
 import { LIDDED_CASE_MODELS } from "../../../internal/container-geometry/LIDDED_CASE_MODELS";
 import { LIDDED_CASE_UNITS } from "../../../internal/container-geometry/LIDDED_CASE_UNITS";
 import { createLiddedCaseArchetype } from "../../../internal/container-geometry/createLiddedCaseArchetype";
+import { declareLiddedCasePart } from "../../../internal/container-parts/declareLiddedCasePart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -167,4 +172,51 @@ export namespace AutoMovieArchetypeLiddedCase {
   export const CHOICES = {
     model: kindsOf(LIDDED_CASE_MODELS),
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Model, sizes, lid, handles and mass of a case. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The maker's case that gives the sizes its author leaves out; `thon60` when absent. */
+    readonly model?: keyof typeof LIDDED_CASE_MODELS;
+
+    /** Where the hinge holds the open lid, degrees; that of {@link BUILD} when absent. */
+    readonly opening?: PartMeasure;
+
+    /** Matter of the boards; wood when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Another lid. Its port `base` comes to the middle of the hinge line, its axes as those of
+     * the shut case, and it has the sites `grip` and `top`.
+     */
+    readonly lid?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * A handle on that side, whose wall a hand holds without one. Its port `base` comes to the
+     * middle of the wall, `+Y` outward and `+X` along the depth, and it has the site `grip`.
+     */
+    readonly leftHandle?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly rightHandle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the empty case, kilograms. Absent, a maker's case has its own mass and any other
+     * one weighs by its boards.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare an empty case standing on the origin, its latches toward `+Z`.
+   *
+   * The control `lid` raises the lid from shut at 0, but only while `leftLatch` and `rightLatch`
+   * are turned down. It has `rest`, `inside`, `mouth` and the contacts of {@link Affordance}.
+   *
+   * @param params What differs from the maker's case.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLiddedCasePart(params);
+  }
 }

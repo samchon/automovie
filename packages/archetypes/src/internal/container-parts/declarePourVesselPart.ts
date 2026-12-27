@@ -1,0 +1,104 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import type { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { POUR_VESSEL_BUILDS } from "../container-geometry/POUR_VESSEL_BUILDS";
+import { POUR_VESSEL_MODELS } from "../container-geometry/POUR_VESSEL_MODELS";
+import { BAR_LAYS } from "../object-parts/BAR_LAYS";
+import type { IObjectPart } from "../object-parts/IObjectPart";
+import { barHandle } from "../object-parts/barHandle";
+import { declareObjectPart } from "../object-parts/declareObjectPart";
+import { ownSizes } from "../object-parts/ownSizes";
+import { roundVessel } from "../object-parts/roundVessel";
+import { turnedPiece } from "../object-parts/turnedPiece";
+
+type Measure = IObjectPart.Measure;
+
+/** A serving cup, or a pitcher with a spout opposite its handle. */
+export function declarePourVesselPart(
+  params: AutoMovieArchetypePourVessel.IPartParams,
+): IAutoMoviePartAssembly {
+  const { fixed } =
+    params.kind === "cup"
+      ? POUR_VESSEL_MODELS.cup[params.model ?? "smartCoffee"]
+      : POUR_VESSEL_MODELS.pitcher[params.model ?? "taizeCruche"];
+  const build = POUR_VESSEL_BUILDS[params.kind ?? "pitcher"];
+  const matter: IObjectPart.Matter = params.matter ?? "ceramic";
+  const { size, kg } = ownSizes(fixed, params, [params.wall, params.matter, params.handle]);
+  const radius: Measure = scaled<string>(0.5, size.diameter);
+  const wall: Measure = params.wall ?? build.wall;
+  const vessel = roundVessel({
+    outline: [
+      { y: 0, radius: scaled<string>(build.base, radius) },
+      { y: size.height, radius },
+    ],
+    wall,
+    floor: params.wall ?? build.floor,
+    matter,
+  });
+  const middle: Measure = scaled<string>(0.5, size.height);
+  const waist: Measure = scaled<string>(0.5 + 0.5 * build.base, radius);
+  const reach: Measure = scaled<string>(build.spout.reach, radius);
+  const spouted: boolean = build.spout.reach > 0;
+  const bar =
+    params.handle === undefined
+      ? barHandle("handle", {
+          lay: "y-z",
+          // The posts begin inside the wall, so they also meet one that leans away.
+          at: [0, middle, difference<string>(wall, waist)],
+          length: build.loop,
+          radius: build.bar,
+          stand: sum<string>(wall, build.opening + build.bar),
+          matter,
+        })
+      : undefined;
+  return declareObjectPart({
+    kg,
+    pieces: {
+      ...vessel.pieces,
+      ...bar?.pieces,
+      ...(spouted
+        ? {
+            // Its open half lies on the wall, so only the outer half stands out.
+            spout: turnedPiece(
+              [
+                { y: scaled<string>(-build.spout.shoulder, size.height), radius: wall },
+                { y: 0, radius: reach, bore: difference<string>(reach, wall) },
+              ],
+              { matter, at: [0, size.height, radius], arc: { from: 0, to: 180 } },
+            ),
+          }
+        : {}),
+    },
+    components:
+      params.handle === undefined
+        ? {}
+        : {
+            handle: {
+              part: params.handle,
+              at: [0, middle, scaled<string>(-1, waist)],
+              turn: BAR_LAYS["y-z"].site,
+              sites: { grip: "grip" },
+            },
+          },
+    sites: {
+      ...vessel.sites,
+      ...(bar !== undefined ? { grip: bar.site } : {}),
+      lip: {
+        at: [
+          0,
+          size.height,
+          difference<string>(sum<string>(radius, reach), scaled<string>(0.5, wall)),
+        ],
+        surface: {
+          type: "span",
+          length: spouted ? reach : scaled<string>(0.5, radius),
+          radius: scaled<string>(0.5, wall),
+        },
+        matter,
+      },
+    },
+  });
+}

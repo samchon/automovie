@@ -1,0 +1,160 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import type { AutoMovieArchetypeWateringCan } from "../../models/props/container/AutoMovieArchetypeWateringCan";
+import { difference } from "../authored-measures/difference";
+import { quotient } from "../authored-measures/quotient";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import type { IObjectPart } from "../object-parts/IObjectPart";
+import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
+import { barHandle } from "../object-parts/barHandle";
+import { declareObjectPart } from "../object-parts/declareObjectPart";
+import { ownSizes } from "../object-parts/ownSizes";
+import { product } from "../object-parts/product";
+import { roundVessel } from "../object-parts/roundVessel";
+import { tilted } from "../object-parts/tilted";
+import { turnedPiece } from "../object-parts/turnedPiece";
+import { WATERING_CAN_REFERENCE } from "../watering-can/WATERING_CAN_REFERENCE";
+
+type Measure = IObjectPart.Measure;
+
+/** A round can with a covered top, a rising spout that ends in a rose, and two handles. */
+export function declareWateringCanPart(
+  params: AutoMovieArchetypeWateringCan.IPartParams,
+): IAutoMoviePartAssembly {
+  const matter: IObjectPart.Matter = params.matter ?? "plastic";
+  const { size, kg } = ownSizes(WATERING_CAN_REFERENCE, params, [params.matter]);
+  const radius: Measure = scaled<string>(0.5, size.bodyDiameter);
+  const wall: Measure = size.wallThickness;
+  const hollow: Measure = difference<string>(radius, wall);
+  const fill: Measure = scaled<string>(0.5, size.fillDiameter);
+  const bar: Measure = scaled<string>(0.5, size.handleDiameter);
+  const { pieces, sites } = roundVessel({
+    outline: [
+      { y: 0, radius },
+      { y: size.bodyHeight, radius },
+    ],
+    wall,
+    floor: wall,
+    matter,
+  });
+
+  // The spout leans forward from upright by the angle between its rise and its reach.
+  const turn: IObjectPart.Turn = tilted("x", {
+    function: "atan",
+    of: quotient<string>(size.spoutReach, size.spoutRise),
+  });
+  const length: Measure = {
+    function: "sqrt",
+    of: sum<string>(
+      product<string>(size.spoutRise, size.spoutRise),
+      product<string>(size.spoutReach, size.spoutReach),
+    ),
+  };
+  const along = (distance: Measure): IObjectPart.Point => [
+    0,
+    sum<string>(
+      size.spoutRootHeight,
+      product<string>(distance, quotient<string>(size.spoutRise, length)),
+    ),
+    sum<string>(
+      radius,
+      product<string>(distance, quotient<string>(size.spoutReach, length)),
+    ),
+  ];
+  const root: Measure = scaled<string>(0.5, size.spoutRootDiameter);
+  const tip: Measure = scaled<string>(0.5, size.spoutTipDiameter);
+  const rose: Measure = scaled<string>(0.5, size.roseDiameter);
+  // Its slanted end goes this far into the can, so that it meets the wall all round.
+  const sunk: Measure = sum<string>(
+    wall,
+    product<string>(root, quotient<string>(size.spoutRise, size.spoutReach)),
+  );
+
+  const rear = barHandle("rear", {
+    lay: "y-z",
+    at: [
+      0,
+      scaled<string>(0.5, sum<string>(size.rearHandleTop, size.rearHandleBottom)),
+      scaled<string>(-1, hollow),
+    ],
+    length: difference<string>(size.rearHandleTop, size.rearHandleBottom),
+    radius: bar,
+    stand: sum<string>(size.rearHandleReach, wall),
+    matter,
+  });
+  const top = barHandle("top", {
+    lay: "z+y",
+    at: [0, difference<string>(size.bodyHeight, wall), 0],
+    length: sum<string>(size.topHandleSpan, size.handleDiameter),
+    radius: bar,
+    stand: sum<string>(size.topHandleRise, wall),
+    matter,
+  });
+  return declareObjectPart({
+    kg,
+    pieces: {
+      ...pieces,
+      cover: turnedPiece(
+        [
+          { y: 0, radius: hollow, bore: fill },
+          { y: wall, radius: hollow, bore: fill },
+        ],
+        { matter, at: [0, difference<string>(size.bodyHeight, wall), 0] },
+      ),
+      spout: turnedPiece(
+        [
+          {
+            y: scaled<string>(-1, sunk),
+            radius: root,
+            bore: difference<string>(root, wall),
+          },
+          { y: length, radius: tip, bore: difference<string>(tip, wall) },
+        ],
+        { matter, turn, at: along(0) },
+      ),
+      rose: turnedPiece(
+        [
+          { y: 0, radius: tip, bore: difference<string>(tip, wall) },
+          {
+            y: difference<string>(size.roseLength, wall),
+            radius: rose,
+            bore: difference<string>(rose, wall),
+          },
+        ],
+        { matter, turn, at: along(length) },
+      ),
+      roseFace: turnedPiece(
+        [
+          { y: difference<string>(size.roseLength, wall), radius: rose },
+          { y: size.roseLength, radius: rose },
+        ],
+        { matter, turn, at: along(length) },
+      ),
+      ...rear.pieces,
+      ...top.pieces,
+    },
+    sites: {
+      rest: sites.rest,
+      inside: sites.inside,
+      rearGrip: rear.site,
+      topGrip: top.site,
+      mouth: {
+        at: along(length),
+        turn,
+        surface: { type: "round", radius: difference<string>(tip, wall) },
+      },
+      roseHead: {
+        at: along(sum<string>(length, size.roseLength)),
+        turn,
+        surface: { type: "round", radius: rose },
+        matter,
+      },
+      fillMouth: {
+        at: [0, size.bodyHeight, 0],
+        turn: OBJECT_TURNS.Y_TO_NEG_Y,
+        surface: { type: "round", radius: fill },
+      },
+    },
+  });
+}

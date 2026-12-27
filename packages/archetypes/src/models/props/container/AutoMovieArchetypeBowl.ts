@@ -1,6 +1,7 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -10,6 +11,8 @@ import { VESSEL_COLORS } from "../../../internal/container-geometry/VESSEL_COLOR
 import { VESSEL_MODELS } from "../../../internal/container-geometry/VESSEL_MODELS";
 import { VESSEL_UNITS } from "../../../internal/container-geometry/VESSEL_UNITS";
 import { createDishArchetype } from "../../../internal/container-geometry/createDishArchetype";
+import { declareBowlPart } from "../../../internal/container-parts/declareBowlPart";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 
 /** Constructs a ceramic model bowl with a supported interior and underside grip. */
 export namespace AutoMovieArchetypeBowl {
@@ -78,4 +81,43 @@ export namespace AutoMovieArchetypeBowl {
   /** The recorded sizes and masses. The IKEA 365+ mass is its packed weight. */
   export const MODELS: Readonly<Record<Model, IVesselInputs.Figures>> =
     VESSEL_MODELS.bowl;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Model, sizes, matter and mass of a bowl. */
+  export interface IPartParams {
+    /** The recorded bowl that gives the sizes its author leaves out; `ikea365` when absent. */
+    readonly model?: Model;
+
+    /** Outside diameter at the rim, metres. */
+    readonly diameter?: PartMeasure;
+
+    /** Height of the rim, metres. */
+    readonly height?: PartMeasure;
+
+    /** Thickness of the wall and the floor, metres; that of {@link BUILD} when absent. */
+    readonly wall?: PartMeasure;
+
+    /** What it is made of; ceramic when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Mass, kilograms. Absent, a recorded bowl has its own mass and any other one weighs by
+     * its wall.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a bowl standing on the origin.
+   *
+   * It has `rest`, `inside`, `mouth`, `edge`, `leftGrip` and `rightGrip`, and `body`, which two
+   * hands take from underneath.
+   *
+   * @param params What differs from the recorded bowl.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBowlPart(params);
+  }
 }

@@ -1,10 +1,15 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
 import { CARGO_POD_BUILD } from "../../../internal/container-geometry/CARGO_POD_BUILD";
 import { CARGO_POD_COLORS } from "../../../internal/container-geometry/CARGO_POD_COLORS";
 import type { IScenicContainerInputs } from "../../../internal/container-geometry/IScenicContainerInputs";
 import { createCargoPodArchetype } from "../../../internal/container-geometry/createCargoPodArchetype";
+import { declareCargoPodPart } from "../../../internal/container-parts/declareCargoPodPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -128,10 +133,50 @@ export namespace AutoMovieArchetypeCargoPod {
    * by 0.3 m exterior and 1 kg mass. Pass all four dimensions explicitly to
    * `create`; they remain required inputs, not defaults.
    */
-  export const REFERENCE: Readonly<Pick<IParams, Dimension>> = {
+  export const REFERENCE: Readonly<Record<Dimension, number>> = {
     width: 0.5,
     height: 0.4,
     depth: 0.3,
     mass: 1,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, hatch and mass of a pod. Absent sizes are those of {@link REFERENCE}. */
+  export interface IPartParams {
+    /** Width of the shell along `X`, metres. */
+    readonly width?: PartMeasure;
+
+    /** Height with the base and the cap, metres. */
+    readonly height?: PartMeasure;
+
+    /** Depth of the shell along `Z`, metres. */
+    readonly depth?: PartMeasure;
+
+    /** How far the hatch swings out, degrees; that of {@link BUILD} when absent. */
+    readonly opening?: PartMeasure;
+
+    /** What it is made of; plastic when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Mass, kilograms. Absent, the default pod has the mass of {@link REFERENCE} and any
+     * other one weighs by its walls.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a pod standing on the origin, its hatch toward `+Z`.
+   *
+   * The control `hatch` swings the front out about its right edge, and `grip` on it goes along.
+   * It has `rest`, `inside`, `mouth`, `mount` and `top`. The pod is square in plan: a narrower
+   * base and cap stand in the shell where {@link create} leans its facets.
+   *
+   * @param params What differs from the reference pod.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCargoPodPart(params, REFERENCE);
+  }
 }

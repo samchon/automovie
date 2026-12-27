@@ -2,12 +2,15 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { FEEDING_BOTTLE_BUILD } from "../../../internal/container-geometry/FEEDING_BOTTLE_BUILD";
 import { FEEDING_BOTTLE_COLORS } from "../../../internal/container-geometry/FEEDING_BOTTLE_COLORS";
 import { FEEDING_BOTTLE_UNITS } from "../../../internal/container-geometry/FEEDING_BOTTLE_UNITS";
 import { createFeedingBottleArchetype } from "../../../internal/container-geometry/createFeedingBottleArchetype";
+import { declareFeedingBottlePart } from "../../../internal/container-parts/declareFeedingBottlePart";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** An infant's bottle with a teat. */
@@ -151,4 +154,43 @@ export namespace AutoMovieArchetypeFeedingBottle {
     mass: 0.22,
     teatMass: 0.012,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, matter and mass of a feeding bottle. Absent sizes are those of {@link REFERENCE}. */
+  export interface IPartParams {
+    /** Height with the teat, metres. */
+    readonly height?: PartMeasure;
+
+    /** Diameter of the barrel, metres. */
+    readonly diameter?: PartMeasure;
+
+    /** Length and diameter of the teat, metres. */
+    readonly teatLength?: PartMeasure;
+    readonly teatDiameter?: PartMeasure;
+
+    /** Mass of the teat, kilograms, which is part of the bottle's. */
+    readonly teatMass?: PartMeasure;
+
+    /** Matter of the barrel; plastic when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Mass of the bottle with what it holds, kilograms. Absent, the default bottle has the
+     * mass of {@link REFERENCE} and any other one is empty and weighs by its walls.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a feeding bottle standing on the origin, its teat up `+Y`.
+   *
+   * It has `rest`, `inside`, and the `grip` and `teat` of {@link Affordance}.
+   *
+   * @param params What differs from the default bottle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareFeedingBottlePart(params, REFERENCE);
+  }
 }

@@ -1,10 +1,14 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import type { IScenicContainerInputs } from "../../../internal/container-geometry/IScenicContainerInputs";
 import { SCENIC_BASKET_BUILDS } from "../../../internal/container-geometry/SCENIC_BASKET_BUILDS";
 import { SCENIC_BASKET_COLORS } from "../../../internal/container-geometry/SCENIC_BASKET_COLORS";
 import { createScenicBasketArchetype } from "../../../internal/container-geometry/createScenicBasketArchetype";
+import { declareScenicBasketPart } from "../../../internal/container-parts/declareScenicBasketPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
@@ -188,4 +192,48 @@ export namespace AutoMovieArchetypeScenicBasket {
     depth: 0.3,
     mass: 1,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /**
+   * Sizes of a round basket where the author of a {@link part} states none, metres and
+   * kilograms. The diameter lies between the width and the depth of {@link REFERENCE}.
+   */
+  export const PART_REFERENCE = { diameter: 0.4, height: 0.4, mass: 1 } as const;
+
+  /** Kind, piece, sizes and mass of a basket. */
+  export interface IPartParams {
+    /** The kind; a coil basket when absent. */
+    readonly kind?: Kind;
+
+    /** The piece of a coil basket, `whole` when absent. The sizes are those of the whole one. */
+    readonly piece?: Piece;
+
+    /** Outer diameter at the mouth, metres. */
+    readonly diameter?: PartMeasure;
+
+    /** Height of the whole basket with its lid, metres. */
+    readonly height?: PartMeasure;
+
+    /**
+     * Mass of the piece, kilograms. Absent, the basket of the default sizes has the mass of
+     * {@link PART_REFERENCE} and any other one weighs by its walls.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a round basket standing on the origin.
+   *
+   * Every basket has `rest`, `inside`, `mouth`, `edge`, `leftGrip` and `rightGrip`. A whole coil
+   * basket adds the control `lid`, which lifts its lid, with `top` and `lidGrip` on it. The
+   * `lid` alone has `rest`, `top`, `lidGrip` and `seat`, which comes to the `edge` of the `open`
+   * basket.
+   *
+   * @param params What differs from the default basket.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareScenicBasketPart(params, PART_REFERENCE);
+  }
 }

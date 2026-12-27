@@ -2,12 +2,16 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { BOX_BUILD } from "../../../internal/container-geometry/BOX_BUILD";
 import { BOX_COLORS } from "../../../internal/container-geometry/BOX_COLORS";
 import { BOX_UNITS } from "../../../internal/container-geometry/BOX_UNITS";
 import { createBoxArchetype } from "../../../internal/container-geometry/createBoxArchetype";
+import { declareBoxPart } from "../../../internal/container-parts/declareBoxPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A cardboard carton carried by its sides. */
@@ -194,4 +198,54 @@ export namespace AutoMovieArchetypeBox {
     depth: 0.36,
     mass: 0.6,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, handles and mass of a carton. Absent sizes are those of {@link REFERENCE}. */
+  export interface IPartParams {
+    /** Outside width along `X`, metres. */
+    readonly width?: PartMeasure;
+
+    /** Outside height with the shut flaps, metres. */
+    readonly height?: PartMeasure;
+
+    /** Outside depth along `Z`, metres. */
+    readonly depth?: PartMeasure;
+
+    /** Thickness of the board, metres; that of {@link BUILD} when absent. */
+    readonly board?: PartMeasure;
+
+    /** How far the side flaps reach over the top, metres; half the depth when absent. */
+    readonly minorReach?: PartMeasure;
+
+    /** Mounts the bar of {@link BUILD} on each side that has no handle of its own. */
+    readonly sideHandles?: boolean;
+
+    /**
+     * Another handle on that side. Its port `base` comes to the middle of the wall, `+Y`
+     * outward and `+X` along the depth, and it has the site `grip`.
+     */
+    readonly leftHandle?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly rightHandle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass of the empty carton, kilograms. Absent, the default carton has the mass of
+     * {@link REFERENCE} and any other one weighs by its board.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare an empty carton standing on the origin, its flaps shut.
+   *
+   * The controls `frontFlap`, `backFlap`, `leftFlap` and `rightFlap` fold the flaps out from 0
+   * to 180 degrees. It has `rest`, `inside`, `mouth` and the contacts of {@link Affordance}.
+   * Without a handle a side is held at its wall.
+   *
+   * @param params What differs from the reference carton.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBoxPart(params, REFERENCE);
+  }
 }

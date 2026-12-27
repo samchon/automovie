@@ -10,10 +10,7 @@ const height = 11 * AutoMovieArchetypeUnits.INCH;
 const mass = 3.2 * AutoMovieArchetypeUnits.POUND;
 
 /** Only the crate has documented dimensions and tare for a complete article. */
-export const SCENIC_CONTAINER_BANDS: Readonly<
-  Record<IScenicContainerInputs.Kind,
-    Readonly<Partial<Record<IScenicContainerInputs.Dimension, IAutoMovieModelValue>>>>
-> = {
+export const SCENIC_CONTAINER_BANDS = {
   coilBasket: {},
   woodenFishBasket: {},
   plankCoffer: {},
@@ -40,4 +37,7 @@ export const SCENIC_CONTAINER_BANDS: Readonly<
     ),
   },
   cargoPod: {},
-};
+} satisfies Readonly<
+  Record<IScenicContainerInputs.Kind,
+    Readonly<Partial<Record<IScenicContainerInputs.Dimension, IAutoMovieModelValue>>>>
+>;

@@ -1,9 +1,15 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 
 import type { IScenicContainerInputs } from "../../../internal/container-geometry/IScenicContainerInputs";
 import { PLANK_COFFER_BUILD } from "../../../internal/container-geometry/PLANK_COFFER_BUILD";
 import { PLANK_COFFER_COLORS } from "../../../internal/container-geometry/PLANK_COFFER_COLORS";
 import { createPlankCofferArchetype } from "../../../internal/container-geometry/createPlankCofferArchetype";
+import { declarePlankCofferPart } from "../../../internal/container-parts/declarePlankCofferPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
@@ -110,10 +116,52 @@ export namespace AutoMovieArchetypePlankCoffer {
    * 0.4 by 0.3 m exterior and 1 kg mass. Pass all four dimensions explicitly to
    * `create`; they remain required inputs, not defaults.
    */
-  export const REFERENCE: Readonly<Pick<IParams, Dimension>> = {
+  export const REFERENCE: Readonly<Record<Dimension, number>> = {
     width: 0.5,
     height: 0.4,
     depth: 0.3,
     mass: 1,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Sizes, lid and mass of a coffer. Absent sizes are those of {@link REFERENCE}. */
+  export interface IPartParams {
+    /** Width of the lid along `X`, metres. */
+    readonly width?: PartMeasure;
+
+    /** Height with the lid, metres. */
+    readonly height?: PartMeasure;
+
+    /** Depth of the lid along `Z`, metres. */
+    readonly depth?: PartMeasure;
+
+    /** How far the lid opens, degrees; that of {@link BUILD} when absent. */
+    readonly opening?: PartMeasure;
+
+    /**
+     * Another lid. Its port `base` comes to the middle of the hinge line, its axes as those of
+     * the shut coffer, and it has the sites `grip` and `top`.
+     */
+    readonly lid?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * Mass, kilograms. Absent, the default coffer has the mass of {@link REFERENCE} and any
+     * other one weighs by its boards.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a plank coffer standing on the origin, its front toward `+Z`.
+   *
+   * The control `lid` raises the lid from shut at 0. It has `rest`, `inside` and `mouth`, and on
+   * the lid `top` and `lidGrip`.
+   *
+   * @param params What differs from the reference coffer.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePlankCofferPart(params, REFERENCE);
+  }
 }

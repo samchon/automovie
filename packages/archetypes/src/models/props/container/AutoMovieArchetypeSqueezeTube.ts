@@ -4,9 +4,11 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { declareSqueezeTubePart } from "../../../internal/container-parts/declareSqueezeTubePart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { GROOMING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_MODELS";
 import { GROOMING_PROP_DRAW_TUBE_LENGTHS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_TUBE_LENGTHS";
@@ -15,6 +17,7 @@ import type { GroomingPropDrawDimension } from "../../../internal/handheld-acces
 import type { GroomingPropDrawFigures } from "../../../internal/handheld-accessories/GroomingPropDrawFigures";
 import { SQUEEZE_TUBE_COLORS } from "../../../internal/handheld-accessories/SQUEEZE_TUBE_COLORS";
 import { createSqueezeTubeArchetype } from "../../../internal/handheld-accessories/createSqueezeTubeArchetype";
+import type { IObjectPart } from "../../../internal/object-parts/IObjectPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -122,4 +125,47 @@ export namespace AutoMovieArchetypeSqueezeTube {
     capDiameter: 0.012,
     capTravel: 720,
   };
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Model, sizes and mass of a filled tube. */
+  export interface IPartParams {
+    /** Alltub's tube, which gives the diameter; that of 25 mm when absent. A `specimen` states its own sizes. */
+    readonly model?: keyof typeof GROOMING_PROP_DRAW_MODELS.tube | "specimen";
+
+    /** Diameter of the barrel, metres. */
+    readonly width?: PartMeasure;
+
+    /** Length with the cap, metres; the middle of the model's {@link LENGTHS} when absent. */
+    readonly length?: PartMeasure;
+
+    /** Length and diameter of the cap, metres. */
+    readonly capLength?: PartMeasure;
+    readonly capDiameter?: PartMeasure;
+
+    /** How far the cap turns until it is off, degrees. */
+    readonly capTravel?: PartMeasure;
+
+    /** Matter of the barrel; a plastic laminate when absent. */
+    readonly matter?: IObjectPart.Matter;
+
+    /**
+     * Mass of the filled tube, kilograms. Absent, the default tube has the mass of
+     * {@link REFERENCE} and any other one weighs by its volume.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a filled tube that lies along `+Z` with its base end at the origin.
+   *
+   * The control `cap` turns the cap about the nozzle. `grip` is the barrel, `capGrip` the cap
+   * and `face` the end of the nozzle, which stands still.
+   *
+   * @param params What differs from the default tube.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSqueezeTubePart(params, { REFERENCE, MODELS, LENGTHS });
+  }
 }

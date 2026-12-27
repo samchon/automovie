@@ -2,8 +2,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareZipperPouchPart } from "../../../internal/container-parts/declareZipperPouchPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { ZIPPER_POUCH_COLORS } from "../../../internal/handheld-accessories/ZIPPER_POUCH_COLORS";
 import { createZipperPouchArchetype } from "../../../internal/handheld-accessories/createZipperPouchArchetype";
@@ -122,5 +124,28 @@ export namespace AutoMovieArchetypeZipperPouch {
 
     /** What was measured of the side panels' cloth; absent, they are stiff. */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+  }
+
+  /** Sizes and mass of a pouch, metres and degrees. Absent sizes are those of the cited pouch. */
+  export interface IPartParams extends Readonly<Partial<Omit<ISize, "mass">>> {
+    /**
+     * Mass of the empty pouch, kilograms. Absent, the cited pouch has its own mass and any
+     * other one weighs by its cloth.
+     */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a pouch standing on the origin with its mouth along `X`.
+   *
+   * The control `zipper` draws the tab along `+X`, and four pairs of lips, `frontLip1` and
+   * `backLip1` to `frontLip4` and `backLip4`, part behind it. The tab is pinched at `thumb` and
+   * `index` while the other hand holds the mouth at `brace`. It has `rest`, `inside` and
+   * `mouth`.
+   *
+   * @param params What differs from the cited pouch.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareZipperPouchPart(params);
   }
 }
