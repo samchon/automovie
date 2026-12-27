@@ -50,7 +50,7 @@ export function measureStaging(
     const inputHash: string = digest(staged);
     const prepare = (staging: IAutoMovieStaging): IPrepared => {
       const compiled = compiler.staging.compile({ staging });
-      const findings: readonly unknown[] = compiled.success ? [] : compiled.errors;
+      const findings: readonly unknown[] = [...(compiled.success ? [] : compiled.errors), ...(compiled.warnings ?? [])];
       if (compiled.value === null) return { played: null, findings };
       const { motion, report } = compiled.value;
       const reader = source.kinematics.AutoMovieKinematicsMotionPlaying.prepare({ motion });
@@ -64,22 +64,31 @@ export function measureStaging(
     const warm: measure.IMeasured<IPrepared> = measure(() => prepare(staged.staging));
     const { played, findings } = warm.value;
     if (played === null || cold.value.played === null)
-      return { outcome: "refused", inputHash, errors: findings };
+      return {
+        outcome: "refused", inputHash,
+        errors: [...cold.value.findings, ...findings],
+        cold: cold.value.findings, repeat: findings,
+      };
     const { motion, read } = played;
     assert.equal(motion.digest, cold.value.played.motion.digest);
+    assert.deepEqual(cold.value.findings, findings);
     const { end }: IAutoMovieStagedMotion["interval"] = motion.interval;
     const sample: measureFrames.IFrameTiming = measureFrames(read, playbackTimes(end, FPS));
     const verify: measure.IMeasured<string> = measure((): string => hashOf(played, seed));
     const { edited } = staged;
     const edit: measure.IMeasured<IPrepared> | null = edited === undefined ? null : measure(() => prepare(edited));
     const revert: measure.IMeasured<IPrepared> | null = edit && measure(() => prepare(staged.staging));
-    if (revert !== null) assert.equal(revert.value.played?.motion.digest, motion.digest);
+    if (revert !== null) {
+      assert.equal(revert.value.played?.motion.digest, motion.digest);
+      assert.deepEqual(revert.value.findings, findings);
+    }
     const editHash: string | null = edit && (edit.value.played === null ? digest(edit.value.findings) : hashOf(edit.value.played, seed));
     openBytes = keptBytes() - before;
     return {
       outcome: "measured",
       inputHash,
       outputHash: verify.value,
+      findingsHash: digest([cold.value.findings, findings, edit?.value.findings, revert?.value.findings]),
       fps: FPS,
       duration: end,
       subjects: motion.bodies.length,
