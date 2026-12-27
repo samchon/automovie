@@ -110,7 +110,8 @@ function onSchedule(predicate: AutoMovieResolvedNumbers<IAutoMovieStagingPredica
     case "any":
     case "all":
       return predicate.of.every(onSchedule);
-    default:
+    case "taken":
+    case "within":
       return false;
   }
 }
