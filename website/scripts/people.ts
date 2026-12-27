@@ -15,6 +15,7 @@ import path from "node:path";
 
 import type { IPerson } from "../src/people/IPerson";
 import { preparePerson } from "../src/people/preparePerson";
+import { requireAdult } from "../src/people/requireAdult";
 import { bake } from "./bake";
 
 /** Whom the page offers, in its order, from the example cast of the Human package. */
@@ -59,10 +60,12 @@ async function build({ id, name, massKg, parameters }: IPerformer): Promise<void
     throw new Error(`${name} needs an age, a sex and a height`);
   fs.rmSync(entryOf(id), { force: true });
   fs.rmSync(path.join(FOLDER, `${id}.bin`), { force: true });
-  const { value, errors } = preparePerson({ id, massKg, sex, parameters });
+  requireAdult(ageYears, name);
+  const { value, errors, failed } = preparePerson({ id, massKg, sex, parameters });
   for (const { path: at, reason } of errors) console.error(`  ${id}: ${at}: ${reason}`);
   const took: string = `${((Date.now() - started) / 1000).toFixed(1)} s`;
   if (value === null) {
+    console.error(`${id} failed at ${failed.stage}`, JSON.stringify(failed.measurement ?? null));
     console.log(`${id}: left out after ${took}`);
     return;
   }

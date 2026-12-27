@@ -13,3 +13,11 @@ test("a browser reads the value that the build wrote, with its maps and buffers"
   const bytes = await bakedFile.write(value);
   assert.deepEqual(await bakedFile.read(new Blob([new Uint8Array(bytes)])), value);
 });
+
+test("an abandoned motion does not return a decoded view", async () => {
+  const bytes = await bakedFile.write({ id: "move" });
+  const controller = new AbortController();
+  const reading = bakedFile.read(new Blob([new Uint8Array(bytes)]), controller.signal);
+  controller.abort();
+  await assert.rejects(reading, { name: "AbortError" });
+});

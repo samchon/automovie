@@ -4,6 +4,7 @@ import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
   IAutoMovieDressing,
   IAutoMovieErrorBase,
+  IAutoMovieGarmentMeasurements,
   IAutoMovieGeneratorInputs,
   IAutoMovieHumanParameters,
   IAutoMovieHumanUnderwear,
@@ -47,7 +48,13 @@ export function preparePerson({ id, massKg, sex, parameters }: {
   readonly massKg: number;
   readonly sex: "female" | "male";
   readonly parameters: IAutoMovieHumanParameters;
-}): { readonly value: IAutoMovieModel | null; readonly errors: readonly IAutoMovieErrorBase[] } {
+}): { readonly errors: readonly IAutoMovieErrorBase[] } & (
+  | { readonly value: IAutoMovieModel; readonly failed?: never }
+  | { readonly value: null; readonly failed: {
+    readonly stage: "skin" | "garmentMeasurements" | "scene" | "appearance";
+    readonly measurement?: IAutoMovieGarmentMeasurements;
+  } }
+) {
   const errors: IAutoMovieErrorBase[] = [];
   function take<T, F>(result: IAutoMovieResult<T, IAutoMovieErrorBase, F>): T | null {
     if (result.warnings) errors.push(...result.warnings);
@@ -62,12 +69,12 @@ export function preparePerson({ id, massKg, sex, parameters }: {
       human: { type: "human", id, massKg, parameters },
     };
     take(compiler.replace([skin]));
-    if (errors.some(({ severity }) => severity === "error")) return { value: null, errors };
+    if (errors.some(({ severity }) => severity === "error")) return { value: null, errors, failed: { stage: "skin" } };
     const wearer: IAutoMovieDressing["wearer"] = { type: "reference", target: "skin", id };
     const taken = take(compiler.model.product(
       { type: "dressing", id: "measured", wearer, layers: [] }, { type: "garmentMeasurements" },
     ));
-    if (taken === null) return { value: null, errors };
+    if (taken === null) return { value: null, errors, failed: { stage: "garmentMeasurements" } };
     const dressing: IAutoMovieDressing = {
       type: "dressing", id: "underwear", wearer,
       ...AutoMovieArchetypeUnderwear.draft(undefined, {
@@ -79,8 +86,9 @@ export function preparePerson({ id, massKg, sex, parameters }: {
       }, UNDERWEAR[sex]),
     };
     const dressed = take(compiler.model.product(dressing, { type: "scene" }));
-    const appearance = dressed && take(compiler.model.product(skin, { type: "appearance", size: IMAGE }));
-    if (dressed === null || appearance === null) return { value: null, errors };
+    if (dressed === null) return { value: null, errors, failed: { stage: "scene", measurement: taken } };
+    const appearance = take(compiler.model.product(skin, { type: "appearance", size: IMAGE }));
+    if (appearance === null) return { value: null, errors, failed: { stage: "appearance", measurement: taken } };
     // A dressing includes the entire rigged wearer. Only the declared cloth
     // belongs beside the appearance, which supplies its own body and materials.
     const cloth = dressing.layers.map(({ id: layer }) => {
