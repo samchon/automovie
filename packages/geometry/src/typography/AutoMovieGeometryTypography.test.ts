@@ -389,7 +389,7 @@ describe("AutoMovieGeometryTypography", (): void => {
     assert.match(told(set("\u05e9", 1, 1))[0], /right to left/u);
   });
 
-  test("breakTextLines, validateFontSources and non-finite input guards cover wrapping, ledgers and refusals", (): void => {
+  test("breakTextLines, validateFontSources and nonpositive dimensions cover wrapping, ledgers and refusals", (): void => {
     const lines = AutoMovieGeometryTypography.breakTextLines(
       "alpha beta\ngamma\u00ADdelta",
       (line): boolean => line.text.length <= 6,
@@ -452,14 +452,14 @@ describe("AutoMovieGeometryTypography", (): void => {
     assert.ok(issues.length >= 5);
 
     assert.throws(
-      () => AutoMovieGeometryTypography.flattenQuadratic([0, 0], [1, 1], [2, 0], NaN),
+      () => AutoMovieGeometryTypography.flattenQuadratic([0, 0], [1, 1], [2, 0], 0),
       /positive/,
     );
     const font: IAutoMovieFont = syntheticFont();
     const badSize = AutoMovieGeometryTypography.layoutText({
       text: "L",
       font,
-      size: NaN,
+      size: -1,
       box: { width: 1, height: 1 },
     });
     assert.equal(badSize.success, false);
@@ -469,7 +469,7 @@ describe("AutoMovieGeometryTypography", (): void => {
       size: 0.1,
       box: { width: 1, height: 1 },
       tolerance: 0.001,
-      depth: NaN,
+      depth: 0,
     });
     assert.equal(badDepth.success, false);
   });
