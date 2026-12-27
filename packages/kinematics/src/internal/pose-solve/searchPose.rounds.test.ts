@@ -32,10 +32,18 @@ test.each([
   ["squat", stageSquat, 134, 171],
   ["held seat", seat, 92, 117],
 ] as const)("counts all pose solves and search rounds of a %s", (_, stage, calls, rounds): void => {
-  const events = { "solve-in": 0, "solve-out": 0, "check-in": 0, "check-out": 0 };
+  const events = {
+    "solve-in": 0, "solve-out": 0, "check-in": 0, "check-out": 0,
+    "solve-context": 0, "solved-context": 0, "checked-context": 0, "rate-links": 0, rounds: 0,
+  };
   const { attempts, solves, failed, calls: services, checked, at, findings, motion } = playSupport(stage(), (kind, value) => {
     ++events[kind];
     assert.ok(value && typeof value === "object" && "unit" in value && typeof value.unit === "string");
+    if (kind === "solve-context") assert.ok("statements" in value && Array.isArray(value.statements));
+    if (kind === "solved-context") assert.ok("limits" in value && "stopped" in value && "eased" in value && "yields" in value);
+    if (kind === "rate-links") assert.ok("freeRates" in value && "rateTies" in value);
+    if (kind === "checked-context") assert.ok("untested" in value && "spans" in value && "violations" in value);
+    if (kind === "rounds") assert.ok("rounds" in value);
     if (kind === "check-out" && "success" in value && value.success) {
       assert.ok("score" in value && Array.isArray(value.score));
       assert.ok("momentum" in value && Array.isArray(value.momentum));
@@ -48,6 +56,8 @@ test.each([
   assert.deepEqual(events, {
     "solve-in": attempts.length, "solve-out": attempts.length,
     "check-in": services.checkBase, "check-out": services.checkBase,
+    "solve-context": attempts.length, "solved-context": attempts.length,
+    "checked-context": services.checkBase, "rate-links": attempts.length, rounds: 1,
   }, detail);
   assert.ok(services.checkBase > 0 && services.orderSolve > 0 && services.joinPoses > 0, detail);
   assert.deepEqual(failed, [], detail);

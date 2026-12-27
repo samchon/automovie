@@ -35,7 +35,11 @@ import { supportRig } from "./supportRig";
 /** Play the fixed seconds, keeping the movement to write shorter horizons without cancelling any statement. */
 export function playSupport(
   props: playSupport.IProps,
-  trace?: (kind: "check-in" | "check-out" | "solve-in" | "solve-out", value: unknown) => void,
+  trace?: (
+    kind: "check-in" | "check-out" | "solve-in" | "solve-out" |
+      "solve-context" | "solved-context" | "rate-links" | "checked-context" | "rounds",
+    value: unknown,
+  ) => void,
 ): playSupport.IResult {
   const { start = 2, end = 6, rig = {}, extra = [], statements, entry } = props;
   const times = new Set([start, end, ...props.times]);
@@ -71,12 +75,29 @@ export function playSupport(
         const { second, side, part, near, guess, rounds, rates, masses, reach, solids } = asked;
         const { former, kept, costs, habits } = asked;
         trace("solve-in", { unit, second, side, part, near, guess, former, kept, costs, habits, rounds, rates, masses, reach, solids });
+        trace("solve-context", {
+          unit,
+          statements: Array.from(part.statements, (statement) => ({
+            statement, address: asked.staging.statements[statement]!.address,
+          })),
+        });
       }
       const solved = timed.passes.solvePose(unit, asked);
       trace?.("solve-out", {
         unit, success: solved.success, errors: solved.success ? [] : solved.errors,
         rounds: solved.value?.rounds ?? null, answers: solved.value?.answers ?? null, pose: solved.value?.pose ?? null,
       });
+      if (trace) {
+        const { second, side } = asked;
+        const { value } = solved;
+        trace("solved-context", {
+          unit, second, side, limits: value?.limits ?? null, stopped: value?.stopped ?? null,
+          eased: value?.eased ?? null, yields: value?.yields ?? null,
+        });
+        trace("rate-links", {
+          unit, second, side, freeRates: value?.freeRates ?? null, rateTies: value?.rateTies ?? null,
+        });
+      }
       if (solved.value !== null) solves.push({ unit, solved: solved.value });
       if (!solved.success || solved.value === null) failed.push(unit);
       return solved;
@@ -96,6 +117,9 @@ export function playSupport(
           score: value && scoreMovement(request.staging, value),
           momentum: value && scoreMovement(request.staging, value, isUnborne),
           clearance: value && scoreMovement(request.staging, value, (miss) => isTooNear(request.staging, miss)),
+        });
+        trace("checked-context", {
+          unit, untested: value?.untested ?? null, spans: value?.spans ?? null, violations: value?.violations ?? null,
         });
       }
       return result;
@@ -117,6 +141,7 @@ export function playSupport(
     durations: [], limits: new Map(), wanted: [], counts: new Map(),
   }, null);
   assert.equal(played.type, "played");
+  trace?.("rounds", { unit: timed.staging.staging.id, rounds: played.rounds });
   const read = (horizon: number): playSupport.IRead => {
     const written = Writing.write(played.timed, played.movement, { name: "bear", loose: [], end: horizon });
     if (!written.success) findings.push(...written.errors);
