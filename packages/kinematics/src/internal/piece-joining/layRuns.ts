@@ -10,7 +10,7 @@ import { chainParted } from "./chainParted";
 import { cutParted } from "./cutParted";
 import { cutPieces } from "./cutPieces";
 import { groupPieces } from "./groupPieces";
-import { type IOverlay, byPriority, indexOverlays } from "./indexOverlays";
+import { indexOverlays } from "./indexOverlays";
 
 /**
  * Put what moved by itself into the movement that is played.
@@ -61,15 +61,15 @@ export function layRuns(
     const { start, end }: IAutoMovieMotionInterval = one.interval;
     const own = find.get(one.body)?.(one.interval) ?? [];
     if (own.length === 0) return [one];
-    if (start === end) return [own.sort(byPriority).reduce((below, item) => cover(below, item.piece), one)];
+    if (start === end) return [own.sort(indexOverlays.byPriority).reduce((below, item) => cover(below, item.piece), one)];
     const borders = secondsWithin(one.interval, own.flatMap(({ start, end }) => [start, end]));
     let next = 0;
-    let active: IOverlay[] = [];
+    let active: indexOverlays.IOverlay[] = [];
     return borders.slice(1).map((to, index) => {
       const interval = { start: borders[index]!, end: to };
       while (next < own.length && own[next]!.start <= interval.start) active.push(own[next++]!);
       active = active.filter((item) => item.end >= to);
-      return active.sort(byPriority).reduce(
+      return active.sort(indexOverlays.byPriority).reduce(
         (below, item) => cover(below, cutPieces(item.piece, interval)), cutPieces(one, interval),
       );
     });

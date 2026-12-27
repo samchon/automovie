@@ -9,7 +9,7 @@ import type {
 import type { AutoMovieKinematicsMotionFolding } from "../../services/AutoMovieKinematicsMotionFolding";
 import { standCurve } from "../curve-writing/standCurve";
 import { groupPieces } from "../piece-joining/groupPieces";
-import { byPriority, indexOverlays } from "../piece-joining/indexOverlays";
+import { indexOverlays } from "../piece-joining/indexOverlays";
 import { correctCurve } from "./correctCurve";
 import { foldCurve } from "./foldCurve";
 import { meetsCorrection } from "./meetsCorrection";
@@ -50,7 +50,7 @@ export function foldMotion({
   return {
     success: true,
     value: pieces.map((one: IAutoMovieResolvedPieces) =>
-      foldBody(one, byBody.get(one.body)?.(one.interval).sort(byPriority).map(({ piece }) => piece) ?? [], read(one.body), last, replay),
+      foldBody(one, byBody.get(one.body)?.(one.interval).sort(indexOverlays.byPriority).map(({ piece }) => piece) ?? [], read(one.body), last, replay),
     ),
   };
 }
@@ -202,13 +202,13 @@ function findFault(
     cursor.set(correction.body, index + 1);
     const { start, end } = correction.interval;
     const own = byBody.get(correction.body)!(correction.interval);
-    for (const { priority, piece: other } of own.sort(byPriority)) {
+    for (const { priority, piece: other } of own.sort(indexOverlays.byPriority)) {
       if (priority <= index) continue;
       if (meetsCorrection(other, correction))
         return `Two corrections of body ${correction.body} change one number at one time, from ${start} to ${end} s and from ${other.interval.start} to ${other.interval.end} s.`;
     }
     if (correction.place === null && correction.attitude === null) continue;
-    for (const { piece } of moved!.get(correction.body)?.(correction.interval).sort(byPriority) ?? []) {
+    for (const { piece } of moved!.get(correction.body)?.(correction.interval).sort(indexOverlays.byPriority) ?? []) {
       if (overlap(piece, correction) === null) continue;
       if (piece.holder !== correction.holder)
         return `The correction of body ${correction.body} from ${start} to ${end} s states its root in another frame than the movement.`;

@@ -111,11 +111,13 @@ describe("A site that fits at several turns", (): void => {
             ...timed.passes,
             prepareSurfaces(stage) {
               const surfaced = timed.passes.prepareSurfaces(stage);
-              // Each place supplies the statement list of one measurement.
-              return { ...surfaced, get statements() {
-                ++requests;
-                return surfaced.statements;
-              } };
+              // Each candidate copies the prepared staging into one measurement.
+              return new Proxy(surfaced, {
+                get(target, key, receiver) {
+                  if (key === "statements") ++requests;
+                  return Reflect.get(target, key, receiver);
+                },
+              });
             },
           },
         };
