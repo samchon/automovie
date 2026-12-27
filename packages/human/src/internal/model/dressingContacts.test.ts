@@ -110,6 +110,25 @@ const pair = layers.slice(0, 2).map((source) => ({
   ...source, clearance: 1 / 128, fabric: { ...source.fabric, thickness: 2 / 1024 },
 }));
 
+test("one and two layers keep the same skin gaps when the outer cloth is added or removed", (): void => {
+  for (const count of [1, 2, 1]) {
+    const clothes = layers.slice(0, count);
+    const placed = placeDressingLayers(skin, clothes, clothes.map(() => cut), {});
+    assert.ok(placed.success);
+    const fit = bindDressingFit(skin, clothes, placed.value, undefined, undefined, undefined, AutoMoviePhysicsGarment);
+    assert.ok(fit.success);
+    const draw = clothes.map(() => new Float32Array(9));
+    const result = fit.value.update(skin.positions, draw, true);
+    assert.ok(result.success, JSON.stringify(result.findings));
+    assert.deepEqual(result.contacts!.map(({ inner, outer }) => [inner, outer]), count === 1
+      ? [[null, "shirt"]]
+      : [[null, "shirt"], [null, "jacket"], ["shirt", "jacket"]]);
+    for (const [i, gap] of (count === 1 ? [0.009] : [0.009, 0.019, 0.008]).entries())
+      assert.ok(Math.abs(result.contacts![i]!.gap - gap) < 1e-6);
+    assert.deepEqual(fit.value.update(skin.positions, draw, true), result);
+  }
+});
+
 test("a reduced support keeps its extra distance outside each local half thickness", (): void => {
   checkReducedSupport(false);
 });

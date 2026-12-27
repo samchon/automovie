@@ -2,7 +2,7 @@ import type { IAutoMovieGarmentStretchFit, IAutoMovieHumanPreparedSkin } from "@
 import { AutoMovieRenderPreparedModel } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { it } from "vitest";
+import { afterAll, it } from "vitest";
 
 import { registerHumanSkinFrames } from "../../../internal/skin-rig/registerHumanSkinFrames";
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
@@ -16,8 +16,11 @@ import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
 import { mountHumanDressingFit } from "./mountHumanDressingFit";
 import { prepareHumanUnderwearMount } from "./prepareHumanUnderwearMount";
 
+// The survey and its fin are immutable. Each mount owns its own instance.
+let fin: IAutoMovieHumanPreparedSkin | undefined;
+afterAll((): void => { fin = undefined; });
 function withFin(): IAutoMovieHumanPreparedSkin {
-  return AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
+  return fin ??= AutoMovieHumanPreparedSkin.prepare(createHumanTubeConstruction(1, {
     contact: false,
     branches: [{
       id: "fin", anchor: "chest",

@@ -2,8 +2,62 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
+import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
+import { useHumanTestSharedStore } from "../../../internal/test/skin-rig/useHumanTestSharedStore";
 import { fitHumanUnderwear } from "./fitHumanUnderwear";
+
+useHumanTestSharedStore();
+
+test("a sports set is fitted on an adult without a fault and covers its wearer at rest", (): void => {
+  const prepared: string[] = [];
+  const skin = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
+    observe({ name, type }): void {
+      if ((type === "execute" || type === "reuse") &&
+        (name === "human.test.masterSurface" || name === "human.test.masterSkin")) prepared.push(name);
+    },
+  });
+  assert.deepEqual(prepared, ["human.test.masterSurface", "human.test.masterSkin"]);
+  const work: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe({ name, type }): void {
+      if (type === "execute" || type === "reuse") work.push(name);
+    },
+  });
+  try {
+    const fit = fitHumanUnderwear(skin, { top: "bra", bottom: "boxerBriefs", color: "#124155" }, compiler);
+    assert.ok(fit.success, fit.success ? "" : fit.errors.map(({ reason }) => reason).join("\n"));
+    const { layers, update } = fit.value;
+    assert.deepEqual(layers.map(({ name }) => name), ["boxerBriefs", "bra"]);
+    assert.equal(work.filter((name) => name === "human.layers").length, 1);
+    assert.equal(work.filter((name) => name === "garment.cut").length, 2);
+    const draw = layers.map(({ positions }) => new Float32Array(positions.length));
+    const instance = skin.instantiate();
+    try {
+      // At rest each separate surface lies as its part is stated.
+      const separate = new Set((skin.model.rig?.rig.links ?? []).flatMap(({ solids }) => solids.flatMap(({ kind, id }) => kind === "mesh" ? [id] : [])));
+      const report = update(
+        instance.positions(), draw, false,
+        new Map(skin.model.parts.flatMap(({ id, geometry }) => separate.has(id) && geometry.type === "mesh" ? [[id, geometry.mesh.positions]] : [])),
+      );
+      assert.deepEqual([report.findings ?? [], report.regions.filter(({ success }) => !success)], [[], []]);
+      assert.ok(report.success);
+      for (const [i, layer] of layers.entries()) assert.deepEqual(draw[i], Float32Array.from(layer.positions));
+      assert.deepEqual(report.regions.map(({ name }) => name).sort(), ["chest", "pelvis"]);
+      for (const region of report.regions) {
+        assert.ok(region.required > 0, region.name);
+        assert.equal(region.reason, null);
+        assert.equal(region.uncovered, 0);
+        assert.equal(region.unresolved, 0);
+      }
+    } finally {
+      instance.dispose();
+    }
+  } finally {
+    compiler.close();
+  }
+}, 300_000);
 
 test("an unmeasurable waist starts no placement in the supplied session", (): void => {
   const work: string[] = [];

@@ -2,11 +2,13 @@
  * Read how far the nearest cloth lies from the middle of a triangle of skin, straight out of it.
  *
  * @param face Corners of the triangle, metres.
- * @param cloths Corners of the triangles of the cloth, metres.
+ * @param layers Eligible garments in dressing order. Each triangle keeps its original
+ *   ordinal even when the hierarchy visits triangles in a different order.
  * @returns Metres, negative inside of the skin, or `null` where no cloth lies over the middle.
  */
 export function readGarmentGap(
-  face: readonly number[], cloths: Iterable<readonly number[]>,
+  face: readonly number[],
+  layers: readonly Iterable<{ readonly cloth: readonly number[]; readonly ordinal: number }>[],
 ): { readonly at: readonly [number, number, number]; readonly gap: number | null } {
   const [[a, b, c], [d, e, f]]: number[][] = [side(face, 3), side(face, 6)] as [number[], number[]];
   const way: number[] = [b! * f! - c! * e!, c! * d! - a! * f!, a! * e! - b! * d!];
@@ -14,20 +16,28 @@ export function readGarmentGap(
   const [x, y, z]: number[] = way.map((value) => value / long);
   const at: [number, number, number] = [mean(face, 0), mean(face, 1), mean(face, 2)];
   let gap: number | null = null;
-  for (const cloth of cloths) {
-    const [[ux, uy, uz], [vx, vy, vz]]: number[][] = [side(cloth, 3), side(cloth, 6)] as [number[], number[]];
-    // The way out meets the plane of the cloth inside of its triangle.
-    const [px, py, pz]: number[] = [y! * vz! - z! * vy!, z! * vx! - x! * vz!, x! * vy! - y! * vx!];
-    const turn: number = ux! * px! + uy! * py! + uz! * pz!;
-    if (turn === 0) continue;
-    const [sx, sy, sz]: number[] = at.map((value, k) => value - cloth[k]!);
-    const u: number = (sx! * px! + sy! * py! + sz! * pz!) / turn;
-    if (u < 0 || u > 1) continue;
-    const [qx, qy, qz]: number[] = [sy! * uz! - sz! * uy!, sz! * ux! - sx! * uz!, sx! * uy! - sy! * ux!];
-    const v: number = (x! * qx! + y! * qy! + z! * qz!) / turn;
-    if (v < 0 || u + v > 1) continue;
-    const met: number = (vx! * qx! + vy! * qy! + vz! * qz!) / turn;
-    if (Math.abs(met) <= FAR && (gap === null || Math.abs(met) < Math.abs(gap))) gap = met;
+  for (const layer of layers) {
+    // The first face wins a tie within a layer. A later layer must lie closer.
+    let first: number = -1;
+    for (const { cloth, ordinal } of layer) {
+      const [[ux, uy, uz], [vx, vy, vz]]: number[][] = [side(cloth, 3), side(cloth, 6)] as [number[], number[]];
+      // The way out meets the plane of the cloth inside of its triangle.
+      const [px, py, pz]: number[] = [y! * vz! - z! * vy!, z! * vx! - x! * vz!, x! * vy! - y! * vx!];
+      const turn: number = ux! * px! + uy! * py! + uz! * pz!;
+      if (turn === 0) continue;
+      const [sx, sy, sz]: number[] = at.map((value, k) => value - cloth[k]!);
+      const u: number = (sx! * px! + sy! * py! + sz! * pz!) / turn;
+      if (u < 0 || u > 1) continue;
+      const [qx, qy, qz]: number[] = [sy! * uz! - sz! * uy!, sz! * ux! - sx! * uz!, sx! * uy! - sy! * ux!];
+      const v: number = (x! * qx! + y! * qy! + z! * qz!) / turn;
+      if (v < 0 || u + v > 1) continue;
+      const met: number = (vx! * qx! + vy! * qy! + vz! * qz!) / turn;
+      const away: number = Math.abs(met);
+      if (away <= FAR && (gap === null || away < Math.abs(gap) || (away === Math.abs(gap) && ordinal < first))) {
+        gap = met;
+        first = ordinal;
+      }
+    }
   }
   return { at, gap };
 }

@@ -34,6 +34,45 @@ const layer: IAutoMovieGarmentStretchFit.ILayer = {
   color: { r: 1, g: 0, b: 0, a: null, hex: "#ff0000" },
 };
 
+test("coverage prepares only a requested panel, once, and refits it on every draw", (): void => {
+  const reads: string[] = [];
+  const panel = (name: string): IAutoMovieGarmentStretchFit.ILayer => ({
+    ...layer, name,
+    get positions(): Float64Array {
+      reads.push(name);
+      return Float64Array.from(wearer.positions);
+    },
+  });
+  const layers = [panel("panel"), panel("spare")];
+  const draw = new Float32Array([0, 0, 0.25, 1, 0, 0.25, 0, 1, 0.25]);
+  const blank = prepareDressingCoverage(wearer, layers, { ...coverage, regions: [] });
+  const read = prepareDressingCoverage(wearer, layers, coverage);
+  assert.deepEqual(blank(wearer.positions, [draw, draw]).regions, []);
+  assert.equal(read(wearer.positions, []).regions[0]!.reason, "Incompatible draw buffers.");
+  assert.deepEqual(reads, []);
+  assert.ok(read(wearer.positions, [draw, draw]).success);
+  assert.equal(read(wearer.positions, [wearer.positions, draw]).regions[0]!.uncovered, 0.5);
+  assert.ok(read(wearer.positions, [draw, draw]).success);
+  assert.deepEqual(reads, ["panel"]);
+});
+
+test("an uncovered face reuses each drawn triangle and takes the first equally near cloth", (): void => {
+  for (const count of [32, 64]) for (const first of [-0.03125, 0.03125]) {
+    const indices: number[] = Array.from({ length: 3 * count }, (_, i) => i);
+    const positions = Float64Array.from({ length: 9 * count }, (_, i) =>
+      i % 3 < 2 ? wearer.positions[i % 9]! : i < 9 ? first : -first);
+    const read = prepareDressingCoverage(wearer, [{ ...layer, indices, positions }], coverage);
+    let reads: number = 0;
+    const buffer: number[] = Array.from(positions);
+    for (let i: number = 0; i < buffer.length; ++i)
+      Object.defineProperty(buffer, i, { get() { ++reads; return positions[i]; } });
+    const report = read(wearer.positions, [buffer]);
+    assert.equal(report.success, false);
+    assert.equal(report.regions[0]!.bare!.gap, first);
+    assert.equal(reads, 9 * count);
+  }
+});
+
 test("coverage uses the actual draw buffers, accepts closed standoff and never doubles area", (): void => {
   function read(depth: number, tip: number = depth): IAutoMovieGarmentStretchFit.IRegion {
     const draw: Float32Array = new Float32Array([0, 0, depth, 1, 0, depth, 0, 1, tip]);
@@ -116,7 +155,7 @@ function tube(radius: (steps: number) => number): { positions: number[]; indices
     for (let i: number = 0; i < COLUMNS; ++i) {
       const angle: number = 2 * Math.PI * i / COLUMNS;
       const wall: number = radius(Math.min(i, COLUMNS - i));
-      positions.push(wall * Math.cos(angle), 0.05 * row, wall * Math.sin(angle));
+      positions.push(wall * AutoMovieGeometryMath.cos(angle), 0.05 * row, wall * AutoMovieGeometryMath.sin(angle));
       if (row === 8) continue;
       const [a, b]: [number, number] = [row * COLUMNS + i, row * COLUMNS + (i + 1) % COLUMNS];
       indices.push(a, a + COLUMNS, b, b, a + COLUMNS, b + COLUMNS);
@@ -185,7 +224,7 @@ test("the coat of an animal on four legs is bounded by the joints that the anima
   }
   /** The wall of a tube of this radius and length, which has flat sides. */
   function wall(radius: number, length: number): number {
-    return 2 * COLUMNS * radius * Math.sin(Math.PI / COLUMNS) * length;
+    return 2 * COLUMNS * radius * AutoMovieGeometryMath.sin(Math.PI / COLUMNS) * length;
   }
   const { regions } = wear(-0.4, 0.4);
   for (const [i, area] of [wall(trunk, 0.88), 4 * wall(limb, 0.275)].entries()) {
@@ -204,7 +243,7 @@ test("the coat of an animal on four legs is bounded by the joints that the anima
 /** The convex outline of the grooved tube: a chord from one edge of the groove to the other. */
 function outline(steps: number): number {
   const step: number = 2 * Math.PI / COLUMNS;
-  return steps < 2 ? 0.1 * Math.cos(2 * step) / Math.cos(steps * step) : 0.1;
+  return steps < 2 ? 0.1 * AutoMovieGeometryMath.cos(2 * step) / AutoMovieGeometryMath.cos(steps * step) : 0.1;
 }
 
 test.each([0.012, 0.02])("cloth over a groove of %f m may stand off by the depth of the groove and no more", (depth: number): void => {

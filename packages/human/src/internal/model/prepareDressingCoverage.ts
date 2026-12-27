@@ -48,12 +48,8 @@ export function prepareDressingCoverage(
     entries: [],
   }));
   let ready: boolean = false;
-  // Hoist invariant garment triangle BVH topology once per layer so posed
-  // coverage evaluations only refit node bounds in O(N) instead of rebuilding.
-  const baseHierarchies: (IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined)[] =
-    layers.map((layer): IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined =>
-      buildBaseHierarchy(layer.positions, layer.indices),
-    );
+  // Keep the topology only for panels a valid coverage request reaches.
+  const baseHierarchies: (IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined)[] = [];
 
   /** Defer the neutral sweep until a valid draw asks for a covered region. */
   function prepareNeutral(): void {
@@ -141,7 +137,7 @@ export function prepareDressingCoverage(
       const buf = buffers[layer]!;
       let base: IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined = baseHierarchies[layer];
       if (base === undefined) {
-        base = buildBaseHierarchy(buf, triangles, true);
+        base = buildBaseHierarchy(layers[layer]!.positions, triangles) ?? buildBaseHierarchy(buf, triangles, true);
         if (base === undefined) return null;
         baseHierarchies[layer] = base;
       }
@@ -151,9 +147,9 @@ export function prepareDressingCoverage(
           base,
           ({ ordinal }): IClothFace => {
             const cloth: number[] = triangle(buf, triangles, ordinal);
-            // Detects nonfinite or float32-overflow coordinates in the garment draw buffer.
+            // A drawn coordinate can overflow on conversion to Float32.
             for (let k: number = 0; k < 9; ++k)
-              if (!Number.isFinite(cloth[k]!)) invalid = true;
+              if (Math.abs(cloth[k]!) === Infinity) invalid = true;
             const { low, high } = box(cloth);
             return {
               cloth,
@@ -310,10 +306,8 @@ export function prepareDressingCoverage(
     }
     /** Where the skin is uncovered, and the nearest of the cloths that should cover it. */
     function tellBare(face: readonly number[], eligible: readonly number[]): IAutoMovieGarmentStretchFit.IBare {
-      const { at: [x, y, z], gap } = readGarmentGap(face, eligible.flatMap((layer) => {
-        const { indices: corners } = layers[layer]!;
-        return Array.from({ length: corners.length / 3 }, (_, i) => triangle(buffers[layer]!, corners, 3 * i));
-      }));
+      // Every eligible panel was refitted before this face was judged.
+      const { at: [x, y, z], gap } = readGarmentGap(face, eligible.map((layer) => faces(prepared.get(layer)!)));
       return { at: { x, y, z }, gap };
     }
     const measured: IAutoMovieGarmentStretchFit.IRegion[] = regions.map(measure);
@@ -389,8 +383,9 @@ function buildBaseHierarchy(
     )
       return undefined;
     const cloth: number[] = triangle(positions, triangles, j);
+    // The fallback draw can have overflowed during conversion to Float32.
     for (let k: number = 0; k < 9; ++k)
-      if (!Number.isFinite(cloth[k]!)) return undefined;
+      if (Math.abs(cloth[k]!) === Infinity) return undefined;
     const { low, high } = box(cloth);
     if (low[0]! < minX) minX = low[0]!;
     if (low[1]! < minY) minY = low[1]!;
@@ -408,6 +403,16 @@ function buildBaseHierarchy(
   if (!allowCollapsed && maxX <= minX && maxY <= minY && maxZ <= minZ)
     return undefined;
   return AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(entries);
+}
+
+/** Visit each refitted triangle without reading the draw buffer a second time. */
+function* faces(root: IAutoMovieMeshQueryHierarchy<IClothFace>): Iterable<IClothFace> {
+  const pending = [root];
+  while (pending.length) {
+    const node = pending.pop()!;
+    if (node.type === "branch") pending.push(node.left, node.right);
+    else yield* node.triangles;
+  }
 }
 
 type Box = Pick<IClothFace, "low" | "high">;
