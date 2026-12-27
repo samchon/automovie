@@ -13,12 +13,13 @@ const station = (place: number, more: Partial<IHumanLimbForm.IStation> = {}): IH
 
 /** A trunk of three levels with a muscle at each side. */
 const FORM: IHumanLimbForm = {
-  stations: [station(0), station(1, { section: "waist" }), station(2, { section: "chest" })],
+  // A chest is squarer than an ellipse. On one the ribs would fall back so fast that no breast stood foremost at its side.
+  stations: [station(0), station(1, { section: "waist" }), station(2, { section: "chest", square: 0.25 })],
   swellings: { muscle: { place: 1, direction: 60, height: 0, above: 0.5, below: 0.5, width: 20, paired: true } },
   breast: { place: 2, half: 32, fold: 0.4, upper: 0.6 },
   reach: { from: -0.1, root: 0, to: 2.1, depth: 0.1 },
 };
-const MEASURES: IHumanLimbMeasures = { girths: [900, 672, 750], swellings: { muscle: 4 }, sections: { 1: [241, 177] }, breast: { width: 180, girth: 840 } };
+const MEASURES: IHumanLimbMeasures = { girths: [900, 672, 750], swellings: { muscle: 4 }, sections: { 1: [241, 177] }, breast: { width: 150, girth: 840 } };
 
 type Told = [measure: string, place: number, asked: number, drawn: number];
 
@@ -205,13 +206,12 @@ describe("the skin of a trunk", (): void => {
     assert.ok(skin.radius(2, 45) > skin.radius(2, 270) + 10);
   });
 
-  test("has the points of the breasts as far apart as they were asked for, on a section that is no circle", (): void => {
-    for (const width of [160, 180, 210]) {
+  test("has the foremost points of the breasts as far apart as they were asked for", (): void => {
+    for (const width of [130, 150, 170]) {
       const { skin, told } = fit({ breast: { width, girth: 840 } });
       assert.deepEqual(told, []);
-      const ribs: IHumanLimbSkin = fit({ breast: undefined }).skin;
-      const over = (direction: number): number => skin.radius(2, direction) - ribs.radius(2, direction);
-      const point: number = Array.from({ length: 900 }, (_, i) => i / 10).reduce((best, direction) => (over(direction) > over(best) ? direction : best), 0);
+      const ahead = (direction: number): number => skin.radius(2, direction) * Math.sin(direction * Math.PI / 180);
+      const point: number = Array.from({ length: 900 }, (_, i) => i / 10).reduce((best, direction) => (ahead(direction) > ahead(best) ? direction : best), 0);
       near(2 * skin.radius(2, point) * Math.cos(point * Math.PI / 180), width, 0.6);
     }
   });
@@ -269,18 +269,15 @@ describe("the skin of a trunk", (): void => {
   });
 
   test.each([
-    // The present breast and one a millimetre higher, whatever sections they are laid on.
-    ["the tape alone", {}, 2],
-    ["the breadth and the depth over them as well", { chest: [265, 235] }, 2],
-    ["no breast", { breast: undefined }, 0],
-  ] as const)("raises the breasts for whole sections and not for each direction of a tape, with %s", (_, more, sections): void => {
-    let [rounds, raised]: [number, number] = [0, 0];
-    const { half } = FORM.breast!;
-    const form: IHumanLimbForm = { ...FORM, breast: { ...FORM.breast!, get half(): number { ++raised; return half; } } };
-    fit({ ...more, owns: { get 0(): string { ++rounds; return "base"; } } }, form);
-    assert.ok(rounds > 0);
-    // The finished skin has them once more.
-    assert.equal(raised, sections && sections * rounds + 1, `${raised} times in ${rounds} rounds`);
+    ["the tape alone", {}, 12],
+    // The sizes of the chest are found together, so they settle in as many rounds as the others need.
+    ["the breadth and the depth over them as well", { chest: [265, 215] }, 12],
+    // No four sizes meet this breadth and this tape. The chest rests all the same.
+    ["a chest that none has", { chest: [330, 270] }, 12],
+  ] as const)("rests within a few rounds with %s", (_, more, most): void => {
+    let rounds: number = 0;
+    fit({ ...more, owns: { get 0(): string { ++rounds; return "base"; } } });
+    assert.ok(rounds > 0 && rounds <= most, `${rounds} rounds`);
   });
 
   test("has a tape that reads every direction once", (): void => {

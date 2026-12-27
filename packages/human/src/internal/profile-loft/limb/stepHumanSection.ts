@@ -1,10 +1,9 @@
+import { HUMAN_SQUARE_LIMITS } from "./HUMAN_SQUARE_LIMITS";
 import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import { roundHumanSection } from "./roundHumanSection";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanSkin } from "./tapeHumanSkin";
 
-/** A section stands no farther in than a convex four-fold oval does, and out as far as leaves its corners round. */
-const SQUARE: readonly [number, number] = [-0.25, 0.35];
 /** Trial share by which the corners stand out, to read how much tape they take. */
 const TRIAL: number = 0.01;
 /** A half axis under the swellings loses no more than this share in one step. */
@@ -59,7 +58,7 @@ export function stepHumanSection(
     return radii[i]! + trial(x, y) - now(x, y);
   }));
   const wanted: number = square + (rest - (size[0] + size[1] - breadth - depth)) * Math.PI / 2 * TRIAL / (more - tapeHumanSkin(radii));
-  const near: number = Math.min(SQUARE[1], Math.max(SQUARE[0], wanted));
+  const near: number = Math.min(HUMAN_SQUARE_LIMITS[1], Math.max(HUMAN_SQUARE_LIMITS[0], wanted));
   if (!held && !(last && square === near && near !== wanted)) return { ...lay([size[0], size[1]]), square: near, held };
   // The tape sizes the section, and the two keep the proportion that was asked for.
   const share: number = size[1] / size[0];

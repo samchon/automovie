@@ -1,5 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-
+import { HUMAN_SQUARE_LIMITS } from "./HUMAN_SQUARE_LIMITS";
 import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -7,7 +6,9 @@ import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import type { IHumanMound } from "./IHumanMound";
 import { aimHumanBreast } from "./aimHumanBreast";
+import { pointHumanBust } from "./pointHumanBust";
 import { raiseHumanBust } from "./raiseHumanBust";
+import { settleHumanSizes } from "./settleHumanSizes";
 import { shapeHumanLimb } from "./shapeHumanLimb";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { stepHumanSection } from "./stepHumanSection";
@@ -17,8 +18,19 @@ import { tapeHumanSkin } from "./tapeHumanSkin";
 const TOLERANCE: number = 0.01;
 /** A breadth and a depth are read with a calliper, to a tenth of a millimetre. */
 const CALLIPER: number = 0.1;
-/** The chest has the person's proportion when both agree to this share, a hundredth of a millimetre in its depth. */
-const EVEN: number = 5e-5;
+/**
+ * ESTIMATE: millimetres by which the girth of a person's ribs under the breasts, and their depth, differ from those of the form. No
+ * measure reads them, so they only choose among the chests that have what is measured.
+ */
+const CAGE: { readonly girth: number; readonly depth: number } = { girth: 20, depth: 10 };
+/** Skin that comes forward by this much on a degree is level enough for a bust point, in millimetres. It counts far more than the form's ribs do. */
+const SLANT: number = 0.05;
+/** The half axes of the ribs lie between these shares of the mean radius of the chest. */
+const AXIS: readonly [least: number, most: number] = [0.1, 2];
+/** Millimetres that stand for a whole squareness where it is found together with lengths: a corner moves by about as many. */
+const SQUARED: number = 100;
+/** Steps that the sizes of the chest take together before the other stations take theirs. */
+const TOGETHER: number = 3;
 const ROUNDS: number = 60;
 /** Millimetres of tape for a millimetre of breast that the search counts on at least. */
 const LEAST: number = 0.25;
@@ -45,7 +57,7 @@ function reachSection(skin: IHumanLimbSkin, place: number, side: 0 | 180): numbe
   return Math.max(...ASIDE.map((off) => skin.radius(place, (side + off + 360) % 360) * HUMAN_TAPE_DIRECTIONS[(off + 360) % 360]!.cos));
 }
 
-/** The three trial heights in a round share the same open rib cage. */
+/** Raise the breasts out of the sampled ribs. */
 function projectBust(ribs: Float64Array, mound: IHumanMound | undefined): Float64Array {
   if (!mound) return ribs;
   const raised: Float64Array = new Float64Array(ribs.length);
@@ -108,11 +120,11 @@ function interpolateIntermediateSections(stations: IHumanLimbForm.IStation[]): v
  * The waist is taken where the trunk is narrowest. Where its tape is shorter than those beside it, the sides pass it
  * with the slope that makes it the least one, whatever the marks beside it add.
  *
- * The breadth and the depth of the chest are taken over the breasts. With the tape over
- * the bust they set its section as those of the waist do, and the breasts stand out by
- * as much as that tape is longer than the one round the ribs. If no such section has all
- * three, it has the girth of its station and the proportion of the two, and what this
- * leaves of them is told.
+ * The breadth and the depth of the chest are taken over the breasts, as the tape over the bust is. Each of the three changes with the
+ * axes and the squareness of the ribs and with the height of the breasts, so `settleHumanSizes` finds all four of these together. Of the
+ * chests that have the three, it is the one whose breasts stand foremost at the bust points, and whose ribs then come nearest to the
+ * girth and the proportion of the form. If none has all three, the tape goes before the breadth and the depth, and what this leaves of
+ * them is told.
  *
  * A free end closes round only after that, so a tape there is the one before the
  * skin closes. Where swellings leave no such skin, the nearest one stands.
@@ -128,13 +140,12 @@ export function fitHumanLimb(
   interpolateIntermediateSections(initialStations);
   let state: IState = {
     radii: initialRadii, stations: initialStations, height: 0,
-    held: girths.map((_, i) => i !== ribs && sections[i]?.every((span) => span !== undefined) !== true),
+    held: girths.map((_, i) => sections[i]?.every((span) => span !== undefined) !== true),
   };
   const open: IHumanLimbForm.IReach = { ...form.reach, round: undefined };
+  const base: IHumanLimbForm["breast"] = breast && form.breast && { ...form.breast };
   const moundAt = (skin: IHumanLimbSkin, height: number): IHumanMound | undefined =>
-    breast && form.breast
-      ? { ...form.breast, height, direction: aimHumanBreast(skin, form.breast.place, breast.width, height) }
-      : undefined;
+    base && { ...base, height, direction: aimHumanBreast(skin, base, breast!.width, height).direction };
   let best: { readonly state: IState; readonly misses: readonly IMiss[]; readonly far: number } | undefined;
   for (let round: number = 0; round < ROUNDS; ++round) {
     const { radii, stations, height, held }: IState = state;
@@ -194,7 +205,7 @@ export function fitHumanLimb(
       }
       if (alone) return;
       // The breadth and the depth over the breasts size this one below.
-      if (i === ribs && !held[i]) return;
+      if (i === ribs) return;
       const own: readonly (number | undefined)[] | undefined = sections[i];
       const sampled: Float64Array = sampleSection(cut, place);
       const drawn: number = Math.min(tapeHumanSkin(sampled), ...(least ? TIGHTEST.map((share) => tapeHumanSkin(sampleSection(cut, place + share * least))) : []));
@@ -218,40 +229,50 @@ export function fitHumanLimb(
       step(i, sampled, [own[0], own[1]], error);
     });
     const mound: IHumanMound | undefined = moundAt(cut, height);
-    let uneven: number = 0;
-    if (breast && form.breast) {
-      const { place } = form.breast;
+    /** How far the chest still goes to where its sizes rest, against a calliper. */
+    let moved: number = 0;
+    if (breast && base) {
+      const { place } = base;
       const ribSection: Float64Array = sampleSection(cut, place);
       const fullBust: Float64Array = projectBust(ribSection, mound);
       const drawn: number = tapeHumanSkin(fullBust);
-      // Over a section that the breadth and the depth size, the tape no longer tells how far the breasts stand out. The same
-      // section with the girth of the ribs does.
-      const sized: boolean = ribs >= 0 && !held[ribs];
-      const cage: number = sized ? girths[ribs]! / tapeHumanSkin(ribSection) : 1;
-      const caged: Float64Array = sized ? ribSection.map((radius) => cage * radius) : ribSection;
-      const bust: number = sized ? tapeHumanSkin(projectBust(caged, mound)) : drawn;
-      const slope: number = tapeHumanSkin(projectBust(caged, moundAt(cut, height + 1))) - bust;
-      // Without breasts the tape is still longer than the one that was asked for.
+      const highest: number = breast.girth / (2 * Math.PI);
+      // Without breasts the tape is still longer than the one that was asked for. A chest that rests where not all its sizes meet is the nearest one.
       const least: boolean = height === 0 && drawn > breast.girth + TOLERANCE;
-      misses.push(weigh("chestCircumference", place, breast.girth, drawn, TOLERANCE, !sized && least));
-      if (height > 0) {
-        const direction: number = mound!.direction;
-        misses.push(weigh(
-          "bustPointWidth",
-          place,
-          breast.width,
-          2 * raiseHumanBust(cut.radius(place, direction), mound!, direction, 0) * AutoMovieGeometryMath.cos(direction * Math.PI / 180),
-          CALLIPER,
-          true,
-        ));
-      }
-      next.height = Math.min(breast.girth / (2 * Math.PI), Math.max(0, height + (breast.girth - bust) / Math.max(LEAST, slope)));
+      misses.push(weigh("chestCircumference", place, breast.girth, drawn, TOLERANCE, ribs >= 0 || least));
+      if (height > 0) misses.push(weigh("bustPointWidth", place, breast.width, 2 * pointHumanBust(fullBust), CALLIPER, true));
       if (chest && ribs >= 0) {
-        const [breadth, depth]: [number, number] = [spanHumanSkin(fullBust, 0), spanHumanSkin(fullBust, 90)];
-        misses.push(...[breadth, depth].map((span, k) => weigh(CHEST[k]!, place, chest[k]!, span, CALLIPER, held[ribs])));
-        uneven = Math.abs(chest[1] / chest[0] / (depth / breadth) - 1) / EVEN;
-        // The tape round the ribs has already sized a section that gave up its breadth and depth.
-        step(ribs, fullBust, chest, sized ? breast.girth - drawn : 2 * Math.PI * (next.radii[ribs]! - radii[ribs]!));
+        misses.push(...[0, 90].map((way, k) => weigh(CHEST[k]!, place, chest[k]!, spanHumanSkin(fullBust, way), CALLIPER, true)));
+        const own: IHumanLimbForm.IStation = stations[ribs]!;
+        const lay = ([across, ahead, square]: readonly number[]): { readonly radius: number; readonly station: IHumanLimbForm.IStation } => {
+          const radius: number = (across! + ahead!) / 2;
+          const { behind }: { behind?: number } = sides[ribs]!;
+          return { radius, station: { ...own, ratio: ahead! / across!, square: square! / SQUARED, ...(behind !== undefined && { behind: behind / radius }) } };
+        };
+        const missesOf = (sizes: readonly number[]): readonly number[] => {
+          const { radius, station } = lay(sizes);
+          const skin: IHumanLimbSkin = shapeHumanLimb(
+            { ...form, stations: stations.map((one, i) => (i === ribs ? station : one)), reach: open }, radii.map((one, i) => (i === ribs ? radius : one)), swellings);
+          const cage: Float64Array = sampleSection(skin, place);
+          const { direction, slant } = aimHumanBreast(skin, base, breast.width, sizes[3]!);
+          const full: Float64Array = projectBust(cage, { ...base, height: sizes[3]!, direction });
+          return [
+            (spanHumanSkin(full, 0) - chest[0]) / CALLIPER, (spanHumanSkin(full, 90) - chest[1]) / CALLIPER, (tapeHumanSkin(full) - breast.girth) / TOLERANCE,
+            slant / SLANT, (tapeHumanSkin(cage) - girths[ribs]!) / CAGE.girth, (spanHumanSkin(cage, 90) - form.stations[ribs]!.ratio * spanHumanSkin(cage, 0)) / CAGE.depth,
+          ];
+        };
+        const across: number = 2 * radii[ribs]! / (1 + own.ratio);
+        const from: readonly number[] = [across, across * own.ratio, own.square * SQUARED, height];
+        const axis: readonly [number, number] = [AXIS[0] * highest, AXIS[1] * highest];
+        const to: readonly number[] = settleHumanSizes(
+          missesOf, from, [axis, axis, [HUMAN_SQUARE_LIMITS[0] * SQUARED, HUMAN_SQUARE_LIMITS[1] * SQUARED], [0, highest]], TOGETHER);
+        moved = Math.max(...to.map((size, i) => Math.abs(size - from[i]!))) / CALLIPER;
+        const { radius, station } = lay(to);
+        next.stations[ribs] = { ...next.stations[ribs]!, ratio: station.ratio, square: station.square };
+        [next.radii[ribs], next.height] = [radius, to[3]!];
+      } else {
+        const slope: number = tapeHumanSkin(projectBust(ribSection, moundAt(cut, height + 1))) - drawn;
+        next.height = Math.min(highest, Math.max(0, height + (breast.girth - drawn) / Math.max(LEAST, slope)));
       }
     }
     sides.forEach(({ front, behind }, i) => {
@@ -261,7 +282,7 @@ export function fitHumanLimb(
       };
     });
     interpolateIntermediateSections(next.stations);
-    const offs: number[] = [uneven, ...misses.map(({ off, yields }) => (yields ? 0 : off))];
+    const offs: number[] = [moved, ...misses.map(({ off, yields }) => (yields ? 0 : off))];
     // One measure that no skin reaches is the greatest miss of every round, and only the sum tells how near the others came.
     const far: number = offs.reduce((sum, off) => sum + off, 0);
     if (!best || far < best.far) best = { state, misses, far };

@@ -1,0 +1,58 @@
+import { AutoMovieGeometryDenseLinearAlgebraOperations as Dense } from "@automovie/geometry";
+
+/** Millimetres by which each size is moved to read what it changes. */
+const TRIAL: number = 0.01;
+/** Sizes that move by less than this, in millimetres, stand. */
+const STILL: number = 1e-4;
+const ROUNDS: number = 10;
+/** How strongly the first step is held back, how much stronger after one that leads away, and after how many of those the sizes stand. */
+const DAMPING: number = 1e-6;
+const HARDER: number = 10;
+const TRIES: number = 10;
+
+/**
+ * The sizes with the least squares of their misses, all found together by the method of Levenberg and Marquardt.
+ *
+ * Two sizes that each answer the same miss for themselves pass their goal and come back for ever. Here every step knows what
+ * each size does to each miss, and one that leads away is taken back and shortened. So the search rests, and where no sizes
+ * meet everything it rests at those that share the misses out by their weights.
+ *
+ * @param read Misses at some sizes, each in the unit in which it counts.
+ * @param from Sizes to begin with, in millimetres.
+ * @param bounds The least and the greatest of each size.
+ * @param rounds Steps at most. A caller whose misses change with something else beside these sizes takes a few and comes again.
+ * @reference Marquardt (1963), "An algorithm for least-squares estimation of nonlinear parameters", J Soc Indust Appl Math 11:431-441.
+ */
+export function settleHumanSizes(
+  read: (sizes: readonly number[]) => readonly number[], from: readonly number[], bounds: readonly (readonly [least: number, most: number])[],
+  rounds: number = ROUNDS,
+): readonly number[] {
+  const inside = (sizes: readonly number[]): readonly number[] => sizes.map((size, i) => Math.min(bounds[i]![1], Math.max(bounds[i]![0], size)));
+  const weigh = (misses: readonly number[]): number => misses.reduce((sum, miss) => sum + miss * miss, 0);
+  let sizes: readonly number[] = inside(from);
+  let misses: readonly number[] = read(sizes);
+  let damping: number = DAMPING;
+  for (let round: number = 0; round < rounds; ++round) {
+    const gains: (readonly number[])[] = sizes.map((size, i) => {
+      const step: number = size + TRIAL > bounds[i]![1] ? -TRIAL : TRIAL;
+      return read(sizes.map((one, k) => (k === i ? one + step : one))).map((miss, k) => (miss - misses[k]!) / step);
+    });
+    const falls: number[] = gains.map((gain) => -gain.reduce((sum, one, k) => sum + one * misses[k]!, 0));
+    // A size at its bound that would go on beyond it stands there, and the others find their best beside it.
+    const free: number[] = sizes.flatMap((size, i) => ((falls[i]! > 0 ? size < bounds[i]![1] : size > bounds[i]![0]) && gains[i]!.some((one) => one !== 0) ? [i] : []));
+    const rows: number[][] = free.map((i) => free.map((k) => gains[i]!.reduce((sum, one, m) => sum + one * gains[k]![m]!, 0)));
+    let next: { readonly sizes: readonly number[]; readonly misses: readonly number[] } | undefined;
+    for (let attempt: number = 0; attempt < TRIES && !next; ++attempt) {
+      const moves: number[] | undefined = Dense.prepareDenseCholesky(rows, rows.map((row, i) => damping * row[i]!))?.(free.map((i) => falls[i]!));
+      const trial: readonly number[] = moves ? inside(sizes.map((size, i) => size + (free.includes(i) ? moves[free.indexOf(i)]! : 0))) : sizes;
+      const left: readonly number[] = moves ? read(trial) : misses;
+      if (weigh(left) < weigh(misses)) next = { sizes: trial, misses: left };
+      damping = next ? damping / HARDER : damping * HARDER;
+    }
+    if (!next) return sizes;
+    const moved: number = Math.max(...next.sizes.map((size, i) => Math.abs(size - sizes[i]!)));
+    ({ sizes, misses } = next);
+    if (moved < STILL) return sizes;
+  }
+  return sizes;
+}
