@@ -1,8 +1,8 @@
 /**
- * Verify that an indexed triangle mesh forms a finite, closed, consistently
+ * Verify that an indexed triangle mesh forms a closed, consistently
  * oriented surface after welding coincident seam vertices.
  *
- * Rejects empty meshes, non-finite vertex coordinates, open surfaces (such as
+ * Rejects empty meshes, open surfaces (such as
  * a box missing its top face, whose signed integration volume can still be
  * nonzero), and unpaired/inconsistently oriented boundary edges.
  */
@@ -18,14 +18,12 @@ export function isClosedOrientedMesh(
   let nextId: number = 0;
 
   const idOf = (rawIndex: number): number => {
-    if (rawIndex < 0 || rawIndex >= vertexCount) return -1;
+    if (!Number.isInteger(rawIndex) || rawIndex < 0 || rawIndex >= vertexCount) return -1;
     const cached: number = welded[rawIndex]!;
     if (cached >= 0) return cached;
     const x: number = positions[3 * rawIndex]!;
     const y: number = positions[3 * rawIndex + 1]!;
     const z: number = positions[3 * rawIndex + 2]!;
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
-      return -1;
     const key: string = `${x === 0 ? 0 : x},${y === 0 ? 0 : y},${z === 0 ? 0 : z}`;
     let id: number | undefined = coordToId.get(key);
     if (id === undefined) {

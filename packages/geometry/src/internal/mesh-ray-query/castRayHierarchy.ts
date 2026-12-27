@@ -734,7 +734,6 @@ function slabBoxEntry(
 }
 
 function floorLog2Positive(value: number): number {
-  if (!Number.isFinite(value)) return value > 0 ? Infinity : NaN;
   const { significand, exponent } = decomposeFiniteBinary64(value);
   return exponent + significand.toString(2).length - 1;
 }
