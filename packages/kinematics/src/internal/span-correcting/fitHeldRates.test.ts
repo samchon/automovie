@@ -26,6 +26,20 @@ test("a moving contact keeps its rate through a five-knot fit, including depende
   }
 });
 
+test("two almost parallel contact directions still hold both rates at every scale", () => {
+  const seconds = [0, 1, 2];
+  const values = seconds.map((t) => Float64Array.of(0, t, t));
+  const rates = seconds.map(() => new Float64Array(3));
+  for (const scale of [1, 1e-180, 1e180]) {
+    const held = [Float64Array.of(scale, 0, 0), Float64Array.of(scale, scale * 1e-10, 0)];
+    for (const rows of [held, [...held].reverse()]) {
+      const fitted = fitHeldRates(seconds, values, rates, [[], rows, []]);
+      assert.ok(fitted);
+      assert.deepEqual(Array.from(fitted[1]!), [0, 0, 1.5]);
+    }
+  }
+});
+
 test("the contact at each interior second is read once to factor and once to check", () => {
   for (const length of [2, 32, 64]) {
     const seconds = Array.from({ length }, (_, i) => i / 2);

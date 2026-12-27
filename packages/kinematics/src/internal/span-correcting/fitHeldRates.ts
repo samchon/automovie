@@ -61,7 +61,14 @@ export function fitHeldRates(
     for (const [j, axis] of axes.entries()) subtract(rate, axis, -answer[j]!);
     // Compare the actual rounded changes in the units of the original rows.
     const delta = rate.map((value, j) => value - rates[i]![j]!);
-    if (rows[i]!.some((row) => !(Math.abs(dot(row, delta)) <= 1e-9))) return null;
+    for (const row of rows[i]!) {
+      // Include rounding of the two stored rates as well as the dot product.
+      // A small row must not buy a large displacement in its own units.
+      const size = row.reduce((sum, entry, j) =>
+        sum + Math.abs(entry) * (Math.abs(rate[j]!) + Math.abs(rates[i]![j]!)), 0);
+      const error = Math.abs(dot(row, delta));
+      if (!(error <= 1e-9 && error <= (width + 2) * Number.EPSILON * size)) return null;
+    }
     result[i] = rate;
   }
   return result;
@@ -77,15 +84,16 @@ interface IBlock {
 function directions(rows: readonly Float64Array[], width: number): Float64Array[] {
   const basis: Float64Array[] = [];
   const add = (vector: Float64Array): void => {
-    const square = dot(vector, vector);
+    const scale = vector.reduce((largest, value) => Math.max(largest, Math.abs(value)), 0);
+    if (scale === 0) return;
+    for (let j = 0; j < width; ++j) vector[j] = vector[j]! / scale;
+    const length = Math.sqrt(dot(vector, vector));
     for (let pass = 0; pass < 2; ++pass)
       for (const axis of basis) subtract(vector, axis, dot(axis, vector));
-    const left = dot(vector, vector);
+    const left = Math.sqrt(dot(vector, vector));
     // Reject roundoff at a repeated direction. Check every original row again after solving.
-    if (left > Number.EPSILON * square) {
-      const length = Math.sqrt(left);
-      basis.push(vector.map((entry) => entry / length));
-    }
+    if (left > width * Number.EPSILON * length)
+      basis.push(vector.map((entry) => entry / left));
   };
   for (const row of rows) add(row.slice());
   const held = basis.length;
