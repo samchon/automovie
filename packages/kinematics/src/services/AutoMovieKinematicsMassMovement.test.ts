@@ -265,17 +265,19 @@ describe("Movement of a common mass", (): void => {
     }
   });
 
-  test("running out a push never asks a light contact to pull the mass down", (): void => {
+  // From 0.42 m at rest to 1.962 m/s at 0.2 s, these two heights
+  // give initial accelerations of -4.62 and 12 m/s² on the original cubic.
+  test.each([0.52, 0.6308])("running out a push never asks a light contact to pull the mass down (%s m)", (height): void => {
     const sole = region(0, 0, 0.12);
     const { masses } = alone({
-      bodies: Int32Array.of(0), start: rest(0, 0.42), end: rest(0, 0.52),
-      wishes: [wish(0.2, [0, 1, 0, 0.52]), wish(0.6, [0, 1, 0, 0.52])],
+      bodies: Int32Array.of(0), start: rest(0, 0.42), end: rest(0, height),
+      wishes: [wish(0.2, [0, 1, 0, height]), wish(0.6, [0, 1, 0, height])],
       phases: [phase(0, 0, 0.2, 20, [sole]), phase(1, 0.2, 0.6, 20, []), phase(2, 0.6, 1.5, 20, [sole])],
     });
     balance(masses);
     near(read(masses, 0)[1], 0.42, 1e-9, "start height");
     near(read(masses, 0, 1)[1], 0, 1e-9, "start speed");
-    near(read(masses, 0.2)[1], 0.52, 1e-3, "release height");
+    near(read(masses, 0.2)[1], height, 1e-3, "release height");
     near(read(masses, 0.2, 1)[1], 1.962, 0.005, "speed for a flight of 0.4 s");
     const force = masses[0]!.load!.force;
     // Acceleration is linear on every cubic. Include both limits at every knot.
@@ -285,9 +287,10 @@ describe("Movement of a common mass", (): void => {
         AutoMovieGeometryCubicPieceOperations.readStagedCurve(force, second, side, value, null);
         assert.ok(value[1]! >= -1e-6, `support at ${second} s on the ${side}: ${value[1]} N`);
       }
-    // The mean over the last 1/4096 of the push differs from the end by
-    // 20 kg times half the rise of 28.86 m/s² divided by 4096, about 0.07 N.
+    // The rising push leaves about 0.07 N because its final 1/4096
+    // averages 28.86/8192 m/s² below release. The falling one runs out.
     near(evaluateStagedCurve(force, 0.2)[1], 0, 0.1, "load at release");
+    if (height === 0.6308) near(evaluateStagedCurve(force, 0.2)[1], 0, 1e-6, "falling load at release");
   });
 
   test("the load runs out before a leave and sets in behind a landing, at any size", (): void => {

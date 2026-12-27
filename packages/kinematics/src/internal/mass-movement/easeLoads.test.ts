@@ -1,12 +1,16 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
 import { easeLoads } from "./easeLoads";
+import { prepareLevelFrame } from "./prepareLevelFrame";
+import { sortSeconds } from "./sortSeconds";
+import { writeMassRecords } from "./writeMassRecords";
 
 /** Rise for 0.2 s from rest to 1.962 m/s, then fall freely. */
-function leave(first: number) {
+function leave(first: number, step?: { second: number; after: number }) {
   const fall = 9.81;
   const up = (y: number) => ({ x: 0, y, z: 0 });
   const stretches = (["borne", "free"] as const).map((law, phase): IMassStretch => {
@@ -21,19 +25,25 @@ function leave(first: number) {
       },
     };
   });
-  const jerk = 2 * (fall - first) / 0.2;
-  const rise = (t: number) => 0.42 + t * t * (first / 2 + t * jerk / 6);
+  const jerk = step ? 0 : 2 * (fall - first) / 0.2;
+  const since = (t: number) => step ? Math.max(0, t - step.second) : 0;
+  const jump = step ? step.after - first : 0;
+  const rise = (t: number) => 0.42 + t * t * (first / 2 + t * jerk / 6) + jump * since(t) * since(t) / 2;
   const read = (second: number): IMassPoint => {
     const t = second - 0.2;
     return t <= 0
-      ? { place: up(rise(second)), rate: up(second * (first + second * jerk / 2)) }
+      ? { place: up(rise(second)), rate: up(second * (first + second * jerk / 2) + jump * since(second)) }
       : { place: up(rise(0.2) + t * (1.962 - t * fall / 2)), rate: up(1.962 - t * fall) };
   };
+  const seconds = step ? [0, step.second, 0.2, 0.6] : [0, 0.2, 0.6];
+  let reads = 0;
   const eased = easeLoads(
     { stretches, wants: [], end: null, base: null }, { fall, near: 1e-9, tolerance: 0.001 },
-    [[], []], { seconds: [0, 0.2, 0.6], read }, [false, false],
+    [[], []], { seconds, read: (second) => { ++reads; return read(second); } }, [false, false],
   );
-  return { read, eased };
+  assert.ok(reads <= 5 + 3 * (seconds.length - 2), `${reads} reads for ${seconds.length - 2} cubics`);
+  assert.equal(eased.seconds.length, seconds.length + 5);
+  return { read, eased, stretches };
 }
 
 test("the load taken from a lighter part of the push stays within what it bears", () => {
@@ -52,4 +62,39 @@ test("a push that already bears the full correction keeps all five pieces", () =
   const point = eased.read(0.12, "right");
   assert.ok(Math.abs(point.place.y - read(0.12).place.y + correction * (0.2 * 0.2) * 4 / 225) < 1e-12);
   assert.ok(Math.abs(point.rate.y - read(0.12).rate.y) < 1e-12);
+});
+
+test("a falling push uses the one-sided force at release", () => {
+  const { read, eased } = leave(12);
+  // 12 - 21.9 t gives 7.62 m/s² at release. The last 1/4096
+  // of the push averages 4.38/8192 m/s² more than that.
+  const removed = (read(0.12).place.y - eased.read(0.12, "right").place.y) * 225 / (4 * 0.2 * 0.2);
+  assert.ok(Math.abs(removed - 17.43) < 1e-12, String(removed));
+});
+
+test("a jump of the load inside the first fifth keeps both sides of the written force nonnegative", () => {
+  const second = 0.19;
+  const after = 30;
+  const before = (1.962 - (0.2 - second) * after) / second;
+  // Without a shorter run, 2/3 of 39.81 N/kg is taken from 18.56 N/kg
+  // on the left. The right side of the same knot can bear that change.
+  const { eased, stretches } = leave(before, { second, after });
+  const zero = { x: 0, y: 0, z: 0 };
+  const [record] = writeMassRecords(
+    Int32Array.of(0), stretches, { ...eased, seconds: sortSeconds(eased.seconds, 1e-9) },
+    { frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }), gravity: { x: 0, y: -9.81, z: 0 }, near: 1e-9, tolerance: 0.001 },
+    () => ({ force: zero, moment: zero }),
+  );
+  const force = record!.load!.force;
+  assert.ok(force.times.includes(second));
+  const at = (t: number, side: "left" | "right") => {
+    const value = new Float64Array(3);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(force, t, side, value, null);
+    return value[1]!;
+  };
+  for (const t of force.times)
+    for (const side of ["left", "right"] as const)
+      assert.ok(at(t, side) >= -1e-6, `${at(t, side)} N at ${t} s on the ${side}`);
+  assert.ok(Math.abs(at(second, "right") - at(second, "left") - 20 * (after - before)) < 1e-6);
+  assert.ok(Math.abs(at(0.2, "left")) <= 0.1);
 });
