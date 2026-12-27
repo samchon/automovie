@@ -19,7 +19,7 @@ import { tellMissed } from "./tellMissed";
 
 /**
  * Materialize the full staging report lazily from a played staging, skipping
- * `writeLaid` unless requested by `staging.report` or by a coordinate of a stated rate,
+ * `writeLaid` unless requested by a report, an assumed fade or a stated rate,
  * and forwarding `reads` so `reportStaging` avoids recomputing statement reads.
  */
 export function reportPlayed(
@@ -189,9 +189,10 @@ function statesRate({ statement }: IAutoMovieResolvedStatement): boolean {
 }
 
 /**
- * Whether the report reads the pre-correction motion: explicitly requested via
- * `staging.report`, or a path that states the rate of a coordinate and whose bodies were
- * altered by loose runs, corrections, or raised lifts.
+ * Which reports need the pre-correction motion.
+ *
+ * A base without a stated fade needs evidence of actual corrections for its growth
+ * assumption, even when the caller leaves the list of corrections out of the report.
  */
 function needsLaid(
   { staging, reads }: AutoMovieKinematicsStepPlaying.ITimed,
@@ -214,7 +215,12 @@ function needsLaid(
   ]);
   if (altered.size === 0) return false;
   for (let index: number = 0; index < staging.statements.length; ++index) {
-    if (!statesRate(staging.statements[index]!)) continue;
+    const resolved: IAutoMovieResolvedStatement = staging.statements[index]!;
+    if (resolved.statement.type === "base" &&
+        resolved.statement.correction?.fade === undefined &&
+        altered.has(resolved.bodies[0]!))
+      return true;
+    if (!statesRate(resolved)) continue;
     const read = reads.statements[index];
     if (read === undefined) return true;
     for (const body of read.changes) if (altered.has(body)) return true;

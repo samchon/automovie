@@ -17,7 +17,7 @@ import { compileStagingMotion } from "./compileStagingMotion";
 import { registerPasses } from "./registerPasses";
 import { reportPlayed } from "./reportPlayed";
 
-test("the motion before the corrections is made for a report that asks for them, and for no other", (): void => {
+test("the motion before the corrections is needed for implicit growth even without a list of corrections", (): void => {
   const db = createDatabase();
   try {
     const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
@@ -26,7 +26,7 @@ test("the motion before the corrections is made for a report that asks for them,
       const played = compileStagingMotion({ passes, staging: createRidingBarrier(), continues: null, rig: () => assert.fail("Every rig is stated in place.") });
       assert.ok(played.success);
       const { motion } = played.value;
-      const reported = (asked: IPlayedStaging): IAutoMovieStagedMotion | null | undefined => {
+      const reported = (asked: IPlayedStaging) => {
         let laid: IAutoMovieStagedMotion | null | undefined;
         const { report } = reportPlayed({
           ...passes,
@@ -39,13 +39,43 @@ test("the motion before the corrections is made for a report that asks for them,
         // The way of the sledge is met, though what it bears was corrected.
         const way = report.statements.find(({ statement }) => statement.path[0] === "slides");
         assert.ok(way !== undefined && way.answers.length > 0 && way.answers.every(({ outcome }) => outcome.type === "met"));
-        return laid;
+        const base = report.statements.find(({ statement }) => statement.path[0] === "barrier-rests");
+        assert.ok(base);
+        return { laid, growth: base.assumed.filter((one) => one.type === "growth"), corrections: report.corrections };
       };
-      assert.equal(reported(played.value), null);
-      const laid = reported(askCorrections(played.value));
+      const implicit = reported(played.value);
+      const { laid, growth, corrections } = reported(askCorrections(played.value));
+      assert.equal(implicit.corrections, null);
+      assert.ok(corrections?.some(({ body }) => body === "barrier"));
+      assert.deepEqual(implicit.growth, [{ type: "growth" }]);
+      assert.deepEqual(implicit.growth, growth);
+      assert.ok(implicit.laid);
+      assert.ok(Math.abs(liftOf(implicit.laid)) <= 0.1);
       assert.ok(laid);
       assert.ok(Math.abs(liftOf(laid)) <= 0.1, `${liftOf(laid)} deg before the corrections`);
       assert.ok(Math.abs(liftOf(motion) - 30) <= 0.1, `${liftOf(motion)} deg after them`);
+
+      // With the growth time stated there is no implicit comparison to make.
+      const source = createRidingBarrier();
+      const stated = compileStagingMotion({
+        passes, continues: null, rig: () => assert.fail("Every rig is stated in place."),
+        staging: {
+          ...source, id: "stated-growth",
+          statements: source.statements.map((one) => one.type === "base"
+            ? { ...one, correction: { fade: { before: 1, after: 1 } } }
+            : one),
+        },
+      });
+      assert.ok(stated.success);
+      const explicit = reported(stated.value);
+      assert.equal(explicit.laid, null);
+      assert.equal(explicit.corrections, null);
+      assert.deepEqual(explicit.growth, []);
+      assert.ok(Math.abs(liftOf(stated.value.motion) - 30) <= 0.1);
+      const listed = reported(askCorrections(stated.value));
+      assert.ok(listed.laid);
+      assert.ok(Math.abs(liftOf(listed.laid)) <= 0.1);
+      assert.deepEqual(listed.growth, []);
     });
   } finally {
     db.close();
