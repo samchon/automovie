@@ -12,8 +12,9 @@ import { cubicFrom } from "./cubicFrom";
  */
 export function boundKeys(
   keys: Parameters<typeof curveOfKeys>[0],
+  pace?: "scalar" | "keyed",
 ): IMeasureBound {
-  const curve: IAutoMovieStagedCurve | number | null = curveOfKeys(keys);
+  const curve: IAutoMovieStagedCurve | number | null = curveOfKeys(keys, pace);
   return curve === null || typeof curve === "number"
     ? boundNumber(curve ?? Number.NaN)
     : { cuts: [...curve.times], from: (second) => cubicFrom(curve, 0, second) };

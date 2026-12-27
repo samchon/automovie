@@ -39,19 +39,14 @@ export function askKeys(
   return [...named.values()].flatMap(
     ({ use, keys: own }): readonly StatementAsk.IValue[] => {
       if (pace.type === "keyed") {
-        const times: readonly number[] = own.map(
-          (key: IKeyed): number => key.second,
-        );
-        if (second < Math.min(...times) || second > Math.max(...times))
-          return [];
-        const bound = boundKeys(own);
+        if (!own.some((key) => key.second <= second && Number.isFinite(key.second)) ||
+            !own.some((key) => key.second >= second && Number.isFinite(key.second))) return [];
+        const bound = boundKeys(own, "keyed");
         return [
           { use, asked: askRange({ least: bound, most: bound }, second, side) },
         ];
       }
-      const key: IKeyed | undefined = own.filter((one: IKeyed): boolean => one.second === second).at(
-        -1,
-      );
+      const key: IKeyed | undefined = own.findLast((one) => one.second === second);
       if (key === undefined) return [];
       const rate: number = key.rate ?? 0;
       return [

@@ -2,6 +2,10 @@ import type { IAutoMovieResolvedStatement, IAutoMovieStagingStatement } from "@a
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { keyedWay } from "../least-work/keyedWay";
+import { curveOfKeys } from "../motion-addition/curveOfKeys";
+import { cubicFrom } from "../motion-measuring/cubicFrom";
+import { askKeys } from "../statement-measuring/askKeys";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
@@ -9,15 +13,15 @@ import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
 import { keyedAt } from "./keyedAt";
+import { prepareKeyed } from "./prepareKeyed";
 
 type IKeys = Extract<IAutoMovieStagingStatement, { readonly type: "keys" }>;
 
 /** What a row for the first hinge of an arm wants at some seconds, where each key is a second, a value and its rate. */
-const wantedOf = (
+const rowOf = (
   keys: readonly (readonly [second: number, value: number, rate: number | null])[],
   pace: IKeys["pace"],
-  seconds: readonly number[],
-): readonly (readonly [value: number | null, rate: number | null] | null)[] => {
+) => {
   const timed = timeStaging({
     ...TRIAL_SETTING, id: "keyed", end: atMoment("end"),
     bodies: [placeBody("arm", createReachRig("arm", ["x", "x"], 1, 0), {}, true)],
@@ -30,6 +34,15 @@ const wantedOf = (
     ],
   });
   const row: IAutoMovieResolvedStatement = timed.staging.statements.find(({ statement }) => statement.id === "row")!;
+  return { row, timed };
+};
+
+const wantedOf = (
+  keys: Parameters<typeof rowOf>[0],
+  pace: IKeys["pace"],
+  seconds: readonly number[],
+): readonly (readonly [value: number | null, rate: number | null] | null)[] => {
+  const { row, timed } = rowOf(keys, pace);
   return seconds.map((second) => {
     const wanted = keyedAt(row, timed.schedule.seconds, second);
     // The row names the first hinge alone, so it never wants anything of the second one.
@@ -42,6 +55,64 @@ const wantedOf = (
 const EVEN = [[1, 0, 5], [3, 10, 5]] as const;
 
 describe("What a row of keys wants at a second", (): void => {
+  test("three free keys ask for the laid movement on either side of a compatible target", () => {
+    for (const unit of [1, 10]) {
+      const keys = [0, 1, 2].map((second) => [second, unit * second, null] as const);
+      const { row, timed: { schedule: { seconds } } } = rowOf(keys, { type: "keyed" });
+      assert.ok(row.statement.type === "keys");
+      const shared = { ...row, coordinates: row.coordinates.map((use) => ({
+        ...use, coordinates: Int32Array.of(0, 1), shares: Float64Array.of(0.5, 0.5),
+      })) };
+      const points = keys.map(([second, value]) => ({ second, value: [value], rate: null }));
+      const way = keyedWay("scalar", points, [0]).way!;
+      const split = keyedWay("scalar", [
+        points[0]!, { second: 0.5, value: [0.3125 * unit], rate: [1.125 * unit] }, ...points.slice(1),
+      ], [0]).way!;
+      const addition = curveOfKeys(keys.map(([second, value, rate]) => ({ second, value, rate })));
+      assert.ok(addition && typeof addition !== "number");
+      assert.equal(cubicFrom(addition, 0, 0.5)[0], 0.375 * unit);
+      for (const [second, x, v] of [[0.5, 0.3125, 1.125], [1, 1, 1.5], [1.5, 1.6875, 1.125]] as const) {
+        const value = x * unit;
+        const rate = v * unit;
+        for (const curve of [way, split])
+          assert.deepEqual([...cubicFrom(curve, 0, second).slice(0, 2)], [value, rate]);
+        assert.deepEqual(keyedAt(row, seconds, second).get(0), { value, rate: second === 1 ? null : rate });
+        assert.deepEqual([...keyedAt(shared, seconds, second).values()],
+          [{ value: null, rate: null }, { value: null, rate: null }]);
+        for (const resolved of [row, shared])
+          for (const side of ["left", "right"] as const) {
+            const requests = askKeys(resolved, row.statement, seconds, second, side);
+            assert.equal(requests.length, 1);
+            assert.deepEqual(requests[0]!.asked, { least: value, most: value, leastRate: rate, mostRate: rate });
+          }
+      }
+    }
+  });
+
+  test("one reading visits each key once across repeated activity and value requests", () => {
+    for (const n of [16, 32]) {
+      const { row, timed } = rowOf(Array.from({ length: n }, (_, i) => [i / 4, i, null] as const), { type: "keyed" });
+      assert.ok(row.statement.type === "keys");
+      let visits = 0;
+      const keys = row.statement.keys.map(({ at, values }) => ({
+        at, get values() {
+          ++visits;
+          return values;
+        },
+      }));
+      const prepared = prepareKeyed({ ...row, statement: { ...row.statement, keys } }, timed.schedule.seconds);
+      for (let i = 0; i < n - 1; ++i) {
+        const second = (i + 0.5) / 4;
+        assert.ok(prepared.has(second));
+        assert.equal(prepared.read(i / 4).get(0)?.value, i);
+        const x = prepared.read(second).get(0)!.value!;
+        assert.ok(i < x && x < i + 1);
+      }
+      assert.equal(prepared.has(n), false);
+      assert.equal(visits, n);
+    }
+  });
+
   test("is the value and the rate of its own way between two keys", (): void => {
     // At one even speed the way is a line: 5 degrees a second from 0 at 1 s.
     // From rest to rest over 2 s the cubic 10 (3 u^2 - 2 u^3) stands at 1.5625 after a quarter and at 5 after a half,
