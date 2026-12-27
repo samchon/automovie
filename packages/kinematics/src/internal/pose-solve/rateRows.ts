@@ -82,6 +82,11 @@ export function rateRows(
       rows[index]!.flatMap((row: IPoseRow): readonly IRateRow[] => {
         const { change, rate, drift, lower, upper, weight } = row;
         if (drift === null || asksPlaceAlone(problem, row, speeds)) return [];
+        // At the last key of an axis the interpolator supplies a default
+        // tangent. An actual request on that axis chooses it instead. Never
+        // discard a stated zero, or a rate on an unrelated coordinate.
+        if (row.key?.inferredRate && speeds.some((speed) =>
+          change.some((share, column) => share !== 0 && speed.change[column] !== 0))) return [];
         if (Math.abs(rowError(row)) > 1) {
           const follows: boolean = lower === upper &&
             (row.part === "x" || row.part === "y" || row.part === "z") &&

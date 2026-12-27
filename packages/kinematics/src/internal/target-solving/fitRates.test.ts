@@ -311,7 +311,7 @@ describe("Fitting joint rates at a target without bending its pose", (): void =>
   // A cart goes 1 m from rest in 2 s and is to pass its mark with 1.1 m/s, by a cubic with 0.7 m/s² at most.
   // Its mean speed is 0.5 m/s, and a movement that is fastest at the mark would have only 0.91 m/s there.
   test.each([1, -1])("a keyed cart leaving at twice its mean rate has a bound at both ends, sign %d", (sign) => {
-    for (const pace of [{ type: "keyed" }, { type: "even", ramp: 0.25 }] as const) {
+    for (const [pace, explicit] of [[{ type: "keyed" }, false], [{ type: "even", ramp: 0.25 }, false], [{ type: "keyed" }, true]] as const) {
       const speed = 0.4 * sign;
       withTimed({
         ...TRIAL_SETTING, id: "pace", end: atMoment("end"),
@@ -320,7 +320,7 @@ describe("Fitting joint rates at a target without bending its pose", (): void =>
           type: "keys", id: "way", body: "cart", pace,
           keys: [
             { at: atMoment("begin"), values: [{ of: "slide", value: 0 }] },
-            { at: atMoment("end"), values: [{ of: "slide", value: sign }] },
+            { at: atMoment("end"), values: [{ of: "slide", value: sign, ...(explicit ? { rate: 0 } : {}) }] },
           ],
         }, {
           type: "goal", id: "pass", when: { type: "moment", at: atMoment("end") },
@@ -346,11 +346,13 @@ describe("Fitting joint rates at a target without bending its pose", (): void =>
           meets: [{ target: 0, statement: 3, time: { begin: 0, peak: 0.5, share: null, stop: null }, isBeginStated: true, beside: [] }],
         };
         const asked: (readonly number[] | null)[] = [];
+        const parts: string[][] = [];
         const result = valueOf(fitRates({
           ...timed, passes: {
             ...timed.passes,
             solvePose: (unit, request) => {
               const { rates } = request;
+              parts.push(Array.from(request.part.statements, (n) => request.staging.statements[n]!.statement.type));
               asked.push(rates === null ? null : [rates.least[0]!, rates.most[0]!]);
               return timed.passes.solvePose(unit, request);
             },
@@ -358,10 +360,12 @@ describe("Fitting joint rates at a target without bending its pose", (): void =>
         }, { pieces, added: layAdded(timed, pieces, null) }, [target], [plan], 0));
         // The stated speed takes precedence over the bounds. Inspect the
         // bounds actually passed to the solver as well as its answer.
-        near(result.target.knot.pose.bodies[0]!.rates![0]!, speed, 1e-6, "cart speed");
+        const detail = JSON.stringify({ pace, explicit, parts, asked });
+        near(result.target.knot.pose.bodies[0]!.rates![0]!, explicit ? 0 : speed, 1e-6, "cart speed " + detail);
         assert.ok(asked.length > 0);
         if (pace.type === "even") assert.equal(asked[0], null);
         else {
+          assert.ok(parts.some((part) => part.includes("keys") && part.includes("goal")), detail);
           const bounds = asked[0]!;
           const least = sign > 0 ? -0.25 : -0.5;
           const most = sign > 0 ? 0.5 : 0.25;
