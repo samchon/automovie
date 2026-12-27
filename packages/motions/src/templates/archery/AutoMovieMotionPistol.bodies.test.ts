@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { KICK, SHUT, START, armed, onBoth } from "../../internal/test/staging/armedPistol";
+import { KICK, SHUT, START, armed, onBoth, tracePistol } from "../../internal/test/staging/armedPistol";
 import { assertMirrored } from "../../internal/test/staging/assertMirrored";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
@@ -32,7 +32,7 @@ describe("A pistol in both hands of a person", (): void => {
         AutoMovieMotionPistol.carry({ ...START, id: "raises", side: "right", how: "aim", toward: worldAt({ x: 0.2, y: 1.5, z: 5 }), reach: limbsOf("a").arm(0.72), arrives: 0.5 }),
         SHUT,
       ],
-    });
+    }, tracePistol);
     assertNear(played.second("raises/shown"), 0.5, "arrives sets shown");
     assertNear(played.second("raises/end"), 0.5, "end equals shown");
     const eye = played.frame("a", "rightEye", 0.5).position;

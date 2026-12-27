@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
-import { KICK, SHUT, START, armed } from "../../internal/test/staging/armedPistol";
+import { KICK, SHUT, START, armed, tracePistol } from "../../internal/test/staging/armedPistol";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { placeBox } from "../../internal/test/staging/placeBox";
@@ -36,7 +36,7 @@ describe("A pistol in both hands of a person", (): void => {
         }),
         SHUT,
       ],
-    });
+    }, tracePistol);
     const shown: number = played.second("fires/shown");
     const brk: number = played.second("fires/break");
     const launch: number = played.second("fires/launch");
