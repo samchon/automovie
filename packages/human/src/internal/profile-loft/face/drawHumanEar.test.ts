@@ -49,7 +49,7 @@ test("the antihelix and scapha have independent widths on the back of the plate"
     const [a, b] = measure(ear);
     assert.ok(nclose(a!, ridge, ROUND_OFF) && nclose(b!, groove, ROUND_OFF));
   }
-  assert.deepEqual(notes, []);
+  assert.deepEqual<IAutoMovieConstructionDiagnostic[]>(notes, []);
   assert.notDeepEqual(drawHumanEar(first).ear.rows, drawHumanEar(second).ear.rows);
   shape({ antihelixWidth: 30, scaphaWidth: 20 });
   assert.deepEqual(notes.map((note) => note.contract), ["antihelix and scapha between concha and helix"]);

@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanEye, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanEye } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { humanEyeGlobeDerive } from "../../head/eye-globe/humanEyeGlobeDerive";
@@ -12,16 +12,18 @@ import { drawHumanLids } from "./drawHumanLids";
 import { openHumanLids } from "./openHumanLids";
 
 const LENGTH: number = 30;
+const FLAT: Pick<IHumanHead, "front" | "steep"> = { front: () => 92, steep: () => 1 };
 
 function open(eye: Partial<IAutoMovieHumanEye> = {}, sex: "female" | "male" = "female"): IHumanLidOpening {
   const own: IAutoMovieHumanEye = { palpebralFissureLength: LENGTH, palpebralFissureHeight: 11, ...eye };
-  return openHumanLids([31, 1600, 80], sex, { face: { intercanthalWidth: 32, eyePair: { left: own, right: own } } as IAutoMovieHumanHeadIdentity["face"] });
+  return openHumanLids([31, 1600, 80], sex, {
+    face: { intercanthalWidth: 32, eyePair: { left: own, right: own } },
+  });
 }
 
 /** Forward place of the skin over the middle of the eye at each of its heights over the margin, on a flat face 12 mm before the eye. */
 function skin(eye: Partial<IAutoMovieHumanEye>): readonly (readonly [over: number, ahead: number])[] {
-  const head: Partial<IHumanHead> = { front: () => 92, steep: () => 1 };
-  const { rows } = drawHumanLids(head as IHumanHead, open(eye));
+  const { rows } = drawHumanLids(FLAT, open(eye));
   const row: readonly AutoMovieVector3Tuple[] = rows[33]!;
   return row.slice(3, 12).map(([, up, forward]) => [up - row[2]![1], forward]);
 }
@@ -94,11 +96,10 @@ describe("openHumanLids", () => {
   });
 
   test("draws each distinct pair of corners once and reads the outer pocket edge once", () => {
-    const head = { front: () => 92, steep: () => 1 } as IHumanHead;
     const own = open({ canthalTilt: -5, creaseHeight: 7 });
     const requests: string[] = [];
     let outside = 0;
-    const drawn = drawHumanLids(head, {
+    const drawn = drawHumanLids(FLAT, {
       ...own,
       margin: (share, lid) => {
         if (share === 0 || share === 1) requests.push(lid + share);
@@ -111,8 +112,8 @@ describe("openHumanLids", () => {
     });
     assert.deepEqual(requests.sort(), ["lower0", "lower1", "upper0", "upper1"]);
     assert.equal(outside, 1);
-    assert.deepEqual(drawn, drawHumanLids(head, own));
-    assert.notDeepEqual(drawn.rows, drawHumanLids(head, open({ canthalTilt: 10 })).rows);
+    assert.deepEqual(drawn, drawHumanLids(FLAT, own));
+    assert.notDeepEqual(drawn.rows, drawHumanLids(FLAT, open({ canthalTilt: 10 })).rows);
   });
 
   test("grows and shrinks whole with the length of the opening", () => {
@@ -140,7 +141,7 @@ describe("openHumanLids", () => {
         intercanthalWidth: 32,
         eyePair: { left: own, right: own },
         eyeGlobe: { left: globeInput, right: globeInput },
-      } as IAutoMovieHumanHeadIdentity["face"],
+      },
     });
     const pocket = drawHumanEyePocket(wideCornea);
     const radius: number = resolved.radial + 0.2;

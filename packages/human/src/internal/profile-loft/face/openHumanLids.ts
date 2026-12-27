@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieHumanFace } from "@automovie/interface";
 
 import { humanEyeGlobeDerive } from "../../head/eye-globe/humanEyeGlobeDerive";
 import { resolveHumanEyeGlobe } from "../../head/eye-globe/resolveHumanEyeGlobe";
@@ -73,7 +73,10 @@ const POINTS: number = 24;
  * @param sex The person's sex, whose means stand for a tilt or a crease that they leave open.
  */
 export function openHumanLids(
-  eye: AutoMovieVector3Tuple, sex: IAutoMovieHumanBodyMeasures["sex"], { face }: Pick<IAutoMovieHumanHeadIdentity, "face">, side: "left" | "right" = "left",
+  eye: AutoMovieVector3Tuple,
+  sex: IAutoMovieHumanBodyMeasures["sex"],
+  { face }: { readonly face: Pick<IAutoMovieHumanFace, "eyePair" | "eyeGlobe" | "intercanthalWidth"> },
+  side: "left" | "right" = "left",
 ): IHumanLidOpening {
   const {
     palpebralFissureLength: length, palpebralFissureHeight: height,

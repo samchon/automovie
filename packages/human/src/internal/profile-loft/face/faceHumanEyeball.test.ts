@@ -17,7 +17,10 @@ test("a margin on the eyeball goes straight in", (): void => {
 
 test("a margin beyond the eyeball goes to where it sees the eyeball end", (): void => {
   near(faceHumanEyeball([5, 0, 0], 3), [0.6, 0, 0.8]);
-  for (const from of [[1 + Number.EPSILON, 0, 0], [2, 0, 0], [-1.5, 0.4, -0.3], [1.2, -0.2, 0.7]] as const) {
+  const margins: readonly AutoMovieVector3Tuple[] = [
+    [1 + Number.EPSILON, 0, 0], [2, 0, 0], [-1.5, 0.4, -0.3], [1.2, -0.2, 0.7],
+  ];
+  for (const from of margins) {
     const way: AutoMovieVector3Tuple = faceHumanEyeball([...from], 1);
     assert.ok(Math.abs(AutoMovieGeometryMath.hypot(...way) - 1) < 1e-9);
     // The line of sight touches the ball, square to the radius there.

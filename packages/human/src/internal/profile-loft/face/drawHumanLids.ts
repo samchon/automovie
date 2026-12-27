@@ -78,7 +78,10 @@ const BEHIND: number = 0.2524;
  * Draw both lids of the left eye as one ring round their opening. The skin
  * runs from the margin to the skin of the head and ends under it.
  */
-export function drawHumanLids(head: IHumanHead, opening: IHumanLidOpening): AutoMovieGeometryLoftAssembly.ISketch {
+export function drawHumanLids(
+  head: Pick<IHumanHead, "front" | "steep">,
+  opening: IHumanLidOpening,
+): AutoMovieGeometryLoftAssembly.ISketch {
   const length: number = 2 * opening.half[0];
   const detail: number = Math.max(DETAIL_BOUNDS[0], Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * length));
   const ends = (lid: "upper" | "lower") => [opening.margin(0, lid), opening.margin(1, lid)] as const;
@@ -95,7 +98,9 @@ export function drawHumanLids(head: IHumanHead, opening: IHumanLidOpening): Auto
 
 /** One sketch from the back edge of the margin over the skin to the body of the lid. */
 function sketch(
-  head: IHumanHead, { eye, radius, axial, margin, inner, shell, cornea, breadth, lap, crease, middle, half }: IHumanLidOpening, share: number, lid: "upper" | "lower",
+  head: Pick<IHumanHead, "front" | "steep">,
+  { eye, radius, axial, margin, inner, shell, cornea, breadth, lap, crease, middle, half }: IHumanLidOpening,
+  share: number, lid: "upper" | "lower",
   [from, to]: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple], outside: number,
 ): AutoMovieVector3Tuple[] {
   const length: number = 2 * half[0];
