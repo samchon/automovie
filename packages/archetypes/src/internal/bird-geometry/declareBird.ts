@@ -373,13 +373,13 @@ export function declareBird(
     location: params.location,
     id: params.id ?? "bird",
     name: "bird",
-    draw: clearance > 0 || build.tuck < 90 || build.stroke < 90 ? draw : {
+    draw: build.tuck < 90 || build.stroke < 90 ? draw : {
       ...draw,
       constraints: [
         ...(draw.constraints ?? []),
         {
-          terms: {},
-          minimum: -clearance,
+          terms: { length: clearance },
+          minimum: 0,
           open: "minimum",
           reason: "The arm falls short of the designed belly clearance for a full fold and downstroke.",
         },
