@@ -360,6 +360,8 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly next: IAutoMovieCompilerFilm.ITransport;
     /** Actual placement time after grid selection or the exact closing limit. */
     readonly second: number;
+    /** Whether a looping clock wrapped past its interval end during this step. */
+    readonly wrapped?: boolean;
     /**
      * Omission selects the ordinary sample at this instant.
      *
