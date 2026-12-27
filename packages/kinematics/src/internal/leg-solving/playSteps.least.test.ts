@@ -266,7 +266,13 @@ test("a slide on its base needs just the isolated approaches that depart from it
       }] },
     }],
   }, {}, true);
-  for (const [count, off] of [[3, [2]], [64, [16, 48]]] as const) {
+  // A second approach with the same local pose can use the first answer.
+  // Change only its destination to require a second solve at the same address.
+  for (const [count, off, offsets, solves] of [
+    [3, [2], [0.125], [2]],
+    [64, [16, 48], [0.125, 0.125], [16]],
+    [64, [16, 48], [0.125, 0.0625], [16, 48]],
+  ] as const) {
     const name = (n: number): string => n === count ? "end" : `at${n}`;
     const moments = Array.from({ length: count + 1 }, (_, i) => momentAt(name(i), i));
     // One cubic in the small case, then a bend at each second. Each
@@ -280,9 +286,9 @@ test("a slide on its base needs just the isolated approaches that depart from it
       return evaluateStagedCurve(piece.coordinates[0], second)[0]!;
     };
     const plain = play([member], initial);
-    const displaced = new Set<number>(off);
+    const displaced = new Map<number, number>(off.map((i, index) => [i, offsets[index]!] as const));
     const points = moments.slice(1).map((_, i) => {
-      const x = read(plain, i + 1) + (displaced.has(i + 1) ? 0.125 : 0);
+      const x = read(plain, i + 1) + (displaced.get(i + 1) ?? 0);
       return {
         ...reach("slide", name(i + 1), 0, { x, y: 0, z: 0.25 }),
         approach: { from: atMoment(name(i)) },
@@ -292,7 +298,6 @@ test("a slide on its base needs just the isolated approaches that depart from it
     const timed = timeStaging({ ...TRIAL_SETTING, id: "least", end: atMoment("end"), bodies: [member], statements });
     assert.equal(findTargets(timed, 0).length, count);
     const result = play([member], statements);
-    assert.deepEqual(result.ordered, off.map((i) => `slide for slide-${name(i)}`));
     assert.deepEqual(result.approaches, off.map((i) => [i - 1, i]));
     assert.deepEqual(result.checked.at(-1), [0, count]);
     // Both departures and handovers keep the rate on each side of the base.
@@ -304,7 +309,10 @@ test("a slide on its base needs just the isolated approaches that depart from it
           const curve = piece?.coordinates[0];
           assert.ok(curve);
           const rates = new Float64Array(1);
-          AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, new Float64Array(1), rates);
+          const position = new Float64Array(1);
+          AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, position, rates);
+          const offset = played === plain ? 0 : displaced.get(second) ?? 0;
+          assert.ok(Math.abs(position[0]! - read(plain, second) - offset) <= TRIAL_SETTING.tolerance.distance);
           return rates[0]!;
         };
         const before = rate(plain);
@@ -314,10 +322,11 @@ test("a slide on its base needs just the isolated approaches that depart from it
     const changed: number[] = [];
     for (let i = 1; i <= count; ++i) {
       const difference = read(result, i) - read(plain, i);
-      assert.ok(Math.abs(difference - (displaced.has(i) ? 0.125 : 0)) <= TRIAL_SETTING.tolerance.distance);
+      assert.ok(Math.abs(difference - (displaced.get(i) ?? 0)) <= TRIAL_SETTING.tolerance.distance);
       if (Math.abs(read(result, i - 0.5) - read(plain, i - 0.5)) > TRIAL_SETTING.tolerance.distance)
         changed.push(i - 1);
     }
     assert.deepEqual(changed, off.flatMap((i) => [i - 1, i]));
+    assert.deepEqual(result.ordered, solves.map((i) => `slide for slide-${name(i)}`));
   }
 });
