@@ -19,9 +19,6 @@ import { CLINICAL_COLORS } from "./CLINICAL_COLORS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
-/** Where the canvas is stated from pole to pole, in shares of half its width. */
-const ACROSS = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1] as const;
-
 /** Turns a round part's own `+Y` to the model's `+Z`. */
 const FORWARD = { x: 90 } as const;
 
@@ -83,16 +80,12 @@ export function declareStretcher(
   const { sag } = params;
   /** The canvas across the poles under a share of its load. */
   const slung = (load: number) => {
-    const under = ACROSS.map((across) => ({
-      x: scaled<Dimension>(0.5 * across, width),
-      y: -load * (sag ?? 0) * (1 - across * across),
-    }));
+    const [west, east] = [scaled<Dimension>(-0.5, width), scaled<Dimension>(0.5, width)];
+    // As many edges with and without a load, so that the canvas passes from one to the other.
+    const hang = { bow: { x: 0, y: -load * (sag ?? 0) }, segments: 8 };
     return {
       type: "extrusion",
-      outer: [
-        ...under,
-        ...under.map(({ x, y }) => ({ x, y: sum<Dimension>(thickness, y) })).reverse(),
-      ],
+      outer: [{ x: west, y: 0 }, hang, { x: east, y: 0 }, { x: east, y: thickness }, hang, { x: west, y: thickness }],
       depth: length,
     } as const;
   };

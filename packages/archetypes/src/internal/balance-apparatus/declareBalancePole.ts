@@ -4,10 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
-import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BALANCE_COLORS } from "./BALANCE_COLORS";
 
@@ -38,18 +36,10 @@ export function declareBalancePole(
   ] as const;
   type Dimension = AutoMovieArchetypeBalancePole.Dimension;
   const radius = scaled(0.5, diameter);
-  const beyond = scaled(0.5, difference(length, grip));
-  const bent = [-1, 1].flatMap((side) => {
-    const half = Array.from({ length: PIECES + 1 }, (_, index) => {
-      const share = index / PIECES;
-      return {
-        x: scaled(side, sum(scaled(0.5, grip), scaled(share, beyond))),
-        y: scaled(-share * share, quantity<Dimension>("drop")),
-        z: 0,
-      };
-    });
-    return side < 0 ? half.reverse() : half;
-  });
+  const end = (side: 1 | -1) => ({ x: scaled(0.5 * side, length), y: scaled(-1, quantity<Dimension>("drop")), z: 0 });
+  // Each side leaves its hand level, so its middle stands a quarter of the drop over the straight way.
+  const falls = { bow: { x: 0, y: scaled(0.25, quantity<Dimension>("drop")) } };
+  const bent = [end(-1), falls, { x: hands[1].x, y: 0, z: 0 }, { x: hands[0].x, y: 0, z: 0 }, falls, end(1)];
   return {
     type: "model",
     location: params.location,
@@ -103,6 +93,3 @@ export function declareBalancePole(
     physics: { mass, material: "wood" },
   };
 }
-
-/** Straight pieces of a drooping pole from a hand to its end. */
-const PIECES: number = 8;

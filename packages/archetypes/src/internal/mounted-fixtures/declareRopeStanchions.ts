@@ -103,15 +103,12 @@ export function declareRopeStanchions(
               type: "path",
               radius: scaled(0.5, ropeDiameter),
               round: true,
-              // A parabola through both ends, measured from its level middle piece.
-              points: Array.from({ length: PIECES + 1 }, (_, index) => {
-                const step = 2 * index - PIECES;
-                return {
-                  x: scaled(step / (2 * PIECES), run),
-                  y: scaled((step * step - 1) / (PIECES * PIECES - 1), sag),
-                  z: 0,
-                };
-              }),
+              // Measured from its lowest place, which stands in the middle.
+              points: [
+                { x: scaled(-0.5, run), y: sag, z: 0 },
+                { bow: { x: 0, y: scaled(-1, sag) } },
+                { x: scaled(0.5, run), y: sag, z: 0 },
+              ],
             }
           : {
               type: "strut",
@@ -216,8 +213,7 @@ export function declareRopeStanchions(
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
         aperture: ropeDiameter,
-        // A hanging rope is gripped along its level middle.
-        length: slack ? scaled(1 / PIECES, run) : run,
+        length: slack ? scaled(LEVEL, run) : run,
       },
     ]),
     physics: {
@@ -230,5 +226,5 @@ export function declareRopeStanchions(
 
 type Dimension = ObstacleDimension;
 
-/** Straight pieces of a hanging rope; an odd count, so that the middle one lies level. */
-const PIECES: number = 9;
+/** The nearly level middle of a hanging rope that a hand takes, as a share of its run. */
+const LEVEL: number = 1 / 9;

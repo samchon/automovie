@@ -7,14 +7,10 @@ import type {
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "./IDetailForm";
 
 type Bound<Value, D extends string> = IAutoMovieModelDeclaration.IBind<Value, D>;
 type Ring<D extends string> = readonly Bound<IAutoMovieVector2 | IAutoMovieModelEllipticArc, D>[];
-
-/** How many straight pieces draw a quarter of an arc. */
-const PIECES: number = 6;
 
 /**
  * A plate cut from an outline in local X and Y, centred on local Z like an extrusion, whose
@@ -31,8 +27,7 @@ export function outlineForm<D extends string>(
   edge: readonly (readonly [at: number, share: number])[],
   holes: readonly Ring<D>[] = [],
 ): Bound<IAutoMovieModelDrawing.ISweep, D> {
-  const corners = outer.flatMap(cornersOf);
-  const cuts = holes.map((hole) => ({ type: "polygon" as const, points: hole.flatMap(cornersOf) }));
+  const cuts = holes.map((points) => ({ type: "polygon" as const, points }));
   return Sketch.sweep<D>({
     correspondence: "parameter",
     spine: {
@@ -43,28 +38,16 @@ export function outlineForm<D extends string>(
       at,
       section: {
         type: "polygon",
-        points: corners.map(({ x, y }) => ({ x: scaled(share, x), y: scaled(share, y) })),
+        points: outer.map((entry) => "center" in entry
+          ? { ...entry, center: shrunk(share, entry.center), radii: shrunk(share, entry.radii as Bound<IAutoMovieVector2, D>) }
+          : shrunk(share, entry)),
       },
       ...(cuts.length ? { holes: cuts } : {}),
     })),
   });
 }
 
-/** The corners of one entry. A whole turn ends before the point it began at. */
-function cornersOf<D extends string>(
-  entry: Bound<IAutoMovieVector2 | IAutoMovieModelEllipticArc, D>,
-): Bound<IAutoMovieVector2, D>[] {
-  if (!("center" in entry)) return [entry];
-  const { center } = entry;
-  const radii = entry.radii as Bound<IAutoMovieVector2, D>;
-  const from = entry.from as number;
-  const to = entry.to as number;
-  const count: number = Math.round((PIECES * Math.abs(to - from)) / 90);
-  return Array.from({ length: Math.abs(to - from) === 360 ? count : count + 1 }, (_, index) => {
-    const angle: number = from + ((to - from) * index) / count;
-    return {
-      x: sum(center.x, { operator: "*", left: { function: "cos", of: angle }, right: radii.x }),
-      y: sum(center.y, { operator: "*", left: { function: "sin", of: angle }, right: radii.y }),
-    };
-  });
+/** Two lengths from the origin at a share of their size. */
+function shrunk<D extends string>(share: number, { x, y }: Bound<IAutoMovieVector2, D>): Bound<IAutoMovieVector2, D> {
+  return { x: scaled(share, x), y: scaled(share, y) };
 }

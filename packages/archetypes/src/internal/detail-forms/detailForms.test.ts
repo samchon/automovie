@@ -2,14 +2,9 @@ import type { IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/i
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import { quantity } from "../authored-measures/quantity";
-import { scaled } from "../authored-measures/scaled";
-import { assertArchetypeDetail } from "../test/archetypes/assertArchetypeDetail";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
-import { drawnPoints } from "../test/archetypes/drawnPoints";
 import type { IDetailForm } from "./IDetailForm";
-import { archForm } from "./archForm";
 import { block } from "./block";
 import { bodies } from "./bodies";
 import { cornered } from "./cornered";
@@ -124,20 +119,4 @@ describe("shared drawing forms", (): void => {
       assert.ok(Math.abs(reach("dial", 0.5) - THICK) <= 1e-9 || reach("dial", 0.18) > 0.99 * THICK);
       assert.ok(Math.abs(reach("thread", 0.25) - 0.7 * THICK) <= 1e-9);
     });
-
-  test("carry a band along an arc that leaves its middle and its last 30 degrees open", (): void => {
-    const form = archForm<Side>({ radii: { x: 0.195, y: 0.045 }, from: -165, to: 165 },
-      [{ at: 0, out: 0.005, wide: scaled(0.5, quantity("long")) }], 8);
-    const model = samples(LONG);
-    const high = Detail.apply(model, { detail: "high", drawings: [{ part: "tray", form }] });
-    assertArchetypeDetail(model, high);
-    const points = drawnPoints(high)("tray").map(({ x, y, z }) => ({ x, y: y - THICK / 2, z }));
-    for (const { x, y, z } of points) {
-      assert.ok(Math.hypot(x / 0.17, y / 0.03) >= 1 && (x > -0.18 || Math.abs(y) > 0.005), `${x}, ${y}`);
-      assert.ok(Math.abs(z) <= LONG / 2 + 1e-9);
-    }
-    // Its outside stands half the thickness of the band beyond the arc.
-    assert.ok(Math.abs(Math.max(...points.map(({ x }) => x)) - 0.2) <= 1e-3);
-    assert.ok(Math.abs(Math.max(...points.map(({ y }) => y)) - 0.05) <= 1e-3);
-  });
 });

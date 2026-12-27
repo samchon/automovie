@@ -35,17 +35,11 @@ export function declareSpringboard(
   const crest = quantity<Dimension>("crest");
   const deck = quantity<Dimension>("deck");
   const base = quantity<Dimension>("base");
-  const rise = difference(height, front);
-  /** The deck's top a share of the way from the run-up edge to the crest. */
-  const top = (share: number): Length =>
-    sum(
-      sum(front, scaled(share, rise)),
-      scaled(4 * share * (1 - share), quantity<Dimension>("arch")),
-    );
-  const arch = Array.from({ length: ARCH + 1 }, (_, index) => index / ARCH);
   // The outline's X runs with the run-up from the board's run-up edge.
   const face = (drop: Length): Corner[] => [
-    ...arch.map((share): Corner => ({ x: scaled(share, crest), y: difference(top(share), drop) })),
+    { x: 0, y: difference(front, drop) },
+    { bow: { x: 0, y: quantity<Dimension>("arch") } },
+    { x: crest, y: difference(height, drop) },
     { x: length, y: difference(height, drop) },
   ];
   const back = scaled(-0.5, length);
@@ -65,14 +59,10 @@ export function declareSpringboard(
             color: colors.springs,
             radius: scaled(0.5, quantity<Dimension>("spring")),
             from: { part: null, offset: { x, y: base, z } },
+            // Straight up to the underside of the deck.
             to: {
               part: "board",
-              axes: "model",
-              offset: {
-                x,
-                y: difference(top(share), deck),
-                z: scaled(share, crest),
-              },
+              cast: { from: { part: null, offset: { x, y: base, z } }, toward: { x: 0, y: 1, z: 0 } },
             },
           };
         },
@@ -145,6 +135,3 @@ type Dimension = AutoMovieArchetypeSpringboard.Dimension;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 type Corner = IAutoMovieModelDeclaration.INode<IAutoMovieModelOutlinePoint, Dimension>;
-
-/** Straight runs the arch is drawn with. */
-const ARCH: number = 12;
