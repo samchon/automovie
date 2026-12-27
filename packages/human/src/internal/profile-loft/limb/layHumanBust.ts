@@ -1,6 +1,7 @@
 import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { carryHumanForm } from "./carryHumanForm";
@@ -47,7 +48,7 @@ export function layHumanBust(
   form: IHumanLimbForm, way: readonly AutoMovieVector3Tuple[], laid: { readonly form: IHumanLimbForm; readonly tube: IHumanLimbTube },
   { sex, sideNeckToBustPoint: asked, bustPointWidth, sideNeckPointHeight }: Pick<IAutoMovieHumanBodyMeasures, "sex" | "sideNeckPointHeight">
     & Partial<Pick<IAutoMovieHumanBodyMeasures, "sideNeckToBustPoint" | "bustPointWidth">>,
-  earlier?: Pick<IBust, "place" | "drawn">,
+  earlier?: Pick<IBust, "place" | "drawn">, missing?: HumanGirthMiss["missing"],
 ): IBust | undefined {
   const { stations, breast } = form;
   const [waist, chest, notch]: (number | undefined)[] = [
@@ -55,18 +56,26 @@ export function layHumanBust(
   ].map((station) => station?.place);
   const low: number | undefined = laid.form.stations.find(({ level }) => level === "suprasternale")?.place;
   const { reach, at, frame }: IHumanLimbTube = laid.tube;
-  if (asked === undefined || bustPointWidth === undefined || !breast || waist === undefined || chest === undefined || notch === undefined
-    || low === undefined || reach.tip === undefined) return undefined;
-
+  if (asked === undefined) return undefined;
+  const absent = (reason: string): undefined => {
+    missing?.("sideNeckToBustPoint", breast?.place ?? chest ?? reach.root, asked, reason);
+    return undefined;
+  };
+  if (bustPointWidth === undefined || !breast || waist === undefined || chest === undefined || notch === undefined
+    || low === undefined || reach.tip === undefined) return absent("The width or a required trunk station is missing.");
   const from: number = sex === "female" ? breast.place : chest;
-  const neck: AutoMovieVector3Tuple = findHumanNeckSide(at, { sideNeck: sideNeckPointHeight, low, high: reach.tip }, [0, sideNeckPointHeight, 0]);
   const turn: number | null = AutoMovieGeometryIllinois.root((one) => at(from, one)[0] - bustPointWidth / 2, 0, 90, LEVEL, ROUNDS);
-  if (turn === null) return undefined;
+  if (turn === null) return absent(`The chest does not meet half the stated width of ${bustPointWidth} mm.`);
   const apex: AutoMovieVector3Tuple = at(from, turn);
+  if (Math.abs(apex[0] - bustPointWidth / 2) > LEVEL) return absent(`The chest reached x=${apex[0]} mm for width ${bustPointWidth} mm.`);
+  const neck: AutoMovieVector3Tuple = findHumanNeckSide(at, { sideNeck: sideNeckPointHeight, low, high: reach.tip }, [0, sideNeckPointHeight, 0]);
+  if (neck[0] === 0) return absent(`No side neck point at ${sideNeckPointHeight} mm.`);
   const [across, down, ahead]: AutoMovieVector3Tuple = V.sub(apex, neck);
   // The whole base of the breast lies between the waist and the notch.
   const [lowest, highest]: [number, number] = [waist + breast.fold, notch - breast.upper];
-  if (down >= 0 || !(lowest < highest)) return undefined;
+  if (down >= 0) return absent(`The bust point is ${down} mm at or above the side neck point.`);
+  if (lowest >= highest) return absent(`No room between places ${lowest} and ${highest}.`);
+  if (across === 0 && ahead === 0) return absent("The two points give no upright tape plane.");
 
   // The tape lies in the upright plane through both points.
   const off = ([x, , z]: AutoMovieVector3Tuple): number => (x - neck[0]) * ahead - (z - neck[2]) * across;

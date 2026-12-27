@@ -56,7 +56,7 @@ export function layHumanTrunk(
     // chest up to cervicale, so only the fit of the whole trunk gives the trunk's own neck.
     const laid: IHumanLimbForm = layHumanNeckBase(busted, way, body, miss, floor, earlier);
     const tube: IHumanLimbTube = prepareHumanLimbTube(laid, way, AHEAD, body, miss, undefined, true);
-    const bust: ReturnType<typeof layHumanBust> = layHumanBust(busted, way, { form: laid, tube }, body, read);
+    const bust: ReturnType<typeof layHumanBust> = layHumanBust(busted, way, { form: laid, tube }, body, read, miss.missing);
     if (bust?.next && round < ROUNDS) {
       [busted, earlier, read] = [bust.next, laid, bust];
       continue;
