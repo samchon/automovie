@@ -136,7 +136,8 @@ test.each([BOTH, ONE])("a step moves the crouch and both landing sites together 
     assert.ok(root?.aim.type === "frame");
     for (const [axis, expected] of [["y", depth], ["z", reach]] as const) {
       const held = root.aim.hold?.[axis];
-      assert.ok(held?.type === "held" && typeof held.value === "object" && held.value.type === "length");
+      assert.ok(held?.type === "held" && typeof held.value === "object" &&
+        "type" in held.value && held.value.type === "length");
       assertNear(numberOf(held.value.share), expected, `${beat} along ${axis} in legs`);
     }
   }
