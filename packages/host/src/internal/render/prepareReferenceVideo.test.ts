@@ -28,9 +28,9 @@ describe("prepareReferenceVideo", (): void => {
       }, log);
       const first: Uint8Array = Uint8Array.of(0, 0, 0, 255);
       const last: Uint8Array = Uint8Array.of(1, 2, 3, 4);
-      await reference.write(first);
+      assert.equal(await reference.write(first), fault !== "write");
       assert.equal(reference.failed, fault === "write");
-      await reference.write(last);
+      assert.equal(await reference.write(last), true);
       const result = await reference.finish();
       assert.equal(frames[0], first);
       assert.equal(frames.length, fault === "write" ? 1 : 2);

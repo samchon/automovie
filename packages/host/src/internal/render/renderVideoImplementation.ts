@@ -473,13 +473,13 @@ export async function renderVideoImplementation(
                 : drawnFrame.rgba;
               if (format.transparent)
                 alphaDigests.push(hashBytes(encoderBytes));
-              const writeReference: Promise<void> = reference.write(drawnFrame.rgba);
+              const writeReference: Promise<boolean> = reference.write(drawnFrame.rgba);
               try {
-                await Promise.all([
+                const [, released] = await Promise.all([
                   encoder.write(encoderBytes),
                   writeReference,
                 ]);
-                if (slot !== undefined && !reference.failed)
+                if (slot !== undefined && released)
                   written = drawnFrame.rgba;
               } catch (encodeError) {
                 await referencePipe.abort();

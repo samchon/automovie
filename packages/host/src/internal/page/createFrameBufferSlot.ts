@@ -5,26 +5,24 @@ import type { IFrameBufferSlot } from "./IFrameBufferSlot";
  * need distinct storage. The weak keys retain no cancelled or failed upload.
  */
 export function createFrameBufferSlot(): IFrameBufferSlot {
-  let issued: WeakMap<ArrayBufferLike, Buffer> = new WeakMap();
+  let issued: WeakSet<ArrayBufferLike> = new WeakSet();
   let idle: Buffer | undefined;
   return {
     acquire(length: number): Buffer {
       // Each key must identify one raster, even below Node's slab threshold.
       const frame: Buffer = idle?.length === length ? idle : Buffer.allocUnsafeSlow(length);
       idle = undefined;
-      issued.set(frame.buffer, frame);
+      issued.add(frame.buffer);
       return frame;
     },
     release(bytes: Uint8Array): void {
-      const frame: Buffer | undefined = issued.get(bytes.buffer);
-      if (frame === undefined || bytes.byteOffset !== frame.byteOffset ||
-          bytes.byteLength !== frame.byteLength || frame.byteLength === 0) return;
-      issued.delete(bytes.buffer);
-      idle ??= frame;
+      if (bytes.byteOffset !== 0 || bytes.byteLength === 0 ||
+          bytes.byteLength !== bytes.buffer.byteLength || !issued.delete(bytes.buffer)) return;
+      idle ??= Buffer.from(bytes.buffer, 0, bytes.byteLength);
     },
     clear(): void {
       idle = undefined;
-      issued = new WeakMap();
+      issued = new WeakSet();
     },
   };
 }

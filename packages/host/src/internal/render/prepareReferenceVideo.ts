@@ -14,7 +14,8 @@ export function prepareReferenceVideo(
   log: IDeliveryVideoLog,
 ): {
   readonly failed: boolean;
-  write(bytes: Uint8Array): Promise<void>;
+  /** Whether the reference stream has released this particular buffer. */
+  write(bytes: Uint8Array): Promise<boolean>;
   finish(): Promise<Outcome>;
 } {
   let failure: Outcome | undefined;
@@ -22,13 +23,15 @@ export function prepareReferenceVideo(
     get failed(): boolean {
       return failure !== undefined;
     },
-    async write(bytes: Uint8Array): Promise<void> {
-      if (failure) return;
+    async write(bytes: Uint8Array): Promise<boolean> {
+      if (failure) return true;
       try {
         await pipe.write(bytes);
+        return true;
       } catch (error) {
         failure = refusedReferenceVideo(error);
         await pipe.abort();
+        return false;
       }
     },
     async finish(): Promise<Outcome> {
