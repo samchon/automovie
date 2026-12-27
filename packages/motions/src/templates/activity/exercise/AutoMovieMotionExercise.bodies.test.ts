@@ -76,7 +76,7 @@ describe("Exercises of a person", (): void => {
         }),
         AutoMovieMotionExercise.exercise({
           id: "loaded", from: { ...STAGE_START, offset: 0.1 }, stood: { ...STAGE_START, offset: 0.1 }, ground: onPart("ground", "top"),
-          body: "a", kind: "curl", side: "right", still: 0.2, count: 1, alternates: true,
+          body: "a", kind: "curl", side: "right", still: 0.2, count: 2,
           loads: { hands: { right: "weight" }, arrives: 0.1, closes: 0.2, depth: 0.002, spread: 0.015 },
         }),
       ],

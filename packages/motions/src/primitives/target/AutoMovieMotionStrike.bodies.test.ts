@@ -3,9 +3,12 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
+import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { during } from "../../internal/statement/during";
+import { held } from "../../internal/statement/held";
 import { leaning } from "../../internal/statement/leaning";
 import { onPart } from "../../internal/statement/onPart";
+import { settled } from "../../internal/statement/settled";
 import { shifted } from "../../internal/statement/shifted";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
@@ -30,6 +33,7 @@ import { traceBearings } from "../../internal/test/staging/traceBearings";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionWindupJoints } from "../act/IAutoMovieMotionWindupJoints";
+import { AutoMovieMotionPassage } from "../passage/AutoMovieMotionPassage";
 import { AutoMovieMotionStrike } from "./AutoMovieMotionStrike";
 
 useStageCompiler();
@@ -369,15 +373,38 @@ describe("One blow on bodies of every kind", (): void => {
   ): void {
     const target: IAutoMovieVector3 = { x: hoof.x, y: hoof.y + 0.35 * height, z: hoof.z - 0.5 * height };
     const stands = ["leftFore", "rightFore", "rightHind"] as const;
+    // The middle of four hooves lies on the line between two of them. So the trunk first goes over
+    // the three that stay, ahead and away from the one that kicks, as that of a horse does.
+    const shifts = 0.5;
+    const kept = { type: "kept", at: STAGE_START } as const;
+    const root = {
+      frame: onPart("horse"), in: held(onPart("horse"), STAGE_START), facing: 0, leans: 0, tips: 0,
+      place: { x: -0.04 * height, y: 0, z: 0.08 * height }, spread: { distance: 0.01, angle: 1 },
+    };
     const played = playActs({
-      seconds: 1.4, bodies: [ground, body, pad], declarations,
-      statements: [hoofStrike(target)],
+      seconds: 1.4 + shifts, bodies: [ground, body, pad], declarations,
+      statements: [
+        AutoMovieMotionPassage.course({
+          id: "shifts", from: STAGE_START, balanced: [{ bodies: ["horse"], from: "begin", to: "over" }],
+          contacts: [...stands, "leftHind"].map((end) => ({
+            a: onPart("ground", "top"), b: onPart("horse", end), hold: { x: kept, y: kept, z: kept, turnX: kept, turnY: kept, turnZ: kept },
+            from: "begin", to: "over", sets: null,
+          })),
+          beats: [{ ...UNSTATED, name: "over", arrives: shifts, sets: "begin", turns: null, root }],
+        }),
+        // It stays there as the leg is drawn up, thrown back and brought to rest.
+        hoofStrike(target, {
+          from: { type: "instant", id: "shifts/end" },
+          free: [settled("trunk", during({ type: "instant", id: "kick/begin" }, { type: "instant", id: "kick/end" }), root)],
+        }),
+      ],
     }, (one) => traceBearings(one, "horse", stands));
+    const contact = 0.8 + shifts;
     const start = played.pose("horse", 0);
-    const hit = played.pose("horse", 0.8);
+    const hit = played.pose("horse", contact);
     assertNear(distanceOf(hit("leftHind").position, target), 0, "target");
     for (const end of stands) assertNear(distanceOf(hit(end).position, start(end).position), 0, `${end} stands`);
-    assertNear((played.frame("horse", "leftHind", 0.7995).position.z - played.frame("horse", "leftHind", 0.8005).position.z) / 0.001, 4, "speed", 0.3);
+    assertNear((played.frame("horse", "leftHind", contact - 0.0005).position.z - played.frame("horse", "leftHind", contact + 0.0005).position.z) / 0.001, 4, "speed", 0.3);
   }
 });
 

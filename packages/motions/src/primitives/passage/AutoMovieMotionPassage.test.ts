@@ -808,13 +808,9 @@ describe("A body that goes from place to place", (): void => {
       a: { type: "offset" as const, from: onPart("cart", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: STILL } },
       b: onPart("rider", `foot${leg}`),
     })) as [AutoMovieMotionPassage.IRide["seats"][0], ...AutoMovieMotionPassage.IRide["seats"][number][]];
-    const played = playActs({
-      seconds: 2,
-      bodies: [
-        ground,
-        placeBox({ id: "cart", half: { x: 0.5, y: 0.1, z: 0.5 }, mass: 40, at: { x: 0, y: 0.1, z: 0 } }),
-        riderOnCart,
-      ],
+    const cart: IAutoMovieStagingBody = placeBox({ id: "cart", half: { x: 0.5, y: 0.1, z: 0.5 }, mass: 40, at: { x: 0, y: 0.1, z: 0 } });
+    const ridden = (carrier: IAutoMovieStagingBody): Parameters<typeof playActs>[0] => ({
+      seconds: 2, bodies: [ground, carrier, riderOnCart],
       statements: [
         AutoMovieMotionContact.rest({
           id: "cartOnGround", from: STAGE_START, a: onPart("ground", "top"), b: onPart("cart", "bottom"),
@@ -832,9 +828,14 @@ describe("A body that goes from place to place", (): void => {
           pose: { ...UNSTATED, root: { frame: onPart("rider"), in: onPart("cart", "top"), place: { x: 0, y: 0.45, z: 0 }, facing: 0, spread: { distance: 0.02, angle: 2 } } },
         }),
       ],
-    }, supportTrace);
+    });
+    // The cart is driven, so its root goes as its way says and no weight of its own moves it.
+    const played = playActs(ridden({ ...cart, fixed: true }), supportTrace);
     assertNear(played.frame("cart", null, 2).position.z, 0.8, "cart reached destination", 0.01);
     assertNear(played.frame("rider", null, 0.5).position.y, 0.2 + 0.45, "seated pose met", 0.025);
+    // Without a drive, 40 kg and 20 kg that slide with a friction of 0.6 lack 353 N.
+    const undriven = drawActs(ridden(cart));
+    assert.ok(undriven.errors.length > 0, "a way alone drives no cart");
 
     const missed = drawActs({
       seconds: 1.5,

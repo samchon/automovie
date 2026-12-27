@@ -318,6 +318,8 @@ describe("A hand that closes on a ball in its palm", (): void => {
           before: played.value("a", joint.of, 1.5, joint.axis, "left"),
         }));
         const met = answers.length > 0 && answers.every(({ outcome }) => outcome.type === "met");
+        /** The joint that has range left because its end would push the next pad into the ball. */
+        let stopped: string | null = null;
         if (solid.part === "rightThumbProximal" && scale === 1.1) {
           // A reported obstruction must agree with the played sphere gap.
           // At the requested range end it is the next pad that enters the ball.
@@ -331,14 +333,18 @@ describe("A hand that closes on a ball in its palm", (): void => {
             const distal = joint("Distal");
             assert.ok(squared(m, a, limit, distal) < q * q,
               JSON.stringify({ scale, radius, m, a, p, limit, distal }));
+            const next = gaps.get("rightThumbDistal");
+            if (next !== undefined && next >= 0 && next <= TOUCHES) stopped = solid.part;
           }
         }
-        return { part: solid.part, gap, met, answers: answers.length, joints, outcomes: answers.map(({ outcome }) => outcome) };
+        return { part: solid.part, gap, met, stopped, answers: answers.length, joints, outcomes: answers.map(({ outcome }) => outcome) };
       });
-      const misses = fingers.filter(({ gap, met, answers, joints }) => {
+      // A digit touches, or each joint that brings it is at its end. One joint alone may stay before
+      // its end: the one between a pad and the next one, where that next pad already lies on the ball.
+      const misses = fingers.filter(({ gap, met, stopped, answers, joints }) => {
         const reaches = gap !== undefined && (!met || gap <= TOUCHES);
-        const within = joints.every(({ closed, before, limit }) =>
-          closed === before && closed <= limit && (met || closed >= limit - RANGE_END));
+        const within = joints.every(({ name, closed, before, limit }) =>
+          closed === before && closed <= limit && (met || name === stopped || closed >= limit - RANGE_END));
         return !(reaches && answers > 0 && within);
       });
       // Check the cost of reading each hand even when geometry blocks a digit.
