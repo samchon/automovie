@@ -6,7 +6,9 @@ import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinem
 import type { ICubicEvidence } from "../least-work/ICubicEvidence";
 import { createContext } from "../motion-measuring/createContext";
 import { acceptStaged } from "../test/acceptStaged";
+import { drawChain } from "../test/drawChain";
 import { playSquat } from "../test/playSquat";
+import { playStated } from "../test/playStated";
 import { coordinateLimits } from "./coordinateLimits";
 import { prepareRanges } from "./prepareRanges";
 
@@ -17,15 +19,38 @@ test("a shorter reading shares the clipped extrema of both bounds and matches fr
     staging, schedule, pieces, reads, masses: [], clearances: [], wanted: [], last: null, interval: motion.interval,
   };
   const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check(props));
-  for (const end of [0.25, 1.25]) {
+  for (const end of [0, 0.25, 1, 1.25]) {
     const next = { ...props, interval: { start: 0, end } };
     const kept = acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...next, last: { ...props, checked } }));
-    assert.deepEqual(kept, acceptStaged(AutoMovieKinematicsBaseChecking.check(next)));
+    const fresh = acceptStaged(AutoMovieKinematicsBaseChecking.check(next));
+    assert.deepEqual(kept, fresh);
+    assert.deepEqual(acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...next, beside: [{ ...props, checked }] })), fresh);
     const cut = kept.answers.requirements.flatMap(({ parts }) =>
       parts?.flatMap(({ range }) => range && range.start + range.seconds === end ? [range] : []) ?? []);
     assert.equal(cut.length, 8);
     assert.equal(new Set(cut).size, 6);
     assert.equal(kept.ranges!.filter(({ start, seconds }) => start + seconds === end).length, 6);
+  }
+});
+
+test("a shorter reading shares no time allowance with a lone phase start", () => {
+  const rig = drawChain("arm", [{ length: 1, freedom: { speed: 100 } }]);
+  for (const speed of [100, 100.05]) {
+    const { staging, schedule, motion, pieces } = createContext(playStated({
+      end: 1, statements: [], bodies: [{ id: "arm", fixed: true, rig, values: { "joint-1.turn": [0, speed, 0, 0] } }],
+    }), null);
+    const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+    const props = {
+      staging, schedule, pieces, reads, masses: [], clearances: [], wanted: [], last: null, interval: motion.interval,
+    };
+    const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check(props));
+    const next = { ...props, interval: { start: 0, end: 0 } };
+    const fresh = acceptStaged(AutoMovieKinematicsBaseChecking.check(next));
+    const speeds = (look: typeof fresh) => look.violations.filter(({ of }) => of.type === "limit" && of.field === "speed");
+    assert.deepEqual(speeds(checked), []);
+    assert.equal(speeds(fresh).length, speed > 100 ? 1 : 0);
+    for (const history of [{ last: { ...props, checked } }, { beside: [{ ...props, checked }] }])
+      assert.deepEqual(acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...next, ...history })), fresh);
   }
 });
 

@@ -186,14 +186,17 @@ function keepFrom(
     // among the anchors, while a rolled way and one second alone have other reads.
     const inside: boolean = rule?.type === "relation" && rule.meet === "frames" && interval.start < interval.end &&
       window.start === interval.start && window.end === interval.end;
-    // A shorter balance can ask for a new end reading, even a single
-    // instant. Keep its matching parts and read the new end in testGroup.
-    const stands: boolean = (list !== "supports" || looked.end === window.end) &&
+    const parts: readonly IPartFaults[] = known.parts ?? [];
+    // A point has its own side and rate allowance. A balance needs its new end,
+    // and cutting across a seam may take away the entire piece on its right.
+    // In each case keep only complete matching parts for the new reading.
+    const canKeepEnd: boolean = looked.end === window.end || (list !== "supports" && window.start < window.end &&
+      (read.struck === undefined || !parts.some((part) => part.start < window.end && window.end < part.end)));
+    const stands: boolean = canKeepEnd &&
       wished.length === 0 && window.end <= until &&
       looked.start === window.start && looked.end >= window.end &&
       !likeness.cuts.some((second): boolean => window.start < second && second < window.end) &&
       (inside ? standsWithin(interval) : !strays(interval));
-    const parts: readonly IPartFaults[] = known.parts ?? [];
     let next: number = 0;
     return {
       whole: stands ? shorten(known, looked.end, window.end) : null,
