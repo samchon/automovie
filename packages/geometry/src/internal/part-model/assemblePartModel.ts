@@ -2111,14 +2111,19 @@ export function assemblePartModel(
 
       // Apply assembly totalKg mass budget to eligible unallocated descendants (own mass excludes double claims).
       if (assembly.totalKg !== undefined) {
-        const totalKg: number = assembly.totalKg;
         const totalPath: readonly (string | number)[] = [...sourcePath, "totalKg"];
-        if (totalKg > 0 && totalKg !== Infinity) {
+        const totalKg: number | undefined = issues.attempt(
+          "model.bind",
+          totalPath,
+          (): number => evaluatePartExpression(assembly.totalKg!, values, units, "kg"),
+        );
+        // A total that nothing gives has been told, and leaves nothing to share out.
+        if (totalKg === undefined) tree.pendingAllocated.length = 0;
+        else if (totalKg > 0 && totalKg !== Infinity) {
           let knownKg: number = 0;
           for (const item of tree.massItems) knownKg += item.mass;
           const residual: number = totalKg - knownKg;
-          const tol: number =
-            (tree.massItems.length + 1) * Number.EPSILON * Math.max(1, totalKg);
+          const tol: number = SAME_MASS * totalKg;
           if (tree.pendingAllocated.length > 0) {
             if (residual > tol) {
               let shareSum: number = 0;
@@ -2762,6 +2767,13 @@ export function assemblePartModel(
     ...(result.warnings ? { warnings: result.warnings } : {}),
   };
 }
+
+/**
+ * Share of a total by which the sum of the parts may miss it. Both may follow from the same
+ * sizes by other formulas, and the volume of a thin wall loses digits by its radius over its
+ * thickness.
+ */
+const SAME_MASS: number = 1e-9;
 
 interface IPartJointInfo {
   readonly id: string;

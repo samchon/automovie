@@ -278,7 +278,7 @@ test("a refined hoop uses the first quarter-turn split meeting the chord error",
 });
 
 test("a round shape that states no count follows its surface within a millimetre", (): void => {
-  const volume = (shape: IAutoMovieModelShape): number => build(shape).reduce((sum: number, form: IModelForm): number => sum + form.volume, 0);
+  const volume = (shape: IAutoMovieModelShape): number => build(shape).reduce((sum: number, form: IModelForm): number => sum + form.cell!.volume, 0);
   const third: number = 4 / 3 * Math.PI;
   // What a millimetre off the whole surface would take from each volume bounds it below.
   for (const [shape, exact, thinner] of [

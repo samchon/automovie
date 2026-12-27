@@ -31,17 +31,19 @@ export function shellMatter(
   const inner: Matter | null = cavity(form, wall, part);
   if (inner === null)
     throw new RangeError(`A wall of ${wall} m fills the hollow part ${part}`);
-  const volume: number = form.volume - inner.volume;
+  // The cavity of a faceted round solid is faceted, so its outside has to be too.
+  const outer: Matter = form.cell ?? form;
+  const volume: number = outer.volume - inner.volume;
   const centroid: IAutoMovieVector3 = scale(
-    addScaled(scale(form.centroid, form.volume), inner.centroid, -inner.volume),
+    addScaled(scale(outer.centroid, outer.volume), inner.centroid, -inner.volume),
     1 / volume,
   );
   const rows: readonly IAutoMovieCombinePhysicalMassProperties.IPart[] = [
     {
-      mass: form.volume,
-      centerOfMass: form.centroid,
-      inertia: scale(form.unit, form.volume),
-      inertiaRotation: form.inertiaRotation,
+      mass: outer.volume,
+      centerOfMass: outer.centroid,
+      inertia: scale(outer.unit, outer.volume),
+      inertiaRotation: outer.inertiaRotation,
     },
     {
       mass: -inner.volume,

@@ -385,6 +385,51 @@ test("takes the bound use of a copy where one is supplied", (): void => {
   for (const [index, expected] of [1, 3, 10].entries()) assert.ok(nclose(masses[index]!, expected, 1e-12));
 });
 
+test("shares out a drawn total and meets the exact mass of a round part with it", (): void => {
+  const post: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "tube", stations: [{ y: 0, outer: 0.1 }, { y: 0.5, outer: 0.1 }] },
+      weight: { type: "density", kgPerM3: 1000 },
+    },
+    ports: { under: port(0, 0, 0) },
+  };
+  const foot: IAutoMoviePartLeaf = block({ top: port(0, 0, 0) });
+  const own: number = 1000 * Math.PI * 0.01 * 0.5;
+  const weigh = (bindings: Readonly<Record<string, number>>, unit: string, shared: boolean) =>
+    AutoMovieGeometryModel.assemblePart({
+      id: "stand",
+      bindings,
+      units: { load: unit },
+      root: { part: {
+        type: "assembly",
+        base: "post",
+        uses: {
+          post: { part: post },
+          ...(shared && { foot: { part: { ...foot, element: { ...foot.element, weight: { type: "allocated", share: 2 } } } } }),
+        },
+        joins: shared
+          ? { foot: { type: "fixed", from: { use: "post", name: "under" }, to: { use: "foot", name: "top" } } }
+          : {},
+        totalKg: { dimension: "load" } as unknown as number,
+      } },
+    });
+  const split = weigh({ load: 20 }, "kg", true);
+  assert.ok(split.success, JSON.stringify(split));
+  assert.ok(nclose(split.value.masses["post:post"]!, own, 1e-12));
+  assert.ok(nclose(split.value.masses["foot:foot"]!, 20 - own, 1e-12));
+  // The facets of the post weigh less than it, and the total leaves nothing over.
+  const met = weigh({ load: own }, "kg", false);
+  assert.ok(met.success, JSON.stringify(met));
+
+  // A total that nothing gives is told once, not again for each part that waits for it.
+  for (const lost of [weigh({}, "kg", true), weigh({ load: 20 }, "m", true)]) {
+    assert.ok(!lost.success && lost.value !== null);
+    assert.deepEqual(lost.errors.map(({ producer, segments }) => [producer, segments]), [["model.bind", ["root", "totalKg"]]]);
+    assert.deepEqual(lost.value.unweighed, ["foot:foot"]);
+  }
+});
+
 test("tells an unnamed site of a frame",(): void => {
   const made = AutoMovieGeometryModel.assemblePart({
     id: "bare",
