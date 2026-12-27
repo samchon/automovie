@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryAtlasObservationInput,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryAtlasObservationInput } from "../contracts";
 
 /**
  * Compute one unnormalized oriented face cross product in original triangle

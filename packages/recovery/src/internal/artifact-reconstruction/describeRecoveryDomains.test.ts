@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryDomainLedger } from "@automovie/interface";
+import type { IAutoMovieRecoveryDomainLedger } from "../contracts";
 
 import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
 import { describeRecoveryDomains } from "./describeRecoveryDomains";

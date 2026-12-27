@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryEventRegion } from "@automovie/interface";
+import type { IAutoMovieRecoveryEventRegion } from "../contracts";
 
 import { createRecoveryEventRegionCells } from "./createRecoveryEventRegionCells";
 import { createRecoveryEventRegionPorts } from "./createRecoveryEventRegionPorts";

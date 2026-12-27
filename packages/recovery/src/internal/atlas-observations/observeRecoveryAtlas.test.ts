@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryAtlasObservationInput } from "@automovie/interface";
+import type { IAutoMovieRecoveryAtlasObservationInput } from "../contracts";
 
 import { observeRecoveryAtlas } from "./observeRecoveryAtlas";
 

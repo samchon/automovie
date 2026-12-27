@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraPairAlternative,
   IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMapJointFit,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { endsRecoveryScene } from "../camera-scene/endsRecoveryScene";
 

@@ -1,12 +1,14 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraPairInput,
   IAutoMovieRecoveryCameraResidualsScore,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryHomographyConsensusFitting,
   IAutoMovieRecoveryHomographyFitting,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { fitRecoveryHomography } from "../image-calibration/fitRecoveryHomography";
 import {

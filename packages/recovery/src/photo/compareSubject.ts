@@ -1,11 +1,13 @@
 import type { AutoMovieGeometryMeshExtract } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryPhotoSubject,
   IAutoMovieRecoveryPhotoView,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../internal/contracts";
 
 import { comparePhotoMarks } from "../internal/photo-measure/comparePhotoMarks";
 import type { IPhotoComparison } from "./IPhotoComparison";

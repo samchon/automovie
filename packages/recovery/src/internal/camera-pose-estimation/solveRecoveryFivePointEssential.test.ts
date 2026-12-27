@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieRecoveryMapPose } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type { IAutoMovieRecoveryMapPose } from "../contracts";
 
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { createRecoveryMapPoses } from "../test/recovery/createRecoveryMapPoses";

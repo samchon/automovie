@@ -1,4 +1,7 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraBudget,
   IAutoMovieRecoveryCameraPolicy,
@@ -6,8 +9,7 @@ import type {
   IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageFeatureExtractor,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageFeatures";
 import { RECOVERY_SCALE_SPACE_EXTRACTOR } from "../image-descriptors/RECOVERY_SCALE_SPACE_EXTRACTOR";

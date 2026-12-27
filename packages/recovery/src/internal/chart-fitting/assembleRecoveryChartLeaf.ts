@@ -5,10 +5,12 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
-  IAutoMovieRecoveryChartLeafAssembly,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartLeafAssembly,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";

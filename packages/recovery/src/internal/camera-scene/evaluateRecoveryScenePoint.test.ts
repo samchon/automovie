@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryMapObservation,
   IAutoMovieRecoveryScenePointEvaluation,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryMapInput } from "../test/recovery/createRecoveryMapInput";
 import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";

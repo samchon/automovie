@@ -1,14 +1,16 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryChartBoxSolve,
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartFitPrepare,
   IAutoMovieRecoveryChartFitSolve,
   IAutoMovieRecoveryChartFitSystem,
   IAutoMovieRecoveryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { solveRecoveryChartBox } from "../chart-constraints/solveRecoveryChartBox";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";

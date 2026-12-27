@@ -1,4 +1,4 @@
-import type { IAutoMovieMeshCriticalVertex } from "@automovie/interface";
+import type { IAutoMovieMeshCriticalVertex } from "../contracts";
 
 import type { IRecoveryLevelStation } from "./IRecoveryLevelStation";
 

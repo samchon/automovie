@@ -1,8 +1,8 @@
 import { AutoMovieGeometryBernsteinAlgebra64 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryEventCurveArc,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryEventCurveArc } from "../contracts";
 
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { computeRecoveryEventCurveKnots } from "./computeRecoveryEventCurveKnots";

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieRecoverySourceTerminal } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type { IAutoMovieRecoverySourceTerminal } from "../contracts";
 
 import { prepareRecoveryMeshIncidence } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { observeRecoverySourceTerminals } from "./observeRecoverySourceTerminals";

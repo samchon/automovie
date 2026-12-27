@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMoviePlaneFrame, IAutoMovieRecoverySavedSection, IAutoMovieRecoverySourceLineage } from "@automovie/interface";
+import type {
+  IAutoMoviePlaneFrame,
+} from "@automovie/interface";
+import type {
+  IAutoMovieRecoverySavedSection,
+  IAutoMovieRecoverySourceLineage,
+} from "../contracts";
 
 import { prepareRecoveryMeshIncidence } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { observeRecovery } from "../mesh-observations/observeRecovery";

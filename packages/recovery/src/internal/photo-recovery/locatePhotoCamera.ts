@@ -4,12 +4,14 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryResectionDesign,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { transformRecoveryMapPoint } from "../camera-calibration/transformRecoveryMapPoint";

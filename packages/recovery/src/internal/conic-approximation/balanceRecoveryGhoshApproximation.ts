@@ -1,10 +1,12 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCurveDomain,
-  IAutoMovieGhoshConicApproximationBalance,
-  IAutoMovieGhoshConicApproximationDisplacement,
   IAutoMovieRootSearch,
 } from "@automovie/interface";
+import type {
+  IAutoMovieGhoshConicApproximationBalance,
+  IAutoMovieGhoshConicApproximationDisplacement,
+} from "../contracts";
 
 import { displaceRecoveryGhoshApproximation } from "./displaceRecoveryGhoshApproximation";
 

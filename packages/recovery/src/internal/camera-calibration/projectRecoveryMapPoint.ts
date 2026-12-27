@@ -1,9 +1,11 @@
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryMapProjection,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryMapPointCoordinates } from "./IRecoveryMapPointCoordinates";

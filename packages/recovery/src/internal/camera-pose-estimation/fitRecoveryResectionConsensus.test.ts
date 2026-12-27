@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryResectionConsensus,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";

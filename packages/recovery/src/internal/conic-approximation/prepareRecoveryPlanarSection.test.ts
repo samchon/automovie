@@ -1,12 +1,14 @@
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
-  IAutoMovieConicApproximation,
   IAutoMovieCubicBezierCurve64,
   IAutoMoviePiecewisePlanarCurveSource,
+} from "@automovie/interface";
+import type {
+  IAutoMovieConicApproximation,
   IAutoMovieRecoverySections,
   IAutoMovieRecoverySectionsInput,
-} from "@automovie/interface";
+} from "../contracts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 

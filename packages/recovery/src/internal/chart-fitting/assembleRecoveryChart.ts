@@ -5,11 +5,13 @@ import {
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryChartAssembly,
   IAutoMovieRecoveryChartLeafAssembly,
   IAutoMovieRecoveryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";

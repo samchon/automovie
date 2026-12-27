@@ -6,11 +6,13 @@ import {
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+  IAutoMoviePlaneFrame,
+} from "@automovie/interface";
+import type {
   IAutoMovieMeshPlaneContour,
   IAutoMovieMeshPlaneIntersection,
-  IAutoMoviePlaneFrame,
   IAutoMovieRecoveryIndexedMesh,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { projectRecoveryPlanePoint } from "./projectRecoveryPlanePoint";

@@ -2,12 +2,14 @@ import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryChartBoundary,
   IAutoMovieRecoveryChartBoundaryNetwork,
   IAutoMovieRecoveryChartBoundaryNetworkRegistry,
   IAutoMovieRecoveryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";

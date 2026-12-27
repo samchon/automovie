@@ -1,9 +1,9 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryFeasibleArithmetic,
   IAutoMovieSimplexAtom,
   IAutoMovieSimplexMinimum,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryFeasibleArithmetic } from "../contracts";
 
 /**
  * Bound how much stored binary64 dual weights can change the reconstructed

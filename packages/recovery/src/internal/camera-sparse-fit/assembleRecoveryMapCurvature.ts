@@ -6,7 +6,7 @@ import type {
   IAutoMovieRecoveryMapMetricScales,
   IAutoMovieRecoveryMapState,
   IAutoMovieRecoveryUntiltedEstimate,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryMapCameraBlock } from "../camera-calibration/IRecoveryMapCameraBlock";
 import { countRecoveryMapCameraUnknowns } from "../camera-calibration/countRecoveryMapCameraUnknowns";

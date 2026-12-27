@@ -10,9 +10,9 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMoviePolylineFit,
   IAutoMoviePolylineFitInput,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";

@@ -1,3 +1,4 @@
+export type * from "../internal/contracts/recovery/photo";
 export type { IFaceSiteTable } from "../internal/photo-runtime/face-fit/IFaceSiteTable";
 export { MEDIAPIPE_FACE_SITES } from "../internal/photo-runtime/face-fit/MEDIAPIPE_FACE_SITES";
 export { AutoMovieRecoveryHumanPhoto } from "./AutoMovieRecoveryHumanPhoto";

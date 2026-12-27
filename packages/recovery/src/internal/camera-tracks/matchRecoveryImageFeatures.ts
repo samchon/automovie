@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryImageFeaturesMatching,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   countRecoveryImageDescriptorComparisons,

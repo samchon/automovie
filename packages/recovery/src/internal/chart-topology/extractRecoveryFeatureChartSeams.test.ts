@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryFeatureChartCuts,
   IAutoMovieRecoveryFeatureChartCutsSeams,
   IAutoMovieRecoveryIndexedCrease,
   IAutoMovieRecoveryObservedMeshTopology,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { extractRecoveryFeatureChartSeams } from "./extractRecoveryFeatureChartSeams";

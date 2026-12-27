@@ -4,10 +4,12 @@ import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 
 import type {
-  IAutoMovieRecoveryMapPose,
-  IAutoMovieRecoveryMapProjection,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryMapPose,
+  IAutoMovieRecoveryMapProjection,
+} from "../contracts";
 
 import { projectRecoveryMapPoint } from "./projectRecoveryMapPoint";
 

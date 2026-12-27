@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import type { IPhotoRecovery } from "../../photo/IPhotoRecovery";
 import type { IPhotoRequest } from "../../photo/IPhotoRequest";

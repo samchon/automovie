@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieRecoveryMapTriangularMetric,
   IAutoMovieSimplexAtom,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapTriangularMetric } from "../contracts";
 
 import {
   isRecoveryCameraArithmeticOverflow,

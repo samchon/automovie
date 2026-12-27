@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryPoseModelCreation,
   IAutoMovieRecoveryPoseResidualsLinearize,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryPoseModel } from "../camera-calibration/createRecoveryPoseModel";
 import { stepRecoveryRelativePose } from "../camera-calibration/stepRecoveryRelativePose";

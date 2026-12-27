@@ -1,13 +1,15 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryHull,
   IAutoMovieRecoveryHullInput,
   IAutoMovieRecoveryHullView,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";

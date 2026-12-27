@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryCameraPoseSelection } from "@automovie/interface";
+import type { IAutoMovieRecoveryCameraPoseSelection } from "../contracts";
 
 /** What the supporting pairs of one epipolar matrix say about its motion. */
 export interface IRecoveryCameraMotionMeasurement {

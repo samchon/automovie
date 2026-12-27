@@ -1,5 +1,5 @@
 import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
-import type { IAutoMovieRecoveryIndexedMesh } from "@automovie/interface";
+import type { IAutoMovieRecoveryIndexedMesh } from "../contracts";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import type { IRecoveryLevelContour } from "./IRecoveryLevelContour";

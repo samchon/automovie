@@ -4,9 +4,11 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapDesignFit,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { solveRecoveryMapDesign } from "../camera-sparse-fit/solveRecoveryMapDesign";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";

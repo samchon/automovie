@@ -1,9 +1,9 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { recoveryFinding } from "../operation-results/recoveryFinding";

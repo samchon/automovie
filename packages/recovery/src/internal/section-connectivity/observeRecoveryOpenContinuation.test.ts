@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
   AutoMovieCubicBezierControls3,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoverySectionReport,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { observeRecoveryOpenContinuation } from "./observeRecoveryOpenContinuation";

@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryOrderedCuts,
   IAutoMovieRecoveryOrderedLineage,
   IAutoMovieRecoverySavedCurveBinding,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../internal/contracts";
 
 import { AutoMovieRecoveryShape } from "../geometry/AutoMovieRecoveryShape";
 import {

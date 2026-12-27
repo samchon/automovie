@@ -1,8 +1,10 @@
 import type {
   AutoMovieVector3Tuple as Point,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieRecoveryResult,
-} from "@automovie/interface";
+} from "../contracts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 

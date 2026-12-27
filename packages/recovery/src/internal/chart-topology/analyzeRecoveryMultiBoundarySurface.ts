@@ -1,11 +1,13 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
+  AutoMovieRecoveryRefusalCode,
   IAutoMovieRecoveryDirectedEdgeIncidence,
   IAutoMovieRecoveryMultiBoundarySurfaceAnalysis,
   IAutoMovieRecoveryObservedMeshTopology,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { inspectRecoveryFeatureChartTopology } from "./inspectRecoveryFeatureChartTopology";
 

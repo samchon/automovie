@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryRegularizationUpdate } from "@automovie/interface";
+import type { IAutoMovieRecoveryRegularizationUpdate } from "../contracts";
 
 import { updateRecoveryRegularization } from "../camera-sparse-fit/updateRecoveryRegularization";
 import type { IRecoveryLeastSquaresFit } from "./IRecoveryLeastSquaresFit";

@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryPhotoSubject } from "@automovie/interface";
+import type { IAutoMovieRecoveryPhotoSubject } from "../../internal/contracts";
 
 import { HUMAN_PHOTO_SUBJECT } from "../HUMAN_PHOTO_SUBJECT";
 import type { IPhotoFaceMarks } from "./IPhotoFaceMarks";

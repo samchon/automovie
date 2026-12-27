@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieRecoveryRegistration,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import type { IMetaballRegistration } from "./IMetaballRegistration";

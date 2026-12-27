@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieCubicBezierCurve64,
-  IAutoMovieRecoveryEventCurveArc,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryEventCurveArc } from "../contracts";
 
 import { createRecoveryEventCurve } from "./createRecoveryEventCurve";
 import { createRecoveryEventLine } from "./createRecoveryEventLine";

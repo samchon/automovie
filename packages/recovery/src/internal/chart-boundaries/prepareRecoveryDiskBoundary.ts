@@ -4,12 +4,14 @@ import {
   AutoMovieGeometryText,
 } from "@automovie/geometry";
 import type {
-  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieBinary64Dyadic,
+} from "@automovie/interface";
+import type {
+  AutoMovieRecoveryRefusalCode,
   IAutoMovieRecoveryDiskBoundaryPreparation,
   IAutoMovieRecoveryDiskChart,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryNorm } from "../least-squares/recoveryNorm";
 /**

@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryCameraSceneInput } from "@automovie/interface";
+import type { IAutoMovieRecoveryCameraSceneInput } from "../contracts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 

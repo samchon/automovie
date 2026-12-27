@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieRecoveryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 /** Check an input refusal before recovery could produce any usable value. */
 export function assertRecoveryAdmissionFailure(

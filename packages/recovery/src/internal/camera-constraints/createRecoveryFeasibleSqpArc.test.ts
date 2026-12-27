@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryFeasibleModel,
   IAutoMovieRecoverySqpArc,
   IAutoMovieRecoverySqpOptions,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryFeasibleSqpArc } from "./createRecoveryFeasibleSqpArc";
 

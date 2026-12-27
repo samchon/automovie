@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryScalarIndex } from "@automovie/interface";
+import type { IAutoMovieRecoveryScalarIndex } from "../internal/contracts";
 
 import {
   createRecoveryScalarIndex,

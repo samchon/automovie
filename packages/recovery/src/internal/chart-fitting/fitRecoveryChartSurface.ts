@@ -1,11 +1,13 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePolylineFit,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryChartMap,
   IAutoMovieRecoveryChartSurface,
   IAutoMovieRecoveryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { fitRecoveryChartPath } from "../chart-boundaries/fitRecoveryChartPath";
 import { parameterizeRecoveryChart } from "../chart-topology/parameterizeRecoveryChart";

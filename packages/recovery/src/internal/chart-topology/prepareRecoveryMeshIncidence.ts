@@ -1,8 +1,10 @@
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryMeshIncidencePreparation,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 

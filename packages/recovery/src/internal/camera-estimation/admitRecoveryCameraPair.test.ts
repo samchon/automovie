@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryCameraMapInput,
   IAutoMovieRecoveryCameraPairAdmission,
   IAutoMovieRecoveryCameraPairInput,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryMapInput } from "../test/recovery/createRecoveryMapInput";
 import { assertRecoveryAdmissionFailure } from "../test/assertRecoveryAdmissionFailure";

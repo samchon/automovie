@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryNamedDomainsDescription,
   IAutoMovieRecoveryReconstruction,
   IAutoMovieRecoveryTensorFamiliesInput,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { describeRecoveryNamedDomains } from "./describeRecoveryNamedDomains";
 

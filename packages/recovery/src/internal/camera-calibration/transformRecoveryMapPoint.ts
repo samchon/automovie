@@ -1,8 +1,8 @@
 import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapPose } from "../contracts";
 
 import type { IRecoveryMapPointCoordinates } from "./IRecoveryMapPointCoordinates";
 

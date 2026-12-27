@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoverySlabConnectivityGroup,
   IAutoMovieRecoverySlabGraph,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";

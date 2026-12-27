@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryAnnularChart,
   IAutoMovieRecoveryEventCurveArc,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   computeRecoveryEventCurveKnots,

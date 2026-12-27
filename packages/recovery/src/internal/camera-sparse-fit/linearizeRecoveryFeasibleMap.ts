@@ -1,12 +1,14 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMovieSimplexAtom,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryFeasibleMapLinearization,
   IAutoMovieRecoveryMapJointBlock,
   IAutoMovieRecoveryMapProjection,
   IAutoMovieRecoveryMapState,
-  IAutoMovieSimplexAtom,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryMapCameraBlock } from "../camera-calibration/IRecoveryMapCameraBlock";
 import { countRecoveryMapCameraUnknowns } from "../camera-calibration/countRecoveryMapCameraUnknowns";

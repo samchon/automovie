@@ -1,8 +1,10 @@
 import type {
-  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryDirectedEdgeIncidence,
 } from "@automovie/interface";
+import type {
+  AutoMovieRecoveryRefusalCode,
+  IAutoMovieRecoveryDirectedEdgeIncidence,
+} from "../contracts";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { linkRecoveryTriangle } from "../mesh-topology/linkRecoveryTriangle";

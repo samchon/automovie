@@ -4,11 +4,13 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryCameraChartCreation,
-  IAutoMovieRecoveryEpipolarMatrixCalibrate,
   IAutoMovieSingularDecomposition,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryEpipolarMatrixCalibrate,
+} from "../contracts";
 
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { recoveryNorm } from "../least-squares/recoveryNorm";

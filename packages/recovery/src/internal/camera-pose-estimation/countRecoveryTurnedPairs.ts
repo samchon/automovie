@@ -1,8 +1,8 @@
 import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryCameraChartCreation,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryCameraChartCreation } from "../contracts";
 
 import { measureRecoveryHomographyErrors } from "../image-calibration/measureRecoveryHomographyErrors";
 import { scoreRecoveryCameraResiduals } from "../image-calibration/scoreRecoveryCameraResiduals";

@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryCameraMapInput,
   IAutoMovieRecoveryImageFeatureExtractor,
   IAutoMovieRecoveryImageFeaturesExtraction,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { observeRecoveryImageFeatures } from "./observeRecoveryImageFeatures";

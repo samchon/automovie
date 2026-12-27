@@ -1,12 +1,14 @@
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryAtlasObservationSource,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoveryScalarIndex,
   IAutoMovieRecoveryScalarIntervalsSelection,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryEventRegion } from "../event-regions/createRecoveryEventRegion";
 import { recoveryNorm } from "../least-squares/recoveryNorm";

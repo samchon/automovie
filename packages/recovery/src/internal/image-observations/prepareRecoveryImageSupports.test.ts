@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryImageObservation } from "@automovie/interface";
+import type { IAutoMovieRecoveryImageObservation } from "../contracts";
 
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { prepareRecoveryImageSupports } from "./prepareRecoveryImageSupports";

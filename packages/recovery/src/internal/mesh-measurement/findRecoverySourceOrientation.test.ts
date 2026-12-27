@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMeshPlaneContour, IAutoMoviePlaneFrame, IAutoMovieRecoveryIndexedMesh } from "@automovie/interface";
+import type {
+  IAutoMoviePlaneFrame,
+} from "@automovie/interface";
+import type {
+  IAutoMovieMeshPlaneContour,
+  IAutoMovieRecoveryIndexedMesh,
+} from "../contracts";
 
 import { cutExact } from "../mesh-observations/cutExact";
 import { findRecoverySourceOrientation } from "./findRecoverySourceOrientation";

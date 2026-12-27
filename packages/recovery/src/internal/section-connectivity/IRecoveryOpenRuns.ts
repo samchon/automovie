@@ -1,6 +1,6 @@
 import type {
   IAutoMovieRecoveryLocalContinuationPreparation,
-} from "@automovie/interface";
+} from "../contracts";
 
 /** The curve and witness records shared by open-run preparations. */
 export type IRecoveryOpenRuns = Omit<

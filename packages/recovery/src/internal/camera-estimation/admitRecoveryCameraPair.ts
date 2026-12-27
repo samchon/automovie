@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraPairAdmission,
   IAutoMovieRecoveryCameraPairInput,
   IAutoMovieRecoveryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { tellRecoverySettings } from "../operation-settings/tellRecoverySettings";

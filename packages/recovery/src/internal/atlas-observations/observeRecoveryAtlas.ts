@@ -1,7 +1,9 @@
 import type {
-  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
+} from "@automovie/interface";
+import type {
+  AutoMovieRecoveryRefusalCode,
   IAutoMovieRecoveryAtlasObservation,
   IAutoMovieRecoveryAtlasObservationCreases,
   IAutoMovieRecoveryAtlasObservationInput,
@@ -12,7 +14,7 @@ import type {
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoveryPendingChartObservation,
   IAutoMovieRecoveryRefusal,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   createRecoveryChartBoundary,
@@ -54,8 +56,8 @@ export function observeRecoveryAtlas(
     prepareRecoveryAtlasObservationSource(input);
   const controls: IAutoMovieBicubicAtlasGeometry["controls"] = [],
     patches: IAutoMovieBicubicAtlasGeometry["patches"] = [],
-    charts: object[] = [],
-    privateLedger: object[] = [];
+    charts: IAutoMovieRecoveryAtlasObservation.IChartReport[] = [],
+    privateLedger: IAutoMovieRecoveryAtlasObservation.ILedgerEntry[] = [];
   const boundaryOwner: IAutoMovieRecoveryChartBoundary.IResult =
     createRecoveryChartBoundary({
       toleranceMm: input.toleranceMm,

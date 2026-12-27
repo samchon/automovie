@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieMeshPlaneContour,
   IAutoMoviePlaneFrame,
+} from "@automovie/interface";
+import type {
+  IAutoMovieMeshPlaneContour,
   IAutoMovieRecoveryIndexedMesh,
   IAutoMovieRecoverySavedSection,
   IAutoMovieRecoverySavedSectionCutsBinding,
   IAutoMovieRecoverySourceLineage,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { prepareRecoveryMeshIncidence } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { prepareCutExact } from "../mesh-observations/prepareCutExact";

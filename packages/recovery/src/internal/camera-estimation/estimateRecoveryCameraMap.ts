@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryCameraSceneEstimate,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { estimateRecoveryCameraScene } from "./estimateRecoveryCameraScene";
 import { openRecoveryCameraMap } from "./openRecoveryCameraMap";

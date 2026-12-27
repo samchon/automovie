@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryError } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 /** The object and frame names that a result carries. */
 export interface IRecoveryCaptureName {

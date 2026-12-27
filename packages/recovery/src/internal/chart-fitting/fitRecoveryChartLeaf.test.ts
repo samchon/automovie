@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieRecoveryChartLeafFit } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type { IAutoMovieRecoveryChartLeafFit } from "../contracts";
 
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";

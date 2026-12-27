@@ -1,7 +1,7 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieRecoveryError,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 /** Attach the original geometry finding to the recovery result. */
 export function recoveryGeometryFinding(

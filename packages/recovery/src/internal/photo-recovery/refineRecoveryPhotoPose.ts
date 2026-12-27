@@ -4,9 +4,11 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryMapProjection,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import { stepRecoveryMapPose } from "../camera-calibration/stepRecoveryMapPose";

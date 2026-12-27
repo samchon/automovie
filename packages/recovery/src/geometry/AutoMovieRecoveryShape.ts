@@ -1,7 +1,10 @@
 import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryRefusalCode,
-  AutoMovieVector3Tuple,
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryChartBoundaryChordsRefinement,
   IAutoMovieRecoveryChartLeafControls,
@@ -28,8 +31,7 @@ import type {
   IAutoMovieRecoverySourceSlabsObservation,
   IAutoMovieRecoverySourceTerminal,
   IAutoMovieRecoverySourceTerminalsObservation,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../internal/contracts";
 
 import {
   prepareRecoveryChartLeafBoundary,

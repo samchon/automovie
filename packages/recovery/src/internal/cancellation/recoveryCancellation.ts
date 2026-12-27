@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 /** Report the checkpoint at which the caller stopped recovery. */
 export function recoveryCancellation(

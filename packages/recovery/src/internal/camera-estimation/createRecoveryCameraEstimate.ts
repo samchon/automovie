@@ -1,5 +1,9 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPairAlternative,
@@ -13,9 +17,7 @@ import type {
   IAutoMovieRecoveryHomographyConsensusFitting,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryImageFeaturesMatching,
-  IAutoMovieResult,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryPoseModel } from "../camera-calibration/createRecoveryPoseModel";
 import { countRecoveryTurnedPairs } from "../camera-pose-estimation/countRecoveryTurnedPairs";

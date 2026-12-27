@@ -1,12 +1,14 @@
 import type {
-  AutoMovieRecoveryCurveData,
-  AutoMovieRecoveryCurveFormat,
   IAutoMoviePolylineFit,
   IAutoMoviePolylineFitInput,
+} from "@automovie/interface";
+import type {
+  AutoMovieRecoveryCurveData,
+  AutoMovieRecoveryCurveFormat,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryObservationOptions,
   IAutoMovieRecoveryResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";

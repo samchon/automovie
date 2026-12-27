@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryInput,
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySourceLineage,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import type { IRecoveryTriangleSelection } from "./IRecoveryTriangleSelection";

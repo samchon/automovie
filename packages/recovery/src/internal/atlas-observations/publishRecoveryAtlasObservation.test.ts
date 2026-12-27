@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryAtlasObservationPublish,
   IAutoMovieRecoveryPendingChartObservation,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryChartBoundary } from "../chart-boundaries/createRecoveryChartBoundary";
 import { publishRecoveryAtlasObservation } from "./publishRecoveryAtlasObservation";

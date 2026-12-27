@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryPhotoSubject } from "@automovie/interface";
+import type { IAutoMovieRecoveryPhotoSubject } from "../internal/contracts";
 
 import { listPhotoMarks } from "../internal/photo-measure/listPhotoMarks";
 import type { Orientation } from "./Orientation";

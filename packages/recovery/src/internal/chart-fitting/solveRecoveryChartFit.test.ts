@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryChartFit } from "@automovie/interface";
+import type { IAutoMovieRecoveryChartFit } from "../contracts";
 
 import { createRecoveryChartFitSystem } from "./createRecoveryChartFitSystem";
 import { prepareRecoveryChartFit } from "./prepareRecoveryChartFit";

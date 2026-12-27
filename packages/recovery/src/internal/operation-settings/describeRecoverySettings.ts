@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryError } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 /** One line about each replaced setting, for an operation that tells what it noticed in lines. */
 export function describeRecoverySettings(

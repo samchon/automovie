@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryPhotoSubject,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryPhotoSubject } from "../contracts";
 
 /** Measures that oblique photos mix: those of one landmark pair or one section. */
 export interface IPhotoFamily {

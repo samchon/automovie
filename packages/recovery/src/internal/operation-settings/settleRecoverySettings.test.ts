@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryError } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import { RECOVERY_SETTINGS } from "./RECOVERY_SETTINGS";
 import { settleRecoverySettings } from "./settleRecoverySettings";

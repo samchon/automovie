@@ -6,11 +6,13 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieSingularDecomposition,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryResectionDesign,
-  IAutoMovieSingularDecomposition,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { rotateRecoveryCameraFrame } from "../camera-calibration/rotateRecoveryCameraFrame";
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";

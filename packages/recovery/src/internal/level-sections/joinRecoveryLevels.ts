@@ -10,10 +10,12 @@ import type {
   IAutoMovieContourLoft64,
   IAutoMovieCubicBezierCurve64,
   IAutoMoviePlaneFrame,
-  IAutoMovieRecoveryLevel,
-  IAutoMovieRecoveryLevelJoin,
   IAutoMovieVector2,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryLevel,
+  IAutoMovieRecoveryLevelJoin,
+} from "../contracts";
 
 import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { projectRecoveryPlanePoint } from "../mesh-measurement/projectRecoveryPlanePoint";

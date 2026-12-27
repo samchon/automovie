@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapMetric } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapMetric } from "../contracts";
 
 import { reduceRecoveryDesign } from "../least-squares/reduceRecoveryDesign";
 import { createRecoveryMapTriangularMetric } from "./createRecoveryMapTriangularMetric";

@@ -1,9 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieQrDesignReduction,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryScalarProfilesFitting,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";

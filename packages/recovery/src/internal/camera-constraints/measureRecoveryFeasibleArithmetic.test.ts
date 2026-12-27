@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieRecoveryFeasibleArithmetic,
   IAutoMovieSimplexAtom,
   IAutoMovieSimplexMinimum,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryFeasibleArithmetic } from "../contracts";
 
 import { measureRecoveryFeasibleArithmetic } from "./measureRecoveryFeasibleArithmetic";
 

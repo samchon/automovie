@@ -1,7 +1,7 @@
 import type {
   AutoMovieCubicBezierControls3,
-  IAutoMovieRecoveryEventCurveSource,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryEventCurveSource } from "../contracts";
 
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 

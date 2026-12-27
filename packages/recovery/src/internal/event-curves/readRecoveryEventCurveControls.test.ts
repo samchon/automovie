@@ -4,8 +4,8 @@ import { describe, test } from "vitest";
 import type {
   AutoMovieCubicBezierControls3,
   IAutoMovieCubicBezierCurve64,
-  IAutoMovieRecoveryEventCurvePiece,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryEventCurvePiece } from "../contracts";
 
 import { readRecoveryEventCurveControls } from "./readRecoveryEventCurveControls";
 

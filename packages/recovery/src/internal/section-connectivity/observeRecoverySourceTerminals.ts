@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryCriticalBracketsPreparation,
@@ -8,8 +11,7 @@ import type {
   IAutoMovieRecoverySlabConnectivityGroup,
   IAutoMovieRecoverySourceTerminal,
   IAutoMovieRecoverySourceTerminalsObservation,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   findRecoveryCriticalVertices,

@@ -1,8 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../../internal/contracts";
 
 import { recoveryAdmissionFinding } from "../../internal/operation-results/recoveryAdmissionFinding";
 import { srgbHexToOklab } from "../../internal/photo-fit/srgbHexToOklab";

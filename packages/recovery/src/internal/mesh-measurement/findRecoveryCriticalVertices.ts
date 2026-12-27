@@ -5,9 +5,11 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryIndexedMesh,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryVertexLink } from "../mesh-topology/IRecoveryVertexLink";
 import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";

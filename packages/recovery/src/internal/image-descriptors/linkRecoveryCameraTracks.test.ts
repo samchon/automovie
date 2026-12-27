@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryTrackLinkage } from "@automovie/interface";
+import type { IAutoMovieRecoveryTrackLinkage } from "../contracts";
 
 import { createRecoveryConflictingSceneFixture } from "../test/recovery/createRecoveryConflictingSceneFixture";
 import { linkRecoveryCameraTracks } from "./linkRecoveryCameraTracks";

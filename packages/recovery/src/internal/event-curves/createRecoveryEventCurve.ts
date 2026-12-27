@@ -1,9 +1,11 @@
 import type {
   AutoMovieCubicBezierControls3,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryEventCurveArc,
   IAutoMovieRecoveryEventCurveCoefficients,
   IAutoMovieRecoveryEventCurvePiece,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { computeRecoveryEventCurveKnots } from "./computeRecoveryEventCurveKnots";

@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryLocalContinuationPreparation,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoveryOpenContinuation,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryOpenRuns } from "./IRecoveryOpenRuns";
 import { prepareRecoveryLocalContinuation } from "./prepareRecoveryLocalContinuation";

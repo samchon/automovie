@@ -1,6 +1,6 @@
 import type {
   IAutoMovieRecoveryContourFaceSupportCollection,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 

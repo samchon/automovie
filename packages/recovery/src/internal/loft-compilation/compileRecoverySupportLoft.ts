@@ -5,12 +5,14 @@ import {
 import type {
   IAutoMovieConvexSupportLoft,
   IAutoMoviePhysicalYInterval,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryResult,
   IAutoMovieRecoverySupportLoft,
   IAutoMovieRecoverySupportLoftBudget,
   IAutoMovieRecoverySupportRealization,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveredModel } from "../artifact-reconstruction/recoveredModel";
 import { recoveryNorm } from "../least-squares/recoveryNorm";

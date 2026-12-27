@@ -1,4 +1,7 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPairEstimate,
@@ -9,8 +12,7 @@ import type {
   IAutoMovieRecoveryMapObservation,
   IAutoMovieRecoveryTrackLinkage,
   IAutoMovieRecoveryTrackPair,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   createRecoveryCameraEstimate,

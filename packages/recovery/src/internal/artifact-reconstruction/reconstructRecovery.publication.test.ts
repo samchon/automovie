@@ -5,9 +5,9 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieGeometry,
   IAutoMovieModel,
-  IAutoMovieRecoveryReconstruction,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryReconstruction } from "../contracts";
 
 import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
 import { reconstructRecovery } from "./reconstructRecovery";

@@ -4,11 +4,13 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryPhotoSubject,
   IAutoMovieRecoveryPhotoView,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IPhotoComparison } from "../../photo/IPhotoComparison";
 import type { IPhotoPreparedSubject } from "./IPhotoPreparedSubject";

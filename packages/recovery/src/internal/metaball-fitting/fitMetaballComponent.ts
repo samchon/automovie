@@ -1,8 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieMetaball,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
 
 import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";

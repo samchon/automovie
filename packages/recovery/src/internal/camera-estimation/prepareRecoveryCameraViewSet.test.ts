@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryCameraMapInput, IAutoMovieRecoveryCameraView } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCameraMapInput,
+  IAutoMovieRecoveryCameraView,
+} from "../contracts";
 
 import { createRecoveryMapInput } from "../test/recovery/createRecoveryMapInput";
 import type { IRecoveryCameraViewSet } from "./IRecoveryCameraViewSet";

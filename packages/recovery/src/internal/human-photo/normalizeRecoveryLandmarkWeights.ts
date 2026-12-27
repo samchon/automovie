@@ -1,8 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import type { ILandmarkWeightNormalizationInput } from "./ILandmarkWeightNormalizationInput";
 import type { ILandmarkWeightNormalizationResult } from "./ILandmarkWeightNormalizationResult";

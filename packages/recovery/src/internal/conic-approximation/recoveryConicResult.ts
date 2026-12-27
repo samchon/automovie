@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieConicApproximation,
-  IAutoMovieRecoveryError,
   IAutoMovieRegisteredConicArc,
 } from "@automovie/interface";
+import type {
+  IAutoMovieConicApproximation,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 

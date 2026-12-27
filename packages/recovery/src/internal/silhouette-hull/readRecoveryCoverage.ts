@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryHullView,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryHullView } from "../contracts";
 
 /**
  * The coverage a view shows at a point, read between the centers of its pixels,

@@ -2,7 +2,7 @@ import type {
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryCriticalBracketsPreparation,
   IAutoMovieRecoveryMeshSections,
-} from "@automovie/interface";
+} from "../contracts";
 
 /**
  * Put one cut below and one above each critical height, in millimetres.

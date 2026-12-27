@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryEventRegion,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryEventRegion } from "../event-regions/createRecoveryEventRegion";
 import { observeRecoveryAtlasCreases } from "./observeRecoveryAtlasCreases";

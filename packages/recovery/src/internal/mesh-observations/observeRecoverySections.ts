@@ -1,9 +1,12 @@
 import type {
+  IAutoMoviePlaneFrame,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryCurveData,
   AutoMovieRecoveryCurveFormat,
   IAutoMovieMeshPlaneContour,
-  IAutoMoviePlaneFrame,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryObservationOptions,
@@ -16,8 +19,7 @@ import type {
   IAutoMovieRecoverySourceLineage,
   IAutoMovieRecoverySourceTerminal,
   IAutoMovieRecoverySourceTerminalsObservation,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";

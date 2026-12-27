@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryMapProjection,
   IAutoMovieRecoveryResectionRefinement,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import { stepRecoveryMapPose } from "../camera-calibration/stepRecoveryMapPose";

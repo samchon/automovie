@@ -1,9 +1,11 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryChartRefinementClosure,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartRefinementClosure,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { createRecoveryChartDistanceHeap } from "../chart-topology/createRecoveryChartDistanceHeap";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";

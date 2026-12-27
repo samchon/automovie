@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryError } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 /** Keep the operator's diagnostic on the typed result. */
 export function recoveryFinding(

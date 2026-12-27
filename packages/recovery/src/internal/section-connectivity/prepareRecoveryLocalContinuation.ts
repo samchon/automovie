@@ -7,7 +7,7 @@ import type {
   IAutoMovieRecoveryOpenContinuation,
   IAutoMovieRecoveryOpenContinuationEdge,
   IAutoMovieRecoveryOpenCurveTip,
-} from "@automovie/interface";
+} from "../contracts";
 
 /**
  * Prepares ordinary continuation maps after applying analytic ownership.

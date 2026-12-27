@@ -2,7 +2,7 @@ import type {
   IAutoMovieReconstructRecovery,
   IAutoMovieRecoveryReconstruction,
   IAutoMovieRecoveryTensorFamiliesInput,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { reconstructRecoveryWalls } from "./reconstructRecoveryWalls";
 

@@ -1,8 +1,8 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
-  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
 } from "@automovie/interface";
+import type { AutoMovieRecoveryRefusalCode } from "../contracts";
 
 import type { IRecoveryChartFaceMeasurement } from "./IRecoveryChartFaceMeasurement";
 

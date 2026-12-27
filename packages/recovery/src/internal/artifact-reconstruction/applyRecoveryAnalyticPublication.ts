@@ -1,9 +1,11 @@
 import type {
   IAutoMovieCubicBezierCurve64,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryAnalyticPublication,
   IAutoMovieRecoveryInputHashes,
   IAutoMovieRecoveryTensorFamiliesInput,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { checkRecoveryCurveOverride } from "./checkRecoveryCurveOverride";
 

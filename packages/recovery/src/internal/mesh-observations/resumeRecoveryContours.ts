@@ -1,11 +1,14 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMoviePlaneFrame,
+  IAutoMoviePolylineFit,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryCurveFormat,
   IAutoMovieMeshPlaneContour,
   IAutoMovieMeshPlaneIntersection,
-  IAutoMoviePlaneFrame,
-  IAutoMoviePolylineFit,
   IAutoMovieRecoveryContourResume,
   IAutoMovieRecoveryContourResumeInput,
   IAutoMovieRecoveryContourResumePolicy,
@@ -14,8 +17,7 @@ import type {
   IAutoMovieRecoveryObservationOptions,
   IAutoMovieRecoveryResult,
   IAutoMovieRecoverySectionObservation,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";

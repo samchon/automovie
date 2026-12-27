@@ -6,7 +6,7 @@ import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraSceneEstimate,
   IAutoMovieRecoveryMapPose,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import { createRecoveryConflictingSceneFixture } from "../test/recovery/createRecoveryConflictingSceneFixture";

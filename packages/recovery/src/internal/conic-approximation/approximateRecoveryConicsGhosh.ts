@@ -1,10 +1,10 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieConicApproximation,
   IAutoMoviePlanarCurveSource,
   IAutoMovieRegisteredConicArc,
 } from "@automovie/interface";
+import type { IAutoMovieConicApproximation } from "../contracts";
 
 import { balanceRecoveryGhoshApproximation } from "./balanceRecoveryGhoshApproximation";
 import { crossRecoveryConicDirections } from "./crossRecoveryConicDirections";

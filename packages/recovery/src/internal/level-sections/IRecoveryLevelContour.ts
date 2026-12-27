@@ -1,4 +1,4 @@
-import type { IAutoMovieMeshPlaneIntersection } from "@automovie/interface";
+import type { IAutoMovieMeshPlaneIntersection } from "../contracts";
 
 /**
  * One cut curve of a mesh at a height, seen from below or from above.

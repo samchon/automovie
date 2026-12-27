@@ -6,7 +6,7 @@ import type {
   IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryImageFeaturesMatching,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageFeatures";
 import { createRecoveryMapInput } from "../test/recovery/createRecoveryMapInput";

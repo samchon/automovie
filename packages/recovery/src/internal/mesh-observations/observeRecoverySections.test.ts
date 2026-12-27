@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoverySectionsInput,
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySourceLineage,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryReasons } from "../test/recoveryReasons";
 import { observeRecoverySections } from "./observeRecoverySections";

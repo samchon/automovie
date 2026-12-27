@@ -1,14 +1,16 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMoviePlaneFrame,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieMeshPlaneContour,
-  IAutoMoviePlaneFrame,
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoverySavedSection,
   IAutoMovieRecoverySavedSectionCutsBinding,
   IAutoMovieRecoveryScalarIndex,
   IAutoMovieRecoverySourceLineage,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { moveRecoveryPlaneFrame } from "../mesh-measurement/moveRecoveryPlaneFrame";
 import { settleRecoveryHeights } from "../mesh-measurement/settleRecoveryHeights";

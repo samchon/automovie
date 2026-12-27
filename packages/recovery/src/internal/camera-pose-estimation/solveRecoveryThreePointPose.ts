@@ -4,8 +4,8 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapPose } from "../contracts";
 
 import { recoveryNorm } from "../least-squares/recoveryNorm";
 /**

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMeshCriticalVertex, IAutoMovieRecoveryIndexedMesh } from "@automovie/interface";
+import type {
+  IAutoMovieMeshCriticalVertex,
+  IAutoMovieRecoveryIndexedMesh,
+} from "../contracts";
 
 import { recoveryLevelSolids as solids } from "../test/recovery/recoveryLevelSolids";
 import { findRecoveryCriticalVertices } from "./findRecoveryCriticalVertices";

@@ -14,15 +14,17 @@ import type {
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanParameters,
   IAutoMovieHumanSurveyPrior,
-  IAutoMovieRecoveryCameraCalibration,
-  IAutoMovieRecoveryError,
-  IAutoMovieRecoveryHumanPhotoInput,
   IAutoMovieRecoveryHumanPhotoMeasurement,
-  IAutoMovieRecoveryMapPose,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCameraCalibration,
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryHumanPhotoInput,
+  IAutoMovieRecoveryMapPose,
+} from "../internal/contracts";
 
 import type { ILandmarkWeightNormalizationInput } from "../internal/human-photo/ILandmarkWeightNormalizationInput";
 import type { ILandmarkWeightNormalizationResult } from "../internal/human-photo/ILandmarkWeightNormalizationResult";

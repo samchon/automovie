@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoverySupportLoft,
   IAutoMovieRecoverySupportLoftBudget,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryReasons } from "../test/recoveryReasons";
 import { compileRecoverySupportLoft } from "./compileRecoverySupportLoft";

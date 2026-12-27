@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryCameraMapInput,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryMapPose,
-} from "@automovie/interface";
+} from "../../contracts";
 
 import { createRecoveryMapInput } from "./createRecoveryMapInput";
 import { createRecoveryMapPoses } from "./createRecoveryMapPoses";

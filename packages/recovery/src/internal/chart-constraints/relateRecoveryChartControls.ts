@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieRecoveryChartControlRelations,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartControlRelations,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 

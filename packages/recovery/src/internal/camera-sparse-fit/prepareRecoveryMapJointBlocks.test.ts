@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryMapElimination,
   IAutoMovieRecoveryMapJointBlock,
   IAutoMovieRecoveryMapJointPreparation,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { prepareRecoveryMapJointBlocks } from "./prepareRecoveryMapJointBlocks";
 

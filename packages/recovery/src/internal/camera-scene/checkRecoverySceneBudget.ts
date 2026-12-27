@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoverySceneWorkKind,
   IAutoMovieRecoveryCameraSceneBudget,
   IAutoMovieRecoveryError,
   IAutoMovieRecoverySceneWork,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 /**
  * Ask whether a scene run may do one more of a counted kind of work.

@@ -2,7 +2,7 @@ import type {
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryIndexedMesh,
   IAutoMovieRecoveryScalarIndex,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryLevelContour } from "./IRecoveryLevelContour";
 import type { IRecoveryLevelGroup } from "./IRecoveryLevelGroup";

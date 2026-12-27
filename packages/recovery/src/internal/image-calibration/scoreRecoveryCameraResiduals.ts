@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryCameraResidualsScore } from "@automovie/interface";
+import type { IAutoMovieRecoveryCameraResidualsScore } from "../contracts";
 
 /**
  * Keep finite residuals whose magnitude is at most the supplied pixel threshold.

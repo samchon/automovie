@@ -1,8 +1,10 @@
 import type {
   IAutoMovieEllipticLoft,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryImageProfilesFitting,
   IAutoMovieRecoveryScalarProfilesFitting,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";

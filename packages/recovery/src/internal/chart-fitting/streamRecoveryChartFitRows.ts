@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieRecoveryChartFitRows,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartFitRows,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { computeRecoveryCubicBasis } from "./computeRecoveryCubicBasis";

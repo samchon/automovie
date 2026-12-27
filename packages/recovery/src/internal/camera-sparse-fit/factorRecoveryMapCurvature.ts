@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieSimplexAtom,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryMapCurvatureBlocks,
   IAutoMovieRecoveryMapCurvatureFit,
   IAutoMovieRecoveryMapTriangularMetric,
-  IAutoMovieSimplexAtom,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   validateRecoveryMapMetricScales,

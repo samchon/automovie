@@ -1,17 +1,19 @@
 import { AutoMovieGeometryPlanarArea } from "@automovie/geometry";
 import type {
-  AutoMovieRecoveryBudgetCallback,
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieContourLoft64,
   IAutoMoviePolylineFit,
   IAutoMoviePolylineFitInput,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
+  AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoverySectionObservation,
   IAutoMovieRecoverySourceLineage,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { fitRecoveryLevelCurve } from "../level-sections/fitRecoveryLevelCurve";
 import { projectRecoveryPlanePoint } from "../mesh-measurement/projectRecoveryPlanePoint";

@@ -2,6 +2,9 @@ import type { AutoMovieGeometryMetaball } from "@automovie/geometry";
 import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieReconstructRecovery,
   IAutoMovieRecoveryAnalyticPublication,
   IAutoMovieRecoveryAnalyticRealization,
@@ -28,8 +31,7 @@ import type {
   IAutoMovieRecoveryResult,
   IAutoMovieRecoveryTensorFamiliesInput,
   IAutoMovieRecoveryTensorRealization,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../internal/contracts";
 
 import {
   applyRecoveryAnalyticPublication,

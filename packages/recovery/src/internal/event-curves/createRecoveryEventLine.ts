@@ -4,8 +4,8 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryEventCurveArc,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryEventCurveArc } from "../contracts";
 
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { createRecoveryEventCurve } from "./createRecoveryEventCurve";

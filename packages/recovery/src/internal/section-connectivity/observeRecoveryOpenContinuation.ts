@@ -2,9 +2,12 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
+  IAutoMoviePlaneFrame,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieMeshCriticalVertex,
   IAutoMovieMeshPlaneContour,
-  IAutoMoviePlaneFrame,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryLevel,
@@ -16,8 +19,7 @@ import type {
   IAutoMovieRecoveryOpenCurveTip,
   IAutoMovieRecoveryOpenSlabGraph,
   IAutoMovieRecoveryScalarIndex,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   prepareRecoveryMeshIncidence,

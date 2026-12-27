@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryInput, IAutoMovieRecoveryMeshSections } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryInput,
+  IAutoMovieRecoveryMeshSections,
+} from "../contracts";
 
 import { reconstructRecoveryModel } from "../artifact-reconstruction/reconstructRecoveryModel";
 import { recoveryLevelSolids as solids } from "../test/recovery/recoveryLevelSolids";

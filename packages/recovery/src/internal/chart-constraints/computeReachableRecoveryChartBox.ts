@@ -2,8 +2,8 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieAffineBoxBound,
   IAutoMovieBinary64Dyadic,
-  IAutoMovieRecoveryError,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";

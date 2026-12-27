@@ -2,10 +2,13 @@ import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
-  IAutoMovieMeshPlaneContour,
-  IAutoMovieMeshPlaneIntersection,
   IAutoMoviePlaneFrame,
   IAutoMoviePolylineFit,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
+  IAutoMovieMeshPlaneContour,
+  IAutoMovieMeshPlaneIntersection,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryHermiteCurve,
   IAutoMovieRecoveryHermiteSpan,
@@ -15,8 +18,7 @@ import type {
   IAutoMovieRecoveryOrderedLineage,
   IAutoMovieRecoverySavedCurveBinding,
   IAutoMovieRecoverySectionObservation,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   prepareRecoveryMeshIncidence,

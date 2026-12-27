@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryEventRegionCells,
   IAutoMovieRecoveryEventRegionSource,
   IAutoMovieRecoveryEventRegionTopology,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryEventRegionCells } from "./createRecoveryEventRegionCells";
 import { createRecoveryEventRegionPorts } from "./createRecoveryEventRegionPorts";

@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageChartPreparation,
   IAutoMovieRecoveryImageObservation,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 

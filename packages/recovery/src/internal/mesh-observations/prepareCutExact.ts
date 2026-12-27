@@ -1,10 +1,12 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMoviePlaneFrame,
+} from "@automovie/interface";
+import type {
   IAutoMovieMeshPlaneContour,
   IAutoMovieMeshPlaneIntersection,
-  IAutoMoviePlaneFrame,
   IAutoMovieRecoveryIndexedMesh,
-} from "@automovie/interface";
+} from "../contracts";
 
 /**
  * Admit immutable source positions, incidence and scalar heights once. The

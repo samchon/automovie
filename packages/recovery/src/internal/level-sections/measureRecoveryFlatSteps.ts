@@ -1,8 +1,8 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryIndexedMesh,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryIndexedMesh } from "../contracts";
 
 import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";

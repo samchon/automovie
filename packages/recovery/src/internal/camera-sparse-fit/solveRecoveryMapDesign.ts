@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapDesignFit,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
 import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";

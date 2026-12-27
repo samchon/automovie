@@ -1,13 +1,15 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMovieSimplexAtom,
+  IAutoMovieSingularDecomposition,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryFeasibleModel,
   IAutoMovieRecoverySqpArc,
   IAutoMovieRecoverySqpMix,
   IAutoMovieRecoverySqpOptions,
   IAutoMovieRecoverySqpTightening,
-  IAutoMovieSimplexAtom,
-  IAutoMovieSingularDecomposition,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";

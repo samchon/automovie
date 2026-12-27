@@ -1,10 +1,12 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMoviePlaneFrame,
+} from "@automovie/interface";
+import type {
   IAutoMovieMeshPlaneContour,
   IAutoMovieMeshPlaneCut,
-  IAutoMoviePlaneFrame,
   IAutoMovieRecoveryIndexedMesh,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { prepareCutExact } from "./prepareCutExact";
 

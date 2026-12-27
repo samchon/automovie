@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryMapJointBlock,
   IAutoMovieRecoveryMapJointPreparation,
   IAutoMovieRecoveryMapJointStep,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
 import type { IRecoveryLeastSquaresStep } from "../least-squares/IRecoveryLeastSquaresStep";

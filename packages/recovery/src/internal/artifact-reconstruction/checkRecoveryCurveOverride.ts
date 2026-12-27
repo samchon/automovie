@@ -1,8 +1,8 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
-  IAutoMovieRecoveryAnalyticPublication,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryAnalyticPublication } from "../contracts";
 
 /**
  * Tell why a published curve cannot stand for its saved original, or null when

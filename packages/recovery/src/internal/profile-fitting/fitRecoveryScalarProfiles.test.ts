@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryScalarProfilesFitting } from "@automovie/interface";
+import type { IAutoMovieRecoveryScalarProfilesFitting } from "../contracts";
 
 import { fitRecoveryScalarProfiles } from "./fitRecoveryScalarProfiles";
 

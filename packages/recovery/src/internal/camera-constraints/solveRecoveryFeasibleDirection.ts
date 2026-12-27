@@ -1,13 +1,15 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  AutoMovieRecoveryBudgetCallback,
-  IAutoMovieRecoveryError,
-  IAutoMovieRecoveryFeasibleArithmetic,
-  IAutoMovieRecoveryFeasibleDirection,
   IAutoMovieResult,
   IAutoMovieSimplexAtom,
   IAutoMovieSimplexMinimum,
 } from "@automovie/interface";
+import type {
+  AutoMovieRecoveryBudgetCallback,
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryFeasibleArithmetic,
+  IAutoMovieRecoveryFeasibleDirection,
+} from "../contracts";
 
 import { measureRecoveryFeasibleArithmetic } from "./measureRecoveryFeasibleArithmetic";
 

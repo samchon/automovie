@@ -2,7 +2,7 @@ import type {
   AutoMovieRecoveryCurveData,
   AutoMovieRecoveryCurveFormat,
   IAutoMovieRecoveryCurveBundle,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { convertRecoveryCurve } from "./convertRecoveryCurve";
 import { rebindRecoveryCurveAuthorities } from "./rebindRecoveryCurveAuthorities";

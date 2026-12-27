@@ -1,11 +1,13 @@
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryPreparedInput,
   IAutoMovieRecoveryRegisteredInput,
   IAutoMovieRecoveryRegistration,
   IAutoMovieRecoveryResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";

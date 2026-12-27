@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryScalarIntervalsSelection,
   IAutoMovieRecoveryScalarWindow,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import { settleRecoveryScalarIntervals } from "./settleRecoveryScalarIntervals";

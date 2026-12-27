@@ -1,9 +1,9 @@
 import type {
   AutoMovieRecoveryHumanPhotoField,
   IAutoMovieHumanBodyAnatomy,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../internal/contracts";
 
 import { comparePhotoMarks } from "../internal/photo-measure/comparePhotoMarks";
 import { readPhotoKnown } from "../internal/photo-measure/readPhotoKnown";

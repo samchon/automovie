@@ -1,13 +1,15 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
+  AutoMovieRecoveryRefusalCode,
   IAutoMovieRecoveryDirectedEdgeIncidence,
   IAutoMovieRecoveryDiskBoundaryPreparation,
   IAutoMovieRecoveryDiskChart,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryObservedMeshTopology,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   prepareRecoveryDiskBoundary,

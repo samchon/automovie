@@ -1,9 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryResectionScore,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { projectRecoveryMapPixel } from "../camera-calibration/projectRecoveryMapPixel";
 

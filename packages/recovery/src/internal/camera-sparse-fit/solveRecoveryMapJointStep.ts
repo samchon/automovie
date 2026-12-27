@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapJointBlock,
   IAutoMovieRecoveryMapJointStep,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { factorRecoveryMapJointStep } from "./factorRecoveryMapJointStep";
 

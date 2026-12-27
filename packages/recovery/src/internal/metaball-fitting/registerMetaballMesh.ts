@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMetaball as Artifact } from "@automovie/interface";
+import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
 
 import { metaballTriples } from "./metaballTriples";
 

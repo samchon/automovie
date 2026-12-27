@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { interruptedRecovery } from "./interruptedRecovery";
 import { recoveryFinding } from "./recoveryFinding";

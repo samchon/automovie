@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieRecoveryError,
-  IAutoMovieRecoveryResult,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryResult,
+} from "../contracts";
 
 /** Publish an interrupted recovery with the last usable observation. */
 export function interruptedRecovery(

@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryImageFeatureExtractor } from "@automovie/interface";
+import type { IAutoMovieRecoveryImageFeatureExtractor } from "../contracts";
 
 import { RECOVERY_SCALE_SPACE_RULES } from "./RECOVERY_SCALE_SPACE_RULES";
 import { extractRecoveryImageFeatures } from "./extractRecoveryImageFeatures";

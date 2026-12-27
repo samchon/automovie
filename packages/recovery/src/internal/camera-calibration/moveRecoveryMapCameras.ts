@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapPose } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapPose } from "../contracts";
 
 import type { IRecoveryMapCameraBlock } from "./IRecoveryMapCameraBlock";
 import { createRecoveryMapTangent } from "./createRecoveryMapTangent";

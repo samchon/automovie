@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryFeatureChartCuts,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryFeatureChartCuts } from "../contracts";
 
 import { walkRecoveryComponents } from "../mesh-topology/walkRecoveryComponents";
 

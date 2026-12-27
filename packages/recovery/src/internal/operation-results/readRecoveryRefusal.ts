@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryRefusal } from "@automovie/interface";
+import type { IAutoMovieRecoveryRefusal } from "../contracts";
 
 import { RecoveryRefusal } from "./RecoveryRefusal";
 

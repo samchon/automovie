@@ -2,10 +2,12 @@ import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryPhotoSource,
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryPhotoSubject,
   IAutoMovieRecoveryPhotoView,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { checkPhotoRotation } from "../photo-recovery/checkPhotoRotation";
 import type { IPhotoFamily } from "./IPhotoFamily";

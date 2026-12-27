@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryEpipolarConsensusFitting,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";

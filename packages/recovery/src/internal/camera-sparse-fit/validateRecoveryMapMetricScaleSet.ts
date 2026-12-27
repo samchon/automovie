@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapMetricScales } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapMetricScales } from "../contracts";
 
 import {
   validateRecoveryMapMetricScales,

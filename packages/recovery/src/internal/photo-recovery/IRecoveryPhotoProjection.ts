@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapProjection } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapProjection } from "../contracts";
 
 /** Point and camera derivatives at the same accepted pinhole coordinates. */
 export interface IRecoveryPhotoProjection extends IAutoMovieRecoveryMapProjection {

@@ -1,9 +1,9 @@
 import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../../contracts";
 
 import type { IPhotoSubjectView } from "../../../photo/IPhotoSubjectView";
 import { recoveryNorm } from "../../least-squares/recoveryNorm";

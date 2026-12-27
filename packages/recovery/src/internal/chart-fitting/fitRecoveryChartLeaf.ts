@@ -5,14 +5,16 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePolylineFit,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryChartAreaObservations,
   IAutoMovieRecoveryChartCollar,
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartLeafControls,
   IAutoMovieRecoveryChartLeafFit,
   IAutoMovieRecoveryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   prepareRecoveryChartLeafBoundary,

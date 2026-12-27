@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieCubicBezierCurve64,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryAnalyticPublication,
   IAutoMovieRecoveryInputHashes,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
 import { applyRecoveryAnalyticPublication } from "./applyRecoveryAnalyticPublication";

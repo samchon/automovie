@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryEventChartInput,
   IAutoMovieRecoveryEventCompilationPolicy,
   IAutoMovieRecoveryEventCurveArc,
   IAutoMovieRecoveryEventCurvePiece,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { compileRecoveryEventDomain } from "./compileRecoveryEventDomain";
 

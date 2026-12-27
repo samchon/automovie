@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryAtlasObservationChart,
   IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoverySourceComponent,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { observeRecoveryAtlasChart } from "./observeRecoveryAtlasChart";
 

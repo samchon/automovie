@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoverySceneAttempt,
   IAutoMovieRecoverySceneLandmark,
   IAutoMovieRecoverySceneRegistration,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryCameraViewSelection } from "./IRecoveryCameraViewSelection";
 

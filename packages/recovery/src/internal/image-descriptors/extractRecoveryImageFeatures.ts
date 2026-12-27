@@ -1,12 +1,14 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryCameraBudget,
   IAutoMovieRecoveryCameraPolicy,
   IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageFeaturesExtraction,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
 import type { IRecoveryImageOctave } from "./IRecoveryImageOctave";

@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieGhoshConicApproximationBalance,
   IAutoMovieGhoshConicApproximationDisplacement,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { balanceRecoveryGhoshApproximation } from "./balanceRecoveryGhoshApproximation";
 

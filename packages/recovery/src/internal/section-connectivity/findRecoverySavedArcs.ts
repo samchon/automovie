@@ -1,9 +1,11 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
+} from "@automovie/interface";
+import type {
   IAutoMovieMeshPlaneContour,
   IAutoMovieMeshPlaneIntersection,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryNorm } from "../least-squares/recoveryNorm";
 /**

@@ -1,8 +1,10 @@
 import type {
   IAutoMovieMesh,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieRecoveryResult,
-} from "@automovie/interface";
+} from "../contracts";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 

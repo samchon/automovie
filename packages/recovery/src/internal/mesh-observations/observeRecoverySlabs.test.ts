@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMoviePlaneFrame,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoverySavedSection,
   IAutoMovieRecoverySlabsInput,
   IAutoMovieRecoverySourceLineage,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryReasons } from "../test/recoveryReasons";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";

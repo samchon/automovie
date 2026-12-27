@@ -1,4 +1,6 @@
-import type { IAutoMovieGhoshConicApproximationDisplacement } from "@automovie/interface";
+import type {
+  IAutoMovieGhoshConicApproximationDisplacement,
+} from "../contracts";
 
 /**
  * Measures a unique normal intersection with a compactified bitangent conic.

@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryLevelJoin } from "@automovie/interface";
+import type { IAutoMovieRecoveryLevelJoin } from "../contracts";
 
 /** A mesh whose heights with two cuts are closed, and what each took. */
 export interface IRecoveryLevelJoin {

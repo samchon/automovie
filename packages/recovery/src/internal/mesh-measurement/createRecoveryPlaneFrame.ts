@@ -5,9 +5,9 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePlaneFrame,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 

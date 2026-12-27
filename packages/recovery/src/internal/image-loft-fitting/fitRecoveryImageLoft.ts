@@ -1,6 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieEllipticLoft,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageDirectionSolverCreation,
   IAutoMovieRecoveryImageFit,
@@ -12,7 +14,7 @@ import type {
   IAutoMovieRecoveryImageSupportsPreparation,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   createRecoveryImageDirectionSolver,

@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryHullInput,
   IAutoMovieRecoveryHullView,
   IAutoMovieRecoveryResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { carveRecoveryHull } from "./carveRecoveryHull";
 

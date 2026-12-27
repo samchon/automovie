@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryEventCurveArc,
   IAutoMovieRecoveryEventCurveCoefficients,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryEventCurve } from "./createRecoveryEventCurve";
 

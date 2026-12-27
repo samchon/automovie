@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryCameraResidualsScore } from "@automovie/interface";
+import type { IAutoMovieRecoveryCameraResidualsScore } from "../contracts";
 
 /** Whether a score supports more pairs, or as many at a smaller median. */
 export function excelsRecoveryResiduals(

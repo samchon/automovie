@@ -1,8 +1,8 @@
 import type {
   IAutoMovieError,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 import type { IRecoverySettingRule } from "./IRecoverySettingRule";
 import { settleRecoverySettings } from "./settleRecoverySettings";

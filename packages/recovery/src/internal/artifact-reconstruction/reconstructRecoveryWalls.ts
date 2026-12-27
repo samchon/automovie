@@ -5,6 +5,8 @@ import type {
   IAutoMovieCubicBezierCurve64,
   IAutoMovieMesh,
   IAutoMovieModelPart,
+} from "@automovie/interface";
+import type {
   IAutoMovieReconstructRecovery,
   IAutoMovieRecoveryAnalyticRealization,
   IAutoMovieRecoveryError,
@@ -14,7 +16,7 @@ import type {
   IAutoMovieRecoveryReconstruction,
   IAutoMovieRecoveryTensorFamiliesInput,
   IAutoMovieRecoveryTensorRealization,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   realizeRecoveryAnalyticDomains,

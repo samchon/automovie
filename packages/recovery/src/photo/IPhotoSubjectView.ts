@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapPose } from "../internal/contracts";
 
 /** One photo of a subject and what was marked on it, in lens-corrected pixels. */
 export interface IPhotoSubjectView {

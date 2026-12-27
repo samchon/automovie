@@ -1,11 +1,13 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoverySourceLineage,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../internal/contracts";
 
 import {
   extractRecoveryMeshSections,

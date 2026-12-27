@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryFeatureChartCutsSeams,
   IAutoMovieRecoveryIndexedCrease,
   IAutoMovieRecoveryObservedMeshTopology,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 

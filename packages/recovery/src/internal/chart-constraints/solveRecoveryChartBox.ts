@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieRecoveryChartBoxSolve,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartBoxSolve,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";

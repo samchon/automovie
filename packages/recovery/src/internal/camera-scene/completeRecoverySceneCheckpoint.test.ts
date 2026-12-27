@@ -7,7 +7,7 @@ import type {
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoverySceneCheckpoint,
   IAutoMovieRecoverySceneWork,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { createRecoverySceneNumericalFixture } from "../test/recovery/createRecoverySceneNumericalFixture";

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryCameraMapInput,
   IAutoMovieRecoveryCameraSceneInput,
-} from "@automovie/interface";
+} from "../contracts";
 
 /**
  * State the request for a camera map as a request for a camera scene.

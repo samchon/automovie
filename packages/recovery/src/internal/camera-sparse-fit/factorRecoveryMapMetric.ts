@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryMapJointBlock,
   IAutoMovieRecoveryMapJointPreparation,
   IAutoMovieRecoveryMapMetricFit,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryMapMetric } from "./createRecoveryMapMetric";
 import { factorRecoveryMapDesign } from "./factorRecoveryMapDesign";

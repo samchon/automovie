@@ -3,10 +3,12 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
   IAutoMoviePolylineFit,
-  IAutoMovieRecoveryChartBoundary,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartBoundary,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";

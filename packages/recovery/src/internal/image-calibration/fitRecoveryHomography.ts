@@ -1,11 +1,13 @@
 import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
-  IAutoMovieRecoveryError,
-  IAutoMovieRecoveryHomographyFitting,
-  IAutoMovieRecoveryImagePointsNormalization,
   IAutoMovieResult,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryHomographyFitting,
+  IAutoMovieRecoveryImagePointsNormalization,
+} from "../contracts";
 
 import {
   normalizeRecoveryImagePoints,

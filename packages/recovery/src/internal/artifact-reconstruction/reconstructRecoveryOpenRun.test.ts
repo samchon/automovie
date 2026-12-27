@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryOpenContinuation } from "@automovie/interface";
+import type { IAutoMovieRecoveryOpenContinuation } from "../contracts";
 
 import { recoveryPrismOracle } from "../test/recovery/recoveryPrismOracle";
 import { reconstructRecoveryOpenRun } from "./reconstructRecoveryOpenRun";

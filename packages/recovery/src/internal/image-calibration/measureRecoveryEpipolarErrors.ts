@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieRecoveryEpipolarErrorsMeasurement } from "@automovie/interface";
+import type { IAutoMovieRecoveryEpipolarErrorsMeasurement } from "../contracts";
 
 /**
  * Measure signed Sampson residual and mean two-sided point-to-line distance

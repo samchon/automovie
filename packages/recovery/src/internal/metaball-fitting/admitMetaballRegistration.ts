@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryRegistration,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { settleRecoveryRegistration } from "../mesh-observations/settleRecoveryRegistration";
 import { nameRecoveryMembers } from "../operation-results/nameRecoveryMembers";

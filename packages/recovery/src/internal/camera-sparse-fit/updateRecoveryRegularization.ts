@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryRegularizationUpdate } from "@automovie/interface";
+import type { IAutoMovieRecoveryRegularizationUpdate } from "../contracts";
 
 /**
  * Update damping from one selected step's actual-to-predicted decrease.

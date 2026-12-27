@@ -3,10 +3,12 @@ import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
-  IAutoMovieRecoveryCurveBundle,
-  IAutoMovieRecoveryHermiteSpan,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCurveBundle,
+  IAutoMovieRecoveryHermiteSpan,
+} from "../contracts";
 
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import { matchesRecoveryPoint } from "./matchesRecoveryPoint";

@@ -4,11 +4,13 @@ import type {
   IAutoMovieConstructionRealization,
   IAutoMovieMeshSectionChain,
   IAutoMovieMeshSectionCut,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryPhotoSubject,
   IAutoMovieRecoveryPhotoView,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IPhotoComparison } from "../../photo/IPhotoComparison";
 import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";

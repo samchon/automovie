@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryCameraResidualsScore,
   IAutoMovieRecoveryEpipolarModelRefinement,
   IAutoMovieRecoveryMapPose,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";

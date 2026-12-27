@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapPose } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapPose } from "../../contracts";
 
 /** Supply three world-to-camera poses with a unit first baseline. */
 export function createRecoveryMapPoses(): IAutoMovieRecoveryMapPose[] {

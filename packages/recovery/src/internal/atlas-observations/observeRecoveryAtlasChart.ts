@@ -1,12 +1,14 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryAtlasObservationChart,
   IAutoMovieRecoveryChartBoundaryChordsRefinement,
   IAutoMovieRecoveryDiskChart,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMultiBoundaryChart,
   IAutoMovieRecoverySourceComponent,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   refineRecoveryChartBoundaryChords,

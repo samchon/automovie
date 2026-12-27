@@ -3,7 +3,7 @@ import { test } from "vitest";
 import type {
   IAutoMovieRecoveryCameraFeaturePopulation,
   IAutoMovieRecoveryCameraPairInput,
-} from "@automovie/interface";
+} from "../contracts";
 import { recoveryReasons } from "../test/recoveryReasons";
 import { createForeignRecoveryPixelBuffer } from "../test/recovery/createForeignRecoveryPixelBuffer";
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";

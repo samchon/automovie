@@ -1,4 +1,7 @@
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryCriticalBracketsPreparation,
@@ -7,8 +10,7 @@ import type {
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySourceLineage,
   IAutoMovieRecoverySourceSlabsObservation,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { createRecoveryEventRegion } from "../event-regions/createRecoveryEventRegion";
 import {

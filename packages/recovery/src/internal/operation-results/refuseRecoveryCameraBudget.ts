@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../contracts";
 
 /** Record the demand at the first camera operation that exceeded its budget. */
 export function refuseRecoveryCameraBudget(

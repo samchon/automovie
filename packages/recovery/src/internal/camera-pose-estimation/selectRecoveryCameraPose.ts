@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryCameraPointTriangulation,
   IAutoMovieRecoveryCameraPoseSelection,
   IAutoMovieRecoveryEpipolarMatrixCalibrate,
-} from "@automovie/interface";
+} from "../contracts";
 
 import {
   triangulateRecoveryCameraPoint,

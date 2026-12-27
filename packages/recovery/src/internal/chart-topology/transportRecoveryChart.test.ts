@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryObservationChart,
   IAutoMovieRecoveryObservationChartSeed,
   IAutoMovieRecoveryObservationTransport,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { transportRecoveryChart } from "./transportRecoveryChart";
 

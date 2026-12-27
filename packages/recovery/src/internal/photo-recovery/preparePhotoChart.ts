@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieRecoveryCameraChartCreation,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";

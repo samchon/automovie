@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryImageInput } from "@automovie/interface";
+import type { IAutoMovieRecoveryImageInput } from "../contracts";
 
 import { recoveryReasons } from "../test/recoveryReasons";
 import { recoveryImageFixture } from "../test/recovery/recoveryImageFixture";

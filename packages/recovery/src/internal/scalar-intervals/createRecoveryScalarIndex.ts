@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryScalarIndex } from "@automovie/interface";
+import type { IAutoMovieRecoveryScalarIndex } from "../contracts";
 
 /** Index each source triangle's height interval. */
 export function createRecoveryScalarIndex(

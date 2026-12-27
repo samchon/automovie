@@ -1,5 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryObservationAnchor,
   IAutoMovieRecoveryObservationChart,
   IAutoMovieRecoveryObservationChartSeed,
@@ -7,7 +9,7 @@ import type {
   IAutoMovieRecoveryObservationProvenance,
   IAutoMovieRecoveryObservationTangents,
   IAutoMovieRecoveryObservationTransport,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { recoveryFinding } from "../operation-results/recoveryFinding";

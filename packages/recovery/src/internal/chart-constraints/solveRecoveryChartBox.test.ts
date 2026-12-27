@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieRecoveryChartBoxSolve } from "@automovie/interface";
+import type { IAutoMovieRecoveryChartBoxSolve } from "../contracts";
 import { solveRecoveryChartBox } from "./solveRecoveryChartBox";
 
 type Box = IAutoMovieRecoveryChartBoxSolve.IInput;

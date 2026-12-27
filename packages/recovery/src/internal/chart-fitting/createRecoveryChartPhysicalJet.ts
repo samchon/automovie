@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieRecoveryChartPhysicalJet,
-  IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryChartPhysicalJet,
+  IAutoMovieRecoveryError,
+} from "../contracts";
 
 import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";

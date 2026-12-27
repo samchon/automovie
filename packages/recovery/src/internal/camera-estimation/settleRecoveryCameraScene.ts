@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryCameraSceneInput,
   IAutoMovieRecoveryError,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { settleRecoveryCameraMapControls } from "./settleRecoveryCameraMapControls";

@@ -1,12 +1,14 @@
 import type {
   AutoMovieRecoveryPhotoSource,
-  IAutoMovieRecoveryError,
   IAutoMovieRecoveryPhotoEstimate,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryPhotoMeasurement,
   IAutoMovieRecoveryPhotoSubject,
   IAutoMovieRecoveryPhotoView,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IPhotoFamily } from "./IPhotoFamily";
 import type { IPhotoPreparedSubject } from "./IPhotoPreparedSubject";

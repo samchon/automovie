@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieRecoveryError,
   IAutoMovieRecoveryHumanPhotoMeasurement,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryError } from "../internal/contracts";
 
 import { measureRecoveryHumanPhoto } from "../internal/human-photo/measureRecoveryHumanPhoto";
 import type { IPhotoMarks } from "./IPhotoMarks";

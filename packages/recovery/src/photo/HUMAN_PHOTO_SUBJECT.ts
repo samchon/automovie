@@ -1,8 +1,8 @@
 import type {
   AutoMovieRecoveryHumanPhotoField,
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryPhotoSubject,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryPhotoSubject } from "../internal/contracts";
 
 const UP: AutoMovieVector3Tuple = [0, 1, 0];
 const FORWARD: AutoMovieVector3Tuple = [1, 0, 0];

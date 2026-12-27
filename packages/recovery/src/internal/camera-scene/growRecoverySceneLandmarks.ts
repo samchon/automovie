@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapPolicy,
@@ -14,8 +17,7 @@ import type {
   IAutoMovieRecoverySceneTriangulation,
   IAutoMovieRecoverySceneWork,
   IAutoMovieRecoveryTrackLinkage,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import {

@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapJointBlock } from "@automovie/interface";
+import type { IAutoMovieRecoveryMapJointBlock } from "../contracts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 

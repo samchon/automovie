@@ -1,8 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryMapCameraFreedom,
-  AutoMovieVector2Tuple,
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryError,
@@ -14,8 +17,7 @@ import type {
   IAutoMovieRecoveryMapProjection,
   IAutoMovieRecoveryMapState,
   IAutoMovieRecoveryScenePointEvaluation,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryMapCameraBlock } from "../camera-calibration/IRecoveryMapCameraBlock";
 import { differentiateRecoveryMapCameras } from "../camera-calibration/differentiateRecoveryMapCameras";

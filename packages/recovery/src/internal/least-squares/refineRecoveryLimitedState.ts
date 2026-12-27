@@ -1,11 +1,13 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMovieResult,
+} from "@automovie/interface";
+import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryLimitedFit,
   IAutoMovieRecoveryLimitedProblem,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryDesignStep } from "./IRecoveryDesignStep";

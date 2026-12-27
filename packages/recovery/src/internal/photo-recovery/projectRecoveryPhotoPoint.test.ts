@@ -1,9 +1,11 @@
 import { nclose } from "@automovie/config";
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryMapProjection,
-} from "@automovie/interface";
+} from "../contracts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 

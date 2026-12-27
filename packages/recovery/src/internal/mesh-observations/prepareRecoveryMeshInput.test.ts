@@ -1,8 +1,8 @@
 import { nclose, ulps } from "@automovie/config";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryRegisteredInput,
 } from "@automovie/interface";
+import type { IAutoMovieRecoveryRegisteredInput } from "../contracts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 

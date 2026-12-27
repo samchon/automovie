@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieConicApproximation,
   IAutoMoviePlanarCurveSource,
 } from "@automovie/interface";
+import type { IAutoMovieConicApproximation } from "../contracts";
 
 import { approximateRecoveryConicsAhn } from "./approximateRecoveryConicsAhn";
 import { approximateRecoveryConicsGhosh } from "./approximateRecoveryConicsGhosh";

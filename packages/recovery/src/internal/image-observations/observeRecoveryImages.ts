@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryImageObservation,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
-} from "@automovie/interface";
+} from "../contracts";
 
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";

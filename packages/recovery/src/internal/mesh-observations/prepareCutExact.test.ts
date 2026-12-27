@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMoviePlaneFrame, IAutoMovieRecoveryIndexedMesh } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMoviePlaneFrame,
+} from "@automovie/interface";
+import type { IAutoMovieRecoveryIndexedMesh } from "../contracts";
 
 import { prepareCutExact } from "./prepareCutExact";
 

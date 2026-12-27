@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryChartFitSystem } from "@automovie/interface";
+import type { IAutoMovieRecoveryChartFitSystem } from "../contracts";
 
 /**
  * Derive the projected-gradient threshold of a normalized fit from the position

@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
+} from "@automovie/interface";
+import type {
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySlabPair,
   IAutoMovieRecoverySourceLineage,
-} from "@automovie/interface";
+} from "../contracts";
 
 import { prepareRecoveryMeshIncidence } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
