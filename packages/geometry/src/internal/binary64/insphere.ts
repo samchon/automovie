@@ -24,7 +24,7 @@ const ISP_SAFE_MAX: number = powerOfTwo(180);
 function unsafeInsphereScalar(value: number): boolean {
   if (value === 0) return false;
   const mag: number = value < 0 ? -value : value;
-  return !(mag >= ISP_SAFE_MIN && mag <= ISP_SAFE_MAX);
+  return mag < ISP_SAFE_MIN || mag > ISP_SAFE_MAX;
 }
 
 /**
@@ -81,14 +81,6 @@ export function insphere(
     unsafeInsphereScalar(aey) || unsafeInsphereScalar(bey) || unsafeInsphereScalar(cey) || unsafeInsphereScalar(dey) ||
     unsafeInsphereScalar(aez) || unsafeInsphereScalar(bez) || unsafeInsphereScalar(cez) || unsafeInsphereScalar(dez)
   ) {
-    if (
-      !Number.isFinite(ax) || !Number.isFinite(ay) || !Number.isFinite(az) ||
-      !Number.isFinite(bx) || !Number.isFinite(by) || !Number.isFinite(bz) ||
-      !Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(cz) ||
-      !Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(dz) ||
-      !Number.isFinite(ex) || !Number.isFinite(ey) || !Number.isFinite(ez)
-    )
-      return NaN;
     const exact = exactInsphereBigInt(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez);
     return dyadicDeterminantToBinary64(exact.det, exact.exponent);
   }
@@ -634,14 +626,6 @@ function insphereAdapt(
     unsafeInsphereScalar(aey) || unsafeInsphereScalar(bey) || unsafeInsphereScalar(cey) || unsafeInsphereScalar(dey) ||
     unsafeInsphereScalar(aez) || unsafeInsphereScalar(bez) || unsafeInsphereScalar(cez) || unsafeInsphereScalar(dez)
   ) {
-    if (
-      !Number.isFinite(ax) || !Number.isFinite(ay) || !Number.isFinite(az) ||
-      !Number.isFinite(bx) || !Number.isFinite(by) || !Number.isFinite(bz) ||
-      !Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(cz) ||
-      !Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(dz) ||
-      !Number.isFinite(ex) || !Number.isFinite(ey) || !Number.isFinite(ez)
-    )
-      return NaN;
     const exact = exactInsphereBigInt(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez);
     return dyadicDeterminantToBinary64(exact.det, exact.exponent);
   }

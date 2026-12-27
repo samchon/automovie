@@ -55,7 +55,8 @@ function exactOrient2dSign(
   const absRight: number = right < 0 ? -right : right;
   const sum: number = absLeft + absRight;
   if (
-    Number.isFinite(sum) &&
+    // Overflow of the product sum requires exact orientation.
+    sum !== Infinity &&
     (adx === 0 || bdy === 0 || absLeft >= MINIMUM_NORMAL_BINARY64) &&
     (ady === 0 || bdx === 0 || absRight >= MINIMUM_NORMAL_BINARY64) &&
     (det < 0 ? -det : det) > ORIENT2D_FAST_ERR * sum
@@ -178,7 +179,7 @@ function exactOrient3dSign(
 
 /** Exact power-of-two factor mapping `maxAbs` into `[1, 2]` (or `1` when already safe). */
 function powerScaleFor(maxAbs: number): number {
-  if (!(maxAbs > 0) || !Number.isFinite(maxAbs)) return 1;
+  if (maxAbs === 0 || maxAbs === Infinity) return 1;
   if (maxAbs > 1e-80 && maxAbs < 1e80) return 1;
   const exp: number = decomposeFiniteBinary64(maxAbs).exponent + 52;
   const shift: number = Math.max(-1022, Math.min(1023, -exp));

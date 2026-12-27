@@ -40,24 +40,15 @@ export function orient2d(
 ): number {
   const detleft: number = (ax - cx) * (by - cy);
   const detright: number = (ay - cy) * (bx - cx);
-  const det: number = detleft - detright;
-
   const detsum: number = Math.abs(detleft) + Math.abs(detright);
+  // Avoid subtracting overflowed products of opposite terms.
+  if (detsum === Infinity)
+    return exactOrient2dSign(ax, ay, bx, by, cx, cy);
+  const det: number = detleft - detright;
   if (
     det !== 0 &&
-    Number.isFinite(det) &&
     Math.abs(det) > DET_UNDERFLOW_GUARD &&
     Math.abs(det) >= CCW_ERR_BOUND_A * detsum
-  )
-    return det;
-
-  if (
-    !Number.isFinite(ax) ||
-    !Number.isFinite(ay) ||
-    !Number.isFinite(bx) ||
-    !Number.isFinite(by) ||
-    !Number.isFinite(cx) ||
-    !Number.isFinite(cy)
   )
     return det;
 
@@ -84,7 +75,7 @@ export function orient2d(
     return exactOrient2dSign(ax, ay, bx, by, cx, cy);
 
   const adapt: number = orient2dAdapt(ax, ay, bx, by, cx, cy, detsum);
-  if (adapt !== 0 && Number.isFinite(adapt) && Math.abs(adapt) > DET_UNDERFLOW_GUARD)
+  if (Math.abs(adapt) > DET_UNDERFLOW_GUARD)
     return adapt;
   return exactOrient2dSign(ax, ay, bx, by, cx, cy);
 }

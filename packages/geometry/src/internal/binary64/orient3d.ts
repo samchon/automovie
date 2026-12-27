@@ -22,7 +22,7 @@ const O3D_SAFE_MAX: number = powerOfTwo(300);
 function unsafeOrient3dScalar(value: number): boolean {
   if (value === 0) return false;
   const mag: number = value < 0 ? -value : value;
-  return !(mag >= O3D_SAFE_MIN && mag <= O3D_SAFE_MAX);
+  return mag < O3D_SAFE_MIN || mag > O3D_SAFE_MAX;
 }
 
 /**
@@ -70,13 +70,6 @@ export function orient3d(
     unsafeOrient3dScalar(ady) || unsafeOrient3dScalar(bdy) || unsafeOrient3dScalar(cdy) ||
     unsafeOrient3dScalar(adz) || unsafeOrient3dScalar(bdz) || unsafeOrient3dScalar(cdz)
   ) {
-    if (
-      !Number.isFinite(ax) || !Number.isFinite(ay) || !Number.isFinite(az) ||
-      !Number.isFinite(bx) || !Number.isFinite(by) || !Number.isFinite(bz) ||
-      !Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(cz) ||
-      !Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(dz)
-    )
-      return NaN;
     const exact = exactOrient3dBigInt(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
     return dyadicDeterminantToBinary64(exact.det, exact.exponent);
   }
@@ -201,13 +194,6 @@ function orient3dAdapt(
     unsafeOrient3dScalar(ady) || unsafeOrient3dScalar(bdy) || unsafeOrient3dScalar(cdy) ||
     unsafeOrient3dScalar(adz) || unsafeOrient3dScalar(bdz) || unsafeOrient3dScalar(cdz)
   ) {
-    if (
-      !Number.isFinite(ax) || !Number.isFinite(ay) || !Number.isFinite(az) ||
-      !Number.isFinite(bx) || !Number.isFinite(by) || !Number.isFinite(bz) ||
-      !Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(cz) ||
-      !Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(dz)
-    )
-      return NaN;
     const exact = exactOrient3dBigInt(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
     return dyadicDeterminantToBinary64(exact.det, exact.exponent);
   }
