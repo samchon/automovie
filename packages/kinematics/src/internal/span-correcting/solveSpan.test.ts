@@ -1654,6 +1654,20 @@ test.each([
     Math.abs(lengthOf(knee) - lengthOf(angles[index]!)) <= TRIAL_SETTING.tolerance.distance, JSON.stringify(knees),
   ));
   for (const index of [1, 2]) assert.ok(Math.abs(knees[index]! - knees[index - 1]!) <= speed / 2 + 1e-9, JSON.stringify(knees));
+  // Whoever gives way says so. The answer of each knot tells how far its tip lies from the place that is asked there.
+  const { distance } = TRIAL_SETTING.tolerance;
+  const missed = work.knots.map(({ parts }, index) => {
+    const answers = parts.flatMap((part) => part.answers).filter(({ statement }) =>
+      timed.staging.statements[statement]!.statement.id === names[index]);
+    assert.ok(answers.length > 0, `no answer to ${names[index]}`);
+    return Math.max(...answers.map(({ outcome }) =>
+      outcome.type === "nearest" || outcome.type === "impossible" ? Math.abs(outcome.remains.value) : 0));
+  });
+  knees.forEach((knee, index) => {
+    const miss = Math.abs(lengthOf(knee) - lengthOf(bends[index]!));
+    if (miss > distance) near(missed[index]!, miss, distance / 10, `the miss of ${names[index]}, ${JSON.stringify(knees)}`);
+    else assert.equal(missed[index], 0, `${names[index]} is met, ${JSON.stringify(knees)}`);
+  });
   // What was asked with its neighbours once is not asked again.
   asks.length = 0;
   assert.deepEqual(acceptStaged(solveSpan(measured, below, work, [])).knots, work.knots);

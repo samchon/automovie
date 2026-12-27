@@ -602,7 +602,8 @@ export function solveSpan(
    * The seconds that lead the movement are solved first, and one between them stays within reach of them. Where a joint
    * would have to be faster than it may near such a second, as the knee of a leg that pushes off to its full length, each
    * pose between would leave its contact for the way to that one posture. So those poses are solved once without that
-   * neighbour, and the neighbour within reach of them. The answer that misses less in all of them counts.
+   * neighbour, and the neighbour within reach of them. The answer that misses less in all of them counts, also where a
+   * joint then gains its speed faster than it may: more time takes that away, and the check of the movement tells it.
    */
   function giveWay(work: ISpanWork): IAutoMovieStagingResult<ISpanWork> {
     let knots: readonly ISolvedKnot[] = work.knots;
