@@ -20,6 +20,7 @@ import type {
   IAutoMovieStagingAimMeasure,
   IAutoMovieStagingInterval,
   IAutoMovieStagingOpponent,
+  IAutoMovieStagingRelation,
   IAutoMovieStagingStatement,
   IAutoMovieStagingValue,
 } from "@automovie/interface";
@@ -668,14 +669,15 @@ describe("Where a speed changes at once", (): void => {
   test("what meets or parts at that second explains it, also through what a body carries", (): void => {
     assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, leaves: "s25" }).length, 0);
     assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, leaves: "s30" }).length, 1);
-    // Something takes the load at that second, and the load hangs on the arm.
-    const taken: IAutoMovieStagingStatement = {
+    // Something takes the load at that second, and the load hangs on the arm. Only a blow goes on through the load.
+    const taken = (begin: Pick<IAutoMovieStagingRelation, "begin">): IAutoMovieStagingStatement => ({
       type: "relation", id: "takes", meet: "frames", a: frameOf("ground", "top"), b: frameOf("load", "side"),
       hold: { x: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
-      during: { type: "interval", from: instant("s25"), to: null },
-    };
+      during: { type: "interval", from: instant("s25"), to: null }, ...begin,
+    });
     assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, load: 1 }).length, 1);
-    assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, load: 1, statements: [taken] }).length, 0);
+    assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, load: 1, statements: [taken({})] }).length, 1);
+    assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, load: 1, statements: [taken({ begin: { speed: 1 } })] }).length, 0);
   });
 });
 
