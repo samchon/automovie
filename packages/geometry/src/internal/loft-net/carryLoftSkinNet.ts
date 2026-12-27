@@ -9,7 +9,7 @@ import { meetLoftStands } from "./meetLoftStands";
 import { openLoftFaces } from "./openLoftFaces";
 import { placeOnStand } from "./placeOnStand";
 import { prepareLoftSlide } from "./prepareLoftSlide";
-import { spreadLoftShifts } from "./spreadLoftShifts";
+import { prepareLoftSpread } from "./prepareLoftSpread";
 import { tellLoftSides } from "./tellLoftSides";
 import { walkLoftComposition } from "./walkLoftComposition";
 import { walkOnStand } from "./walkOnStand";
@@ -28,6 +28,9 @@ const SETTLED: number = 0.1;
 
 /** Way to a tip, in the cells of its part, within which a vertex stays. ESTIMATE: at least one ring of vertices lies there. */
 const TIP: number = 1.5;
+
+/** Pull along a line towards the place on it where a part comes out of another, against the pull towards the line. ESTIMATE: twenty times that of an edge of the net, so the place wanders by little from one pass to the next and yields where the net would fold. */
+const HELD: number = 0.2;
 
 /** Least sine between two skins that tells the way of their line. ESTIMATE: a degree and a half, below which a small bend turns it about. */
 const CROSSED: number = 0.025;
@@ -90,6 +93,7 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
   const alongOf = (id: number): number => places[4 * starts[id]!]!;
   const girths: Float64Array = Float64Array.from(feet, (_, id) => slides[owners[id]!]!.girth(alongOf(id)));
   const ways: Float64Array = Float64Array.from(feet.flatMap(({ turn }, id) => slides[owners[id]!]!.ways(alongOf(id), turn).flat()));
+  const spread = prepareLoftSpread({ indices, owners, positions, girths, ways, count });
   /** Vertices beside the tips of their owners, where a skin has nowhere to go. */
   const tips: readonly number[] = Array.from(feet.keys()).filter((id) =>
     slides[owners[id]!]!.range(alongOf(id)).some((length) => Math.abs(length) < TIP * stands[owners[id]!]!.part.solid.detail));
@@ -156,14 +160,16 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
         const round: number = share * girths[id]!;
         // Two skins meet along a line, and a vertex beside it can go anywhere along that.
         const [a, b] = found?.line ? slides[part]!.split(now, found.line) : [0, 0];
+        // A part that comes out of another does so far apart on lines beside each other, so the place holds it a little.
+        const loose: number = out ? 1 - HELD : 1;
         ++times[id]!;
         sums[id]! += weight;
-        holds[3 * id]! += weight * (1 - a * a);
-        holds[3 * id + 1]! -= weight * a * b;
-        holds[3 * id + 2]! += weight * (1 - b * b);
+        holds[3 * id]! += weight * (1 - loose * a * a);
+        holds[3 * id + 1]! -= weight * loose * a * b;
+        holds[3 * id + 2]! += weight * (1 - loose * b * b);
         // The net knows a crossing to this on either part, so a smaller way is none.
         if (hypotBinary64(length, round) <= 2 * LANDED * unit) continue;
-        const free: number = length * a + round * b;
+        const free: number = loose * (length * a + round * b);
         asked[2 * id]! += weight * (length - free * a);
         asked[2 * id + 1]! += weight * (round - free * b);
       }
@@ -174,8 +180,8 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
       ++holds[3 * id]!;
       ++holds[3 * id + 2]!;
     }
-    const shifts: Float64Array = spreadLoftShifts({
-      indices, owners, positions, girths, ways, count, least: LANDED * unit, start: ahead,
+    const shifts: Float64Array = spread({
+      least: LANDED * unit, start: ahead,
       wishes: asked.map((v, i) => v / (sums[i >> 1]! || 1)),
       holds: holds.map((v, i) => v / (sums[Math.floor(i / 3)]! || 1)),
       weights: sums.map((sum, id) => sum / (times[id]! || 1)),

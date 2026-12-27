@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { spreadLoftShifts } from "./spreadLoftShifts";
+import { prepareLoftSpread } from "./prepareLoftSpread";
 
 /** Vertices along each side of a flat square net with edges of 1. */
 const SIDE: number = 21;
@@ -26,12 +26,13 @@ function spread(
     wishes[2 * Number(id)] = shift;
     weights[Number(id)] = weight;
   }
-  const shifts: Float64Array = spreadLoftShifts({
-    indices: INDICES, owners, count: COUNT, wishes, weights, least: 1e-3, start: null,
-    girths: new Float64Array(COUNT).fill(1),
+  const shifts: Float64Array = prepareLoftSpread({
+    indices: INDICES, owners, count: COUNT, girths: new Float64Array(COUNT).fill(1),
     ways: Float64Array.from({ length: 6 * COUNT }, (_, i) => [1, 0, 0, 0, 0, 1][i % 6]!),
-    holds: Float64Array.from({ length: 3 * COUNT }, (_, i) => [free.includes(Math.floor(i / 3)) ? 0 : 1, 0, 1][i % 3]!),
     positions: Float64Array.from({ length: 3 * COUNT }, (_, i) => [Math.floor(i / 3 / SIDE), 0, Math.floor(i / 3) % SIDE][i % 3]!),
+  })({
+    wishes, weights, least: 1e-3, start: null,
+    holds: Float64Array.from({ length: 3 * COUNT }, (_, i) => [free.includes(Math.floor(i / 3)) ? 0 : 1, 0, 1][i % 3]!),
   });
   for (let i: number = 0; i < shifts.length; ++i) if (i % 2) assert.equal(shifts[i], 0);
   return Array.from({ length: COUNT }, (_, id) => shifts[2 * id]!);
