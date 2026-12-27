@@ -1594,6 +1594,72 @@ test.each([100, 1000])("two folds of one contact that an acceleration of %i cann
   assert.deepEqual(asks, []);
 });
 
+test.each([
+  // Half a second at 60 degrees per second is 30. From the straight leg the knee comes to 30 degrees in the middle, 42 mm
+  // off. The end that gives way stays at 15 degrees, 9 mm off.
+  { name: "its last end gives way", bends: [50, 45, 0], ranks: [1, 1, 1], speed: 60, asked: [0, 1, 0.5, 0.5, 1], angles: [50, 45, 15] },
+  { name: "its first end gives way", bends: [0, 45, 50], ranks: [1, 1, 1], speed: 60, asked: [0, 1, 0.5, 0.5, 0], angles: [15, 45, 50] },
+  // At full speed from one end to the other, both ends hold the middle, so each of them is tried.
+  { name: "one of two alike ends gives way", bends: [60, 45, 0], ranks: [1, 1, 1], speed: 60, asked: [0, 1, 0.5, 0.5, 0, 0.5, 1], angles: [60, 45, 15] },
+  // The other way round the end would miss more than the middle does.
+  { name: "a dearer end stays", bends: [0, 0, 45], ranks: [1, 1, 1], speed: 60, asked: [0, 1, 0.5, 0.5, 1], angles: [0, 15, 45] },
+  { name: "a weaker end gives way at any price", bends: [0, 0, 45], ranks: [1, 1, 2], speed: 60, asked: [0, 1, 0.5, 0.5, 1], angles: [0, 0, 30] },
+  { name: "a stronger end stays", bends: [50, 45, 0], ranks: [1, 2, 1], speed: 60, asked: [0, 1, 0.5, 0.5, 1], angles: [50, 30, 0] },
+  { name: "nothing is asked again within the speed", bends: [50, 45, 0], ranks: [1, 1, 1], speed: 100, asked: [0, 1, 0.5], angles: [50, 45, 0] },
+])("a leg whose knee is too slow between two poses: $name", ({ bends, ranks, speed, asked, angles }) => {
+  const seconds = [0, 0.5, 1];
+  const names = ["first", "middle", "last"];
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "stretch", end: atMoment("end"),
+    bodies: [placeBody("leg", drawChain("leg", [
+      { length: 0.5 }, { length: 0.5, freedom: { range: { least: 0, most: 150 }, speed } },
+    ]), {}, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("half", 0.5), momentAt("end", 1),
+      ...["begin", "half", "end"].map((moment, index) => ({
+        ...goalOnPlace(names[index]!, atMoment(moment), onBody("leg", "tip"), {
+          x: 0, y: AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(bends[index]! / 2)), z: 0,
+        }),
+        rank: ranks[index]!,
+      })),
+    ],
+  });
+  const below = acceptStaged(playMovement(timed, {
+    ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
+  }));
+  const interval = { start: 0, end: 1 };
+  const asks: string[] = [];
+  const measured: ITimed = { ...timed, passes: {
+    ...timed.passes,
+    solvePose: (unit, request) => {
+      if (request.rounds > 0) asks.push(unit);
+      return timed.passes.solvePose(unit, request);
+    },
+  } };
+  const work = acceptStaged(solveSpan(measured, below, {
+    span: {
+      interval, violated: interval, violations: new Int32Array(), worst: 1,
+      seconds: Float64Array.of(0, 1),
+      statements: Int32Array.from(names, (id) => timed.staging.statements.findIndex(({ statement }) => statement.id === id)),
+      unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+    },
+    between: [0.5], knots: [], corrections: [], findings: [], swings: [], halved: [], under: null,
+  }, []));
+  assert.deepEqual(asks, asked.map((second) => `stretch/${nameSecond(timed, second)}/leg`));
+  assert.deepEqual(work.knots.map(({ second }) => second), seconds);
+  const knees = work.knots.map(({ pose }) => pose.bodies[0]!.values[1]!);
+  // The tolerance of 5 mm lets a nearly straight knee keep some bend, so an angle is compared by the length it gives.
+  const lengthOf = (bend: number): number => AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(bend / 2));
+  knees.forEach((knee, index) => assert.ok(
+    Math.abs(lengthOf(knee) - lengthOf(angles[index]!)) <= TRIAL_SETTING.tolerance.distance, JSON.stringify(knees),
+  ));
+  for (const index of [1, 2]) assert.ok(Math.abs(knees[index]! - knees[index - 1]!) <= speed / 2 + 1e-9, JSON.stringify(knees));
+  // What was asked with its neighbours once is not asked again.
+  asks.length = 0;
+  assert.deepEqual(acceptStaged(solveSpan(measured, below, work, [])).knots, work.knots);
+  assert.deepEqual(asks, []);
+});
+
 test.each([32, 64])("a growing prefix visits %i answers once even when an opening first lies ahead", (count) => {
   const done: ISolvedKnot[] = [];
   const { solved, solvedAt } = solvedPrefix(done);

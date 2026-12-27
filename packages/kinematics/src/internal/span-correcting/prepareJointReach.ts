@@ -133,6 +133,49 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
     });
   };
 
+  /**
+   * The knots that miss a place because a joint reaches a neighbour only at its full speed.
+   *
+   * Of both neighbours the one counts to which such a joint uses the greater share of its way, and both where the joint
+   * goes from one to the other at its full speed. Adjacent knots that are held by the same neighbour belong to one run.
+   *
+   * @param isFree Whether another pose may be found at a second without the neighbour.
+   */
+  const pressed = (
+    knots: readonly ISolvedKnot[],
+    isFree: (second: number) => boolean,
+  ): readonly IPressed[] => {
+    const toward: readonly (readonly number[])[] = knots.map((knot, index) => {
+      if (!isFree(knot.second)) return [];
+      const held = joints.filter(({ body, part, speed }) => speed !== undefined &&
+        knot.parts.some(({ answers }) => answers.some(({ outcome }) =>
+          (outcome.type === "nearest" || outcome.type === "impossible") && outcome.against.some((one) =>
+            one.type === "limit" && one.field === "speed" && one.part === part &&
+            one.body === timed.staging.bodies[body]!.id))));
+      const shares: readonly number[] = SIDES.map((side) => {
+        const other = knots[index + side];
+        if (other === undefined) return 0;
+        const [left, right] = side > 0 ? [knot, other] : [other, knot];
+        if (right.second <= left.second || cut(left.second, right.second)) return 0;
+        return held.reduce((most, { body, coordinate, speed }) => {
+          const [a, b] = [left.pose, right.before ?? right.pose].map(({ bodies }) =>
+            bodies.find((one) => one.body === body)?.values[coordinate]);
+          return a === undefined || b === undefined
+            ? most
+            : Math.max(most, Math.round((SHARES * Math.abs(a - b)) / (speed! * (right.second - left.second))));
+        }, 0);
+      });
+      const greatest: number = Math.max(...shares);
+      return SIDES.filter((_, at) => greatest > 0 && shares[at] === greatest);
+    });
+    return knots.flatMap(({ second }, index): readonly IPressed[] => SIDES.flatMap((side) => {
+      if (toward[index]!.includes(side)) return [];
+      const run: number[] = [];
+      for (let at: number = index - side; toward[at]?.includes(side); at -= side) run.unshift(knots[at]!.second);
+      return run.length === 0 ? [] : [{ by: second, run }];
+    }));
+  };
+
   /** A new knot can approach a neighbour on either side, but never across a blow. */
   const between = (
     second: number,
@@ -157,7 +200,22 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       ? undefined
       : { ...first, jointsOnly: true, ...(other && { other }) };
   };
-  return { between, strained, unreachable };
+  return { between, pressed, strained, unreachable };
+}
+
+/** The neighbour behind a knot and the one before it. */
+const SIDES: readonly number[] = [1, -1];
+
+/** Parts into which the way of a joint at its full speed is counted, so that rounding tells no two shares apart. */
+const SHARES: number = 1e6;
+
+/** Knots that miss a place because one neighbour holds a joint back. */
+interface IPressed {
+  /** Second of the neighbour. */
+  readonly by: number;
+
+  /** Seconds of the knots, the farthest from the neighbour first. */
+  readonly run: readonly number[];
 }
 
 /** A speed or an elapsed time rounded up cannot exclude a reachable endpoint. */

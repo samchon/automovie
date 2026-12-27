@@ -19,6 +19,7 @@ import { coordinateName } from "../least-work/coordinateName";
 import { statementInterval as activeInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { compareScores } from "../leg-solving/compareScores";
 import { playMovement } from "../leg-solving/playMovement";
 import { placeMasses } from "../mass-leading/placeMasses";
 import { sameValue } from "../motion-measuring/sameValue";
@@ -47,6 +48,7 @@ import { matchesContactRate } from "./matchesContactRate";
 import { prepareJointReach } from "./prepareJointReach";
 import { readSpanReach } from "./readSpanReach";
 import { relevantCorrections } from "./relevantCorrections";
+import { scoreKnots } from "./scoreKnots";
 import { sideToRate } from "./sideToRate";
 import { solvedPrefix } from "./solvedPrefix";
 import { withContactRates } from "./withContactRates";
@@ -65,7 +67,8 @@ import { withContactRates } from "./withContactRates";
  * While the movement below is the same only new seconds are
  * solved. At a joint with limited speed or acceleration each new interior pose also has to be within
  * reach of its neighbours. A pair that no such joint can join reopens both ends together once. What only an
- * acceleration forbids is taken from it where no answer is lost.
+ * acceleration forbids is taken from it where no answer is lost. Where a pose misses its place to stay within reach
+ * of a neighbour, the neighbour gives way if less is missed then.
  *
  * A pose that a wish has already got is no second question. Where the movement goes through it and
  * the masses that were moved behind it are borne in it and at their places, its solved joint
@@ -544,48 +547,96 @@ export function solveSpan(
       ...below,
       corrections: [...below.corrections, ...all.corrections],
     });
-  const result = fit();
-  if (!result.success) return result;
+  // What an earlier call left as it is has been asked with its neighbours already.
+  const settled: ReadonlySet<number> = new Set(knownBySecond.keys());
+  const result = fitTogether();
+  return result.success ? giveWay(result.value) : result;
 
-  // No subdivision can bridge a gap wider than a joint can travel, or one over which it
-  // would have to gain its way or its rate faster than it may. Reopen both
-  // neighbours once, without consuming another division or reusing either answer.
-  const { knots, unreachable = [] } = result.value;
-  // Two knots that an earlier call left as they are have been asked together already.
-  const strained = (travel?.strained(knots) ?? []).filter(({ start, end }) =>
-    !knownBySecond.has(start) || !knownBySecond.has(end));
-  const endpoints = new Set(
-    [...unreachable, ...strained].flatMap(({ start, end }) => [start, end]),
-  );
-  if (endpoints.size === 0) return result;
-  for (const [i, knot] of knots.entries()) {
-    if (endpoints.has(knot.second))
-      reopen.set(knot.second, [knots[i - 1], knots[i + 1]]);
-  }
-  knownBySecond.clear();
-  // In the first group the movement below is unchanged. An independent
-  // answer there cannot read a reopened neighbour. Later groups may read
-  // a changed lock and interior solves read the new joined movement.
-  const first = groupLockedSeconds(
-    span,
-    below.locks ?? holdLocks(timed, below.pieces),
-  )[0];
-  if (first !== undefined) {
-    const independent = new Set(first);
-    for (const knot of knots) {
-      if (independent.has(knot.second) && !reopen.has(knot.second) && hasRates(knot) &&
-        !sources.has(knot.second) && !knot.kept?.length && !knot.openings?.length)
-        knownBySecond.set(knot.second, knot);
+  function fitTogether(): IAutoMovieStagingResult<ISpanWork> {
+    const result = fit();
+    if (!result.success) return result;
+
+    // No subdivision can bridge a gap wider than a joint can travel, or one over which it
+    // would have to gain its way or its rate faster than it may. Reopen both
+    // neighbours once, without consuming another division or reusing either answer.
+    const { knots, unreachable = [] } = result.value;
+    const strained = (travel?.strained(knots) ?? []).filter(({ start, end }) =>
+      !settled.has(start) || !settled.has(end));
+    const endpoints = new Set(
+      [...unreachable, ...strained].flatMap(({ start, end }) => [start, end]),
+    );
+    if (endpoints.size === 0) return result;
+    for (const [i, knot] of knots.entries()) {
+      if (endpoints.has(knot.second))
+        reopen.set(knot.second, [knots[i - 1], knots[i + 1]]);
     }
+    knownBySecond.clear();
+    // In the first group the movement below is unchanged. An independent
+    // answer there cannot read a reopened neighbour. Later groups may read
+    // a changed lock and interior solves read the new joined movement.
+    const first = groupLockedSeconds(
+      span,
+      below.locks ?? holdLocks(timed, below.pieces),
+    )[0];
+    if (first !== undefined) {
+      const independent = new Set(first);
+      for (const knot of knots) {
+        if (independent.has(knot.second) && !reopen.has(knot.second) && hasRates(knot) &&
+          !sources.has(knot.second) && !knot.kept?.length && !knot.openings?.length)
+          knownBySecond.set(knot.second, knot);
+      }
+    }
+    const again = fit();
+    if (!again.success || unreachable.length > 0) return again;
+    // More time also takes away what only an acceleration misses, so no pose gives up what it
+    // meets for it. Another fold of the same contact, or a free joint, costs nothing.
+    return countMissed(again.value.knots) <= countMissed(knots) &&
+      travel!.strained(again.value.knots).length < travel!.strained(knots).length
+      ? again
+      : result;
   }
-  const again = fit();
-  if (!again.success || unreachable.length > 0) return again;
-  // More time also takes away what only an acceleration misses, so no pose gives up what it
-  // meets for it. Another fold of the same contact, or a free joint, costs nothing.
-  return countMissed(again.value.knots) <= countMissed(knots) &&
-    travel!.strained(again.value.knots).length < travel!.strained(knots).length
-    ? again
-    : result;
+
+  /**
+   * Let a neighbour give way that a limited speed keeps too near to the poses between.
+   *
+   * The seconds that lead the movement are solved first, and one between them stays within reach of them. Where a joint
+   * would have to be faster than it may near such a second, as the knee of a leg that pushes off to its full length, each
+   * pose between would leave its contact for the way to that one posture. So those poses are solved once without that
+   * neighbour, and the neighbour within reach of them. The answer that misses less in all of them counts.
+   */
+  function giveWay(work: ISpanWork): IAutoMovieStagingResult<ISpanWork> {
+    let knots: readonly ISolvedKnot[] = work.knots;
+    let grown: IMovement | null = null;
+    const isBetween = (second: number): boolean => work.between.includes(second);
+    for (const { by, run } of travel?.pressed(knots, isBetween) ?? []) {
+      if (run.every((second) => settled.has(second))) continue;
+      // Behind the begin of a lock a leading second reads what those before it have led.
+      if (!isBetween(by) && groupLockedSeconds(span, below.locks ?? holdLocks(timed, below.pieces)).length > 1) continue;
+      if (grown === null) {
+        const movement: IAutoMovieStagingResult<IMovement> = grow(work);
+        if (!movement.success) return movement;
+        grown = movement.value;
+      }
+      let released: readonly ISolvedKnot[] = knots.filter(({ second }) => second !== by && !run.includes(second));
+      for (const second of [...run, by]) {
+        knownBySecond.delete(second);
+        reopen.set(second, [undefined, undefined]);
+        const own: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve(
+          [second],
+          isBetween(second) ? grown : below,
+          released,
+        );
+        if (!own.success) return own;
+        released = [...released, ...own.value].sort((a, b) => a.second - b.second);
+      }
+      if (compareScores(scoreKnots(staging, released), scoreKnots(staging, knots)) < 0) knots = released;
+    }
+    if (knots === work.knots) return { success: true, value: work };
+    const joined: ReturnType<typeof join> = join(knots);
+    return joined.success
+      ? { success: true, value: { ...work, ...joined.value, knots, unreachable: travel!.unreachable(knots) } }
+      : joined;
+  }
 
   function fit(): IAutoMovieStagingResult<ISpanWork> {
     const first: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solveFirst();
