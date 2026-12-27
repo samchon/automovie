@@ -45,7 +45,8 @@ export const HUMAN_FINGER_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
         proximalPad: { place: 0.812, direction: 235.2, height: 0.294, above: 0.12, below: 0.406, width: 33.9 },
         middlePad: { place: 1.443, direction: 270, height: 0.299, above: 0.256, below: 0.291, width: 71.1 },
       },
-      reach: { from: -0.4, root: -0.1, to: 3, depth: 0.2, band: { from: -0.1, to: 0.45 }, round: [{ from: -0.1, to: -0.4, power: 2 }, { from: 2.38, to: 3, power: 2.3 }] },
+      // The flesh of the hand runs out along the whole metacarpal. Over half of it the thumb would leave the hand as a step.
+      reach: { from: -0.4, root: -0.1, to: 3, depth: 0.2, band: { from: -0.1, to: 0.95 }, round: [{ from: -0.1, to: -0.4, power: 2 }, { from: 2.38, to: 3, power: 2.3 }] },
     },
   },
   index: finger("Index", 14.7, 0.993, 0.878),
