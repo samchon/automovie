@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { JACKET_INPUTS } from "../../executable/cases/internal/JACKET_INPUTS";
@@ -27,15 +28,23 @@ test("CyclingHelmet draws its shell-wall through the public declaration", () => 
 });
 
 test("DiveMask draws its lens through the public declaration", () => {
-  assertFitting((options) => DiveMask.create({
+  const { drawn, extent } = assertFitting((options) => DiveMask.create({
     ...DiveMask.REFERENCE, ...options,
   }, 7), "lens");
+  for (const name of ["skirt-left", "skirt-right", "skirt-top", "skirt-bottom"]) {
+    assert.ok(drawn.has(name), name);
+    const { base, detailed } = extent(name);
+    for (const [i, end] of base.entries()) assert.ok(Math.abs(detailed[i]! - end) < 1e-12, name);
+  }
 });
 
 test("LaceUpShoe draws its sole through the public declaration", () => {
-  assertFitting((options) => LaceUpShoe.create({
+  const { drawn, extent } = assertFitting((options) => LaceUpShoe.create({
     ...LaceUpShoe.REFERENCE, ...options,
   }, 7), "sole");
+  assert.ok(drawn.has("tongue"));
+  const { base, detailed } = extent("tongue");
+  for (const [i, end] of base.entries()) assert.ok(Math.abs(detailed[i]! - end) < 1e-12);
 });
 
 test("ScubaSet draws its cylinder through the public declaration", () => {
@@ -69,9 +78,11 @@ test("StageFootwear shoe draws its pull through the public declaration", () => {
 });
 
 test("StageJacket draws its zipPull through the public declaration", () => {
-  assertFitting((options) => StageJacket.create({
+  const { after } = assertFitting((options) => StageJacket.create({
     ...JACKET_INPUTS, ...options,
   }, 7), "zipPull");
+  // The two broad faces each have a rim and a recessed field.
+  assert.equal(new Set(after("zipPull").map(({ z }) => z)).size, 4);
 });
 
 test("StageWeaponProp mace draws its shaft through the public declaration", () => {
@@ -99,9 +110,17 @@ test("Phone draws its body through the public declaration", () => {
 });
 
 test("Radio draws its body through the public declaration", () => {
-  assertFitting((options) => Radio.create({
-    ...options,
-  }, 7), "body");
+  for (const params of [{}, { model: "liIon2250", build: { corner: 0.04 } }] as const) {
+    const { after, dimensions } = assertFitting((options) => Radio.create({
+      ...params, ...options,
+    }, 7), "body");
+    const shell = after("body");
+    const back = Math.min(...shell.map(({ z }) => z));
+    const edge = Math.max(...shell.filter(({ z }) => Math.abs(z - back) < 1e-12).map(({ x }) => x));
+    const inset = dimensions.width! / 2 - edge;
+    const corner = "build" in params ? params.build.corner : Radio.BUILD.corner;
+    assert.ok(inset > 0 && inset < corner * dimensions.width!);
+  }
 });
 
 test("Remote draws its body through the public declaration", () => {

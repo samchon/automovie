@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { workedEdge } from "../../../internal/detail-forms/workedEdge";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
@@ -40,7 +41,14 @@ export namespace AutoMovieArchetypeRadio {
     AutoMovieArchetypeRadio.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createRadioArchetype(physical, seed), detail, FITTING_DETAILS.radio);
+    const model = createRadioArchetype(physical, seed);
+    if (detail !== "high") return model;
+    // Both bevels follow the case corner radius, independent of battery depth.
+    const bevel = (params.build?.corner ?? RADIO_BUILD.corner) / 2;
+    return dressModel(model, detail, [
+      [/^body$/, workedEdge("x", [[0, bevel], [0.15, 0], [0.85, 0], [1, bevel]])],
+      ...FITTING_DETAILS.radio,
+    ]);
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeRadio}. */

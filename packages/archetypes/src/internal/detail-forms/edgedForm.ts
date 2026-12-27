@@ -6,7 +6,7 @@ import type { IDetailForm } from "./IDetailForm";
  * station to the next, so that a step or a seam stays one, where `slab` draws a smooth body.
  *
  * @param axis The axis along which the edge is told.
- * @param unit The axis whose size is the one length.
+ * @param unit The side that sets the length, or the shortest side of the body.
  * @param corner Radius of the four corners seen along the axis, a share of the unit. In a
  *   block too narrow for it, the radius is what fits.
  * @param edge Shares of the size along the axis from its lower end, each with how far the
@@ -14,7 +14,7 @@ import type { IDetailForm } from "./IDetailForm";
  */
 export function edgedForm(
   axis: IDetailForm.Axis,
-  unit: IDetailForm.Axis,
+  unit: IDetailForm.Axis | "shortest",
   corner: number,
   edge: readonly (readonly [at: number, inset: number, rise?: number])[],
 ): IDetailForm.Dress {

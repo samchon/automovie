@@ -3,6 +3,7 @@ import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { JOINERY_DRESSES as JOINERY } from "../detail-forms/JOINERY_DRESSES";
 import { ROUND_DRESSES as ROUND } from "../detail-forms/ROUND_DRESSES";
 import { edgedForm } from "../detail-forms/edgedForm";
+import { framed } from "../detail-forms/framed";
 import { grooves } from "../detail-forms/grooves";
 import { ribbedForm } from "../detail-forms/ribbedForm";
 import { ringForm } from "../detail-forms/ringForm";
@@ -12,13 +13,24 @@ import { workedEdge } from "../detail-forms/workedEdge";
 import { FIXTURE_DRESSES as FITTED } from "../fixture-detail/FIXTURE_DRESSES";
 import { PROP_DRESSES as PROP } from "./PROP_DRESSES";
 
+/** The skirt rolls out at the face and lens. Its straight inner edge meets the next strip. */
+function seal(axis: "x" | "y", side: 1 | -1): IDetailForm.Dress {
+  const profile: IDetailForm.Outline = [
+    [-1, -1], [0.6, -1], [0.9, -0.96], [1, -0.88], [1, -0.8], [0.64, -0.67],
+    [0.74, -0.12], [1, 0], [0.74, 0.12], [0.84, 0.7], [1, 0.8], [1, 1], [-1, 1],
+  ];
+  return slabForm(axis, profile.map(([out, z]) =>
+    axis === "x" ? [side * out, z] : [z, side * out]), [[0, 1], [1, 1]]);
+}
+
 /** Finishes on the original rigid parts. All profile fractions are design choices. */
 export const FITTING_DETAILS = {
   // Ribbed panels and the tracks, stops and handholds on them.
-  sectionalDoor: [[/^panel$/, BUILT.treadFront], [/^handle$/, FITTED.housing]],
+  sectionalDoor: [[/^panel$/, BUILT.panelRibs], [/^handle$/, FITTED.housing]],
   robotArm: [
     [/^plate$/, ROUND.rimmedDisc], [/^(?:shoulder|elbow)Housing$/, BUILT.flywheel],
-    [/^(?:upperLink|foreLink|column)$/, BUILT.barSleeve], [/^(?:left|right)Jaw$/, BUILT.treadFront],
+    [/^(?:upperLink|foreLink|column)$/, BUILT.barSleeve],
+    [/^leftJaw$/, BUILT.leftJaw], [/^rightJaw$/, BUILT.rightJaw],
   ],
   bellFrame: [
     [/^bell-lip$/, ROUND.ring], [/^bell-crown$/, ROUND.rimmedDisc],
@@ -45,9 +57,13 @@ export const FITTING_DETAILS = {
     [0.66, 0], [0.94, 0.025], [1, 0.08], [1, 0.13], [0.94, 0.16],
     [1, 0.19], [1, 1], [0, 1], [0, 0.07], [0.14, 0.015],
   ])]],
-  diveMask: [[/^lens$/, FITTED.glazed], [/^skirt-/, BUILT.cushionZ]],
+  diveMask: [
+    [/^lens$/, framed("z", 0.08)],
+    [/^skirt-top$/, seal("x", 1)], [/^skirt-bottom$/, seal("x", -1)],
+    [/^skirt-left$/, seal("y", 1)], [/^skirt-right$/, seal("y", -1)],
+  ],
   laceUpShoe: [[/^(?:sole|toe-sole)$/, workedEdge("z", [[0, 0.07], [0.16, 0], [0.74, 0], [0.8, 0.04], [1, 0.04]])],
-    [/^tongue$/, BUILT.cushionZ]],
+    [/^tongue$/, BUILT.tongue]],
   scubaSet: [
     [/^cylinder$/, turnedForm([[0.78, 0], [0.94, 0.012], [1, 0.04], [1, 0.9], [0.95, 0.94], [0.8, 0.97],
       [0.5, 0.99], [0.3, 0.99], [0.3, 1]])],
@@ -57,7 +73,7 @@ export const FITTING_DETAILS = {
   stageBladeProp: [[/^grip$/, PROP.ringedGrip], [/^binding$/, ROUND.easedRing]],
   stageFittedCarrier: [[/^(?:front|rear)-wall$/, FITTED.bordered], [/^base$/, FITTED.housing]],
   stageFootwear: [[/^pull$/, BUILT.grip], [/^sole$/, FITTED.front]],
-  stageJacket: [[/^zipPull$/, FITTED.bordered], [/^closurePath$/, BUILT.treadFront]],
+  stageJacket: [[/^zipPull$/, framed("z", 0.16)], [/^closurePath$/, BUILT.treadFront]],
   stageWeaponProp: [[/^shaft$/, BUILT.twoGrips]],
   swimFin: [[/^sole$/, BUILT.treadY], [/^roof$/, BUILT.cushionY], [/^counter$/, BUILT.cushionZ]],
 
@@ -68,19 +84,19 @@ export const FITTING_DETAILS = {
     [/^shutterKey$/, PROP.button], [/^body$/, FITTED.housing],
   ],
   phone: [[/^body$/, FITTED.front], [/^sideKey$/, FITTED.housing], [/^lensGlass$/, FITTED.disc]],
-  radio: [[/^body$/, FITTED.plate], [/Knob$/, ROUND.knurled], [/^talkKey$/, FITTED.housing]],
+  radio: [[/Knob$/, ROUND.knurled], [/^talkKey$/, FITTED.housing]],
   remote: [[/^body$/, FITTED.plate], [/Cap$/, PROP.button]],
   tablet: [[/^body$/, FITTED.front], [/^topKey$/, FITTED.keyUp], [/^glass$/, FITTED.front]],
 
   cargoPod: [[/^hatch-grip$/, BUILT.tubeY], [/^hatch-post-/, BUILT.tubeZ]],
-  plankCoffer: [[/^lid$/, JOINERY.slatted], [/^post-/, JOINERY.post], [/^hinge-/, BUILT.barSleeve]],
+  plankCoffer: [[/^lid$/, framed("y", 0.03, false, [1, 9])], [/^post-/, JOINERY.post], [/^hinge-/, BUILT.barSleeve]],
   pourVessel: [[/^handle$/, ROUND.contouredGrip]],
   scenicBasket: [[/^(?:body|lid-wall|willow-panel-\d+)$/, ringForm([
     [1, 0], ...grooves(0.04, 0.91, 12, 0.87, 1), [1, 0.93], [0.93, 0.98], [0.7, 1],
     [0.25, 1], [0, 0.97], [0, 0],
   ])]],
   squeezeTube: [[/^cap$/, ROUND.knurled], [/^body$/, turnedForm([[0.72, 0], [0.94, 0.09], [1, 0.25], [1, 0.91], [0.62, 1]])]],
-  zipperPouch: [[/^tab$/, FITTED.bordered], [/^(?:slider-stem|stop-)/, FITTED.housing]],
+  zipperPouch: [[/^tab$/, framed("y", 0.16)], [/^(?:slider-stem|stop-)/, FITTED.housing]],
 
   book: [[/Cover$/, JOINERY.board], [/^(?:front|back)$/, BUILT.sheetY]],
   // Eight shallow flutes between the cardinal contact lines. The grip,
@@ -95,7 +111,7 @@ export const FITTING_DETAILS = {
   sculptingStand: [[/^(?:base|disc)$/, ROUND.rimmedDisc], [/^column$/, ROUND.telescope]],
   tabletopSocialProps: [
     [/^button(?:Left|Right)$/, PROP.button], [/^display(?:Left|Right)$/, FITTED.glazed],
-    [/^sleeve$/, FITTED.front], [/^(?:stick|matchStick[0-9]+)$/, PROP.timberZ],
+    [/^(?:stick|matchStick[0-9]+)$/, PROP.timberZ],
     [/card/i, FITTED.plate],
   ],
   umbrella: [[/^handle$/, PROP.ringedGrip], [/^runner$/, ROUND.knurled], [/^ferrule$/, PROP.button]],

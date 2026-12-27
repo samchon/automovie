@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { scaled } from "../../../internal/authored-measures/scaled";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_UNITS";
 import { createSingleCards } from "../../../internal/tabletop-social-props/createSingleCards";
@@ -48,7 +49,21 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     AutoMovieArchetypeTabletopSocialProps.Dimension
   > {
     const { detail, ...physical } = params;
-    return dressModel(createTabletopSocialPropsArchetype(physical, seed), detail, FITTING_DETAILS.tabletopSocialProps);
+    const model = createTabletopSocialPropsArchetype(physical, seed);
+    // The tray opening stays square. A quarter of the card thickness in half-length units.
+    return dressModel(model, detail, FITTING_DETAILS.tabletopSocialProps, () => params.kind === "matchbox" ? [{
+      part: "sleeve",
+      form: {
+        type: "finish",
+        unit: "z",
+        bodies: [{ form: {
+          type: "edge",
+          stations: [[0, 0], [0.96, 0], [1, scaled<Dimension>(0.5, {
+            operator: "/", left: { dimension: "wall" }, right: { dimension: "length" },
+          })]],
+        } }],
+      },
+    }] : []);
   }
 
   /**

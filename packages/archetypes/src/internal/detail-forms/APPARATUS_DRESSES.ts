@@ -12,12 +12,12 @@ const tubing = (axis: IDetailForm.Axis, across: IDetailForm.Axis): IDetailForm.D
   ]);
 
 /** A sheet or board whose corners are round and whose two faces have broken edges. */
-const sheet = (axis: IDetailForm.Axis): IDetailForm.Dress =>
-  edgedForm(axis, axis, 1, [[0, 0.15], [0.15, 0], [0.85, 0], [1, 0.15]]);
+const sheet = (axis: IDetailForm.Axis, unit: IDetailForm.Axis | "shortest" = axis): IDetailForm.Dress =>
+  edgedForm(axis, unit, 1, [[0, 0.15], [0.15, 0], [0.85, 0], [1, 0.15]]);
 
 /** Foam in a cover on a board: the board stands in below, and a welt runs round the side. */
-const cushion = (axis: IDetailForm.Axis): IDetailForm.Dress =>
-  edgedForm(axis, axis, 0.5, [
+const cushion = (axis: IDetailForm.Axis, unit: IDetailForm.Axis | "shortest" = axis): IDetailForm.Dress =>
+  edgedForm(axis, unit, 0.5, [
     [0, 0.3], [0.16, 0.3], [0.18, 0.12], [0.26, 0.03], [0.36, 0], [0.44, 0.02], [0.47, 0.05],
     [0.5, 0], [0.54, 0], [0.57, 0.05], [0.6, 0.02], [0.7, 0], [0.82, 0.05], [0.92, 0.15], [1, 0.36],
   ]);
@@ -29,19 +29,25 @@ const mat = (axis: IDetailForm.Axis): IDetailForm.Dress =>
     [0.86, 0], [0.95, 0.05], [1, 0.14],
   ]);
 
-/** Bars raised over a sheet, on the face that looks toward `side` along the axis. */
-const treaded = (axis: "y" | "z", side: 1 | -1): IDetailForm.Dress => {
+/** Bars across a sheet. The first axis faces out and the second runs along each bar. */
+const treaded = (
+  axis: IDetailForm.Axis,
+  side: 1 | -1,
+  across: IDetailForm.Axis = "x",
+  unit: IDetailForm.Axis | "shortest" = axis,
+): IDetailForm.Dress => {
   const count: number = 7;
-  const flat = (along: number, thick: number, wide: number): IDetailForm.IPiece["size"] =>
-    axis === "y" ? [wide, thick, along] : [wide, along, thick];
-  const at = (along: number, up: number): IDetailForm.IPiece["size"] =>
-    axis === "y" ? [0, up, along] : [0, along, up];
+  const flat = (along: number, thick: number, wide: number): IDetailForm.IPiece["size"] => {
+    const size = (direction: IDetailForm.Axis) => direction === axis ? thick : direction === across ? wide : along;
+    return [size("x"), size("y"), size("z")];
+  };
+  const face = sheet(axis, unit);
   return piecedForm(
-    { dress: sheet(axis), size: flat(1, 0.7, 1), at: at(0, -0.15 * side) },
+    { dress: face, size: flat(1, 0.7, 1), at: flat(0, -0.15 * side, 0) },
     ...Array.from({ length: count }, (_, bar): IDetailForm.IPiece => ({
-      dress: sheet(axis),
+      dress: face,
       size: flat(0.05, 0.4, 0.86),
-      at: at((bar + 1) / (count + 1) - 0.5, 0.3 * side),
+      at: flat((bar + 1) / (count + 1) - 0.5, 0.3 * side, 0),
     })),
   );
 };
@@ -81,6 +87,7 @@ export const APPARATUS_DRESSES = {
   cushionY: cushion("y"),
   /** The soft face looks toward +Z. */
   cushionZ: cushion("z"),
+  tongue: cushion("y", "shortest"),
 
   matX: mat("x"),
   matY: mat("y"),
@@ -90,6 +97,10 @@ export const APPARATUS_DRESSES = {
   treadY: treaded("y", 1),
   treadFront: treaded("z", 1),
   treadBack: treaded("z", -1),
+  // Tall ribs take their bevel from their own shortest side.
+  panelRibs: treaded("x", -1, "y", "shortest"),
+  leftJaw: treaded("x", -1, "z", "shortest"),
+  rightJaw: treaded("x", 1, "z", "shortest"),
 
   /** A rubber or foam sleeve that a hand closes round, with a plug in either end. */
   grip: turnedForm([

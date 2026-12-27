@@ -28,9 +28,12 @@ test("CargoPod draws its hatch-grip through the public declaration", () => {
 });
 
 test("PlankCoffer draws its lid through the public declaration", () => {
-  assertFitting((options) => PlankCoffer.create({
+  const { after } = assertFitting((options) => PlankCoffer.create({
     ...PlankCoffer.REFERENCE, ...options,
   }, 7), "lid");
+  // Nine separate recesses on top, each with a near and a far edge, plus the two ends.
+  const top = after("lid").filter(({ y }) => Math.abs(y - PlankCoffer.REFERENCE.height) < 1e-12);
+  assert.equal(new Set(top.map(({ z }) => z)).size, 20);
 });
 
 test("PourVessel pitcher draws its handle through the public declaration", () => {
@@ -52,9 +55,10 @@ test("SqueezeTube draws its cap through the public declaration", () => {
 });
 
 test("ZipperPouch draws its tab through the public declaration", () => {
-  assertFitting((options) => ZipperPouch.create({
+  const { after } = assertFitting((options) => ZipperPouch.create({
     ...options,
   }), "tab");
+  assert.equal(new Set(after("tab").map(({ y }) => y)).size, 4);
 });
 
 test("Book draws its frontCover through the public declaration", () => {
@@ -172,9 +176,17 @@ test("TabletopSocialProps matchStick works the stick and retains the authored he
 });
 
 test("TabletopSocialProps matchbox draws its sleeve through the public declaration", () => {
-  assertFitting((options) => TabletopSocialProps.create({
-    kind: "matchbox", ...TabletopSocialProps.REFERENCE.matchbox, ...options,
-  }, 7), "sleeve");
+  const box = TabletopSocialProps.REFERENCE.matchbox;
+  for (const wall of [box.wall, box.wall / 2]) {
+    const { after } = assertFitting((options) => TabletopSocialProps.create({
+      kind: "matchbox", ...box, wall, ...options,
+    }, 7), "sleeve", "sleeve", [{ tray: [box.trayTravel / 2] }, { tray: [box.trayTravel] }]);
+    const front = after("sleeve").filter(({ z }) => Math.abs(z - box.length / 2) < 1e-12);
+    const sides = front.map(({ x }) => Math.abs(x));
+    const opening = box.width / 2 - wall;
+    assert.ok(Math.abs(Math.min(...sides) - opening) < 1e-12);
+    assert.ok(Math.max(...sides) > opening && Math.max(...sides) < box.width / 2);
+  }
 });
 
 test("a deck of separate cards takes the same finish and pivots as a single card", () => {

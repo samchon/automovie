@@ -1,3 +1,4 @@
+import type { IAutoMovieModelPart } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -18,19 +19,40 @@ import { AutoMovieArchetypeTrafficCone as TrafficCone } from "../../models/archi
 import { AutoMovieArchetypeValve as Valve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
 import { assertFitting } from "../test/archetypes/assertFitting";
 
+/** Count the separate strips reaching the working face, in the part's own frame. */
+function assertRibs(part: IAutoMovieModelPart, face: number, axis: 1 | 2): void {
+  assert.ok(part.geometry.type === "mesh");
+  const p = part.geometry.mesh.positions;
+  const ends: number[] = [];
+  let span = 0;
+  for (let i = 0; i < p.length; i += 3) {
+    const along = p[i + axis]!;
+    span = Math.max(span, 2 * Math.abs(along));
+    if (Math.abs(p[i]! - face) < 1e-12) ends.push(along);
+  }
+  ends.sort((a, b) => a - b);
+  // Gaps between ribs exceed a sixteenth of the panel, each rib is narrower.
+  assert.equal(ends.filter((value, i) => i === 0 || value - ends[i - 1]! > span / 16).length, 7, part.id);
+}
+
 test("SectionalDoor draws its handle through the public declaration", () => {
   const { above, height } = SectionalDoor.BUILD.handle;
   const lift = SectionalDoor.REFERENCE.height - (above + height / 2);
-  const { drawn } = assertFitting((options) => SectionalDoor.create({
+  const { drawn, detailed } = assertFitting((options) => SectionalDoor.create({
     ...SectionalDoor.REFERENCE, ...options,
   }, 7), "handle", "handle-0", [{ lift: [lift / 2] }, { lift: [lift] }]);
   assert.deepEqual([...drawn].sort(), ["handle-0", "panel-0", "panel-1", "panel-2", "panel-3"]);
+  for (const part of detailed)
+    if (part.name?.startsWith("panel-")) assertRibs(part, -SectionalDoor.REFERENCE.thickness / 2, 2);
 });
 
 test("RobotArm draws its plate through the public declaration", () => {
-  assertFitting((options) => RobotArm.create({
+  const { fingerThickness, jaw } = RobotArm.REFERENCE;
+  const { detailed } = assertFitting((options) => RobotArm.create({
     ...RobotArm.REFERENCE, ...options,
-  }, 7), "plate");
+  }, 7), "plate", "plate", [{ leftFinger: [jaw / 4] }, { leftFinger: [jaw / 2] }]);
+  assertRibs(detailed.find(({ name }) => name === "leftJaw")!, -fingerThickness / 2, 1);
+  assertRibs(detailed.find(({ name }) => name === "rightJaw")!, fingerThickness / 2, 1);
 });
 
 test("BellFrame draws its bell-lip through the public declaration", () => {
