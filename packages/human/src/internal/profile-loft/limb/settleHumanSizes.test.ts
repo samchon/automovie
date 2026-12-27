@@ -10,6 +10,18 @@ const near = (actual: readonly number[], expected: readonly number[]): void =>
 const box = ([wide, deep]: readonly number[]): readonly [round: number, across: number] => [4 * (wide! + deep!), 2 * Math.sqrt(wide! * wide! + deep! * deep!)];
 
 describe("sizes that are found together", (): void => {
+  test("following a curved constraint uses the same allowance of probes and trials", () => {
+    // The two readings meet at (3, 4) on a circle of radius 5.
+    let readings = 0;
+    const sizes = settleHumanSizes(([x, y]) => {
+      ++readings;
+      return [x! * x! + y! * y! - 25, x! - 3];
+    }, [4, 3], [[0, 5], [0, 5]], 6);
+    near(sizes, [3, 4]);
+    // One initial reading, two partial derivatives per step and at most ten proposals per step.
+    assert.ok(readings <= 1 + 6 * (2 + 10), `${readings} readings`);
+  });
+
   test("meet two lengths that each of them changes", (): void => {
     near(settleHumanSizes((sizes) => box(sizes).map((one, i) => one - [560, 200][i]!), [120, 60], [[1, 300], [1, 300]]), [80, 60]);
   });

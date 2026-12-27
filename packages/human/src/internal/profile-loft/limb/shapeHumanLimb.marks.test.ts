@@ -42,3 +42,30 @@ test("two arm tapes reuse 7177 ordered lifts when the radii change", (): void =>
   assert.notDeepEqual(terms?.values, marks.get(1.5)!.values);
   assert.deepEqual(radii, radii.map((_, degree) => changed.radius(1.5, degree)));
 });
+
+test("the same tape skips every lift until the back of its section changes", (): void => {
+  const heights = Object.fromEntries(Object.keys(HUMAN_ARM_FORM.swellings).map((name) => [name, 2]));
+  const place = 2.21;
+  const make = (behind: number) => shapeHumanLimb({
+    ...HUMAN_ARM_FORM,
+    stations: HUMAN_ARM_FORM.stations.map((s) => s.place === place ? { ...s, behind } : s),
+  }, HUMAN_ARM_FORM.stations.map(() => 50), heights);
+  const first = make(1).sample(place);
+  let lifts = 0;
+  const terms = {
+    starts: first.terms!.starts,
+    get values(): Float64Array {
+      ++lifts;
+      return first.terms!.values;
+    },
+  };
+  const previous = { ...first, terms };
+  const same = make(1).sample(place, terms, previous);
+  assert.equal(lifts, 0);
+  assert.deepEqual(same.radii, first.radii);
+  const wider = make(1.1);
+  const next = wider.sample(place, terms, same);
+  assert.equal(lifts, first.terms!.values.length);
+  assert.ok(next.radii[270]! > first.radii[270]!);
+  assert.deepEqual(next.radii, next.radii.map((_, degree) => wider.radius(place, degree)));
+});

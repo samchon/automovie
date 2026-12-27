@@ -43,10 +43,29 @@ export function settleHumanSizes(
     const rows: number[][] = free.map((i) => free.map((k) => gains[i]!.reduce((sum, one, m) => sum + one * gains[k]![m]!, 0)));
     let next: { readonly sizes: readonly number[]; readonly misses: readonly number[] } | undefined;
     for (let attempt: number = 0; attempt < TRIES && !next; ++attempt) {
-      const moves: number[] | undefined = Dense.prepareDenseCholesky(rows, rows.map((row, i) => damping * row[i]!))?.(free.map((i) => falls[i]!));
-      const trial: readonly number[] = moves ? inside(sizes.map((size, i) => size + (free.includes(i) ? moves[free.indexOf(i)]! : 0))) : sizes;
-      const left: readonly number[] = moves ? read(trial) : misses;
-      if (weigh(left) < weigh(misses)) next = { sizes: trial, misses: left };
+      const solve = Dense.prepareDenseCholesky(rows, rows.map((row, i) => damping * row[i]!));
+      if (solve && free.length) {
+        const moves = solve(free.map((i) => falls[i]!));
+        const move = (steps: ArrayLike<number>): readonly number[] =>
+          inside(sizes.map((size, i) => size + (free.includes(i) ? steps[free.indexOf(i)]! : 0)));
+        const trial = move(moves);
+        const left = read(trial);
+        if (weigh(left) < weigh(misses)) next = { sizes: trial, misses: left };
+        else if (attempt + 1 < TRIES) {
+          // A step tangent to a curved constraint misses it by the nonlinear part of the change.
+          // Correct only that part with the same factorization, within the same budget of trials.
+          const bend = left.map((value, k) => value - misses[k]! - free.reduce((sum, i) =>
+            sum + gains[i]![k]! * (trial[i]! - sizes[i]!), 0));
+          const correction = solve(free.map((i) => -gains[i]!.reduce((sum, gain, k) => sum + gain * bend[k]!, 0)));
+          // Beyond half the first step the quadratic approximation no longer controls the turn.
+          if (4 * weigh(correction) <= weigh(moves)) {
+            ++attempt;
+            const along = move(moves.map((value, i) => value + correction[i]!));
+            const after = read(along);
+            if (weigh(after) < weigh(misses)) next = { sizes: along, misses: after };
+          }
+        }
+      }
       damping = next ? damping / HARDER : damping * HARDER;
     }
     if (!next) return sizes;

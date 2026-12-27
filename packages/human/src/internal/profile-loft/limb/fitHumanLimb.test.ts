@@ -282,6 +282,23 @@ describe("the skin of a trunk", (): void => {
     assert.ok(rounds > 0 && rounds <= most, `${rounds} rounds`);
   });
 
+  test("a larger chest with the same proportions fits the same corners and projection", () => {
+    const factor = 1.2;
+    const chest = [265, 215] as const;
+    const one = fit({ chest });
+    const other = fit({
+      girths: MEASURES.girths.map((girth) => factor * girth),
+      sections: { 1: [241 * factor, 177 * factor] },
+      chest: [chest[0] * factor, chest[1] * factor],
+      swellings: { muscle: 4 * factor },
+      breast: { width: 150 * factor, girth: 840 * factor },
+    });
+    assert.deepEqual(other.told.map(([name]) => name), one.told.map(([name]) => name));
+    for (const turn of [0, 45, 90, 135, 180, 225, 270, 315])
+      near(other.skin.radius(2, turn), factor * one.skin.radius(2, turn), 0.02);
+    near(tapeHumanSkin(at(other.skin, 2)), factor * 840, 0.01);
+  });
+
   test("has a tape that reads every direction once", (): void => {
     const { skin } = fit();
     let read: number = 0;

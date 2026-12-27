@@ -108,6 +108,8 @@ export function shapeHumanLimb(
   let cachedBehind: number = 0;
   let cachedOverFront: readonly [median: number, beside: number] = FLAT;
   let cachedOverBehind: readonly [median: number, beside: number] = FLAT;
+  let cachedSquare: number = 0;
+  let cachedSquareAhead: number = 0;
   let cachedRound: ReturnType<typeof roundHumanSection> = roundHumanSection(0);
   let cachedRoundAhead: ReturnType<typeof roundHumanSection> = cachedRound;
   let cachedClose: number = 1;
@@ -127,8 +129,10 @@ export function shapeHumanLimb(
     cachedBehind = behind(place) + front(place);
     cachedOverFront = overFront!(place);
     cachedOverBehind = overBehind!(place);
-    cachedRound = roundHumanSection(square(place));
-    cachedRoundAhead = roundHumanSection(squareAhead(place));
+    cachedSquare = square(place);
+    cachedSquareAhead = squareAhead(place);
+    cachedRound = roundHumanSection(cachedSquare);
+    cachedRoundAhead = roundHumanSection(cachedSquareAhead);
     let close: number = 1;
     for (let i: number = 0; i < round.length; ++i) close *= closeHumanLimb(round[i]!, place);
     cachedClose = close;
@@ -182,8 +186,16 @@ export function shapeHumanLimb(
 
   return {
     middle: (place) => [side(place), front(place)],
-    sample: (place, terms) => {
+    sample: (place, terms, previous) => {
       if (!Object.is(place, cachedPlace)) preparePlace(place);
+      // The spline neighbours, a lean and the wall have all acted by now. A changed middle matters
+      // only through the depth behind it and the distance to the wall. The tape reads radii alone.
+      const section = mound ? undefined : [
+        place, cachedBreadth, cachedDepth, cachedBehind, ...cachedOverFront, ...cachedOverBehind,
+        cachedSquare, cachedSquareAhead, cachedClose, cachedWall, cachedCorner, wall ? 1 : 0,
+      ];
+      if (section && previous?.section && previous.terms === terms &&
+        section.every((value, i) => Object.is(value, previous.section![i]))) return previous;
       const radii: Float64Array = new Float64Array(HUMAN_TAPE_DIRECTIONS.length);
       if (terms || !activeCount) {
         for (let i: number = 0; i < radii.length; ++i) radii[i] = radiusAt(i, wall !== undefined, terms) * cachedClose;
@@ -194,9 +206,9 @@ export function shapeHumanLimb(
           radii[i] = radiusAt(i, wall !== undefined, undefined, values) * cachedClose;
           starts[i + 1] = values.length;
         }
-        return { radii, terms: { starts, values: Float64Array.from(values) } };
+        return { section, radii, terms: { starts, values: Float64Array.from(values) } };
       }
-      return { radii, terms };
+      return { section, radii, terms };
     },
     radius: (place, direction) => {
       if (!Object.is(place, cachedPlace)) preparePlace(place);
@@ -212,9 +224,16 @@ export namespace shapeHumanLimb {
     readonly values: Float64Array;
   }
 
+  /** A reading in a single fit. Its radii and the individual lifts are read only. */
+  export interface ISample {
+    readonly radii: Float64Array;
+    readonly terms: ITerms | undefined;
+    readonly section: readonly number[] | undefined;
+  }
+
   export interface ISkin extends IHumanLimbSkin {
     /** A tape's radii at whole degrees. Only trials with the same place, marks and heights may share the lifts. */
-    sample(place: number, terms?: ITerms): { readonly radii: Float64Array; readonly terms: ITerms | undefined };
+    sample(place: number, terms?: ITerms, previous?: ISample): ISample;
   }
 }
 
