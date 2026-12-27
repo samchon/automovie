@@ -65,7 +65,7 @@ test("a frame on a common mass places the named body and what it carries, and no
   const placed = placeRelationSide(
     "test",
     { staging, schedule, pieces, phase: 0, carriers: () => [{ a: on(0), b: on(1), lead: 1 }] },
-    { type: "derived", rule: { type: "mass" }, of: [], bodies: Int32Array.of(0) },
+    { type: "derived", rule: { type: "mass", bodies: ["carrier"] }, of: [], bodies: Int32Array.of(0), statements: new Int32Array(), moment: -1 },
     (body) => {
       asked.push(body);
       return placing.now(body);
