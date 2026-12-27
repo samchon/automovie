@@ -113,6 +113,7 @@ export function simulateLoose(
 
   const moved: IAutoMovieResolvedPieces[] = [];
   const stored: Map<number, IAutoMovieStagedLoose[]> = new Map();
+  const simulated: ILooseRun.ISimulated[] = [];
   let run: ILooseRun = {
     interval,
     pieces: moved,
@@ -376,6 +377,13 @@ export function simulateLoose(
       tell({ ...finding, segments: own.length === 1 ? ["bodies", own[0]!] : ["bodies"] });
 
     const { value } = answer;
+    if (!lags)
+      for (const { part: { body, loose } } of value.end) {
+        if (loose === null) continue;
+        // Joints released by a change have no part in the declared rig.
+        const part = timed.staging.bodies[body]!.rig.rig.loose?.[loose];
+        if (part) simulated.push({ body, part: part.id, interval: isStill ? life : asked });
+      }
     for (const [at, { body }] of bodies.entries()) {
       const parts: readonly IAutoMovieStagedLoose[] = value.loose[at] ?? [];
       if (parts.length > 0)
@@ -424,6 +432,7 @@ export function simulateLoose(
   return answerWith(
     {
       ...run,
+      ...(simulated.length === 0 ? {} : { simulated }),
       loose: [...stored].sort(([a], [b]) => a - b).map(([body, parts]) => ({
         body,
         parts,
