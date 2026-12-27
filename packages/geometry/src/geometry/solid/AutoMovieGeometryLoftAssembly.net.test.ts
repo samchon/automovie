@@ -126,3 +126,32 @@ test("a resized ball keeps outward faces and publishes the landed chart", () => 
     assert.ok(volume > 0);
   }
 });
+
+test("a repeated placement is not a new join and a second same-name placement still can be", () => {
+  const original: Assembly.IPart = { type: "part", name: "shell", sketch: ball([0, 0, 0], 7, 6) };
+  const repeat: Assembly.INode = { type: "union", radius: 0, children: [original, original] };
+  const { net } = Assembly.prepareNet(repeat);
+  assert.ok(net.count > 0);
+  assert.deepEqual([...net.placements], [0, 0]);
+  assert.deepEqual(net.parts, ["shell", "shell"]);
+  const same = Assembly.carry(net, repeat);
+  assert.equal(same.incompatible, null);
+  assert.deepEqual(same.added, []);
+  assert.deepEqual(same.lost, []);
+
+  const place = (x: number): Assembly.INode => ({
+    type: "union", radius: 0,
+    children: [original, {
+      ...original,
+      places: [{ origin: [x, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }],
+    }],
+  });
+  const moved = Assembly.carry(net, place(8));
+  assert.equal(moved.incompatible, null);
+  assert.deepEqual(moved.added, [["shell", "shell"]]);
+  const separate = Assembly.prepareNet(place(24)).net;
+  assert.deepEqual([...separate.placements], [0, 1]);
+  const collapsed = Assembly.carry(separate, repeat);
+  assert.equal(collapsed.incompatible, null);
+  assert.deepEqual(collapsed.added, [["shell", "shell"]]);
+});

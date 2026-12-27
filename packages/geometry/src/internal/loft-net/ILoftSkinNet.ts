@@ -11,6 +11,8 @@ export interface ILoftSkinNet {
   /** Places of reflected vertices on a part that is its own reflection. */
   readonly opposite: Float64Array;
   readonly indices: Uint32Array;
+  /** First occurrence of each physical placement, including repeated leaves. */
+  readonly placements: Int32Array;
   /** Names of the parts, in the order of the composition. */
   readonly parts: readonly string[];
   /** Vertices with places. Any others are their reflections across x = 0, in the same order. */

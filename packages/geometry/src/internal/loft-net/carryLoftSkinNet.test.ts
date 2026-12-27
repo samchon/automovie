@@ -12,6 +12,7 @@ import { readLoftComposition } from "../loft-solid/readLoftComposition";
 import { reflectLoftFrame } from "../loft-solid/reflectLoftFrame";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import { carryLoftSkinNet } from "./carryLoftSkinNet";
+import { findAddedLoftJoins } from "./findAddedLoftJoins";
 import { prepareLoftSkinNet } from "./prepareLoftSkinNet";
 
 /** The composition with parts that have no hierarchy, so that nothing can be searched in them from the root. */
@@ -217,4 +218,37 @@ test("a vertex keeps its bits while only a part far from it changes", () => {
   assert.ok(top.length > 50);
   for (const id of top) for (let a: number = 0; a < 3; ++a) assert.equal(other.positions[3 * id + a], one.positions[3 * id + a]);
   assert.ok(net.owners.some((owner, id) => owner === 2 && one.positions[3 * id + 1] !== other.positions[3 * id + 1]));
+});
+
+test("the added-join search skips a repeated surface and distant tools but reads an approaching cutter", () => {
+  let reads: number = 0;
+  function counted(source: ILoftSolid): ILoftSolid {
+    return {
+      ...source,
+      get nodes(): Int32Array { ++reads; return source.nodes; },
+    };
+  }
+  const outer: ILoftComposition.IPart = part("outer", counted(ball(5, [0, 0, 0])));
+  const repeated: ILoftComposition = union(0, outer, outer);
+  const surface: ILoftMesh = contourLoftComposition(repeated);
+  const same: ILoftSkinNet = prepareLoftSkinNet(surface, repeated);
+  assert.ok(reads > 0);
+  reads = 0;
+  assert.deepEqual(findAddedLoftJoins(same, repeated, surface.positions), []);
+  assert.equal(reads, 0);
+
+  const cut = (x: number): ILoftComposition => ({
+    type: "difference", radius: 0,
+    children: [outer, part("tool", counted(ball(3, [x, 0, 0])))],
+  });
+  const before: ILoftComposition = cut(25);
+  const skin: ILoftMesh = contourLoftComposition(before);
+  const net: ILoftSkinNet = prepareLoftSkinNet(skin, before);
+  assert.ok(net.count > 0);
+  assert.equal(net.crossings.length, 0);
+  reads = 0;
+  assert.deepEqual(findAddedLoftJoins(net, before, skin.positions), []);
+  assert.equal(reads, 0);
+  assert.deepEqual(findAddedLoftJoins(net, cut(5), skin.positions), [["outer", "tool"]]);
+  assert.ok(reads > 0);
 });

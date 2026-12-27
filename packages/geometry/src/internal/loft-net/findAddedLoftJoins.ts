@@ -3,6 +3,7 @@ import { LOFT_ROOM } from "../loft-solid/LOFT_ROOM";
 import { enterLoftFrame } from "../loft-solid/enterLoftFrame";
 import { leaveLoftFrame } from "../loft-solid/leaveLoftFrame";
 import { nearestLoftTriangle } from "../loft-solid/nearestLoftTriangle";
+import { prepareLoftOwners } from "../loft-solid/prepareLoftOwners";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import { measureLoftJoins } from "./measureLoftJoins";
 
@@ -22,6 +23,12 @@ export function findAddedLoftJoins(
     else node.children.forEach(visit);
   };
   visit(tree);
+  // Repeated leaves still participate in the ordered field. Only discount
+  // a self-pair if it represented one surface in both compositions.
+  const current: Int32Array = Int32Array.from(stands, prepareLoftOwners(stands));
+  const same = (a: number, b: number): boolean =>
+    net.placements[a] === net.placements[b] && current[a] === current[b];
+  if (stands.every((_, i: number): boolean => same(0, i))) return [];
   const { count, indices, owners, near, starts, parts } = net;
   const widths = measureLoftJoins(tree);
   const radii = new Float64Array(count);
@@ -75,7 +82,7 @@ export function findAddedLoftJoins(
       }
     }
     groups.forEach((ids, one) => {
-      if (one === other || !ids.length) return;
+      if (!ids.length || same(one, other)) return;
       const pair = Math.min(one, other) * stands.length + Math.max(one, other);
       if (found.has(pair)) return;
       const gap = 2 * LOFT_ROOM * Math.max(detail, stands[one]!.solid.detail);

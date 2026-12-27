@@ -1,6 +1,7 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftComposition } from "../loft-solid/ILoftComposition";
 import type { ILoftMesh } from "../loft-solid/ILoftMesh";
+import { prepareLoftOwners } from "../loft-solid/prepareLoftOwners";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
@@ -138,7 +139,9 @@ export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symm
   const opposite = charts.slice(2 * count);
   for (let v = count; v < owners.length; ++v)
     opposite[2 * (v - count)] = along(owners[v]!, charts[2 * v]!);
+  const placed: ILoftComposition.IPart[] = stands.map(({ part }) => part);
   return {
+    placements: Int32Array.from(placed, prepareLoftOwners(placed)),
     graph: prepareLoftGraph(indices, owners, count), walks: compileLoftWalks(tree, starts, neighbors), opposite,
     indices, parts, count, owners, heights, starts, crossings, rims,
     near: neighbors, places: Float64Array.from(places),
