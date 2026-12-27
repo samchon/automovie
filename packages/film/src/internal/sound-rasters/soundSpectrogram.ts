@@ -1,10 +1,10 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieProductionSoundRaster } from "@automovie/interface";
 
-import { AutoMovieFilmProductionSoundEvidenceRasters } from "../../sound/AutoMovieFilmProductionSoundEvidenceRasters";
 import { setPixel } from "../sound-limiting/setPixel";
 import type { IFourier } from "../sound-spectrum/IFourier";
 import { prepareFourier } from "../sound-spectrum/prepareFourier";
+import { SOUND_EVIDENCE_RASTERS } from "./SOUND_EVIDENCE_RASTERS";
 import { assertRasterInput } from "./assertRasterInput";
 
 const clamp = AutoMovieGeometryMath.clamp;
@@ -37,10 +37,8 @@ const HANN_COHERENT_DIVISOR: number = STFT_WINDOW_SIZE / 2;
  */
 export function soundSpectrogram(
   pcm: Float32Array<ArrayBufferLike>,
-  width: number = AutoMovieFilmProductionSoundEvidenceRasters.spectrogram
-    .width,
-  height: number = AutoMovieFilmProductionSoundEvidenceRasters.spectrogram
-    .height,
+  width: number = SOUND_EVIDENCE_RASTERS.spectrogram.width,
+  height: number = SOUND_EVIDENCE_RASTERS.spectrogram.height,
   channels: number = 2,
 ): IAutoMovieProductionSoundRaster {
   assertRasterInput(pcm, width, height, "spectrogram", channels);

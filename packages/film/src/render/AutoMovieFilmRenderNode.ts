@@ -5,6 +5,8 @@ import type {
   IAutoMovieSurfaceGraphicTrack,
 } from "@automovie/interface";
 
+import { populationNodeName } from "../internal/semantic-mask/populationNodeName";
+
 /** Names of what a film draws outside the nodes of its scene, and what the semantic mask reads of it. */
 export namespace AutoMovieFilmRenderNode {
   /**
@@ -80,7 +82,7 @@ export namespace AutoMovieFilmRenderNode {
    * its semantic mask id.
    */
   export function autoMoviePopulationNodeName(population: string): string {
-    return `population:${population}`;
+    return populationNodeName(population);
   }
 
   /**

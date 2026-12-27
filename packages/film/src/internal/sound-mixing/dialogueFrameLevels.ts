@@ -1,6 +1,7 @@
-import type { AutoMovieFilmSound } from "../../sound/AutoMovieFilmSound";
 import { productionFrameBoundaryToGridTick } from "../production-clock/productionFrameBoundaryToGridTick";
 import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
+import type { ISoundFrameClock } from "./ISoundFrameClock";
+import type { ISoundLineFrames } from "./ISoundLineFrames";
 
 /**
  * Read each boundary once. Binary32 samples can safely be squared and
@@ -11,8 +12,8 @@ import { resolveProductionFrameRate } from "../production-clock/resolveProductio
  *   scaled sum of squares.
  */
 export function dialogueFrameLevels(
-  clock: AutoMovieFilmSound.IFrameClock,
-  line: AutoMovieFilmSound.ILineFrames,
+  clock: ISoundFrameClock,
+  line: ISoundLineFrames,
   samples: ArrayLike<number>,
 ): Float64Array {
   const frameRate = resolveProductionFrameRate(clock);

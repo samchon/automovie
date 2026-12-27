@@ -24,6 +24,7 @@ import { productionSoundFinding } from "../sound-rendering/productionSoundFindin
 import { takeOperations } from "../take/takeOperations";
 import { audioStarts } from "../transport/audioStarts";
 import { playback } from "../transport/playback";
+import type { ICameraServices } from "./ICameraServices";
 import type { IFilmResult } from "./IFilmResult";
 import { filmQueries } from "./filmQueries";
 import { sequenceOperations } from "./sequenceOperations";
@@ -31,8 +32,9 @@ import { sequenceOperations } from "./sequenceOperations";
 export function installFilm(
   registry: IAutoMovieCompilerRegistry,
   clock: IAutoMovieFilmFrameClock,
+  camera: ICameraServices,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerFilm {
-  const queries: ReturnType<typeof filmQueries> = filmQueries(registry);
+  const queries: ReturnType<typeof filmQueries> = filmQueries(registry, camera);
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerFilm => {
     const sequences: ReturnType<typeof sequenceOperations> = sequenceOperations(
       request,

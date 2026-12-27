@@ -1,7 +1,7 @@
 import type { IAutoMovieProductionSoundRaster } from "@automovie/interface";
 
-import { AutoMovieFilmProductionSoundEvidenceRasters } from "../../sound/AutoMovieFilmProductionSoundEvidenceRasters";
 import { setPixel } from "../sound-limiting/setPixel";
+import { SOUND_EVIDENCE_RASTERS } from "./SOUND_EVIDENCE_RASTERS";
 import { assertRasterInput } from "./assertRasterInput";
 import { rasterBackground } from "./rasterBackground";
 
@@ -20,9 +20,8 @@ const TRACE_RGB: readonly [number, number, number] = [75, 222, 190];
 
 export function soundWaveform(
   pcm: Float32Array<ArrayBufferLike>,
-  width: number = AutoMovieFilmProductionSoundEvidenceRasters.waveform.width,
-  height: number = AutoMovieFilmProductionSoundEvidenceRasters.waveform
-    .height,
+  width: number = SOUND_EVIDENCE_RASTERS.waveform.width,
+  height: number = SOUND_EVIDENCE_RASTERS.waveform.height,
   channels: number = 2,
 ): IAutoMovieProductionSoundRaster {
   assertRasterInput(pcm, width, height, "waveform", channels);

@@ -1,3 +1,6 @@
+import { LIP_SYNC_LAG_MILLISECONDS } from "../internal/lip-sync/LIP_SYNC_LAG_MILLISECONDS";
+import { LIP_SYNC_LEAD_MILLISECONDS } from "../internal/lip-sync/LIP_SYNC_LEAD_MILLISECONDS";
+
 /**
  * What a delivered dialogue line is held to by `measureLipSyncLag`.
  *
@@ -9,10 +12,10 @@
  */
 export namespace AutoMovieFilmLipSync {
   /** Earliest perceptible audio lead under ITU-R BT.1359-1, in milliseconds. */
-  export const leadMilliseconds: number = -45;
+  export const leadMilliseconds: number = LIP_SYNC_LEAD_MILLISECONDS;
 
   /** Latest perceptible audio lag under ITU-R BT.1359-1, in milliseconds. */
-  export const lagMilliseconds: number = 125;
+  export const lagMilliseconds: number = LIP_SYNC_LAG_MILLISECONDS;
 
   /** Search twice the lag allowance on each side, in seconds. */
   export const windowSeconds: number = 0.25;

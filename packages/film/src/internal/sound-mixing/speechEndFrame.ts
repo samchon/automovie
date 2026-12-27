@@ -1,12 +1,12 @@
-import { IAutoMovieProductionFrameRate } from "@automovie/interface";
+import type { IAutoMovieProductionFrameRate } from "@automovie/interface";
 
-import type { AutoMovieFilmSound } from "../../sound/AutoMovieFilmSound";
 import { productionFrameBoundaryToGridTick } from "../production-clock/productionFrameBoundaryToGridTick";
 import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
 import { scaleClockRatio } from "../production-clock/scaleClockRatio";
+import type { ISoundFrameClock } from "./ISoundFrameClock";
 
 export function speechEndFrame(
-  clock: AutoMovieFilmSound.IFrameClock,
+  clock: ISoundFrameClock,
   startFrame: number,
   samples: number,
 ): number {

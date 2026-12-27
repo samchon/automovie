@@ -4,8 +4,8 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieSemanticMaskEntry } from "@automovie/interface";
 
-import { AutoMovieFilmSemanticMaskColors } from "../../render/AutoMovieFilmSemanticMaskColors";
 import type { IClaim } from "./IClaim";
+import { SEMANTIC_MASK_COLORS } from "./SEMANTIC_MASK_COLORS";
 
 const hashRenderId32 = AutoMovieGeometryRenderIdEncodingOperations.hashRenderId32;
 const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
@@ -28,13 +28,13 @@ export function allocate(
     .map(
       (claim: IClaim): IAutoMovieSemanticMaskEntry => {
         let color: number =
-          1 + (hashRenderId32(claim.id) % AutoMovieFilmSemanticMaskColors);
+          1 + (hashRenderId32(claim.id) % SEMANTIC_MASK_COLORS);
         // Linear probe wrapped inside `[1, COLORS]`, so the sequence visits every
         // assignable colour and `#000000` stays reserved. The entry count is
         // bounded below the palette size, so a free colour always exists and this
         // loop has no failure path to conceal a defect in.
         while (used.has(color))
-          color = (color % AutoMovieFilmSemanticMaskColors) + 1;
+          color = (color % SEMANTIC_MASK_COLORS) + 1;
         used.add(color);
         return {
           id: claim.id,

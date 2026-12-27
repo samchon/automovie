@@ -1,6 +1,6 @@
 # Film
 
-`@automovie/film` owns what the audience sees and hears across the edit: frame clocks, edit layout, cameras, visibility, attention, lighting, exposure, build-up, sound, lip-sync, take admission and delivery plans. Staged action belongs to `@automovie/kinematics`, drawing to `@automovie/render`, and sessions and stores to `@automovie/compiler`.
+`@automovie/film` owns what the audience sees and hears across the edit: frame clocks, edit layout, cameras, visibility, attention, lighting, exposure, build-up, sound, lip-sync, take admission and delivery plans (interval, frame and occurrence selection, resampling, timing and admission policy). Staged action belongs to `@automovie/kinematics`, drawing to `@automovie/render`, format encoding/decoding and export loss measurement to `@automovie/exchange` (existing glTF encoding helpers under `src/internal/delivery/` are transitional pending Wave 2 extraction), and sessions and stores to `@automovie/compiler`.
 
 | Task | Skill |
 | --- | --- |

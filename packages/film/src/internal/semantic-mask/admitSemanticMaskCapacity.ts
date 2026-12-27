@@ -3,13 +3,13 @@ import type {
   IAutoMovieSemanticMaskCapacityError,
 } from "@automovie/interface";
 
-import { AutoMovieFilmSemanticMaskColors } from "../../render/AutoMovieFilmSemanticMaskColors";
+import { SEMANTIC_MASK_COLORS } from "./SEMANTIC_MASK_COLORS";
 
 /** Admit one color for each entity and each member of a set before allocating any. */
 export function admitSemanticMaskCapacity(
   required: number,
 ): IAutoMovieResult<null, IAutoMovieSemanticMaskCapacityError> {
-  const limit: number = AutoMovieFilmSemanticMaskColors;
+  const limit: number = SEMANTIC_MASK_COLORS;
   if (required <= limit) return { success: true, value: null };
   return {
     success: false,

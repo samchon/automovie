@@ -4,7 +4,6 @@ export * from "./AutoMovieFilmLook";
 export * from "./AutoMovieFilmParticleProfile";
 export * from "./AutoMovieFilmRenderNode";
 export * from "./AutoMovieFilmRenderSemanticMask";
-export * from "./AutoMovieFilmRenderShadow";
 export * from "./AutoMovieFilmResponse";
 export * from "./AutoMovieFilmSemanticMaskColors";
 export * from "./AutoMovieFilmSemanticMaskSpaceNode";

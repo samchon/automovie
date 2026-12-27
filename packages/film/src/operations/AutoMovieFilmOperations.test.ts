@@ -499,4 +499,66 @@ describe("AutoMovieFilmOperations.install", (): void => {
     for (const member of ["projection", "exposure", "frame"] as const)
       assert.equal(services.get(`film.${member}`), AutoMovieFilmCamera[member]);
   });
+
+  test("transport provides stateless clock, playback and audioStarts across unrelated rates without a session", (): void => {
+    const ops = AutoMovieFilmOperations.transport();
+    const ntsc = ops.clock.seconds(30, { numerator: 30000, denominator: 1001 });
+    assert.ok(ntsc.success);
+    assert.ok(Math.abs(ntsc.value - 1.001) < 1e-12);
+    const film24 = ops.clock.frameCount(1, { numerator: 24, denominator: 1 }, "floor");
+    assert.ok(film24.success);
+    assert.equal(film24.value, 24);
+    const step = ops.playback(
+      {
+        clock: "film",
+        interval: [0, 4],
+        second: 1,
+        grid: null,
+        rate: 1,
+        mode: "once",
+        playing: true,
+      },
+      0.5,
+    );
+    assert.ok(step.success);
+    assert.equal(step.value.second, 1.5);
+    const starts = ops.audioStarts(
+      step.value.next,
+      [
+        {
+          id: "cue",
+          asset: "tone",
+          digest: "d1",
+          clock: "film",
+          start: 1,
+          offset: 0,
+          duration: null,
+          rate: 1,
+          gain: 1,
+          pan: 0,
+        },
+      ],
+      [{ asset: "tone", digest: "d1", duration: 3 }],
+    );
+    assert.ok(starts.success);
+    assert.equal(starts.value.length, 1);
+    const [first] = starts.value;
+    assert.ok(first !== undefined && first.success && first.value !== null);
+    assert.equal(first.value.offset, 0.5);
+    assert.equal(first.value.duration, 2.5);
+    const refused = ops.playback(
+      {
+        clock: "film",
+        interval: [4, 2],
+        second: 2,
+        grid: null,
+        rate: 1,
+        mode: "once",
+        playing: true,
+      },
+      0,
+    );
+    assert.equal(refused.success, false);
+    assert.equal(refused.value, null);
+  });
 });

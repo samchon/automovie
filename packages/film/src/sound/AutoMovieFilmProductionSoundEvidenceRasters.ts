@@ -1,5 +1,7 @@
 import type { IAutoMovieProductionSoundRaster } from "@automovie/interface";
 
+import { SOUND_EVIDENCE_RASTERS } from "../internal/sound-rasters/SOUND_EVIDENCE_RASTERS";
+
 /**
  * Default pixel size of each delivered sound-evidence picture.
  *
@@ -11,7 +13,4 @@ export const AutoMovieFilmProductionSoundEvidenceRasters: Readonly<
     "waveform" | "spectrogram",
     Readonly<Pick<IAutoMovieProductionSoundRaster, "width" | "height">>
   >
-> = {
-  waveform: { width: 960, height: 240 },
-  spectrogram: { width: 512, height: 192 },
-};
+> = SOUND_EVIDENCE_RASTERS;

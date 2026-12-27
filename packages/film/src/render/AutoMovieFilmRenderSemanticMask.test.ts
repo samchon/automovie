@@ -264,9 +264,8 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     }
   });
 
-  test("autoMovieSemanticMaskNodeIndex, canonicalAutoMovieSemanticMaskPayload, resolveAutoMovieSemanticMask and space node constant work across unrelated scenes", (): void => {
+  test("canonicalAutoMovieSemanticMaskPayload, resolveAutoMovieSemanticMask and space node constant work across unrelated scenes", (): void => {
     assert.equal(AutoMovieFilmSemanticMaskSpaceNode, "__automovie_space");
-    const firstMask = maskOf();
     const secondMask = maskOf({
       scene: sceneFixture({ extra: true }),
       drawables: [
@@ -280,13 +279,6 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
         AutoMovieFilmRenderNode.flame({ id: "burner", node: "stove" }),
       ],
     });
-
-    // Node index maps every node id to its entry across both scenes.
-    const indexA = AutoMovieFilmRenderSemanticMask.autoMovieSemanticMaskNodeIndex(firstMask);
-    const indexB = AutoMovieFilmRenderSemanticMask.autoMovieSemanticMaskNodeIndex(secondMask);
-    assert.equal(indexA.size, 5);
-    assert.equal(indexB.get(AutoMovieFilmSemanticMaskSpaceNode)?.id, "space:ground");
-    assert.equal(indexB.get("flame:stove/burner")?.kind, "flame");
 
     // Resolve every entry colour, background (null), and unknown colour (null).
     for (const entry of secondMask.entries) {

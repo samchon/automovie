@@ -3,10 +3,10 @@ import {
   type IAutoMovieRenderContent,
 } from "@automovie/interface";
 
-import { AutoMovieFilmRenderNode } from "../../render/AutoMovieFilmRenderNode";
-import { AutoMovieFilmSemanticMaskSpaceNode } from "../../render/AutoMovieFilmSemanticMaskSpaceNode";
 import type { IClaim } from "./IClaim";
+import { SEMANTIC_MASK_SPACE_NODE } from "./SEMANTIC_MASK_SPACE_NODE";
 import { environmentClaims } from "./environmentClaims";
+import { populationNodeName } from "./populationNodeName";
 
 /*
  * Every entity-level claim in the subject, without the members of populations.
@@ -36,14 +36,12 @@ export function collectClaims(subject: IAutoMovieRenderContent): IClaim[] {
       owner: null,
       // The viewer groups every standable surface under one named object; the
       // ground is one drawable, not one per polygon patch.
-      nodes: [AutoMovieFilmSemanticMaskSpaceNode],
+      nodes: [SEMANTIC_MASK_SPACE_NODE],
       slot: null,
     });
 
   for (const { id } of subject.populations ?? []) {
-    const name: string = AutoMovieFilmRenderNode.autoMoviePopulationNodeName(
-      id,
-    );
+    const name: string = populationNodeName(id);
     claims.push({
       id: name,
       kind: "population",

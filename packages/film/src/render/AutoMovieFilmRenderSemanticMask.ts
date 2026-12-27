@@ -1,10 +1,8 @@
-import { AutoMovieGeometrySemanticMaskOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRenderContent,
   IAutoMovieResult,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskCapacityError,
-  IAutoMovieSemanticMaskEntry,
   IAutoMovieSemanticMaskError,
   IAutoMovieSemanticMaskResolution,
 } from "@automovie/interface";
@@ -16,8 +14,6 @@ import { digestSemanticMask as digestSemanticMaskInternal } from "../internal/se
 import { renderSemanticMaskSidecar as renderSemanticMaskSidecarInternal } from "../internal/semantic-mask/renderSemanticMaskSidecar";
 import { resolveSemanticMask as resolveSemanticMaskInternal } from "../internal/semantic-mask/resolveSemanticMask";
 import { verifySemanticMask as verifySemanticMaskInternal } from "../internal/semantic-mask/verifySemanticMask";
-
-const semanticMaskNodeIndexInternal = AutoMovieGeometrySemanticMaskOperations.semanticMaskNodeIndex;
 
 /** Public operations for Auto Movie Engine Render Semantic Mask. */
 export namespace AutoMovieFilmRenderSemanticMask {
@@ -33,19 +29,6 @@ export namespace AutoMovieFilmRenderSemanticMask {
     entities: number,
   ): IAutoMovieResult<null, IAutoMovieSemanticMaskCapacityError> {
     return admitSemanticMaskCapacityInternal(entities);
-  }
-
-  /**
-   * Index a mask by the scene node ids that draw each entry.
-   *
-   * The viewer holds objects, not semantics; this is the join it uses. Built as
-   * one map rather than searched per mesh, because a structural pass touches
-   * every drawable in the scene once per frame.
-   */
-  export function autoMovieSemanticMaskNodeIndex(
-    mask: IAutoMovieSemanticMask,
-  ): Map<string, IAutoMovieSemanticMaskEntry> {
-    return semanticMaskNodeIndexInternal(mask);
   }
 
   /**
