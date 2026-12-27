@@ -8,18 +8,25 @@ type Vector = readonly [number, number, number];
 /** Share of the finest cell to which the skins meet. ESTIMATE: a hundredth is the least that a landed vertex shows. */
 const MET: number = 0.01;
 
-/** Most steps. From within a cell or two each squares what is left, and a bent skin takes a few more. */
-const STEPS: number = 16;
+/** Most steps. From within a cell or two each squares what is left, and a bent or a flat crossing takes several more. */
+const STEPS: number = 32;
 
-/** Least volume that three normals span. ESTIMATE: under a degree and a half two skins run along each other and meet in no line. */
+/** Least volume that the normals span where the skins meet. ESTIMATE: under a degree and a half two skins run along each other and meet in no line. */
 const SPANNED: number = 0.025;
+
+/** Added to the square of each normal, so that a step stays bounded where the skins look the same way. At the least volume it halves the step. */
+const DAMPED: number = SPANNED * SPANNED / 2;
+
+/** Longest step, in the greatest distance from a skin. ESTIMATE: from a place on one of two skins that cross at thirty degrees it is as far, and flatter ones take more steps. */
+const FAR: number = 2;
 
 /**
  * Find the place at which the skins of two or three parts meet, from one near it.
  *
  * Each step goes to where the tangent planes of the skins meet. Two skins meet along a
  * line, and the step then has no share along it. The closest place on every part is
- * walked to from the last one.
+ * walked to from the last one. On the way the skins can run along each other, so the steps
+ * are damped and bounded there, and only the place that is found decides.
  *
  * @param cells A cell of every part near the place.
  * @returns The place with the closest place of every part, or null where the skins run along
@@ -41,20 +48,33 @@ export function meetLoftStands({ stands, cells, from }: {
   const near: number = MET * Math.min(...stands.map(({ part }) => part.solid.detail));
   let at: Vector = from;
   let last: readonly number[] = cells;
-  for (let step: number = 0; step < STEPS; ++step) {
+  for (let round: number = 0; round < STEPS; ++round) {
     const places: ILoftPlace[] = stands.map((stand, i) => walkOnStand(stand, last[i]!, at[0], at[1], at[2]));
     last = places.map(({ cell }) => cell);
     const [one, two, three] = places as [ILoftPlace, ILoftPlace, ILoftPlace | undefined];
-    const along: Vector = cross(one.normal, two.normal);
-    const across: Vector = three?.normal ?? unit(along);
-    const off: number = three?.distance ?? 0;
-    const volume: number = inner(along, across);
-    if (places.every(({ distance }) => Math.abs(distance) <= near)) return { at, places, volume: Math.abs(volume), line: three ? null : across };
-    if (Math.abs(volume) < SPANNED) return null;
-    const [p, q]: [Vector, Vector] = [cross(two.normal, across), cross(across, one.normal)];
-    const move = (a: 0 | 1 | 2): number =>
-      at[a] - (one.distance * p[a] + two.distance * q[a] + off * along[a]) / volume;
-    at = [move(0), move(1), move(2)];
+    if (places.every(({ distance }) => Math.abs(distance) <= near)) {
+      const along: Vector = cross(one.normal, two.normal);
+      const across: Vector = three?.normal ?? unit(along);
+      const volume: number = Math.abs(inner(along, across));
+      return volume < SPANNED ? null : { at, places, volume, line: three ? null : across };
+    }
+    // Damped least squares: the step is a sum of the normals, by the inverse of their products.
+    const [d, e, f]: Vector = [one.distance, two.distance, three?.distance ?? 0];
+    const own: number = 1 + DAMPED;
+    const p: number = inner(one.normal, two.normal);
+    const q: number = three ? inner(one.normal, three.normal) : 0;
+    const r: number = three ? inner(two.normal, three.normal) : 0;
+    const size: number = own * own * own + 2 * p * q * r - own * (p * p + q * q + r * r);
+    const [xy, xz, yz]: Vector = [q * r - own * p, p * r - own * q, p * q - own * r];
+    const [a, b, c]: Vector = [
+      ((own * own - r * r) * d + xy * e + xz * f) / size,
+      (xy * d + (own * own - q * q) * e + yz * f) / size,
+      (xz * d + yz * e + (own * own - p * p) * f) / size,
+    ];
+    const way = (i: 0 | 1 | 2): number => -(a * one.normal[i] + b * two.normal[i] + (three ? c * three.normal[i] : 0));
+    const step: Vector = [way(0), way(1), way(2)];
+    const share: number = Math.min(1, FAR * Math.max(Math.abs(d), Math.abs(e), Math.abs(f)) / (hypotBinary64(...step) || 1));
+    at = [at[0] + share * step[0], at[1] + share * step[1], at[2] + share * step[2]];
   }
   return null;
 }

@@ -58,6 +58,15 @@ test("two balls meet across their circle, at the side from which the place came"
   isNear(met.at, [0, 6, 4].map((v) => v * Math.sqrt(75 / 52)));
 });
 
+test("two balls meet also from a place at which their skins look almost the same way", () => {
+  // The normals differ by 7 degrees, by 1 and by a tenth. Where on their circle they are met is left open.
+  for (const y of [1.5, 0.2, 0.02]) {
+    const met = meet([ball(-5, 0), ball(5, 0)], [12, y, 0]);
+    assert.ok(met, `none from ${y}`);
+    isNear([met.at[0], hypot(met.at[1], met.at[2])], [0, Math.sqrt(75)]);
+  }
+});
+
 test("balls that stand apart, or in one place, meet nowhere", () => {
   assert.equal(meet([ball(-15, 0), ball(15, 0)], [0, 3, 1]), null);
   assert.equal(meet([ball(0, 0), ball(0, 0)], [7, 0, 6]), null);
