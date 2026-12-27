@@ -50,28 +50,18 @@ function comesAgain(
   for (let piece: number = length; piece < times.length - 1; ++piece) {
     const first: number = piece % length;
     const pass: number = (piece - first) / length;
-    const seconds: number = times[first + 1]! - times[first]!;
-    const end: number = times[piece + 1]!;
-    if (
-      Math.abs(times[first + 1]! + pass * period - end) >
-      CLOSENESS * Math.max(Math.abs(end), period)
-    )
-      return false;
-    let size: number = 0;
-    let apart: number = 0;
+    // Moving the seam changes which rate a reader sees from each side.
+    if (times[first + 1]! + pass * period !== times[piece + 1]!) return false;
     for (let c: number = 0; c < width; ++c) {
-      let unit: number = 1;
-      for (let power: number = 0; power < 4; ++power, unit *= seconds) {
-        const own: number = coefficients[4 * (width * piece + c) + power]!;
-        const before: number = coefficients[4 * (width * first +
-          c) +
-          power]! +
-          (power === 0 ? pass * rise[c]! : 0);
-        size = Math.max(size, Math.abs(own * unit));
-        apart = Math.max(apart, Math.abs((own - before) * unit));
+      const at = 4 * (width * piece + c);
+      const initial = 4 * (width * first + c);
+      // A large origin cannot conceal a speed, even on its own axis.
+      for (let power = 0; power < 4; ++power) {
+        const own = coefficients[at + power]!;
+        const before = coefficients[initial + power]! + (power === 0 ? pass * rise[c]! : 0);
+        if (!(Math.abs(own - before) <= CLOSENESS * Math.abs(own))) return false;
       }
     }
-    if (apart > CLOSENESS * size) return false;
   }
   return true;
 }

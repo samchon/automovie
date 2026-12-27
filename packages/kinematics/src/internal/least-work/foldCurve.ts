@@ -4,6 +4,9 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import type { IReplay } from "../span-recalling/IReplay";
+import { sameInput } from "../span-recalling/sameInput";
+
 /** Two numbers of a piece are one when they differ by less than this share of its greatest size. */
 const CLOSENESS: number = AutoMovieGeometryMath.pow(2, -40);
 
@@ -18,6 +21,24 @@ const CLOSENESS: number = AutoMovieGeometryMath.pow(2, -40);
  */
 export function foldCurve(
   curve: IAutoMovieStagedCurve,
+  replay?: IReplay,
+): IAutoMovieStagedCurve | Float64Array {
+  const previous: IReplay.IFold | undefined = replay?.before?.folds[replay.now.folds.length];
+  if (previous && sameInput(curve, previous.curve)) {
+    const result = previous.result === previous.curve ? curve : previous.result;
+    replay!.now.folds.push({ curve, from: previous.from, result });
+    return result;
+  }
+  const from: Int32Array | undefined = replay && new Int32Array(curve.times.length - 1);
+  const result: IAutoMovieStagedCurve | Float64Array = fold(curve, previous, from);
+  if (replay && from) replay.now.folds.push({ curve, from, result });
+  return result;
+}
+
+function fold(
+  curve: IAutoMovieStagedCurve,
+  previous: IReplay.IFold | undefined,
+  from: Int32Array | undefined,
 ): IAutoMovieStagedCurve | Float64Array {
   const { width, times, coefficients } = curve;
   const stride: number = 4 * width;
@@ -25,8 +46,27 @@ export function foldCurve(
   // Numbers of the pieces that begin something new.
   const kept: number[] = [0];
   const moved: Float64Array = new Float64Array(4);
-  for (let piece: number = 1; piece < last; ++piece)
-    if (!continues(curve, kept[kept.length - 1]!, piece, moved)) kept.push(piece);
+  const old: IAutoMovieStagedCurve | undefined = previous?.curve;
+  let earlier: number = 1;
+  const matches = (now: number, was: number): boolean => {
+    if (!Object.is(times[now], old!.times[was])) return false;
+    for (let c: number = 0; c < stride; ++c)
+      if (!Object.is(coefficients[stride * now + c], old!.coefficients[stride * was + c])) return false;
+    return true;
+  };
+  for (let piece: number = 1; piece < last; ++piece) {
+    const first: number = kept[kept.length - 1]!;
+    let joined: boolean | undefined;
+    if (old && previous && old.width === width && old.kind === curve.kind) {
+      while (earlier < previous.from.length && old.times[earlier]! < times[piece]!) ++earlier;
+      // Insertion or removal can move a comparison without changing either operand.
+      if (earlier < previous.from.length && Object.is(times[piece + 1], old.times[earlier + 1]) &&
+        matches(piece, earlier) && matches(first, previous.from[earlier - 1]!))
+        joined = previous.from[earlier] !== earlier;
+    }
+    if (!(joined ?? continues(curve, first, piece, moved))) kept.push(piece);
+    if (from) from[piece] = kept[kept.length - 1]!;
+  }
 
   // A short piece can have measurable rates even when its travel rounds to zero.
   const stands = (piece: number): boolean => {
@@ -49,13 +89,8 @@ export function foldCurve(
       kept[index + 1]!,
     ];
     const seconds: number = times[next]! - times[piece]!;
-    const size: number = pieceSize(
-      coefficients,
-      stride * piece,
-      stride,
-      seconds,
-    );
     for (let c: number = 0; c < stride; c += 4) {
+      const size = pieceSize(coefficients, stride * piece + c, seconds);
       const end: number = AutoMovieGeometryCubicPieceOperations.cubicValue(
         coefficients,
         stride * piece + c,
@@ -94,20 +129,15 @@ export function foldCurve(
 /** The greatest of what the orders add at the end of a piece, which are all lengths of one kind. */
 function pieceSize(
   coefficients: Float64Array,
-  offset: number,
-  stride: number,
+  at: number,
   seconds: number,
 ): number {
-  let size: number = 0;
-  for (let at: number = offset; at < offset + stride; at += 4)
-    size = Math.max(
-      size,
-      Math.abs(coefficients[at]!),
-      Math.abs(coefficients[at + 1]! * seconds),
-      Math.abs(coefficients[at + 2]! * seconds * seconds),
-      Math.abs(coefficients[at + 3]! * seconds * seconds * seconds),
-    );
-  return size;
+  return Math.max(
+    Math.abs(coefficients[at]!),
+    Math.abs(coefficients[at + 1]! * seconds),
+    Math.abs(coefficients[at + 2]! * seconds * seconds),
+    Math.abs(coefficients[at + 3]! * seconds * seconds * seconds),
+  );
 }
 
 /** @param moved Room for the numbers of one component, written over each time. */
@@ -120,7 +150,6 @@ function continues(
   const stride: number = 4 * width;
   const before: number = times[piece]! - times[from]!;
   const seconds: number = times[piece + 1]! - times[piece]!;
-  const size: number = pieceSize(coefficients, stride * piece, stride, seconds);
   for (let c: number = 0; c < stride; c += 4) {
     AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
       moved,
@@ -130,7 +159,7 @@ function continues(
       before,
     );
     const at: number = stride * piece + c;
-    const most: number = CLOSENESS * size;
+    const most: number = CLOSENESS * pieceSize(coefficients, at, seconds);
     if (
       Math.abs(coefficients[at]! - moved[0]!) > most ||
       Math.abs(coefficients[at + 1]! * seconds - moved[1]! * seconds) > most ||
