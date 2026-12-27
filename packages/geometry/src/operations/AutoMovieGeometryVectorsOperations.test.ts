@@ -27,6 +27,10 @@ describe("AutoMovieGeometryVectorsOperations", (): void => {
     assert.ok(Math.abs(u[1] - 4 / 13) <= 1e-14);
     assert.ok(Math.abs(u[2] - 12 / 13) <= 1e-14);
     assert.equal(Vectors.unit([0, 0, 0]), null);
-    assert.equal(Vectors.unit([1e308, 1e308, 1e308]), null);
+    const large = Vectors.unit([1e308, 1e308, 1e308]);
+    assert.ok(large !== null);
+    assert.ok(Math.abs(large[0] - Math.sqrt(1 / 3)) <= 1e-14);
+    // True norm sqrt(3) * 1.5e308 > Number.MAX_VALUE overflows binary64 to Infinity -> null.
+    assert.equal(Vectors.unit([1.5e308, 1.5e308, 1.5e308]), null);
   });
 });
