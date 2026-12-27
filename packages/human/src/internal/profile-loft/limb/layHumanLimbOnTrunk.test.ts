@@ -69,3 +69,22 @@ test("the palm and heel meet the first side even when the ray passes out again",
   assert.equal(gapToHumanSkin({ ...heel, over: ([x]) => x > 8 ? 1 : -1 },
     [10, 0, 1], [1, 0, 0], 5), null);
 });
+
+test("a zero halfway along a chord may be the exit, the entry or a tangent", (): void => {
+  for (const [center, y, entry] of [[6, 0, 7], [4, 0, 5], [5, 1, 5]] as const) {
+    const tube = cylinder(center, 1);
+    const visits: number[] = [];
+    const gap = gapToHumanSkin({
+      ...tube, placeOf: (point) => { visits.push(point[0]); return tube.placeOf(point); },
+    }, [10, y, 1], [1, 0, 0], 10);
+    assert.ok(gap !== null && Math.abs(10 + gap - entry) < 1e-4);
+    assert.ok(Math.abs(tube.over([10 + gap, y, 1], 1)) < 1e-4);
+    assert.deepEqual(visits.slice(0, 3), [10, 0, 5]);
+    assert.equal(visits.filter((x) => x === 5).length, 1);
+    assert.ok(visits.length <= 3 + 25 + 25);
+    if (y === 0) {
+      assert.ok(tube.over([entry + 0.01, y, 1], 1) > 0 && tube.over([entry - 0.01, y, 1], 1) < 0);
+      assert.ok(Math.abs(layHumanLimbOnTrunk(cylinder(0, 10), tube, 1, 0)[0] - entry) < 1e-4);
+    }
+  }
+});

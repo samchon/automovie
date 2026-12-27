@@ -6,6 +6,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { HUMAN_DIGIT_DETAIL } from "./HUMAN_DIGIT_DETAIL";
+import { HUMAN_DIGIT_TURNS } from "./HUMAN_DIGIT_TURNS";
 import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanNail } from "./IHumanNail";
@@ -14,11 +15,7 @@ import { drawHumanTube } from "./drawHumanTube";
 import { layHumanNail } from "./layHumanNail";
 import { sinkHumanLimb } from "./sinkHumanLimb";
 
-/**
- * Points of a sketch and the distance of the sketches, close enough for the fold
- * of the skin round the nail. Then the finest cell of the skin. Millimetres.
- */
-const POINTS: number = 48;
+/** Maximum spacing of the digit sketches, millimetres. */
 const STEP: number = 2.2;
 
 /**
@@ -56,10 +53,9 @@ export function drawHumanDigit(
     const bed: number = BED.depth * U.smoothstepBetween(0, 1, (BANK.crest - off) / (BANK.crest - BED.from));
     return V.add(bare, V.add(sunk, V.scale(nail.out(place, turn), nail.wide * (bank - bed))));
   };
-  const turns: number[] = Array.from({ length: POINTS }, (_, i) => 360 * i / POINTS);
   const step: number = STEP * Math.min(1, detail / HUMAN_DIGIT_DETAIL);
   return {
-    skin: { ...drawHumanTube(tube, turns, step, detail, lay), half: tube.girdle },
+    skin: { ...drawHumanTube(tube, HUMAN_DIGIT_TURNS, step, detail, lay), half: tube.girdle },
     nail: { ...drawHumanNail(nail, tube, detail / 2), half: nail.wide },
   };
 }

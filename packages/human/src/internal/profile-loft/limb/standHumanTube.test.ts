@@ -39,6 +39,29 @@ test("a skin on both ends of its way stands on both, whichever lay deeper", (): 
   }
 });
 
+test("the ground also reaches a toe pad between two five-degree directions", () => {
+  const base = layTube([11, 11], () => 10, -0.5);
+  const visits = new Set<string>();
+  let reads = 0;
+  const toe: IHumanLimbTube = {
+    ...base,
+    at(place, direction) {
+      ++reads;
+      visits.add(`${place}/${direction}`);
+      const [x, y, z] = base.at(place, direction);
+      return [x, y - (place === 1 && direction === 262.5 ? 1.5 : 0), z];
+    },
+  };
+  // The pad must meet the floor in front of the joint, not below it.
+  const stood = standHumanTube(toe, [base.frame(0).origin, base.frame(1).origin], "end");
+  assert.equal(reads, 97 * 48);
+  assert.equal(visits.size, reads);
+  const pad = stood.at(1, 262.5);
+  assert.ok(Math.abs(pad[1]) < 1e-9);
+  assert.ok(lowest(stood, 1) > 0.2);
+  assert.equal(stood.placeOf(pad), 1);
+});
+
 test("a skin that rests on its end turns about the start of its way", (): void => {
   // The start stands 5 mm over the ground, the end 9 over it or 6 under it. The root goes on behind the start.
   for (const end of [19, 4]) {

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -38,6 +38,33 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average man": M_AVERAGE_PARAM
     for (const own of [48, 54, 62]) {
       const drawn: number = girthOf(draw(name, own), place);
       assert.ok(Math.abs(drawn - own) < 0.5, `${drawn} is not ${own}`);
+    }
+  });
+
+  test("the two joints follow the ring girth without changing the bone path", () => {
+    const usual = draw("middle");
+    for (const own of [48, 62]) {
+      const sized = draw("middle", own);
+      // The two joint stations share the same measured hand circumference.
+      for (const [place, share] of [[2, 0.3275], [3, 0.272]] as const) {
+        assert.ok(Math.abs(girthOf(sized, place) - own * share / 0.3285) < 0.5);
+        assert.deepEqual(sized.frame(place).origin, usual.frame(place).origin);
+      }
+      assert.deepEqual(sized.frame(sized.reach.to).origin, usual.frame(usual.reach.to).origin);
+    }
+  });
+
+  test("the thumb calliper spans the joint across the local bone", () => {
+    const thumb = HUMAN_FINGER_FORMS.thumb!;
+    const bones = layHumanDigit(thumb, joints, BACK);
+    for (const share of [0.95, 1.05]) {
+      const thumbBreadth = body.thumbBreadth * share;
+      const tube = prepareHumanLimbTube(thumb.skin, ...bones, { ...body, thumbBreadth });
+      const { side, origin } = tube.frame(2);
+      const across = Array.from({ length: 360 }, (_, turn) => V.dot(V.sub(tube.at(2, turn), origin), side));
+      assert.ok(Math.abs(Math.max(...across) - Math.min(...across) - thumbBreadth) <= 0.1);
+      assert.ok(Math.abs(girthOf(tube, 2) - 0.338 * body.handCircumference) < 0.5);
+      assert.deepEqual(origin, joints.leftThumbDistal);
     }
   });
 

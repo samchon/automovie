@@ -49,9 +49,12 @@ export function gapToHumanSkin(
     if (depth <= 0) {
       high = middle;
       far = depth;
-    } else {
+    }
+    // A zero at the middle can be the exit. Search the part before it
+    // for an interior point, keeping that zero if it only grazes the skin.
+    if (depth >= 0) {
       const least = AutoMovieGeometryMath.bracketedMinimum(
-        (step) => over(step) ?? start, high, 0, ON, ROUNDS,
+        (step) => step === middle ? depth : over(step) ?? start, high, 0, ON, ROUNDS,
       );
       if (least.value <= 0) {
         high = least.at;

@@ -2,11 +2,14 @@ import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
+import { HUMAN_DIGIT_TURNS } from "./HUMAN_DIGIT_TURNS";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 
-/** The lower half of the skin is read at this many places and directions, a few hundredths of a millimetre from its lowest point. */
+/** Intervals along the foot, including both ends. */
 const PLACES: number = 96;
-const TURNS: number = 36;
+/** The sole uses a five-degree grid. Also visit each drawn toe direction between its samples. */
+const SOLE: readonly number[] = Array.from({ length: 36 }, (_, i) => 180 + 5 * i);
+const TOE: readonly number[] = [...SOLE, ...HUMAN_DIGIT_TURNS.filter((angle) => angle >= 180 && !SOLE.includes(angle))];
 /** A point this far under a line lies on it, in millimetres. */
 const ON: number = 1e-9;
 
@@ -31,8 +34,9 @@ export function standHumanTube(
   const from: AutoMovieVector3Tuple = rest === "both" ? V.scale(V.add(start, end), 1 / 2) : start;
   const along = (point: AutoMovieVector3Tuple): number => V.dot(V.sub(point, from), ahead);
   const { from: first, to: last } = tube.reach;
-  const skin: readonly IPoint[] = Array.from({ length: (PLACES + 1) * TURNS }, (_, i) => {
-    const point: AutoMovieVector3Tuple = tube.at(first + (last - first) * Math.floor(i / TURNS) / PLACES, 180 + 180 * (i % TURNS) / TURNS);
+  const turns = rest === "both" ? SOLE : TOE;
+  const skin: readonly IPoint[] = Array.from({ length: (PLACES + 1) * turns.length }, (_, i) => {
+    const point = tube.at(first + (last - first) * Math.floor(i / turns.length) / PLACES, turns[i % turns.length]!);
     return [along(point), point[1]];
   });
   const touching: ILine = touchFromBelow(skin);

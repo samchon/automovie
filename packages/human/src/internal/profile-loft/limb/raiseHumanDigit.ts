@@ -92,6 +92,9 @@ function leadBack(
       least = distance;
     }
   }
+  // A crest ending at its nearest section has no room to fall back to
+  // the digit. Preserve the original skin throughout that interval.
+  if (start >= crest.to) return digit.at;
   const { front }: ReturnType<IHumanLimbTube["frame"]> = digit.frame(start);
   // A back that already stands out of the base, or passes beside it, keeps its own way.
   const rise: number | null = AutoMovieGeometryIllinois.root((way) => base.over(V.add(top, V.scale(front, way)), last), 0, base.girdle, LEVEL, ROUNDS);

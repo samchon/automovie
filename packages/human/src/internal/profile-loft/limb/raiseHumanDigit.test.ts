@@ -35,4 +35,13 @@ test("the digit reads each crest candidate once and keeps the first on a tie", (
     assert.deepEqual(raised.at(28, 90), base.at(28, 90));
     assert.equal(reads, 29);
   }
+  reads = 0;
+  const atEnd = raiseHumanDigit(
+    { ...base, reach: { ...reach, crest: { from: 0, to: 28 } } },
+    { ...base, reach: { ...base.reach, to: 28 } },
+  );
+  assert.equal(reads, 29);
+  for (const place of [27, 27.99, 28])
+    assert.deepEqual(atEnd.at(place, 90), base.at(place, 90));
+  assert.equal(reads, 29);
 });
