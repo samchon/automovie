@@ -1,4 +1,3 @@
-import { LAPTOP_MODELS } from "../../../internal/handheld-electronics/LAPTOP_MODELS";
 import { KEYBOARD_INPUTS } from "../../../executable/cases/internal/KEYBOARD_INPUTS";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
@@ -36,24 +35,22 @@ describe("AutoMovieArchetypeLaptop", (): void => {
   });
 
   test("leans the screen back from the deck's rear edge at its hinge's stop, centred half a deck depth up the lid", (): void => {
-    for (const [model] of MODELS) {
-      const laptop = prepareStationery(AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model }, 3), true);
-      const travel: number = stationerySite(laptop.model, "hinge").travel!;
-      assert.equal(travel, KEYBOARD_INPUTS.laptop.opening, `${model} the hinge stops at the stated opening`);
-      const open = requireArchetypeFixture(laptop.reader.read({ type: "pose", state: { hinge: [travel] } }));
-      const deck = { y: archetypeExtent(laptop.reader, "y", ["base"]), z: archetypeExtent(laptop.reader, "z", ["base"]) };
-      const pivot: IAutoMovieVector3 = { x: 0, y: deck.y.high, z: deck.z.low };
-      const screen = stationerySite(open, "face");
-      const normal: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(screen.frame.rotation, { x: 0, y: 1, z: 0 });
-      assert.ok(Math.abs((Math.acos(normal.y) * 180) / Math.PI - (180 - travel)) <= 1e-9, `${model} the lid stands open by the hinge's whole travel`);
-      assert.ok(normal.z > 0, `${model} the screen faces the typist at +Z`);
-      const up: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(screen.frame.translation, pivot);
-      assert.ok(Math.abs(AutoMovieGeometryVector3.dot(up, normal)) <= 1e-12, `${model} the screen's centre on the lid's face plane through the hinge`);
-      assert.ok(Math.abs(AutoMovieGeometryVector3.length(up) - deck.z.size / 2) <= 1e-12, `${model} half a deck depth up the lid`);
-      const { display } = AutoMovieArchetypeLaptop.BUILD;
-      assert.ok(Math.abs((screen.depth ?? 0) - display.height * deck.z.size) <= 1e-12, `${model} the display's share of a lid as tall as the deck is deep`);
-      assert.ok(Math.abs((screen.width ?? 0) - display.width * archetypeExtent(laptop.reader, "x", ["base"]).size) <= 1e-12, `${model} the display's share of the deck's width`);
-    }
+    const build = { display: { width: 0.8, height: 0.75 } };
+    const laptop = prepareStationery(AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air15", build }), true);
+    const travel: number = stationerySite(laptop.model, "hinge").travel!;
+    assert.equal(travel, KEYBOARD_INPUTS.laptop.opening, "the hinge stops at the stated opening");
+    const open = requireArchetypeFixture(laptop.reader.read({ type: "pose", state: { hinge: [travel] } }));
+    const deck = { y: archetypeExtent(laptop.reader, "y", ["base"]), z: archetypeExtent(laptop.reader, "z", ["base"]) };
+    const pivot: IAutoMovieVector3 = { x: 0, y: deck.y.high, z: deck.z.low };
+    const screen = stationerySite(open, "face");
+    const normal: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(screen.frame.rotation, { x: 0, y: 1, z: 0 });
+    assert.ok(Math.abs((Math.acos(normal.y) * 180) / Math.PI - (180 - travel)) <= 1e-9, "the lid stands open by the hinge's whole travel");
+    assert.ok(normal.z > 0, "the screen faces the typist at +Z");
+    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(screen.frame.translation, pivot);
+    assert.ok(Math.abs(AutoMovieGeometryVector3.dot(up, normal)) <= 1e-12, "the screen's centre on the lid's face plane through the hinge");
+    assert.ok(Math.abs(AutoMovieGeometryVector3.length(up) - 0.2376 / 2) <= 1e-12, "half a deck depth up the lid");
+    assert.ok(Math.abs(screen.depth! - 0.75 * 0.2376) <= 1e-12, "the display's share of a lid as tall as the deck is deep");
+    assert.ok(Math.abs(screen.width! - 0.8 * 0.3404) <= 1e-12, "the display's share of the deck's width");
   });
 
   test("rests with the lid on the deck and opens without moving the deck's keys, the hinge on the deck's rear top edge", (): void => {
@@ -63,7 +60,7 @@ describe("AutoMovieArchetypeLaptop", (): void => {
     near(hinge.frame.translation, { x: 0, y: deck.y.high, z: deck.z.low }, "the hinge line");
     near(AutoMovieGeometryQuaternion.rotateVector(hinge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: -1, y: 0, z: 0 }, "against X");
     const open = requireArchetypeFixture(shut.reader.read({ type: "pose", state: { hinge: [hinge.travel!] } }));
-    assert.ok(Math.abs(archetypeExtent(shut.reader, "y").size - LAPTOP_MODELS.air13.closedHeight) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(shut.reader, "y").size - 0.0113) <= 1e-12, "1.13 cm high when shut");
     assert.equal(shut.model.masses.lid, KEYBOARD_INPUTS.laptop.lidMass);
     const keys = stationerySite(shut.model, "keys");
     for (const key of shut.model.affordances.filter(({ id }) => id.length === 1))

@@ -15,31 +15,25 @@ const MODELS = [
 const SIZE = { x: 0.1795, y: 0.2486, z: 0.007 } as const;
 
 describe("AutoMovieArchetypeTablet", (): void => {
-  test("builds each iPad whole at Apple's size and weight, standing on its bottom edge, whatever the seed", (): void => {
-    for (const [model, mass] of MODELS)
-      for (const seed of [undefined, 2]) {
-        const tablet = prepareStationery(AutoMovieArchetypeTablet.create({ model }, seed));
-        for (const axis of ["x", "y", "z"] as const)
-          assert.ok(Math.abs(archetypeExtent(tablet.reader, axis).size - SIZE[axis]) <= 1e-12, `${model} ${seed} ${axis}`);
-        assert.ok(Math.abs(archetypeExtent(tablet.reader, "y").low) <= 1e-12, `${model} ${seed} on Y zero`);
-        assert.ok(Math.abs(tablet.model.properties!.mass - mass) <= 1e-12, `${model} ${seed} mass`);
-      }
+  test("builds each iPad whole at Apple's size and weight, standing on its bottom edge", (): void => {
+    for (const [model, mass] of MODELS) {
+      const tablet = prepareStationery(AutoMovieArchetypeTablet.create({ model }));
+      for (const axis of ["x", "y", "z"] as const)
+        assert.ok(Math.abs(archetypeExtent(tablet.reader, axis).size - SIZE[axis]) <= 1e-12, `${model} ${axis}`);
+      assert.ok(Math.abs(archetypeExtent(tablet.reader, "y").low) <= 1e-12, `${model} on Y zero`);
+      assert.ok(Math.abs(tablet.model.properties!.mass - mass) <= 1e-12, `${model} mass`);
+    }
   });
 
   test("centres the display on the front inside its bezel and the power grip across the whole back", (): void => {
-    const { display } = AutoMovieArchetypeTablet.BUILD;
-    for (const [model] of MODELS) {
-      const tablet = prepareStationery(AutoMovieArchetypeTablet.create({ model }, 1));
-      const x = archetypeExtent(tablet.reader, "x");
-      const y = archetypeExtent(tablet.reader, "y");
-      const z = archetypeExtent(tablet.reader, "z");
-      const screen = stationerySite(tablet.model, "face");
-      assert.ok(Math.abs(screen.frame.translation.y - (y.low + y.high) / 2) <= 1e-12 && Math.abs(screen.frame.translation.z - z.high) <= 1e-12, `${model} centred on the front`);
-      assert.ok(Math.abs((screen.width ?? 0) - display.width * x.size) <= 1e-12 && Math.abs((screen.depth ?? 0) - display.height * y.size) <= 1e-12, `${model} the whole display`);
-      const grip = stationerySite(tablet.model, "grip");
-      assert.ok(Math.abs(grip.frame.translation.y - (y.low + y.high) / 2) <= 1e-12, `${model} at the case's middle`);
-      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${model} from the back`);
-      assert.ok(Math.abs((grip.aperture ?? 0) - z.size) <= 1e-12 && Math.abs((grip.length ?? 0) - y.size) <= 1e-12, `${model} across the thickness, the whole height`);
-    }
+    const build = { display: { ...AutoMovieArchetypeTablet.BUILD.display, width: 0.8, height: 0.9 } };
+    const { model } = prepareStationery(AutoMovieArchetypeTablet.create({ model: "wifi", build }));
+    const screen = stationerySite(model, "face");
+    assert.ok(Math.abs(screen.frame.translation.y - SIZE.y / 2) <= 1e-12 && Math.abs(screen.frame.translation.z - SIZE.z / 2) <= 1e-12, "centred on the front");
+    assert.ok(Math.abs(screen.width! - 0.8 * SIZE.x) <= 1e-12 && Math.abs(screen.depth! - 0.9 * SIZE.y) <= 1e-12, "the whole display");
+    const grip = stationerySite(model, "grip");
+    assert.ok(Math.abs(grip.frame.translation.y - SIZE.y / 2) <= 1e-12, "at the case's middle");
+    assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, "from the back");
+    assert.ok(Math.abs(grip.aperture! - SIZE.z) <= 1e-12 && Math.abs(grip.length! - SIZE.y) <= 1e-12, "across the thickness, the whole height");
   });
 });

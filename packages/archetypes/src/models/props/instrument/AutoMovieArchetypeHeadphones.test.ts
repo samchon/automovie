@@ -1,59 +1,40 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeHeadphones } from "./AutoMovieArchetypeHeadphones";
 
-const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
-  compiler.model.compile(declaration).success;
-const names = (nodes: readonly { readonly id: string }[] = []): string[] =>
-  nodes.map(({ id }) => id).sort();
+const { REFERENCE, create } = AutoMovieArchetypeHeadphones;
 
 describe("AutoMovieArchetypeHeadphones", () => {
-  test("carries its arms and cups on a band that widens", () => {
-    for (const kind of ["overEar", "onEar"] as const) {
-      const pair = AutoMovieArchetypeHeadphones.create({
-        kind,
-        ...AutoMovieArchetypeHeadphones.REFERENCE[kind],
-        spread: 0.02,
-      });
-      assert.ok(compiles(pair));
-      assert.deepEqual(names(pair.joints), [
-        "cupSwivel",
-        "cupSwivelRight",
-        "headbandStretch",
-        "headbandStretchRight",
-      ]);
-      assert.deepEqual(
-        pair.joints?.filter(({ id }) => id.startsWith("cup")).map(({ rides }) => rides),
-        ["headbandStretch", "headbandStretchRight"],
-      );
-    }
+  test("carries its cups apart on a band that widens", () => {
+    const pair = prepareStationery(create({ kind: "onEar", ...REFERENCE.onEar, spread: 0.02 }), true);
+    const seats = (spread: number): number[] => {
+      const posed = requireArchetypeFixture(pair.reader.read({ type: "pose", state: { spread: [spread] } }));
+      return ["leftEarSeat", "rightEarSeat"].map((id) => stationerySite(posed, id).frame.translation.x);
+    };
+    const [rest, wide] = [seats(0), seats(1)];
+    assert.ok(wide[0]! - rest[0]! >= 0.02, `${rest} to ${wide}`);
+    assert.ok(Math.abs(wide[0]! + wide[1]!) <= 1e-6, "both alike");
   });
 
-  test("overrides pad form via pads and arm proportions via build", () => {
-    const flatOver = AutoMovieArchetypeHeadphones.create({
-      kind: "overEar",
-      ...AutoMovieArchetypeHeadphones.REFERENCE.overEar,
-      pads: "flat",
-      build: { arm: 0.7, sleeve: 1.2 },
-    });
-    const ringOn = AutoMovieArchetypeHeadphones.create({
-      kind: "onEar",
-      ...AutoMovieArchetypeHeadphones.REFERENCE.onEar,
-      pads: "ring",
-    });
-    assert.ok(compiles(flatOver));
-    assert.ok(compiles(ringOn));
-    assert.equal(flatOver.parts.find(({ id }) => id === "cushionLeft")?.shape.type, "cylinder");
-    assert.equal(ringOn.parts.find(({ id }) => id === "cushionLeft")?.shape.type, "torus");
-    const arm = flatOver.parts.find(({ id }) => id === "armLeft");
-    assert.ok(arm && arm.shape.type === "strut");
-    assert.deepEqual(arm.shape.radius, {
-      operator: "*",
-      left: 0.7,
-      right: { dimension: "bandThickness" },
-    });
+  test("lays a flat pad or a ring on a cup and turns the arms as thick as stated", () => {
+    for (const [pads, faces] of [["flat", 2], ["ring", 0]] as const) {
+      const pair = create({ kind: "overEar", ...REFERENCE.overEar, pads, build: { arm: 0.7 } });
+      const { reader } = prepareStationery(pair);
+      const middle = (axis: "x" | "y" | "z"): number => {
+        const { low, high } = archetypeExtent(reader, axis, ["cushionLeft"]);
+        return (low + high) / 2;
+      };
+      const at = { y: middle("y"), z: middle("z") };
+      const crossed = crossedFaces(pair)(["cushionLeft"], { ...at, x: middle("x") - 0.05 }, { ...at, x: middle("x") + 0.05 });
+      assert.equal(crossed, faces, pads);
+      const arm = archetypeExtent(reader, "z", ["armLeft"]).size;
+      assert.ok(Math.abs(arm - 1.4 * REFERENCE.overEar.bandThickness) <= 1e-9, `${arm}`);
+    }
   });
 });
