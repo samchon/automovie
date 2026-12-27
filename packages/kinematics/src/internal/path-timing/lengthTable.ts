@@ -31,21 +31,21 @@ export function lengthTable(
       Math.max(from, knots[piece]),
       Math.min(to, knots[piece + 1]),
     ];
-    const near: number = ROOT_CLOSENESS *
-      wayLength(track, piece, whole[0], whole[1]);
-    const open: (readonly [begin: number, end: number, depth: number])[] = [
-      [...whole, 0],
+    const length: number = wayLength(track, piece, whole[0], whole[1]);
+    const near: number = ROOT_CLOSENESS * length;
+    const open: (readonly [begin: number, end: number, depth: number, total: number])[] = [
+      [...whole, 0, length],
     ];
     for (let next = open.pop(); next !== undefined; next = open.pop()) {
-      const [begin, end, depth]: readonly [number, number, number] = next;
+      const [begin, end, depth, total] = next;
       const middle: number = (begin + end) / 2;
       const first: number = wayLength(track, piece, begin, middle);
       const second: number = wayLength(track, piece, middle, end);
       if (
         depth < HALVINGS &&
-        Math.abs(first + second - wayLength(track, piece, begin, end)) > near
+        Math.abs(first + second - total) > near
       ) {
-        open.push([middle, end, depth + 1], [begin, middle, depth + 1]);
+        open.push([middle, end, depth + 1, second], [begin, middle, depth + 1, first]);
         continue;
       }
       const sum: number = lengths[lengths.length - 1];

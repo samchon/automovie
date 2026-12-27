@@ -21,7 +21,8 @@ export function placeAtLength(
       (length -
       lengths[part]);
   const [low, high]: readonly number[] = [places[part], places[part + 1]];
-  if (missing(low) >= 0) return [low, pieces[part]];
+  // An integral from the beginning of a part to itself is zero.
+  if (length <= lengths[part]) return [low, pieces[part]];
   if (missing(high) <= 0) return [high, pieces[part]];
   const near: number = AutoMovieGeometryMath.bracketedRoot(
     missing,

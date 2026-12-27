@@ -59,9 +59,12 @@ export function lengthPieces(
   const times: number[] = [0];
   const coefficients: number[] = [];
   const cubic: Float64Array = new Float64Array(4);
+  // A shared end has one inverse, even when the next cubic gives it another rate.
+  let previous: { readonly length: number; readonly at: ReturnType<typeof placeAtLength> } | undefined;
   for (const [cell, wanted] of cubics.entries()) {
     const begin: number = law.times[cell];
-    const open: [number, number, number][] = knotSeconds(table, wanted, law.times[cell + 1] - begin)
+    type End = readonly [place: number, rate: number];
+    const open: [number, number, number, End?, End?][] = knotSeconds(table, wanted, law.times[cell + 1] - begin)
       .map((
         second: number,
         at: number,
@@ -70,20 +73,8 @@ export function lengthPieces(
       .slice(0, -1)
       .reverse();
     for (let next = open.pop(); next !== undefined; next = open.pop()) {
-      const [from, to, depth]: [number, number, number] = next;
-      const ends = [from, to].map(
-        (second: number): readonly [number, number] => {
-          const [place, piece] = placeAtLength(
-            track,
-            table,
-            cubicValue(wanted, 0, second),
-          );
-          return [
-            place,
-            cubicRate(wanted, 0, second) / slopeAt(track, piece, place)[0],
-          ];
-        },
-      );
+      const [from, to, depth, low, high] = next;
+      const ends: readonly [End, End] = [low ?? at(from), high ?? at(to)];
       const part: number = trackPiece(
         track.knots,
         (ends[0][0] + ends[1][0]) / 2,
@@ -131,7 +122,16 @@ export function lengthPieces(
           fix: "Lay the way over its own length, or let it rest at that place.",
         });
       const middle: number = (from + to) / 2;
-      open.push([middle, to, depth + 1], [from, middle, depth + 1]);
+      const split: End = at(middle);
+      open.push([middle, to, depth + 1, split, ends[1]], [from, middle, depth + 1, ends[0], split]);
+    }
+
+    function at(second: number): End {
+      const length: number = cubicValue(wanted, 0, second);
+      if (previous === undefined || !Object.is(length, previous.length))
+        previous = { length, at: placeAtLength(track, table, length) };
+      const [place, piece] = previous.at;
+      return [place, cubicRate(wanted, 0, second) / slopeAt(track, piece, place)[0]];
     }
   }
   return { success: true, value: { times, coefficients } };
