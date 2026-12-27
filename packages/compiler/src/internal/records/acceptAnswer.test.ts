@@ -874,7 +874,6 @@ test("partial immutable answer reads an accessor before the edited field exactly
 test("partial immutable answer rolls back a failed replacement of an evicted child", () => {
   const db = createDatabase();
   const { store } = db;
-  let candidate: object | undefined;
   let calls = 0;
   let displays = 0;
   const child = db.register<string, { readonly points: readonly number[] }, never>({
@@ -883,9 +882,7 @@ test("partial immutable answer rolls back a failed replacement of an evicted chi
       ++calls;
       const size = Number(context.member("sequence", "size")!.field("name")!.value);
       const points = new Array<number>(size).fill(8);
-      const value = { points };
-      candidate = value;
-      return { success: true, value };
+      return { success: true, value: { points } };
     },
   });
   const length = query(db, "length", (context) => {
@@ -907,9 +904,10 @@ test("partial immutable answer rolls back a failed replacement of an evicted chi
   assert.ok(db.submit("", [sequence("size", "01024")]).success);
   const prior = { bytes: store.bytes, kept: store.kept.size, owners: store.charges.size };
   // The encoder looks up the new root only after it has been kept.
+  const roots = new Set(store.kept.keys());
   const get = store.kept.get;
   store.kept.get = function (item) {
-    if (item === candidate && this.has(item)) throw new Error("interrupted encoding");
+    if (!roots.has(item) && this.has(item)) throw new Error("interrupted encoding");
     return get.call(this, item);
   };
   try {
@@ -1292,4 +1290,53 @@ test("partial immutable answer describes no slot of the list that the store froz
     assert.ok(described <= size + 2, `${described} descriptors of ${size} slots`);
     db.close();
   }
+});
+
+test("partial answer copies a mutable part once and describes a frozen part once, whoever takes it over", () => {
+  for (const size of [64, 128])
+    for (const frozen of [false, true]) {
+      type Part = { readonly points: readonly number[]; readonly label: string };
+      const db = createDatabase();
+      const seen = { described: 0, listed: 0, read: 0, labels: 0 };
+      const watch = <ItemT extends object>(item: ItemT): ItemT => new Proxy(item, {
+        get(target, name, receiver) {
+          if (typeof name === "string" && /^\d+$/u.test(name)) ++seen.read;
+          return Reflect.get(target, name, receiver);
+        },
+        getOwnPropertyDescriptor(target, name) {
+          ++seen.described;
+          return Reflect.getOwnPropertyDescriptor(target, name);
+        },
+        ownKeys(target) {
+          ++seen.listed;
+          return Reflect.ownKeys(target);
+        },
+      });
+      const source: number[] = Array.from({ length: size }, (_, i) => i);
+      if (frozen) Object.freeze(source);
+      const points: readonly number[] = watch(source);
+      const part = {
+        points, get label(): string { return `${++seen.labels}`; },
+      };
+      const child = query(db, "part", (): Part => part);
+      const parent = query(db, "whole", (context, id): { readonly id: string; readonly points: readonly number[] } =>
+        ({ id, points: child(context, "").points }));
+      // Whoever reads from outside gets a copy of what is not frozen, so only a query sees the kept object.
+      const shared = query(db, "shared", (context): boolean =>
+        ["a", "b"].every((id) => parent(context, id).points === child(context, "").points));
+      const held: Part = read(db, (context) => child(context, ""));
+      assert.deepEqual(held.points, Array.from({ length: size }, (_, i) => i));
+      assert.deepEqual([held.label, held.label, seen.labels], ["1", "1", 1]);
+      // Only a frozen list is worth a look at every slot, because it then needs no copy.
+      if (frozen) assert.ok(seen.described >= size && seen.listed > 0);
+      else {
+        assert.deepEqual([seen.described, seen.listed, seen.read], [0, 0, size]);
+        source[0] = 100;
+        assert.equal(read(db, (context) => child(context, "")).points[0], 0);
+      }
+      seen.described = seen.listed = 0;
+      assert.ok(read(db, (context) => shared(context, "")));
+      assert.deepEqual([seen.described, seen.listed], [0, 0]);
+      db.close();
+    }
 });

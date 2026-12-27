@@ -22,6 +22,13 @@ export interface IStore {
   /** Objects that belong to a running request and may stand in no answer. */
   readonly handles: WeakSet<object>;
 
+  /**
+   * Lists, records and maps that hold own enumerable data alone all the way down, because the
+   * store made the copy or described every slot of it once. A later snapshot measures them again
+   * but keeps their identity and describes nothing. A small part is left out, as in `SMALL_PART`.
+   */
+  readonly verifiedPlain: WeakSet<object>;
+
   /** The records by their address. */
   readonly records: Map<string, IRecord>;
 

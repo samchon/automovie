@@ -49,6 +49,8 @@ export function measureValue(
   /** How many parts were met whose bytes do not count for the part that names them. */
   let elsewhere: number = 0;
   let depth: number = 0;
+  /** Whether the walk is inside a part that holds own data alone all the way down. */
+  let verified: boolean = false;
 
   function visit(item: unknown): unknown {
     bytes += 8;
@@ -109,14 +111,20 @@ export function measureValue(
     }
     const before: number = bytes;
     const outside: number = elsewhere;
+    const within: boolean = verified;
+    verified ||= snapshot && store.verifiedPlain.has(item);
     const own: unknown = Array.isArray(item)
       ? visitList(item)
       : item instanceof Map
         ? visitMap(item)
         : visitRecord(item);
+    verified = within;
     if (deep) active.delete(item);
     --depth;
     const size: number = bytes - before;
+    // A small part that another answer takes over costs less to copy again than to remember.
+    if (snapshot && !verified && (size > SMALL_PART || elsewhere !== outside))
+      store.verifiedPlain.add(own as object);
     // A corner that two faces hold stays one in a copy, however small it is.
     if (size > SMALL_PART || own !== item) walked.set(item, own);
     if (size > LONG_LIST && Array.isArray(own) && elsewhere === outside) {
@@ -147,23 +155,27 @@ export function measureValue(
   }
 
   function visitList(item: readonly unknown[]): readonly unknown[] {
-    const ordinary = Object.getPrototypeOf(item) === Array.prototype;
-    let own: unknown[] | undefined = (detach && !Object.isFrozen(item)) || (snapshot && !ordinary)
+    const ordinary: boolean = verified || Object.getPrototypeOf(item) === Array.prototype;
+    let own: unknown[] | undefined = copies(item) || (snapshot && !ordinary)
       ? new Array(item.length)
       : undefined;
-    let present = 0;
+    const checkDescriptors: boolean = snapshot && own === undefined && !verified;
+    let present: number = 0;
     for (let i: number = 0; i < item.length; ++i) {
       // Freezing a getter does not freeze its result. Take that slot
       // once and keep no reference to the caller's accessor.
-      if (snapshot && own === undefined) {
+      if (checkDescriptors && own === undefined) {
         const slot = Object.getOwnPropertyDescriptor(item, i);
         if (!slot) continue;
         ++present;
         if (!slot.enumerable || !("value" in slot)) own = copyPrefix(item, i);
-      } else if (snapshot && (!ordinary || i in Array.prototype) && !Object.hasOwn(item, i)) continue;
+      } else if (snapshot && (!ordinary || i in Array.prototype) && !Object.hasOwn(item, i)) {
+        continue;
+      }
       const part: unknown = item[i];
       if (part === undefined && !Object.hasOwn(item, i)) continue;
-      const next: unknown = visit(part);
+      const next: unknown =
+        typeof part === "number" ? count(part) : visit(part);
       if (own !== undefined) {
         own[i] = next;
         continue;
@@ -173,9 +185,18 @@ export function measureValue(
       own[i] = next;
     }
     // Only the length and the slots we measured can travel with the list.
-    if (snapshot && own === undefined && Reflect.ownKeys(item).length !== present + 1)
-      return copyPrefix(item, item.length);
+    if (checkDescriptors && own === undefined && Reflect.ownKeys(item).length !== present + 1)
+      own = copyPrefix(item, item.length);
     return own ?? item;
+  }
+
+  /**
+   * Whether a list or record is copied before its parts are read. One read of each part tells
+   * no accessor from data, so a snapshot copies what somebody could still have made one in.
+   * What the store made or verified keeps its identity, and answers that share it stay one.
+   */
+  function copies(item: object): boolean {
+    return (detach || (snapshot && !verified)) && !Object.isFrozen(item);
   }
 
   // The prefix has only data slots. Neither an inherited slot nor a caller's
@@ -210,16 +231,20 @@ export function measureValue(
     const prototype: unknown = Object.getPrototypeOf(item);
     if (prototype !== null && prototype !== Object.prototype)
       throw new TypeError("Expected plain compiler data");
-    let own: Record<string, unknown> | undefined = detach && !Object.isFrozen(item)
+    let own: Record<string, unknown> | undefined = copies(item)
       ? prototype === null ? Object.create(null) : {}
       : undefined;
+    const checkDescriptors: boolean = snapshot && own === undefined && !verified;
     // Names alone, because a pair for each field of each corner of a mesh costs more than its visit.
     const names = Object.keys(item);
-    if (snapshot && own === undefined && Reflect.ownKeys(item).length !== names.length)
+    if (checkDescriptors && Reflect.ownKeys(item).length !== names.length)
       own = prototype === null ? Object.create(null) : {};
     for (let index: number = 0; index < names.length; ++index) {
       const name = names[index]!;
-      const descriptor = snapshot && own === undefined ? Object.getOwnPropertyDescriptor(item, name) : undefined;
+      const descriptor =
+        checkDescriptors && own === undefined
+          ? Object.getOwnPropertyDescriptor(item, name)
+          : undefined;
       const part: unknown = (item as Readonly<Record<string, unknown>>)[name];
       const next: unknown = typeof part === "number"
         ? count(part)
