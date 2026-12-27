@@ -11,14 +11,24 @@ import type { IMassWorld } from "./IMassWorld";
 /** Seconds, as a part of an eased time, over which the change of a rate is read. */
 const BESIDE: number = AutoMovieGeometryMath.pow(2, -12);
 
-/** Pieces of an eased time. Its cubics give the edge five sixths of the acceleration that it lacks. */
-const PIECES: number = 4;
+/**
+ * Way, rate and acceleration that a unit of acceleration at the edge adds at the begin of each fifth of a unit of time behind it, and at its end.
+ *
+ * The acceleration goes straight between them, so cubics write it as it is and it jumps nowhere. Way and rate are nothing
+ * at both ends. Of all such ways with these pieces this one adds the least behind the edge, a third in either direction.
+ */
+const ADDED: readonly (readonly [way: number, rate: number, change: number])[] = [
+  [0, 0, 1], [1 / 90, 1 / 15, -1 / 3], [4 / 225, 0, -1 / 3], [11 / 900, -1 / 20, -1 / 6], [1 / 450, -1 / 30, 1 / 3], [0, 0, 0],
+];
+
+/** Pieces of an eased time. */
+const PIECES: number = ADDED.length - 1;
 
 /** Part of the speed of a landing below which the mass counts as at rest. */
 const STILL: number = 1e-6;
 
-/** Greatest value of `u³ (1 - u)²` between 0 and 1, at 3/5. */
-const DEEPEST: number = 108 / 3125;
+/** The greatest way among them, where its rate is nothing. */
+const FARTHEST: number = 4 / 225;
 
 /**
  * Let the load on the contacts set in from nothing at a landing and run out to nothing at a leave.
@@ -39,7 +49,7 @@ const DEEPEST: number = 108 / 3125;
  * @param leads What contacts without a joint to the root settle, by stretch.
  * @param leans Whether the level way over a stretch follows its load, by stretch.
  *
- * @reference A. W. Winkler, C. D. Bellicoso, M. Hutter, J. Buchli, "Gait and Trajectory Optimization for Legged Systems Through Phase-Based End-Effector Parameterization", IEEE Robotics and Automation Letters 3(3), 2018, https://doi.org/10.1109/LRA.2018.2798285: the force of a foot is a smooth curve over its stance and is zero at both ends of it. Departure: nothing is optimized, one quintic at each end corrects a way that is known.
+ * @reference A. W. Winkler, C. D. Bellicoso, M. Hutter, J. Buchli, "Gait and Trajectory Optimization for Legged Systems Through Phase-Based End-Effector Parameterization", IEEE Robotics and Automation Letters 3(3), 2018, https://doi.org/10.1109/LRA.2018.2798285: the force of a foot is a smooth curve over its stance and is zero at both ends of it. Departure: nothing is optimized, one force of straight pieces at each end corrects a way that is known.
  */
 export function easeLoads(
   { stretches, wants, base }: Pick<IMassCourse, "stretches" | "wants" | "base">,
@@ -103,7 +113,7 @@ export function easeLoads(
     );
     const lack: Vector = leans[index] ? { x: 0, y, z: 0 } : { x, y, z };
     // A load that is less than nothing at the edge is no push, and nobody sees what stays within the tolerance.
-    return lack.y >= 0 || (V.length(lack) * length * length * DEEPEST) / 2 <= tolerance
+    return lack.y >= 0 || V.length(lack) * length * length * FARTHEST <= tolerance
       ? []
       : [{ edge, sign, length, lack }];
   }
@@ -140,22 +150,15 @@ export function easeLoads(
 }
 
 /**
- * Way and rate that a unit of acceleration at the edge adds at a part of a unit of time behind it.
+ * Way and rate that a unit of acceleration at the edge adds at a part of a unit of time behind it, below 1.
  *
- * They lie on the cubics between the pieces of `v² (1 - v)³ / 2`, which are those that are written. So whoever reads
- * the force that lifts the mass reads the one that is played.
+ * They lie on the cubics that are written, so whoever reads the force that lifts the mass reads the one that is played.
  */
 function addedAt(v: number): readonly [way: number, rate: number] {
-  const whole = (at: number): readonly [number, number] => {
-    const left: number = 1 - at;
-    return [(at * at * left * left * left) / 2, (at * left * left * (2 - 5 * at)) / 2];
-  };
-  const begin: number = Math.min(PIECES - 1, Math.floor(v * PIECES)) / PIECES;
-  const [[from, leaves], [to, comes]] = [whole(begin), whole(begin + 1 / PIECES)];
-  const s: number = (v - begin) * PIECES;
-  const [way, a, b]: readonly [number, number, number] = [to - from, leaves / PIECES, comes / PIECES];
-  const [second, third]: readonly [number, number] = [3 * way - 2 * a - b, a + b - 2 * way];
-  return [from + s * (a + s * (second + s * third)), PIECES * (a + s * (2 * second + 3 * s * third))];
+  const piece: number = Math.min(PIECES - 1, Math.floor(v * PIECES));
+  const [[way, rate, change], [, , next]] = [ADDED[piece]!, ADDED[piece + 1]!];
+  const [t, bend]: readonly [number, number] = [v - piece / PIECES, (next - change) * PIECES];
+  return [way + t * (rate + t * (change / 2 + (t * bend) / 6)), rate + t * (change + (t * bend) / 2)];
 }
 
 /** What is added beside one edge of a flight. */

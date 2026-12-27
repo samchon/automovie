@@ -294,6 +294,15 @@ describe("Movement of a common mass", (): void => {
         const most: number = Math.max(...loads);
         const least: number = evaluateStagedCurve(record.load!.force, edge)[1]!;
         assert.ok(Math.abs(least) <= most / 4, `load ${least} at ${edge} s of ${most} for size ${size}`);
+        // A jump would press beyond what it leads to, and the joints would have to follow it at once. At the crouch the wish itself changes the push.
+        for (const second of record.load!.force.times.slice(1, -1).filter((one) => one > down + time(1e-6))) {
+          const [before, after] = (["left", "right"] as const).map((side): number => {
+            const force = new Float64Array(3);
+            AutoMovieGeometryCubicPieceOperations.readStagedCurve(record.load!.force, second, side, force, null);
+            return force[1]!;
+          });
+          near(after, before!, 1e-9 * most, `load at the knot at ${second} s for size ${size}`);
+        }
       }
     }
   });
