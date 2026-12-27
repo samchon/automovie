@@ -882,7 +882,15 @@ test("the static mass fits only the part of the footprint that bears it", () => 
     const read = report.play({ times: [], rig: { ahead }, statements: both(2, 6) });
     const falls = read.checked.violations.filter(({ of }) => of.type === "limit" && of.field === "support");
     report.check(falls.some(({ interval }) => interval.start === 2), "a start beside the support went unreported " + ahead);
-    report.check(falls.every(({ interval }) => interval.end < 3), "still falling at 3 " + ahead);
+    const h = 1e-5;
+    for (const second of [2.25, 2.5, 2.75, 3, 4, 5]) {
+      if (falls.some(({ interval: { start, end } }) => start <= second && second <= end)) continue;
+      // Over a sole alone a mass comes to rest only where its capture point lies inside, and at the end it rests.
+      const mass = centre(read.at(second));
+      const speed = (centre(read.at(second + h)).z - centre(read.at(second - h)).z) / (2 * h);
+      const capture = mass.z + speed * Math.sqrt(mass.y / gravity);
+      report.check(-0.125 - allowed <= capture && capture <= 0.2 + allowed, `an untold fall at ${second} with the mass at ${ahead}, capture ${capture}`);
+    }
     for (const second of [3, 4, 5, 6]) {
       const sample = read.at(second, "left");
       const { y, z } = sample("pelvis").at.position;
@@ -894,6 +902,10 @@ test("the static mass fits only the part of the footprint that bears it", () => 
     const rests = centre(read.at(6, "left")).z;
     report.check(-0.125 <= rests && rests <= 0.2, `mass ${rests} beside its support at the end`);
   }
+  // Nobody can tell whether a body without a stated mass keeps its balance, and that is told.
+  const { checked: { untested } } = playSupport({ times: [], rig: { unweighed: true }, statements: both(2, 6) });
+  report.check(untested.some(({ of, missing }) => of.type === "limit" && of.field === "support" && missing.length > 0),
+    "missing masses went unreported");
   report.done();
 });
 
