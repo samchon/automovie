@@ -15,11 +15,13 @@ import { takePart } from "../../fault/takePart";
 import { readAccessorFloat32 } from "../../gltf/accessor/readAccessorFloat32";
 import { decodeGltfMaterials } from "../../gltf/material/decodeGltfMaterials";
 import { resolveGltfPrimitiveMaterial } from "../../gltf/material/resolveGltfPrimitiveMaterial";
+import { isGltfDracoOnly } from "../../gltf/mesh/isGltfDracoOnly";
 import { readGltfMorphTargets } from "../../gltf/mesh/readGltfMorphTargets";
 import { readGltfMorphWeights } from "../../gltf/mesh/readGltfMorphWeights";
 import { readGltfTargetNames } from "../../gltf/mesh/readGltfTargetNames";
 import { readGltfTriangleIndices } from "../../gltf/mesh/readGltfTriangleIndices";
 import { readGltfVertexColors } from "../../gltf/mesh/readGltfVertexColors";
+import { reportGltfRequirements } from "../../gltf/reportGltfRequirements";
 import { selectGltfSceneRoots } from "../../gltf/scene/selectGltfSceneRoots";
 import { splitNodeMatrix } from "../../gltf/scene/splitNodeMatrix";
 import type { IExportAppearance } from "../admission/IExportAppearance";
@@ -72,7 +74,11 @@ export function decodeExternalAppearance(
     images: imageBytes,
   }: IExternalAsset = asset;
   const findings: IAutoMovieGltfInspection.IFinding[] = [...asset.findings];
-  const { materials, bakedUvTransforms } = decodeGltfMaterials(structure);
+  reportGltfRequirements(structure, findings);
+  const { materials, bakedUvTransforms } = decodeGltfMaterials(
+    structure,
+    findings,
+  );
 
   // Compute model-space world matrices for all reachable nodes.
   const childrenByIndex: number[][] = nodes.map((): number[] => []);
@@ -183,6 +189,14 @@ export function decodeExternalAppearance(
           ? (record.attributes as Record<string, unknown>)
           : undefined;
       if (!attributes || typeof attributes.POSITION !== "number") continue;
+      if (isGltfDracoOnly(structure, record)) {
+        findings.push({
+          path: `meshes[${meshIndex}].primitives[${primitiveIndex}].extensions.KHR_draco_mesh_compression`,
+          reason:
+            "Only the Draco stream holds the mesh, and it is not read. The primitive was left out.",
+        });
+        continue;
+      }
 
       const posAccessor: number = attributes.POSITION;
       const posDecoded: Float32Array | null = takePart(
@@ -340,6 +354,11 @@ export function decodeExternalAppearance(
         materials.has(`__ext_mat_${record.material}`)
           ? `__ext_mat_${record.material}`
           : null;
+      if (record.material !== undefined && materialId === null)
+        findings.push({
+          path: `meshes[${meshIndex}].primitives[${primitiveIndex}].material`,
+          reason: `The file has no material ${JSON.stringify(record.material)}. The primitive gets the default surface.`,
+        });
       const partIndex: number = partCounter++;
       const partId: string =
         rawMesh.primitives.length === 1

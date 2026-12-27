@@ -325,6 +325,17 @@ describe("capture portable delivery", (): void => {
     tell(sceneRequest, input, "identity [\"scene\",\"stage\"]");
   });
 
+  test("tells two parts of one ID and a part whose material the model lacks", (): void => {
+    const input: IGeneration = generation();
+    const [first, second]: IAutoMovieModel["parts"] = input.models[0]!.parts;
+    second!.material = "none";
+    input.models[0]!.parts.push({ ...first!, material: null });
+    const told: readonly IAutoMovieExportError[] = tell(
+      sceneRequest, input, 'identity ["model","__proto__"].parts', 'binding ["model","__proto__"].materials',
+    );
+    assert.deepEqual(told.map(({ value }: IAutoMovieExportError): unknown => value), ["a/b", "none"]);
+  });
+
   test("releases exactly once and produces stable findings for reordered asset registries", (): void => {
     let releases: number = 0;
     const input: IGeneration = { ...generation(), release(): void { ++releases; } };

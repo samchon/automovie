@@ -1402,6 +1402,142 @@ describe("decodeExternalAppearance", (): void => {
     assert.equal(opaqueErrors.length, 0);
   });
 
+  /** A triangle with two values of each vertex, whose document takes `change`. */
+  function panel(change: Record<string, unknown>): {
+    readonly decoded: ReturnType<typeof decodeExternalAppearance>;
+    readonly told: readonly string[];
+  } {
+    const positions: Float32Array = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+    const pairs: Float32Array = new Float32Array([0, 0, 1, 0, 0, 1]);
+    const packed = packBuffer([positions, pairs]);
+    const errors: IAutoMovieExportError[] = [];
+    const decoded = decodeExternalAppearance(
+      createExportModel(),
+      "panel.gltf",
+      readExternalAsset(
+        toGltfBytes({
+          asset: { version: "2.0" },
+          nodes: [{ name: "panel", mesh: 0 }],
+          meshes: [{ primitives: [{ attributes: { POSITION: 0 }, material: 0 }] }],
+          buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
+          bufferViews: [
+            { buffer: 0, byteOffset: packed.offsets[0], byteLength: positions.byteLength },
+            { buffer: 0, byteOffset: packed.offsets[1], byteLength: pairs.byteLength },
+          ],
+          accessors: [
+            { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+            { bufferView: 1, componentType: 5126, count: 3, type: "VEC2" },
+            { componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] },
+            { componentType: 5123, count: 3, type: "SCALAR" },
+          ],
+          ...change,
+        }),
+        (): null => null,
+      ),
+      errors,
+      "models[0]",
+    );
+    return { decoded, told: errors.map(({ path }): string => path.slice("models[0].".length)) };
+  }
+
+  test("draws a material without an alphaMode as opaque, whatever its alpha", (): void => {
+    const { decoded, told } = panel({
+      materials: [{ pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 0.5] } }],
+    });
+    const [material] = decoded!.materials.values();
+    assert.deepEqual([material!.alphaMode, material!.opacity], ["opaque", 0.5]);
+    assert.deepEqual(told, []);
+  });
+
+  test("tells each member of a material that it does not read, and each texture that leads nowhere", (): void => {
+    const { decoded, told } = panel({
+      textures: [{}],
+      materials: [{
+        pbrMetallicRoughness: { baseColorTexture: { index: 0 } },
+        normalTexture: { index: 4 },
+        occlusionTexture: { strength: 0.5 },
+        extensions: {
+          KHR_materials_clearcoat: { clearcoatFactor: 1, clearcoatTexture: { index: 0 } },
+          KHR_materials_specular: { specularFactor: 0.5, specularColorFactor: [1, 1, 1], extras: {} },
+          KHR_materials_iridescence: { iridescenceFactor: 1 },
+        },
+      }],
+    });
+    assert.deepEqual([...told].sort(), [
+      "materials[0].extensions.KHR_materials_clearcoat.clearcoatTexture",
+      "materials[0].extensions.KHR_materials_iridescence",
+      "materials[0].normalTexture",
+      "materials[0].occlusionTexture",
+      "materials[0].pbrMetallicRoughness.baseColorTexture",
+    ]);
+    const [material] = decoded!.materials.values();
+    assert.deepEqual([material!.clearcoat, material!.specularIntensity, material!.baseColorTexture], [1, 0.5, null]);
+    // A specular colour other than white is no default.
+    assert.deepEqual(
+      panel({ materials: [{ extensions: { KHR_materials_specular: { specularColorFactor: [1, 0.5, 1] } } }] }).told,
+      ["materials[0].extensions.KHR_materials_specular.specularColorFactor"],
+    );
+  });
+
+  test("multiplies the emission by its strength and keeps the hue of one past white", (): void => {
+    const glow = (emissiveStrength: number, emissiveFactor: readonly number[] = [0.5, 0.25, 0]): [number[] | null, readonly string[]] => {
+      const { decoded, told } = panel({
+        materials: [{ emissiveFactor, extensions: { KHR_materials_emissive_strength: { emissiveStrength } } }],
+      });
+      const [material] = decoded!.materials.values();
+      const emissive = material!.emissive;
+      return [emissive === null ? null : [emissive.r, emissive.g, emissive.b], told];
+    };
+    assert.deepEqual(glow(1.5), [[0.75, 0.375, 0], []]);
+    assert.deepEqual(glow(0), [null, []]);
+    assert.deepEqual(glow(4), [
+      [1, 0.5, 0],
+      ["materials[0].extensions.KHR_materials_emissive_strength.emissiveStrength"],
+    ]);
+    assert.deepEqual(glow(1, [4, 1, 0]), [[1, 0.25, 0], ["materials[0].emissiveFactor"]]);
+  });
+
+  test("tells vertex colours of another width and a material that the file lacks", (): void => {
+    const { decoded, told } = panel({
+      meshes: [{ primitives: [{ attributes: { POSITION: 0, COLOR_0: 1 }, material: 7 }] }],
+    });
+    assert.deepEqual(told, [
+      "meshes[0].primitives[0].attributes.COLOR_0",
+      "meshes[0].primitives[0].material",
+    ]);
+    const [part] = decoded!.selectedParts!;
+    assert.equal(part!.material, null);
+    assert.ok(part!.geometry.type === "mesh" && part!.geometry.mesh.colors === undefined);
+  });
+
+  test("leaves out a mesh that only a compressed stream holds, and reads one that the file holds as well", (): void => {
+    const extensions: Record<string, unknown> = {
+      KHR_draco_mesh_compression: { bufferView: 1, attributes: { POSITION: 0 } },
+    };
+    const { decoded, told } = panel({
+      meshes: [{ primitives: [
+        { attributes: { POSITION: 2 }, extensions },
+        { attributes: { POSITION: 0 }, indices: 3, extensions },
+        { attributes: { POSITION: 0 }, extensions },
+      ] }],
+    });
+    assert.deepEqual(told, [0, 1].map((primitive: number): string =>
+      `meshes[0].primitives[${primitive}].extensions.KHR_draco_mesh_compression`));
+    assert.equal(decoded!.selectedParts!.length, 1);
+  });
+
+  test("tells an extension that the file requires and this reader does not know", (): void => {
+    const { decoded, told } = panel({
+      extensionsRequired: ["KHR_texture_transform", "EXT_mesh_gpu_instancing", "KHR_materials_unlit"],
+      materials: [{ extensions: { KHR_materials_unlit: {} } }],
+    });
+    assert.deepEqual([...told].sort(), [
+      "extensionsRequired[1]",
+      "materials[0].extensions.KHR_materials_unlit",
+    ]);
+    assert.equal(decoded!.selectedParts!.length, 1);
+  });
+
   test("binds external rig nodes only by format-declared or explicit caller mappings, never by node name, and reports unmapped skin joints", (): void => {
     const positions: Float32Array = new Float32Array([
       0, 0, 0,

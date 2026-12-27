@@ -1,18 +1,25 @@
 import type {
+  IAutoMovieColor,
   IAutoMovieMaterial,
   IAutoMovieTextureReference,
 } from "@automovie/interface";
 
+import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import type { IGltfStructure } from "../IGltfStructure";
 import type { IBakedUvTransform } from "./IBakedUvTransform";
 import type { IDecodedGltfMaterials } from "./IDecodedGltfMaterials";
+import { decodeGltfEmission } from "./decodeGltfEmission";
+import { reportGltfMaterialExtensions } from "./reportGltfMaterialExtensions";
 
 /**
  * Decode glTF 2.0 PBR materials, texture bindings, samplers and supported
  * `KHR_materials_*` extensions into AutoMovie material records.
+ *
+ * @param findings Receives what a material states and its record does not hold.
  */
 export function decodeGltfMaterials(
   structure: IGltfStructure,
+  findings: IAutoMovieGltfInspection.IFinding[],
 ): IDecodedGltfMaterials {
   const result: Map<string, IAutoMovieMaterial> = new Map();
   const bakedUvTransforms: Map<string, Map<string, IBakedUvTransform>> =
@@ -34,14 +41,26 @@ export function decodeGltfMaterials(
   function bindTexture(
     matId: string,
     slotKey: string,
+    path: string,
     info: unknown,
     colorSpace: "srgb" | "linear",
   ): IAutoMovieTextureReference | null {
-    if (typeof info !== "object" || info === null) return null;
-    const record: Record<string, unknown> = info as Record<string, unknown>;
-    if (typeof record.index !== "number") return null;
-    const tex: Record<string, unknown> | undefined = textures[record.index];
-    if (!tex || typeof tex.source !== "number") return null;
+    if (info === undefined) return null;
+    const record: Record<string, unknown> = (info ?? {}) as Record<
+      string,
+      unknown
+    >;
+    const tex: Record<string, unknown> | undefined =
+      typeof record.index === "number" ? textures[record.index] : undefined;
+    if (!tex || typeof tex.source !== "number") {
+      findings.push({
+        path,
+        reason: tex
+          ? `textures[${record.index as number}] names no image of its own. The surface was read without the texture.`
+          : `The file has no texture ${JSON.stringify(record.index)}. The surface was read without it.`,
+      });
+      return null;
+    }
     let texCoord: number =
       typeof record.texCoord === "number" ? record.texCoord : 0;
     let transform: IAutoMovieTextureReference.ITransform | undefined;
@@ -115,6 +134,7 @@ export function decodeGltfMaterials(
     if (typeof entry !== "object" || entry === null) continue;
     const m: Record<string, unknown> = entry as Record<string, unknown>;
     const matId: string = `__ext_mat_${i}`;
+    const path: string = `materials[${i}]`;
     const pbr: Record<string, unknown> =
       typeof m.pbrMetallicRoughness === "object" &&
       m.pbrMetallicRoughness !== null
@@ -123,21 +143,26 @@ export function decodeGltfMaterials(
     const baseFactor: readonly number[] = Array.isArray(pbr.baseColorFactor)
       ? (pbr.baseColorFactor as number[])
       : [1, 1, 1, 1];
-    // Per glTF 2.0, omitted emissiveFactor defaults to [0, 0, 0].
-    const emissiveFactor: readonly number[] = Array.isArray(m.emissiveFactor)
-      ? (m.emissiveFactor as number[])
-      : [0, 0, 0];
-    const hasEmissive: boolean =
-      (emissiveFactor[0] ?? 0) > 0 ||
-      (emissiveFactor[1] ?? 0) > 0 ||
-      (emissiveFactor[2] ?? 0) > 0;
-    const emissiveTexture: IAutoMovieTextureReference | null = hasEmissive
-      ? bindTexture(matId, "emissiveTexture", m.emissiveTexture, "srgb")
-      : null;
     const ext: Record<string, unknown> =
       typeof m.extensions === "object" && m.extensions !== null
         ? (m.extensions as Record<string, unknown>)
         : {};
+    reportGltfMaterialExtensions(ext, path, findings);
+    const emissive: IAutoMovieColor | null = decodeGltfEmission(
+      m.emissiveFactor,
+      ext.KHR_materials_emissive_strength,
+      path,
+      findings,
+    );
+    const emissiveTexture: IAutoMovieTextureReference | null = emissive
+      ? bindTexture(
+          matId,
+          "emissiveTexture",
+          `${path}.emissiveTexture`,
+          m.emissiveTexture,
+          "srgb",
+        )
+      : null;
     const normalInfo: Record<string, unknown> | null =
       typeof m.normalTexture === "object" && m.normalTexture !== null
         ? (m.normalTexture as Record<string, unknown>)
@@ -146,14 +171,13 @@ export function decodeGltfMaterials(
       typeof m.occlusionTexture === "object" && m.occlusionTexture !== null
         ? (m.occlusionTexture as Record<string, unknown>)
         : null;
-    const alphaMode: "mask" | "blend" | "opaque" | undefined =
+    // An omitted mode is opaque in glTF, whatever the alpha.
+    const alphaMode: "mask" | "blend" | "opaque" =
       m.alphaMode === "MASK"
         ? "mask"
         : m.alphaMode === "BLEND"
           ? "blend"
-          : m.alphaMode === "OPAQUE"
-            ? "opaque"
-            : undefined;
+          : "opaque";
 
     const material: IAutoMovieMaterial = {
       id: matId,
@@ -171,19 +195,12 @@ export function decodeGltfMaterials(
       roughness: clamp01(
         typeof pbr.roughnessFactor === "number" ? pbr.roughnessFactor : 1,
       ),
-      emissive: hasEmissive
-        ? {
-            r: Math.max(0, emissiveFactor[0] ?? 0),
-            g: Math.max(0, emissiveFactor[1] ?? 0),
-            b: Math.max(0, emissiveFactor[2] ?? 0),
-            a: 1,
-            hex: null,
-          }
-        : null,
+      emissive,
       opacity: clamp01(baseFactor[3] ?? 1),
       baseColorTexture: bindTexture(
         matId,
         "baseColorTexture",
+        `${path}.pbrMetallicRoughness.baseColorTexture`,
         pbr.baseColorTexture,
         "srgb",
       ),
@@ -192,6 +209,7 @@ export function decodeGltfMaterials(
             metallicRoughnessTexture: bindTexture(
               matId,
               "metallicRoughnessTexture",
+              `${path}.pbrMetallicRoughness.metallicRoughnessTexture`,
               pbr.metallicRoughnessTexture,
               "linear",
             ),
@@ -202,6 +220,7 @@ export function decodeGltfMaterials(
             normalTexture: bindTexture(
               matId,
               "normalTexture",
+              `${path}.normalTexture`,
               normalInfo,
               "linear",
             ),
@@ -215,6 +234,7 @@ export function decodeGltfMaterials(
             occlusionTexture: bindTexture(
               matId,
               "occlusionTexture",
+              `${path}.occlusionTexture`,
               occlusionInfo,
               "linear",
             ),
@@ -227,7 +247,7 @@ export function decodeGltfMaterials(
       ...(typeof m.doubleSided === "boolean"
         ? { doubleSided: m.doubleSided }
         : {}),
-      ...(alphaMode ? { alphaMode } : {}),
+      alphaMode,
       ...(typeof m.alphaCutoff === "number"
         ? { alphaCutoff: clamp01(m.alphaCutoff) }
         : {}),
@@ -262,6 +282,7 @@ export function decodeGltfMaterials(
         material.thicknessTexture = bindTexture(
           matId,
           "thicknessTexture",
+          `${path}.extensions.KHR_materials_volume.thicknessTexture`,
           volume.thicknessTexture,
           "linear",
         );
@@ -314,6 +335,7 @@ export function decodeGltfMaterials(
         material.specularIntensityTexture = bindTexture(
           matId,
           "specularIntensityTexture",
+          `${path}.extensions.KHR_materials_specular.specularTexture`,
           specular.specularTexture,
           "linear",
         );
@@ -330,6 +352,7 @@ export function decodeGltfMaterials(
         texture: bindTexture(
           matId,
           "anisotropy.texture",
+          `${path}.extensions.KHR_materials_anisotropy.anisotropyTexture`,
           anisotropy.anisotropyTexture,
           "linear",
         ),

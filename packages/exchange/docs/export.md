@@ -320,7 +320,7 @@ The recipient uses linear blend skinning. Replacing dual-quaternion blending is 
 
 Exchange writes these defaults as the `weights` of each placement's glTF node and leaves `mesh.weights` unset, so placements of one mesh keep their own defaults. A recipient that ignores node weights shows every target at zero. The Godot 4.8 glTF importer reads only `mesh.weights` and applies no default to the imported `MeshInstance3D`. After such an import, read each mesh node's `weights` from the delivered file and call `set_blend_shape_value(index, weight)` on the instance created for that node. Godot creates blend shapes in glTF target order.
 
-Imported glTF/GLB appearances are decoded from their resolved bytes when available and reported when missing, without substituting the measurement proxy. Choose a staged scene to include cameras and lights.
+Imported glTF/GLB appearances are decoded from their resolved bytes when available and reported when missing, without substituting the measurement proxy. A finding names each material extension or member, required extension and compressed mesh that the decoder does not read. An emission stronger than a color of 1 is delivered in the same hue at 1, with a finding. Choose a staged scene to include cameras and lights.
 
 ### Export recorded surfaces
 

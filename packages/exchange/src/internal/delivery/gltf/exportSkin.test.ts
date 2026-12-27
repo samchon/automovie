@@ -88,7 +88,11 @@ async function read(model: IAutoMovieModel, format: "glb" | "gltf"): Promise<Doc
   assert.ok(prepared.success, JSON.stringify(prepared));
   const delivery: ReturnType<typeof prepared.value.write> = prepared.value.write();
   assert.ok(delivery.success);
-  const files: readonly IAutoMovieExportFile[] = delivery.value.files;
+  return open(delivery.value.files, format);
+}
+
+/** The document of files that the reference validator passes. */
+async function open(files: readonly IAutoMovieExportFile[], format: "glb" | "gltf"): Promise<Document> {
   await checkGltfFiles(files);
   const io: WebIO = new WebIO();
   return format === "glb" ? io.readBinary(files[0]!.bytes) : io.readJSON({
@@ -336,6 +340,41 @@ describe("joint hierarchy and inverse binds", (): void => {
       return (plan.warnings ?? []).filter((error: IAutoMovieExportError): boolean => error.kind === "binding")
         .map((error: IAutoMovieExportError): string => error.path);
     }
+  });
+
+  test.each(["glb", "gltf"] as const)("hangs a part from its joint, and delivers one whose joint, material or palette is missing in %s", async (format: "glb" | "gltf"): Promise<void> => {
+    const model: IAutoMovieModel = createExportModel();
+    const [hung]: IAutoMovieModel["parts"] = model.parts;
+    const mesh: IAutoMovieMesh = triangle(model);
+    model.rig = createSkinRig([["mast", null, 1], ["boom", "mast", 2]]);
+    hung!.attachedBone = "boom";
+    model.parts.push(
+      { ...hung!, id: "loose", attachedBone: "jib", material: "paint" },
+      { ...hung!, id: "sail", attachedBone: null, geometry: { type: "mesh", mesh: { ...mesh, skin: {
+        joints: ["mast", "jib"], boneIndices: Array(12).fill(0), weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      } } } },
+    );
+    const plan: Awaited<ReturnType<typeof prepare>> = await prepare(model, format, 8, true);
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.deepEqual(
+      plan.warnings!.filter(({ kind }: IAutoMovieExportError): boolean => kind === "binding")
+        .map(({ path, value }: IAutoMovieExportError): unknown[] => [path, value]),
+      [
+        ['["model","model-1","part","loose"]', null],
+        ['["model","model-1","part","sail"]', "jib"],
+      ],
+    );
+    const written: ReturnType<typeof plan.value.write> = plan.value.write();
+    assert.ok(written.success);
+    const doc: Document = await open(written.value.files, format);
+    const [first, second, third]: Node[] = doc.getRoot().listNodes().filter((node: Node): boolean => node.getMesh() !== null);
+    const boom: Node = first!.getParentNode()!;
+    assert.deepEqual([boom.getTranslation(), boom.getParentNode()!.getTranslation()], [[2, 0, 0], [1, 0, 0]]);
+    // The part stands 3 from its joint, or from the placement without one.
+    assert.deepEqual([first, second, third].map((node): number => node!.getWorldTranslation()[0]), [6, 3, 3]);
+    assert.equal(third!.getSkin(), null);
+    assert.deepEqual(third!.getMesh()!.listPrimitives()[0]!.listSemantics().filter((name: string): boolean => /^(?:JOINTS|WEIGHTS)_/u.test(name)), []);
+    assert.notEqual(second!.getMesh()!.listPrimitives()[0]!.getMaterial(), first!.getMesh()!.listPrimitives()[0]!.getMaterial());
   });
 
   test("matches a CPU bend dominated by slot five and reports unlicensed reduction", async (): Promise<void> => {

@@ -24,7 +24,13 @@ export function readGltfVertexColors(
   );
   if (raw === null) return undefined;
   const stride: number = raw.length / vertexCount;
-  if (stride !== 3 && stride !== 4) return undefined;
+  if (stride !== 3 && stride !== 4) {
+    findings.push({
+      path: `meshes[${meshIndex}].primitives[${primitiveIndex}].attributes.COLOR_0`,
+      reason: `accessors[${accessor}] holds ${raw.length} numbers for ${vertexCount} vertices, which is neither RGB nor RGBA of each. Vertex colours were left out.`,
+    });
+    return undefined;
+  }
   const rgb: Float32Array = new Float32Array(vertexCount * 3);
   let minAlpha: number = 1;
   for (let i: number = 0; i < vertexCount; ++i) {

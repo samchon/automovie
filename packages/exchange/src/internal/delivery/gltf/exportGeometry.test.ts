@@ -555,6 +555,9 @@ describe("rest geometry delivery", (): void => {
 
   test("reimports one mesh shared by two independent nested placements", async (): Promise<void> => {
     const result: IAutoMovieExportDelivery = await deliver(generation());
+    // A plain surface has no skin, morph or driver to report.
+    assert.deepEqual(new Set(result.report.outcomes.map(({ feature }: IAutoMovieExportOutcome): string => feature)),
+      new Set(["hierarchy", "material", "geometry"]));
     const document: Document = await new WebIO().readBinary(result.files[0]!.bytes);
     const nodes: Node[] = document.getRoot().listNodes().filter((node: Node): boolean => node.getMesh() !== null);
     assert.equal(nodes.length, 2);
@@ -571,6 +574,31 @@ describe("rest geometry delivery", (): void => {
     const [red, green, blue, alpha] = material.getBaseColorFactor();
     for (const channel of [red, green, blue]) assert.ok(nclose(channel, 0.2158605, 1e-6));
     assert.equal(alpha, 1);
+  });
+
+  test("delivers a sheet of smooth patches, and tells one that has none beside it", async (): Promise<void> => {
+    const input: IAutoMovieExportSource.IGeneration = generation();
+    const model: IAutoMovieModel = input.models[0]!;
+    const sheet = (patches: readonly number[]): IAutoMovieModelPart["geometry"] => ({
+      type: "bicubic-atlas", topologyDomain: "leaf", tolerance: 1e-4, maxCells: 64, maxVertices: 4096,
+      controls: Array.from({ length: 16 }, (_: unknown, at: number): IAutoMovieVector3 =>
+        ({ x: (at % 4) / 3, y: 0, z: Math.floor(at / 4) / 3 })),
+      patches: patches.map((id: number) =>
+        ({ id: `leaf-${id}`, controlIds: Array.from({ length: 16 }, (_: unknown, at: number): number => at) })),
+    });
+    const [part]: IAutoMovieModelPart[] = model.parts;
+    model.parts = [{ ...part!, id: "bare", geometry: sheet([]) }, { ...part!, id: "leaf", transform: null, geometry: sheet([0]) }];
+    const { files, warnings } = await warned(input);
+    assert.deepEqual(
+      new Set(warnings.filter(({ kind }: IAutoMovieExportError): boolean => kind === "binding")
+        .map(({ path }: IAutoMovieExportError): string => (JSON.parse(path) as string[]).at(-1)!)),
+      new Set(["bare"]),
+    );
+    const document: Document = await new WebIO().readBinary(files[0]!.bytes);
+    const [left]: Node[] = document.getRoot().listNodes().filter((node: Node): boolean => node.getMesh() !== null);
+    assert.equal(document.getRoot().listMeshes().length, 1);
+    // One metre square on the placement at -4.
+    assert.deepEqual(getBounds(left!), { min: [-4, 0, 0], max: [-3, 0, 1] });
   });
 
   test("measures the position residual separately after each instance scale", async (): Promise<void> => {
