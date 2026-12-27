@@ -78,7 +78,7 @@ export function assertObjectPart(
         );
       }
     }
-    for (const [control, [least, most]] of independentRanges(part)) {
+    for (const { control, slides, least, most } of independentRanges(part)) {
       const before = expected.after?.[control] ?? {};
       const move = (port: string, value: number, id: string): IPartFixture.IPort =>
         fixture.port(id, port, { ...before, [control]: value });
@@ -97,7 +97,9 @@ export function assertObjectPart(
             distance(from.along, along),
           );
       }
-      assert.ok(shift > 1e-3, `${control} carries ${bare ? "nothing" : "no site"}`);
+      // What a slide carries goes its whole stroke, which is short for a key.
+      const carried: number = slides ? Math.min(1e-3, 0.5 * (most - least)) : 1e-3;
+      assert.ok(shift > carried, `${control} carries ${bare ? "nothing" : "no site"}`);
     }
   } finally {
     fixture.close();
@@ -107,16 +109,24 @@ export function assertObjectPart(
 /** The numeric ranges of the local joints that a public control moves by itself. */
 function independentRanges(
   part: IAutoMoviePartAssembly,
-): readonly (readonly [string, readonly [number, number]])[] {
-  return Object.entries(part.controls ?? {}).flatMap(([name, control]) => {
-    const join = "joint" in control ? part.joins[control.joint] : undefined;
+): readonly IRange[] {
+  return Object.entries(part.controls ?? {}).flatMap(([control, target]): readonly IRange[] => {
+    const join = "joint" in target ? part.joins[target.joint] : undefined;
     if (join === undefined || join.type === "fixed" || join.drive === "follower") return [];
-    if (join.range === "endless") return [[name, [0, 90]] as const];
+    const slides: boolean = join.type === "slide";
+    if (join.range === "endless") return [{ control, slides, least: 0, most: 90 }];
     const [least, most] = join.range;
     return typeof least === "number" && typeof most === "number"
-      ? [[name, [least, most]] as const]
+      ? [{ control, slides, least, most }]
       : [];
   });
+}
+
+interface IRange {
+  readonly control: string;
+  readonly slides: boolean;
+  readonly least: number;
+  readonly most: number;
 }
 
 function distance(a: IPartFixture.Triple, b: IPartFixture.Triple): number {

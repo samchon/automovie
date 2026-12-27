@@ -2,6 +2,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "./IObjectPart";
+import { product } from "./product";
 import { tubeVolume } from "./tubeVolume";
 
 /**
@@ -13,7 +14,10 @@ import { tubeVolume } from "./tubeVolume";
 export function turnedPiece(
   outline: readonly [ITurnedStation, ITurnedStation, ...ITurnedStation[]],
   more: Omit<IObjectPart.IPiece, "shape" | "volume"> & {
-    readonly arc?: { readonly from: number; readonly to: number };
+    readonly arc?: {
+      readonly from: IObjectPart.Measure;
+      readonly to: IObjectPart.Measure;
+    };
   },
 ): IObjectPart.IPiece {
   const { arc, ...rest } = more;
@@ -42,7 +46,10 @@ export function turnedPiece(
       })),
       ...(arc !== undefined ? { arc } : {}),
     },
-    volume: arc !== undefined ? scaled<string>((arc.to - arc.from) / 360, whole) : whole,
+    volume:
+      arc !== undefined
+        ? product<string>(1 / 360, difference<string>(arc.to, arc.from), whole)
+        : whole,
   };
 }
 
