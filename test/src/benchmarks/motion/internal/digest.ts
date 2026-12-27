@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import { stringifyObservation } from "./stringifyObservation.ts";
+
 /**
  * SHA-256 of a value: of the bytes of a string or a view, or of the JSON of
  * anything else, in which an absent value, a negative zero and a number that is
@@ -8,16 +10,6 @@ import { createHash } from "node:crypto";
 export function digest(value: unknown): string {
   const bytes: string | NodeJS.ArrayBufferView = typeof value === "string" || ArrayBuffer.isView(value)
     ? value as string | NodeJS.ArrayBufferView
-    : evidence(value);
+    : stringifyObservation(value);
   return createHash("sha256").update(bytes).digest("hex");
-}
-
-function evidence(value: unknown): string {
-  return JSON.stringify(value, (_: string, item: unknown): unknown => {
-    if (item === undefined) return { $undefined: true };
-    if (Object.is(item, -0)) return { $number: "-0" };
-    if (typeof item === "number" && !Number.isFinite(item))
-      return { $number: String(item) };
-    return item;
-  });
 }
