@@ -34,7 +34,7 @@ export function rigidTransformVelocity(
   current: Readonly<Pick<IAutoMovieTransform, "translation" | "rotation">>,
   elapsedSeconds: number,
 ): IAutoMovieRigidTransformVelocity.IResult {
-  if (!Number.isFinite(elapsedSeconds) || elapsedSeconds <= 0)
+  if (elapsedSeconds <= 0)
     throw new RangeError("Rigid velocity requires positive seconds");
 
   const admission: IAutoMovieViolationCollector =
@@ -74,12 +74,12 @@ export function rigidTransformVelocity(
   };
   // The displacement and the quotients by a subnormal interval can overflow.
   if (
-    !Number.isFinite(linear.x) ||
-    !Number.isFinite(linear.y) ||
-    !Number.isFinite(linear.z) ||
-    !Number.isFinite(angular.x) ||
-    !Number.isFinite(angular.y) ||
-    !Number.isFinite(angular.z)
+    Math.abs(linear.x) === Infinity ||
+    Math.abs(linear.y) === Infinity ||
+    Math.abs(linear.z) === Infinity ||
+    Math.abs(angular.x) === Infinity ||
+    Math.abs(angular.y) === Infinity ||
+    Math.abs(angular.z) === Infinity
   )
     throw new RangeError("Rigid velocity arithmetic is not representable");
   return { linear, angular };
