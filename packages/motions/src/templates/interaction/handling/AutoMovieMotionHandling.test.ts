@@ -17,6 +17,7 @@ import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { traceActFailure } from "../../../internal/test/staging/traceActFailure";
+import { traceContact } from "../../../internal/test/staging/traceContact";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
@@ -178,7 +179,7 @@ describe("Things that are taken, used and put down", (): void => {
           takes: 0.5, arrives: 0.5, lasts,
         }),
       ],
-    });
+    }, (read) => JSON.stringify(traceContact(read, [0.5, 1, 1.25, 1.5, 2], { arm: [], cube: [] })));
     assertNear(played.second("feed/home"), 1, "stop");
     if (lasts !== null) assertNear(played.second("feed/end"), 1.5, "release");
     for (const second of [1, 1.25, 1.5, 2]) for (const side of ["left", "right"] as const) {
@@ -453,7 +454,7 @@ describe("Things that are taken, used and put down", (): void => {
           takes: { type: "instant", id: "lifts/key1" }, arrives: { type: "instant", id: "lifts/key2" }, lasts,
         }),
       ],
-    });
+    }, (read) => JSON.stringify(traceContact(read, [0.5, 1.5, 2, 2.5], { arm: [], cube: [] })));
     assertNear(played.second("feeds/home"), 1.5, "home");
     readHeldKnots(played, "cube", null, ["feeds/takes", "feeds/home", "close"]);
     assertNear(distanceOf(played.frame("cube", null, 1.5).position, into), 0, "its place");

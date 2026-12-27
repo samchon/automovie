@@ -14,6 +14,7 @@ import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { placeGesturer } from "../../internal/test/staging/placeGesturer";
 import { playActs } from "../../internal/test/staging/playActs";
 import { rotatedBy } from "../../internal/test/staging/rotatedBy";
+import { traceContact } from "../../internal/test/staging/traceContact";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
@@ -69,7 +70,9 @@ function compareHolds(kept: Required<IPlayedActs>, stated: Required<IPlayedActs>
       const b = after(part).position;
       const gap = distanceOf(a, b);
       if (gap <= MET) continue;
-      misses.push({ second, side, part, gap, a, b });
+      const trace = (played: Required<IPlayedActs>) => traceContact(played, [0, second], { a: ["rightPalm", ...SOLES] });
+      misses.push({ second, side, part, gap, a, b,
+        first: misses.length === 0 ? { kept: trace(kept), stated: trace(stated) } : undefined });
     }
   }
   assert.deepEqual(misses, []);

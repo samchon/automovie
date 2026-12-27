@@ -2,7 +2,7 @@ import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovie
 import type { IAutoMovieFrameOffset, IAutoMovieNumberLength } from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission, AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { beforeAll, describe, test } from "vitest";
+import { afterAll, beforeAll, describe, test } from "vitest";
 
 import { placePerson } from "../test/staging/placePerson";
 import { rotatedBy } from "../test/staging/rotatedBy";
@@ -18,12 +18,16 @@ const FINGERS = ["Index", "Middle", "Ring", "Little"] as const;
 const BESIDE = "ThumbFromFingers";
 
 /** Metres between a bar and the two last segments of each digit, for a hand that holds it with its digits bent so. */
-function distancesOf(person: placePerson.IProps["person"]): (fingers: grip.IFingers) => (radius: number) => ReadonlyMap<string, number> {
+function distancesOf(
+  person: placePerson.IProps["person"],
+  prepared: (step: string) => void,
+): (fingers: grip.IFingers) => (radius: number) => ReadonlyMap<string, number> {
   const hands = (["left", "right"] as const).map((side) => ({ body: "a", side }));
-  const { value: rig } = AutoMovieKinematicsRigAdmission.admit({
-    rig: placePerson.withRig({ id: "a", person, at: { x: 0, y: 0, z: 0 } }).rig,
-  });
+  const product = placePerson.withRig({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
+  prepared("product");
+  const { value: rig } = AutoMovieKinematicsRigAdmission.admit({ rig: product.rig });
   assert.ok(rig !== null);
+  prepared("admitted");
   const indices = new Map(rig.links.map(({ id }, index) => [id, index]));
   const declared = new Map(rig.rig.links.map((link) => [link.id, link]));
   const linkOf = (id: string): number => indices.get(id) ?? assert.fail(`${person} has no ${id}`);
@@ -36,6 +40,7 @@ function distancesOf(person: placePerson.IProps["person"]): (fingers: grip.IFing
     return swept.value.frames;
   };
   const rest = sweep(Float64Array.from(rig.coordinates, (one) => one.rest));
+  prepared("rest");
   const metres = ({ from, to, share }: IAutoMovieNumberLength): number => {
     const [a, b] = [from, to].map((one) => 7 * linkOf((one as { readonly frame?: string }).frame!));
     return (share as number) * Math.sqrt([0, 1, 2].reduce((sum, axis) => {
@@ -60,6 +65,7 @@ function distancesOf(person: placePerson.IProps["person"]): (fingers: grip.IFing
       segmentOf(`${finger}Proximal`),
       ...segments.filter(({ name }) => name.startsWith(finger)),
     ]);
+    prepared(hand.side);
     return { hand, thumb, segments, beside };
   });
 
@@ -106,9 +112,17 @@ function distancesOf(person: placePerson.IProps["person"]): (fingers: grip.IFing
 
 describe("A bar in a hand", (): void => {
   const readers = new Map<string, ReturnType<typeof distancesOf>>();
+  const people = ["f-average", "m-average", "f-small", "m-tall"] as const;
+  const completed: string[] = [];
   beforeAll(() => {
-    for (const person of ["f-average", "m-average", "f-small", "m-tall"] as const)
-      readers.set(person, distancesOf(person));
+    for (const person of people)
+      readers.set(person, distancesOf(person, (step) => completed.push(person + " " + step)));
+  });
+  // If preparation stops, distinguish the last admitted rig from the last swept hand.
+  afterAll(() => {
+    assert.deepEqual(completed, people.flatMap((person) =>
+      ["product", "admitted", "rest", "left", "right"].map((step) => person + " " + step)));
+    assert.deepEqual([...readers.keys()], people);
   });
 
   // By the measured joints of men who gripped a cylinder, its axis lies 3 to 10 mm behind the knuckles.

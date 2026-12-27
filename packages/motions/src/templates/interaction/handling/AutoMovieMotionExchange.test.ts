@@ -13,6 +13,7 @@ import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { readClosingGap } from "../../../internal/test/staging/readClosingGap";
 import { reacherTip } from "../../../internal/test/staging/reacherTip";
+import { traceContact } from "../../../internal/test/staging/traceContact";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionExchange } from "./AutoMovieMotionExchange";
@@ -228,11 +229,13 @@ describe("What passes between partners", (): void => {
     assert.equal(played.second("gives/way/closes/closed"), played.second("gives/leaves"));
     const gap = readClosingGap(played, "taker", ["jaw"], "cube");
     const approach = gap(1, 1.3, 60);
-    assert.ok(approach.first.least > 0.001 && approach.shown.shown.least >= 0, JSON.stringify({ holds, approach }));
+    const contact = () => traceContact(played, [1, 1.3, end], { taker: ["jaw", "tip"], cube: ["middle"] });
+    assert.ok(approach.first.least > 0.001 && approach.shown.shown.least >= 0,
+      JSON.stringify({ holds, approach, sides: approach.shown.shown.least < 0 ? contact() : undefined }));
     assertNear(approach.last.least, 0, () => JSON.stringify(approach), 0.001);
     if (holds > 0) {
       const closed = gap(1.3, end, 50);
-      assert.ok(closed.shown.shown.least >= 0, JSON.stringify({ holds, closed }));
+      assert.ok(closed.shown.shown.least >= 0, JSON.stringify({ holds, closed, sides: closed.shown.shown.least < 0 ? contact() : undefined }));
       assertNear(closed.last.least, 0, () => JSON.stringify(closed), 0.001);
     }
     for (const second of [1, 1.1, 1.2061, 1.2088, 1.3, 1.3 + holds / 2, end]) {

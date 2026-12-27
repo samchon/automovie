@@ -14,6 +14,7 @@ import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeGesturer } from "../../internal/test/staging/placeGesturer";
 import { playActs } from "../../internal/test/staging/playActs";
 import { rotatedBy } from "../../internal/test/staging/rotatedBy";
+import { traceContact } from "../../internal/test/staging/traceContact";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "./AutoMovieMotionContact";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
@@ -53,7 +54,9 @@ describe("Palms on the ends of jointed arms", (): void => {
         receiver: { a: receiver, b: onPart("thing", "bottom"), hold: { turnX: kept, turnY: kept, turnZ: kept } },
         place: { frame: onPart("thing", "middle"), target: worldAt(place) },
       })],
-    });
+    }, (read) => JSON.stringify(traceContact(read, [0, arrives / 2, arrives, arrives + 0.1, parts], {
+      a: ["rightPalm"], b: ["rightPalm"], thing: ["top", "bottom"],
+    })));
     assertNear(played.second("gives/contact"), arrives, "contact");
     assertNear(played.second("gives/parts"), parts, "parts");
     assertNear(distanceOf(played.frame("thing", "middle", arrives).position, place), 0, "place", MET);

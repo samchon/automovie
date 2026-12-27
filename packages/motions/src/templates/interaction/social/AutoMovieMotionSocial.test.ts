@@ -18,6 +18,7 @@ import { playActs } from "../../../internal/test/staging/playActs";
 import { readClosingGap } from "../../../internal/test/staging/readClosingGap";
 import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { traceActFailure } from "../../../internal/test/staging/traceActFailure";
+import { traceContact } from "../../../internal/test/staging/traceContact";
 import { walkerHips } from "../../../internal/test/staging/walkerHips";
 import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -84,6 +85,9 @@ function checkLanding({ played, errors }: Pick<ReturnType<typeof drawActs>, "pla
   }
   const evidence = () => JSON.stringify({
     landings, excessive, trace: errors.length ? traceActFailure(played) : undefined,
+    first: traceContact(played, [...excessive].sort((a, b) => a.start - b.start).slice(0, 1)
+      .flatMap(({ start, end }) => [start, end]), { walker: order.map((leg) => "foot" + leg) }),
+    rounds: played.report.rounds,
     limits: played.report.limits.filter(({ limit }) => limit.part?.startsWith("knee")),
     errors: errors.map(({ kind, path, reason }) => ({ kind, path, reason })),
   });
@@ -137,6 +141,13 @@ function missOf(played: IPlayedActs, id: string, target: string, second: number)
 }
 
 const attends = (id: string, target: string) => ({ frame: tip(id), axis: { x: 0, y: 1, z: 0 }, toward: onPart(target, "middle"), within: 2 });
+
+function flightSides(played: Required<IPlayedActs>, group: string) {
+  const seconds = played.motion.instants.filter(({ statement }) => statement.path[0] === group &&
+    ["leave", "contact", "parts", "land", "end"].includes(String(statement.path.at(-1)))).map(({ second }) => second);
+  const feet = ["foot0", "foot1", "foot2", "foot3"];
+  return traceContact(played, seconds, { one: ["flank0", ...feet], two: ["flank1", ...feet] });
+}
 
 describe("What bodies do with each other in company", (): void => {
   test("two ends stay hooked until the stamp upon them is over", (): void => {
@@ -235,6 +246,7 @@ describe("What bodies do with each other in company", (): void => {
     const duration = played.report.rounds.filter(({ work }) => work === "duration");
     const evidence = JSON.stringify({
       kind, poses, limits, duration, errors: errors.map(({ reason }) => reason), trace: errors.length ? traceActFailure(played) : undefined,
+      sides: errors.length ? flightSides(played, "starts") : undefined,
     });
     assert.deepEqual(errors, [], evidence);
     if (kind !== "single") assertNear(poses[2]!.gap!, 0, evidence);
@@ -262,7 +274,7 @@ describe("What bodies do with each other in company", (): void => {
         share: 0.5, dwell: 0.05, lasts: fixed ? { ...STAGE_START, offset: 1.55 } : 0.5,
         meets: [{ a: onPart("one", "flank0"), b: onPart("two", "flank1"), hold: OPEN }],
       })],
-    });
+    }, (read) => JSON.stringify(flightSides(read, "bumps")));
     assertSeconds(played, "bumps", { low: 0.4, leave: 0.65, contact: 0.85, parts: 0.9, land: 1.05, end: 1.55 }, assertFlight(played, 0.5));
     for (const second of [0.85, 0.9]) {
       assertNear(distanceOf(played.frame("one", "flank0", second, "left").position, played.frame("two", "flank1", second, "left").position), 0, `flank at flank at ${second}`);
@@ -507,7 +519,7 @@ describe("What bodies do with each other in company", (): void => {
           { a: onPart("one", "flank0"), b: onPart("two", "flank1"), hold: OPEN },
         ],
       })],
-    });
+    }, (read) => JSON.stringify(flightSides(read, "bumps")));
     assertNear(played.second("bumps/contact"), 0.5 + 0.4 * 0.4, `share 0.4 shifts contact moment ${assertFlight(played, 0.4)}`);
     assertNear(distanceOf(played.frame("one", "flank0", 0.66, "left").position, played.frame("two", "flank1", 0.66, "left").position), 0, "multi-meet contact");
   });

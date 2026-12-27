@@ -16,6 +16,7 @@ import { grip } from "../../../internal/handling/grip";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { readClosingGap } from "../../../internal/test/staging/readClosingGap";
+import { traceContact } from "../../../internal/test/staging/traceContact";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 
 /** A wrist and its five digits. Each phalanx carries a round pad at the middle of its bone. */
@@ -89,7 +90,7 @@ describe("A hand that closes on a ball in its palm", (): void => {
             id: "lies", from: STAGE_START, a: onPart("ball", "middle"),
             b: shifted(onPart("wrist", "middle"), { x }), lead: 0, lasts: null, stance: UNSTATED,
           })],
-        });
+        }, (read) => JSON.stringify({ speed, gap, sides: traceContact(read, [0, 1], { wrist: ["middle"], ball: ["middle"] }) }));
         for (const id of ["wrist", "ball"])
           assert.equal(played.frame(id, "middle", 1, "left").position.z, speed, JSON.stringify({ id, speed, gap }));
         const requests: string[] = [];
@@ -194,7 +195,7 @@ describe("A hand that closes on a ball in its palm", (): void => {
       });
       assert.deepEqual(misses, [], JSON.stringify({ scale, radius, misses, prepared, fingers }));
       assert.deepEqual(counts, prepared, "reading the played hand asks for no further pose");
-      assert.ok(prepared.reused > 0, "unchanged closing poses share a recorded answer");
+      assert.ok(prepared.reused > 0, "unchanged closing poses share a recorded answer " + JSON.stringify({ scale, radius, prepared, fingers }));
     } finally {
       compiler.close();
     }

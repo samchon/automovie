@@ -19,6 +19,7 @@ import { placeJawedReacher } from "../../../internal/test/staging/placeJawedReac
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { traceActFailure } from "../../../internal/test/staging/traceActFailure";
+import { traceContact } from "../../../internal/test/staging/traceContact";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionHandling } from "../handling/AutoMovieMotionHandling";
 import { AutoMovieMotionCollaboration } from "./AutoMovieMotionCollaboration";
@@ -222,6 +223,11 @@ describe("Work of several bodies", (): void => {
           ))),
         errors: errors.map(({ reason }) => reason), rounds, limits: limits.filter(({ answer }) => answer.outcome.type !== "met"),
         trace: errors.length ? traceActFailure(played) : undefined,
+        first: errors.length ? traceContact(played, [
+          played.second("lifts/contact"), played.second("lifts/lifts"),
+          ...limits.filter(({ answer }) => answer.outcome.type !== "met")
+            .map(({ answer }) => answer.interval.start).sort((a, b) => a - b).slice(0, 1),
+        ], { one: ["tip"], finger: ["tip"], bucket: ["top"] }) : undefined,
       };
     });
     // The far bar of the finger starts 10 degrees below level and meets the edge of the bucket at 37.1. From rest to
