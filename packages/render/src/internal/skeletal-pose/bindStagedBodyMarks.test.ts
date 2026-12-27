@@ -11,14 +11,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission, AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
+import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
+import { createPersistentCollisionWorld } from "../collision-inspection/createPersistentCollisionWorld";
+import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
+import { observePersistentLayerCollisions } from "../collision-inspection/observePersistentLayerCollisions";
+import { syncPersistentCollisionWorld } from "../collision-inspection/syncPersistentCollisionWorld";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { SETTLED_COLLISION_LIMITS } from "../production-admission/SETTLED_COLLISION_LIMITS";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 
 type Triple = readonly [number, number, number];
@@ -216,6 +223,55 @@ describe("marks that a subject declares", (): void => {
     } finally {
       marked!.dispose(true);
       unmarked!.dispose(true);
+    }
+  });
+
+  test("are read again by a standing collision world each time a channel moves them", async (): Promise<void> => {
+    const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
+    const { model, rig } = build({ ...SUBJECTS[0]!, marks: [] });
+    const slab: IAutoMovieMesh = AutoMovieGeometryMeshBuildingOperations.buildConvexHull(
+      [-0.01, 0.01].flatMap((x) => [-0.01, 0.01].flatMap((y) => [0.09, 0.11].map((z) => ({ x, y, z })))),
+    );
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel({
+      ...model,
+      // The slab stands in the block and reaches 0.1 m further ahead as its channel opens.
+      parts: [...model.parts, {
+        id: "slab", name: null, material: "ink", attachedBone: "carrier", transform: null,
+        geometry: { type: "mesh", mesh: { ...slab, targets: [{
+          name: "reach", positions: Array.from(slab.positions, (_, i) => (i % 3 === 2 ? 0.1 : 0)), normals: null,
+          weight: { factors: [{ coordinate: { of: "open" }, curve: { points: [{ source: 0, output: 0 }, { source: 1, output: 1 }] } }] },
+        }] } },
+      }],
+      fits: [{ parts: ["block", "slab"] }],
+    });
+    const post: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), new THREE.MeshBasicMaterial());
+    post.name = "post";
+    post.position.set(0, 1, 0.2);
+    try {
+      const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+      const binding: IAutoMovieRenderBodyBinding = instance.bindBody({ rig });
+      const scene: THREE.Scene = new THREE.Scene().add(instance.model.object, post);
+      const layer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer = { id: "set", root: scene, localSeconds: 0 };
+      const props: AutoMovieRenderInspection.IPlacedSceneCollisionProps = {
+        time: { filmTime: 0 }, layers: [layer], geometry, limits: SETTLED_COLLISION_LIMITS,
+      };
+      pose(binding, rig, {});
+      scene.updateMatrixWorld(true);
+      const cold = (): ReturnType<typeof createPersistentCollisionWorld> => createPersistentCollisionWorld(scene, createVersionedGeometryReadings());
+      const world: ReturnType<typeof createPersistentCollisionWorld> = cold();
+      assert.deepEqual(observePersistentLayerCollisions(world, props, layer).result.findings, []);
+      for (const [open, met] of [[1, 1], [0.2, 0], [0.9, 1], [0, 0]] as const) {
+        pose(binding, rig, { open });
+        scene.updateMatrixWorld(true);
+        assert.equal(syncPersistentCollisionWorld(world), true);
+        const { result } = observePersistentLayerCollisions(world, props, layer);
+        assert.equal(result.findings.length, met, `open by ${open}`);
+        assert.deepEqual(result, observePersistentLayerCollisions(cold(), props, layer).result);
+      }
+    } finally {
+      prepared.dispose(true);
+      post.geometry.dispose();
+      (post.material as THREE.Material).dispose();
     }
   });
 });
