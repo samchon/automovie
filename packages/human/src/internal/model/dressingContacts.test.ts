@@ -636,6 +636,131 @@ test("the final worn mesh follows the original skin seam and never a separated c
   assert.equal(bindings, 1);
 });
 
+/** Three held panels 10 mm apart, with a different thickness for each reader. */
+function heldStack(solver: IAutoMovieGarmentSolver, rise = 0): IAutoMovieGarmentStretchFit {
+  const stack = layers.map((layer, i) => ({
+    ...layer,
+    at: { x: 0, y: 0, z: 0.01 * (i + 1) + (i === 1 ? rise : 0) },
+    fabric: { ...layer.fabric, thickness: 0.002 * (i + 1) },
+  }));
+  const placed = placeDressingLayers(skin, stack, [cut, cut, cut], {});
+  assert.ok(placed.success);
+  const held = placed.value.map((layer) => ({
+    ...layer, cut: { ...layer.cut, holds: [{ opening: "rim" }] },
+  }));
+  const fit = bindDressingFit(skin, stack, held, undefined, undefined, undefined, solver);
+  assert.ok(fit.success);
+  return fit.value;
+}
+
+test("two outer layers share only the neutral particles beneath them", (): void => {
+  const bound: IAutoMovieGarmentSolver.ICarried[] = [];
+  const solver: IAutoMovieGarmentSolver = {
+    ...AutoMoviePhysicsGarment,
+    prepareCarrying(surface) {
+      const result = AutoMoviePhysicsGarment.prepareCarrying(surface);
+      if (!result.success) return result;
+      const carrier = result.value;
+      return { ...result, value: {
+        ...carrier,
+        bind(cloth) {
+          bound.push(cloth);
+          return carrier.bind(cloth);
+        },
+      } };
+    },
+  };
+  const rest = Float64Array.from(skin.positions);
+  const moved = rest.map((v, i) => i % 3 === 0 ? v + 1 : v);
+  const up = rest.slice();
+  const down = rest.slice();
+  up[2] = 1 / 128;
+  down[2] = -1 / 128;
+  for (const rise of [0, 0.002]) {
+    const start = bound.length;
+    const fit = heldStack(solver, rise);
+    const draw = fit.layers.map(({ positions }) => new Float32Array(positions.length));
+    // Neither the published layers nor the last drawing own the neutral chart.
+    for (const layer of fit.layers) layer.positions.fill(10);
+    const neutral = fit.update(rest, draw, true);
+    assert.ok(neutral.success, JSON.stringify(neutral));
+    assert.equal(neutral.contacts!.length, 6);
+    assert.ok(Math.abs(neutral.contacts![2]!.gap - (0.007 + rise)) < 1e-6);
+    assert.ok(Math.abs(neutral.contacts![5]!.gap - (0.005 - rise)) < 1e-6);
+    assert.ok(fit.update(moved, draw).success);
+    assert.equal(bound.length, start);
+    const turns = rise ? [down, up] : [up, down];
+    for (const pose of [...turns, rest, turns[0]!]) {
+      for (const buffer of draw) buffer.fill(-10);
+      const fresh = heldStack(AutoMoviePhysicsGarment, rise);
+      const expected = draw.map((row) => new Float32Array(row.length));
+      const report = fresh.update(pose, expected, true);
+      assert.ok(report.success, JSON.stringify(report));
+      assert.deepEqual(fit.update(pose, draw, true), report);
+      assert.deepEqual(draw, expected);
+    }
+    const stack = bound.slice(start);
+    assert.deepEqual(stack.map(({ under }) => under.length), [0, 1, 2]);
+    for (const cloth of stack)
+      for (const [i, lower] of cloth.under.entries()) {
+        assert.equal(lower.positions, stack[i]!.positions);
+        assert.equal(lower.indices, stack[i]!.indices);
+        assert.notEqual(lower.positions, cloth.positions);
+      }
+    assert.equal(stack[1]!.under[0]!.clearance, 0.003);
+    assert.equal(stack[2]!.under[0]!.clearance, 0.004);
+    if (start) assert.notEqual(stack[0]!.positions, bound[0]!.positions);
+  }
+});
+
+test("a failed skin or layer is tried once per bending request and keeps its findings in order", (): void => {
+  const refused = {
+    success: false,
+    value: null,
+    errors: ["first broken seam", "second broken seam"].map((reason) => ({
+      domain: "geometry" as const, kind: "surface" as const, severity: "error" as const,
+      path: "seams", value: null, expected: "joined edges", reason, fix: "Join the edges.",
+    })),
+  } as const;
+  let preparations = 0;
+  const attempts: number[] = [];
+  const solver: IAutoMovieGarmentSolver = {
+    ...AutoMoviePhysicsGarment,
+    prepareCarrying(surface) {
+      if (++preparations === 1) return refused;
+      const result = AutoMoviePhysicsGarment.prepareCarrying(surface);
+      if (!result.success) return result;
+      const carrier = result.value;
+      return { ...result, value: {
+        ...carrier,
+        bind(cloth) {
+          attempts.push(cloth.under.length);
+          if (attempts.length === 2) return refused;
+          return carrier.bind(cloth);
+        },
+      } };
+    },
+  };
+  const fit = heldStack(solver);
+  const bent = Float64Array.from(skin.positions);
+  bent[2] = 1 / 128;
+  const draw = fit.layers.map(({ positions }) => new Float32Array(positions.length));
+  const failure = { success: false, regions: [], findings: refused.errors.map(({ reason }) => reason) };
+  assert.deepEqual(fit.update(bent, draw), failure);
+  assert.equal(preparations, 1);
+  assert.deepEqual(attempts, []);
+  assert.deepEqual(fit.update(bent, draw), failure);
+  assert.deepEqual(attempts, [0, 1, 2]);
+  assert.ok(fit.update(skin.positions, draw).success);
+  const expected = draw.map((row) => new Float32Array(row.length));
+  const report = heldStack(AutoMoviePhysicsGarment).update(bent, expected, true);
+  assert.ok(report.success, JSON.stringify(report));
+  assert.deepEqual(fit.update(bent, draw, true), report);
+  assert.deepEqual(draw, expected);
+  assert.equal(preparations, 2);
+  assert.deepEqual(attempts, [0, 1, 2, 1]);
+});
+
 test("a rounded wearer and a bent wearer share the same two bindings but keep independent draw checks", (): void => {
   // The second vertex is less than half a float32 step past 1. The remaining
   // corners stay put, so drawing the skin is not a rigid translation.

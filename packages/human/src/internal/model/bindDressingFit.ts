@@ -101,10 +101,7 @@ export function bindDressingFit(
   const topology: IAutoMovieGarmentStretchFit.ILayer[] = structuredClone(
     layers,
   );
-  const charts: Float64Array[] = layers.map(
-    (layer: IAutoMovieGarmentStretchFit.ILayer): Float64Array =>
-      layer.positions.slice(),
-  );
+  const charts = topology.map(({ positions }) => positions);
   const limits = worn.map(({ declared: layer, cut }) => ({
     clearance: layer.clearance, stretch: layer.stretch,
     thickness: AutoMovieGeometryGarment.measureThickness(cut.topology!, cut.pattern, layer.fabric.thickness),
@@ -132,7 +129,8 @@ export function bindDressingFit(
     report: (face: number) => void, pierced: (face: number, other: number) => void,
   ) => boolean;
   const bindings: (Binding | undefined)[] = [];
-  function bind(index: number): Binding | undefined {
+  let ready = false;
+  function bind(index: number, resting: Float64Array[]): Binding | undefined {
     if (index in bindings) return bindings[index];
     const chart = charts[index]!;
     if (!limits[index]!.sewn) {
@@ -150,7 +148,7 @@ export function bindDressingFit(
     }
     const { clearance, thickness, stretch, flat: { flat, particles, closures = [], overlays = [] }, fastened, held } = limits[index]!;
     const bound = carrier.value.bind({
-      positions: gather(chart, index), indices: indices[index]!, clearance, thickness,
+      positions: gather(resting, index), indices: indices[index]!, clearance, thickness,
       flat: limits[index]!.flat.indices.map((row) => flat[row]!), stretch,
       held,
       ties: [
@@ -160,7 +158,7 @@ export function bindDressingFit(
         ...overlays.flatMap(({ above, below }) => above.map((row, i) => [particles[row]!, particles[below[i]!]!] as const)),
       ],
       under: limits.slice(0, index).map((lower, i) => ({
-        positions: gather(charts[i]!, i), indices: indices[i]!,
+        positions: gather(resting, i), indices: indices[i]!,
         incidence: "indices" as const,
         thickness: lower.thickness,
         clearance: AutoMovieGeometryMath.midpoint(lower.thickness.base, thickness.base),
@@ -192,15 +190,16 @@ export function bindDressingFit(
     }
     return { positions, indices: joined, incidence: "indices" };
   }
-  /** The places of a layer's particles, of which every draw row on a seam has a copy. */
-  function gather(rows: Float64Array, index: number): Float64Array {
+  /** Every outer layer reads the same neutral particles before any layer moves. */
+  function gather(resting: Float64Array[], index: number): Float64Array {
+    if (resting[index]) return resting[index];
+    const rows = charts[index]!;
     const { masses, particles } = limits[index]!.flat;
-    const places: Float64Array = new Float64Array(3 * masses.length);
+    const places = new Float64Array(3 * masses.length);
     for (const [row, id] of particles.entries())
-      for (let axis: number = 0; axis < 3; ++axis)
-        places[3 * id +
-        axis] = rows[3 * row +
-        axis]!;
+      for (let axis = 0; axis < 3; ++axis)
+        places[3 * id + axis] = rows[3 * row + axis]!;
+    resting[index] = places;
     return places;
   }
   const measureCoverage = requirements
@@ -358,8 +357,15 @@ export function bindDressingFit(
       ? null
       : readRigidMotion(rest, skin);
     if (!translation && !motion) {
-      // Every layer reads its rest from the neutral surfaces, before any of them moves.
-      for (const index of charts.keys()) bind(index);
+      if (!ready) {
+        // Retry failed bindings on the next deformation, never after posing the skin.
+        const resting: Float64Array[] = [];
+        let complete = true;
+        for (const index of charts.keys())
+          if (!bind(index, resting)) complete = false;
+        ready = complete;
+        if (carrier && !carrier.success) carrier = undefined;
+      }
       if (carrier?.success) carrier.value.pose(skin);
     }
     const body: IAutoMovieSoftBounds = bounds(skin);
@@ -408,7 +414,7 @@ export function bindDressingFit(
           3]!;
       } else if (motion) motion(chart, buffer);
       else {
-        const binding = bind(index);
+        const binding = bindings[index];
         const beneath: Float64Array[] = [];
         if (binding && limits[index]!.sewn) {
           // The surfaces below settled before this layer, which rests on them.
