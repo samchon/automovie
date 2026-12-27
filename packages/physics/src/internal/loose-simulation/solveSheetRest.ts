@@ -19,6 +19,7 @@ import { keepLeans } from "./keepLeans";
 import { measurePair } from "./measurePair";
 import { meshSweepCost } from "./meshSweepCost";
 import { placeLooseLinks } from "./placeLooseLinks";
+import { prepareSheetFall } from "./prepareSheetFall";
 import { prepareSheetRelaxing } from "./prepareSheetRelaxing";
 import { pressFacets } from "./pressFacets";
 import { readEnd } from "./readEnd";
@@ -42,7 +43,8 @@ import { searchMeshes } from "./searchMeshes";
  * Its inertia carries what hangs free down as a whole, which no force between neighbours does. A place that goes against
  * what pulls it stops at once and for itself, so nothing swings and no sleeve decides for a hem.
  *
- * It rests when no place goes farther than the stated way in a step that lasts as long as a rest is watched.
+ * It rests when no place goes farther than the stated way in a step that lasts as long as a rest is watched. It never will
+ * once nothing lies below it, and the search ends there.
  *
  * @returns The last places, out of all contacts, or `null` where something acts that the potential does not tell. Steps of time
  *   know that, but no more about a rest than this search.
@@ -108,9 +110,7 @@ export function solveSheetRest(
       leveled.push({ point: a.points[0]!, plane: [x!, y!, z!, x! * place[0] + y! * place[1] + z! * place[2]] });
     } else return null;
   }
-  // Nothing at all bears its weight.
   const weighs: boolean = gravity.x !== 0 || gravity.y !== 0 || gravity.z !== 0;
-  if (weighs && leveled.length === 0 && solids.length === 0) return null;
 
   // Points that a hold makes one share a place.
   const nodes: Int32Array = new Int32Array(points).fill(-1);
@@ -181,8 +181,17 @@ export function solveSheetRest(
   let [keeps, solved]: [boolean, boolean] = [false, false];
   /** Seconds that a step lasts at least whose way tells a rest. Without weight nothing says where the slack of a sheet lies. */
   const watched: number = weighs ? lasts : STEP;
-  /** Metres per second with which the fastest place went in the last step. */
-  let fastest: number = 0;
+  /** Metres per second with which the fastest place went in the last step, and before it one that falls freely in the first. */
+  let fastest: number = pull * falls;
+  /** Whether nothing can bear it any more. A level always does. */
+  const fallsOn = weighs && leveled.length === 0
+    ? prepareSheetFall(declared, nodes, weights, [
+        ...ties.map(([a, b]) => ({ a: nodes[a]!, b: nodes[b]!, long: measurePair(state.places, a, b) })),
+        ...pairs.map(({ a, b, gap }) => ({ a: nodes[a]!, b: nodes[b]!, long: gap })),
+      ], [gravity.x, gravity.y, gravity.z])
+    : null;
+  /** Six numbers for the box of each solid. */
+  let boxes: Float64Array = NONE;
   for (let look: number = 0; look < LOOKS && budget.left >= 0; ++look) {
     went.set(places);
     // What gets faster goes by the square of the time. A step that was held back tells nothing about the way of the next one.
@@ -196,6 +205,7 @@ export function solveSheetRest(
     spread();
     // A shorter step goes a short way without any rest, and so does one in which the ties hardly gain on what holds them open.
     if (solved && took >= watched && way <= limit && shut()) return { places: now, moves: null };
+    if (fallsOn && leans.length === 0 && fallsOn(places, speeds, boxes, roam)) return { places: now, moves: fastest };
     // What of the sheet is near itself and the solids. Each goes on with the push that it had.
     const beside: readonly ILooseRun.ILean[] = keepLeans(kept, leans);
     const selves: readonly ISheetRelaxing.IGap[] = close.map((one) => gapOf(one, pushOf(one)));
@@ -396,7 +406,7 @@ export function solveSheetRest(
     leans.length = 0;
     const poses: Float64Array | undefined = one.links && solids.length > 0 ? placeLooseLinks(one, now, state.rigids, start) : undefined;
     if (poses) {
-      const boxes: Float64Array = boundLooseLinks(one, now, state.rigids, start).subarray(0, 6 * solids.length);
+      boxes = boundLooseLinks(one, now, state.rigids, start).subarray(0, 6 * solids.length);
       const tree = span!.solidTreeCache.tree ??= buildBoxTree(boxes);
       const { pairs: near, readings } = readWalls(one, span!, now, state.rigids, start, roam, room, poses, boxes, tree);
       for (let k: number = 0; k < near.length; ++k) {

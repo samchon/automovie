@@ -3,10 +3,13 @@ import type { IAutoMovieRigLooseSheet, IAutoMovieVector3 } from "@automovie/inte
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { createFindingReport } from "../findings/createFindingReport";
 import type { IGarmentObstacle } from "../garment-wear/IGarmentObstacle";
 import { raiseObstacles } from "../garment-wear/raiseObstacles";
 import { readGarmentNear } from "../garment-wear/readGarmentNear";
 import { requestGarment } from "../garment-wear/requestGarment";
+import { prepareLoose } from "./prepareLoose";
+import { settleLoose } from "./settleLoose";
 import { settleLooseRest } from "./settleLooseRest";
 
 describe("solveSheetRest", (): void => {
@@ -114,6 +117,24 @@ describe("solveSheetRest", (): void => {
     // In its first step nothing is known to bear yet, so nothing rubs. What hangs down more is a third of it, and draws it by
     // a third of its weight for a sixtieth of a second, a little less than a millimetre. The threads give a little too.
     assert.ok(stays!.rests && stays!.went < 0.002, JSON.stringify(stays));
+  });
+
+  test("a strip above a bar falls on it and rests, and one beside it is given up at once", (): void => {
+    const [cell, thickness, radius]: [number, number, number] = [0.02, 0.001, 0.06];
+    const cloth: IAutoMovieRigLooseSheet = grid(1, 10, [cell, cell], thickness, 0.187, (column, row): Place =>
+      [column * cell, 0.1, (row - 5) * cell]);
+    const [above, aside] = [0, 10].map((away) => {
+      const solid: IGarmentObstacle = bar(radius, 48, 0.2, thickness);
+      const moved: IGarmentObstacle = { ...solid, positions: Array.from(solid.positions, (value, k) => (k % 3 === 0 ? value + away : value)) };
+      const request = requestGarment(cloth, thickness, raiseObstacles([moved], thickness), [], [], DOWN);
+      const budget = { left: request.most };
+      const { rests } = settleLoose(prepareLoose(createFindingReport("falls"), request), budget, true);
+      return { rests, work: request.most - budget.left };
+    });
+    assert.equal(above!.rests, true, JSON.stringify(above));
+    assert.equal(aside!.rests, false);
+    // It looks at the cloth once, where the other one is looked at and solved in every step of its fall.
+    assert.ok(10 * aside!.work < above!.work, JSON.stringify([above, aside]));
   });
 
   test("two thick plies that one tie joins rest beside each other", (): void => {
