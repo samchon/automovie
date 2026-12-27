@@ -124,3 +124,56 @@ test.each(["fixed", "kept", "partial"] as const)(
     });
   },
 );
+
+test("a standing trial that misses support balance falls back to a full root-and-joint solve instead of locking the limb", () => {
+  const arm = createReachRig("arm", ["y"], 1, 0);
+  const weight = createBlockRig({ id: "weight", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
+  const rig: IAutoMovieRig = {
+    ...arm,
+    links: arm.links.map((link, i) => (i === 0 ? { ...link, mass: weight.links[0]!.mass } : link)),
+  };
+  const open = { type: "open" } as const;
+  withTimed({
+    ...TRIAL_SETTING, id: "unbalanced-standing", end: atMoment("end"),
+    bodies: [placeBody("arm", rig)],
+    statements: [
+      momentAt("start", 0), momentAt("reach", 1), momentAt("end", 2),
+      {
+        type: "relation", id: "seat", during: spanOf(atMoment("start")),
+        meet: "frames", a: TRIAL_WORLD, b: onBody("arm", "h0Link"),
+        hold: { x: open, z: open, turnX: open, turnY: open, turnZ: open },
+      },
+      goalOnPlace("target", atMoment("reach"), onBody("arm", "tip"), { x: 1, y: 0, z: 0 }),
+    ],
+  }, (timed) => {
+    const base = acceptStaged(layBase(timed));
+    const goal = timed.staging.statements.findIndex(({ statement }) => statement.id === "target");
+    // Support requires root mass x >= 0.4, so the fixed-root pose at x = 0 misses statement -1
+    // even while meeting the tip target by turning h0 to 90 degrees.
+    const support: AutoMovieKinematicsPoseSolve.IMassPlace = {
+      bodies: Int32Array.of(0), centre: [null, null, null], velocity: null,
+      edges: [{ normal: { x: -1, y: 0, z: 0 }, most: -0.4 }],
+      rank: AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" }),
+    };
+    const units: string[] = [];
+    const answer = acceptStaged(poseTarget({
+      ...timed,
+      passes: {
+        ...timed.passes,
+        solvePose: (unit, request) => {
+          units.push(unit);
+          return timed.passes.solvePose(unit, request);
+        },
+      },
+    }, base, {
+      second: 1, statements: [goal], roots: [0],
+      open: [{ body: 0, root: true, coordinates: Int32Array.of(0) }],
+    }, [], [], [support]));
+    assert.ok(answer);
+    // Must fall back to solve(free, null), NOT solveOn(..., ".../root", ...).
+    assert.ok(!units.some((unit) => unit.includes("/root/")), JSON.stringify(units));
+    const pose = answer.knot.pose.bodies[0]!;
+    assert.ok(pose.root.position.x >= 0.4 - TRIAL_SETTING.tolerance.distance, `root.x ${pose.root.position.x} must enter support`);
+    assert.ok(answer.knot.parts.every(({ answers }) => answers.every(({ outcome }) => outcome.type === "met")));
+  });
+});

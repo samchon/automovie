@@ -293,22 +293,23 @@ export function poseTarget(
         }
       : found;
   };
+  const standingNeeded: readonly number[] = isStanding
+    ? [...new Set([...statements, ...active.filter((number) =>
+        staging.statements[number]!.statement.type === "relation" &&
+        timed.reads.statements[number]!.unknowns.some(({ body, root }) => root && standing.has(body)))])]
+    : statements;
   let asked: readonly IAutoMovieResolvedPart.IUnknown[] = free;
   let answer: IAutoMovieStagingResult<ICounted> = solve(
     isStanding ? free.map((one) => (standing.has(one.body) ? { ...one, root: false } : one)) : free,
     null,
     // A wish for the root alone asks nothing of the joints that its contacts bend under it.
-    isStanding
-      ? [...new Set([...statements, ...active.filter((number) =>
-          staging.statements[number]!.statement.type === "relation" &&
-          timed.reads.statements[number]!.unknowns.some(({ body, root }) => root && standing.has(body)))])]
-      : statements,
+    standingNeeded,
   );
   if (!answer.success) return answer;
   if (isStanding) {
     const { near }: ICounted = answer.value;
     answer =
-      isMissed(answer.value.knot, statements) ? solve(free, null) : solveOn(free, `${unit}/root`, answer.value.knot.pose);
+      isMissed(answer.value.knot, standingNeeded, true) ? solve(free, null) : solveOn(free, `${unit}/root`, answer.value.knot.pose);
     if (!answer.success) return answer;
     answer = { success: true, value: { ...answer.value, near } };
   }
@@ -820,10 +821,12 @@ function turnAlong(
 function isMissed(
   { parts }: ISolvedKnot,
   statements: readonly number[],
+  includeLimits: boolean = false,
 ): boolean {
   return parts.some(({ answers }) =>
     answers.some(
-      ({ statement, outcome }) => statements.includes(statement) && outcome.type !== "met",
+      ({ statement, outcome }) =>
+        ((includeLimits && statement < 0) || statements.includes(statement)) && outcome.type !== "met",
     ),
   );
 }
