@@ -1,13 +1,14 @@
 import {
   AutoMovieGeometryAnimationChannelsOperations,
   AutoMovieGeometryKeyframesOperations,
-  AutoMovieGeometryText,
 } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieLight,
   IAutoMovieShotLightingInput,
 } from "@automovie/interface";
+
+import { withArticle } from "./withArticle";
 
 const { SCENE_CHANNELS, resolveChannel, writeChannel } = AutoMovieGeometryAnimationChannelsOperations;
 const LIGHT_MOTION_CHANNELS: typeof SCENE_CHANNELS = {
@@ -16,7 +17,6 @@ const LIGHT_MOTION_CHANNELS: typeof SCENE_CHANNELS = {
 };
 const ClipPlaybackInputError = AutoMovieGeometryKeyframesOperations.ClipPlaybackInputError;
 const prepareSampleClip = AutoMovieGeometryKeyframesOperations.prepareSampleClip;
-const withArticle = AutoMovieGeometryText.withArticle;
 
 /**
  * Apply sampled shot-light channels to staged lights in staging order.

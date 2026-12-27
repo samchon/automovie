@@ -36,29 +36,4 @@ describe("AutoMovieGeometryText", (): void => {
       }
     }
   });
-
-  test("selects an English spelling-based article for vowels, consonants, symbols and empty labels", (): void => {
-    for (const label of [
-      "arc",
-      "Edge",
-      "index",
-      "Origin",
-      "unit",
-      "ALPHA",
-      "U",
-    ])
-      assert.equal(AutoMovieGeometryText.withArticle(label), `an ${label}`);
-
-    for (const label of [
-      "",
-      " ",
-      "bar",
-      "Cylinder",
-      "yAxis",
-      "3d",
-      "-offset",
-      "α",
-    ])
-      assert.equal(AutoMovieGeometryText.withArticle(label), `a ${label}`);
-  });
 });

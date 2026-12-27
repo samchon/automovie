@@ -152,7 +152,14 @@ describe("shot lighting resolution", () => {
     assert.deepEqual(sized.value, [{ ...panel, width: 1.25 }]);
     const refused = resolveShotLighting({ lights: [{ ...key, id: "panel" }], clips: [closing], seconds: 1 });
     assert.ok(!refused.success);
-    assert.match(refused.errors[0]!.reason, /addresses "width".*point light does not carry/);
+    assert.match(refused.errors[0]!.reason, /addresses "width".*which a point light does not carry/);
+
+    const reach: IAutoMovieClip = {
+      ...closing, tracks: [{ ...closing.tracks[0]!, channel: pointer("/lights/panel/range") }],
+    };
+    const unreached = resolveShotLighting({ lights: [panel], clips: [reach], seconds: 1 });
+    assert.ok(!unreached.success);
+    assert.match(unreached.errors[0]!.reason, /addresses "range".*which an area light does not carry/);
   });
 
   test("retains an independent sampled write from a clip with a refused channel", () => {
