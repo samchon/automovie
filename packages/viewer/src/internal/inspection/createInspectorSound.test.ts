@@ -138,7 +138,7 @@ describe("createInspectorSound", (): void => {
   });
 
   test("drops a mix that arrives after disposal before copying or decoding it", async () => {
-    const gate = Promise.withResolvers<void>();
+    const gate = AudioRecording.hold();
     let copies = 0;
     let decodes = 0;
     const { device, sound, states } = mount(async () => {
@@ -157,14 +157,14 @@ describe("createInspectorSound", (): void => {
     sound.turn(true);
     sound.dispose();
     const before = states.slice();
-    gate.resolve();
+    gate.release();
     await settle();
     assert.deepEqual(states, before);
     assert.deepEqual([copies, decodes, device.sources.length, device.closed], [0, 0, 0, 1]);
   });
 
   test("reuses a mix started before sound was switched off when it is enabled again", async () => {
-    const gate = Promise.withResolvers<void>();
+    const gate = AudioRecording.hold();
     let mixes = 0;
     let decodes = 0;
     const { device, playhead, sound, states } = mount(async () => {
@@ -178,7 +178,7 @@ describe("createInspectorSound", (): void => {
     };
     sound.turn(true);
     sound.turn(false);
-    gate.resolve();
+    gate.release();
     await settle();
     assert.deepEqual(states.at(-1), { status: "off", message: "mixed" });
     assert.equal(device.sources.length, 0);

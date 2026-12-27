@@ -3,6 +3,15 @@
  * keeps every source it starts.
  */
 export namespace AudioRecording {
+  /** Hold one mix or offline render until the test has changed playback. */
+  export function hold(): { promise: Promise<void>; release: () => void } {
+    let release!: () => void;
+    const promise = new Promise<void>((resolve): void => {
+      release = resolve;
+    });
+    return { promise, release };
+  }
+
   /** One started source. */
   export interface ISource {
     buffer: AudioBuffer | null;

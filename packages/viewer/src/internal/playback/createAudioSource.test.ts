@@ -212,7 +212,7 @@ describe("createAudioSource", (): void => {
 
   for (const count of [8, 16])
     test(`renders one pending loop for ${count} seeks and starts only the last`, async () => {
-      const gate = Promise.withResolvers<void>();
+      const gate = AudioRecording.hold();
       let renders = 0;
       vi.stubGlobal(
         "OfflineAudioContext",
@@ -233,7 +233,7 @@ describe("createAudioSource", (): void => {
         seeks.push(audio.play(0.5 + i / count, 2, { start: 0.5, end: 3.5 }));
         await Promise.resolve();
       }
-      gate.resolve();
+      gate.release();
       await Promise.all(seeks);
       assert.equal(renders, 1);
       assert.deepEqual(reports, [1]);

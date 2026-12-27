@@ -115,7 +115,13 @@ describe("decodeDeliveryAudio", () => {
     test(`shares one PCM allowance among ${count} concurrent tracks`, async () => {
       const pcm = stereo(new Array<number>(8).fill(0.5));
       const budget = new PendingAudioBudget(count * pcm.length);
-      const waiting = Array.from({ length: count }, () => Promise.withResolvers<void>());
+      const waiting = Array.from({ length: count }, () => {
+        let release!: () => void;
+        const promise = new Promise<void>((resolve): void => {
+          release = resolve;
+        });
+        return { promise, release };
+      });
       const run = (index: number): typeof runFfmpeg =>
         async (_binary, _args, _accept, output): Promise<string> => {
           output?.stdout?.(pcm);
@@ -135,7 +141,7 @@ describe("decodeDeliveryAudio", () => {
         reason: `FFmpeg wrote ${(count + 1) * pcm.length} bytes of sound without naming its sample format; at most ${count * pcm.length} bytes are kept in memory`,
       });
       for (let i = count - 1; i >= 0; --i) {
-        waiting[i]!.resolve();
+        waiting[i]!.release();
         const result = await tracks[i]!;
         if (i === 0)
           assert.deepEqual(result, { success: false, type: "uncovered", reason: "broken log" });

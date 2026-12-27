@@ -75,20 +75,20 @@ export async function openCaptureSession(
   const page: IAutoMovieRenderDrawPage & IAutoMovieHostChromium.IPageDiagnostics =
     await host.browser.newPage();
   try {
-    let reject!: (error: Error) => void;
-    const failed: Promise<never> = new Promise((_resolve, fail): void => {
-      reject = fail;
+    let failPage!: (error: Error) => void;
+    const failed: Promise<never> = new Promise((_resolve, reject): void => {
+      failPage = reject;
     });
     page.on?.("crash", (): void => {
       const error: Error = new Error(
         `The draw page at ${host.page.url} crashed`,
       );
       console.error(error.message);
-      reject(error);
+      failPage(error);
     });
     page.on?.("pageerror", (error: Error): void => {
       console.error("Draw page error:", error.stack ?? error.message);
-      reject(
+      failPage(
         new Error(
           `The draw page at ${host.page.url} failed during initialization`,
           { cause: error },
