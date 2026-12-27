@@ -1,6 +1,6 @@
-import type { IAutoMovieRigLink, IAutoMovieStagingBody, IAutoMovieStagingMeetingLaw, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieDeclaration, IAutoMovieRigLink, IAutoMovieStagingBody, IAutoMovieStagingMeetingLaw, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { during } from "../../internal/statement/during";
@@ -19,6 +19,8 @@ import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeHorse } from "../../internal/test/staging/placeHorse";
 import { placePerson } from "../../internal/test/staging/placePerson";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
+import { placeStrider } from "../../internal/test/staging/placeStrider";
+import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
@@ -90,7 +92,7 @@ const leaving = (played: IPlayedActs, second: number): number =>
  * The ball behind the blow, and behind one whose joints go the same way in less time. Their speeds grow by a tenth and
  * their accelerations by a fifth, which the limits of the arm allow.
  */
-function sent(): readonly [Required<IPlayedActs>, Required<IPlayedActs>] {
+function compareBlows(): readonly [Required<IPlayedActs>, Required<IPlayedActs>] {
   const [lift, bend] = JOINTS;
   const play = (faster: number): Required<IPlayedActs> => playActs(blow({
     struck: ball, law: { type: "solid", rebound: 0.5 },
@@ -127,11 +129,13 @@ function playWished(wish: IAutoMovieStagingStatement, lacks: number, more: reado
 }
 
 /** The farthest that the arm comes from a second on. Its bar ends in half a ball, whose foremost point is the tip only while the bar is level. */
-function farthest(played: IPlayedActs, from: number): number {
+function farthest(played: Required<IPlayedActs>, from: number): number {
   let most: number = -Infinity;
   for (let step = 0; from + step / 100 <= 2.5; step++) {
-    const [tip, elbow] = ["tip", "far"].map((part) => played.frame("arm", part, from + step / 100).position.z);
-    most = Math.max(most, tip! + RADIUS * (1 - (tip! - elbow!) / LENGTH));
+    const pose = played.pose("arm", from + step / 100);
+    const tip = pose("tip").position.z;
+    const elbow = pose("far").position.z;
+    most = Math.max(most, tip + RADIUS * (1 - (tip - elbow) / LENGTH));
   }
   return most;
 }
@@ -176,20 +180,41 @@ describe("One blow on bodies of every kind", (): void => {
     assertInRange(played, "machine", 2.4, 5.4);
   });
 
-  test.each([0, 0.4])("a person strikes from a front foot that stands %d m further ahead", (ahead): void => {
-    const { body, declaration, height: h } = placePerson({
+  function standingPerson() {
+    const placed = placePerson({
       id: "person", person: "m-average", at: ORIGIN,
       // A joint whose start is not stated would begin at its turn, with the forearm folded up to the trunk.
       values: [{ of: "rightUpperArm", axis: "x", value: 0 }, { of: "rightLowerArm", axis: "flexion", value: 0 }],
     });
-    const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [body], declarations: [declaration], statements: [] });
-    const [front, rear] = [rest.frame("person", "leftSole", 0).position, rest.frame("person", "rightSole", 0).position];
+    const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [placed.body], declarations: [placed.declaration], statements: [] });
+    const pose = rest.pose("person", 0);
+    return { ...placed, front: pose("leftSole").position, rear: pose("rightSole").position };
+  }
+  let standing: ReturnType<typeof standingPerson> | undefined;
+  afterAll(() => { standing = undefined; });
+
+  test.each([0, 0.4])("a person strikes from a front foot that stands %d m further ahead", (ahead): void => {
+    const { body, declaration, height, front, rear } = standing ??= standingPerson();
+    checkHand(body, height, front, rear, ahead, [declaration]);
+  });
+
+  test.each([0, 0.4])("two bearing legs place the striking hand with the front foot %d m ahead", (ahead) => {
+    const body = placeStrider("person");
+    assert.ok(body.start);
+    const front = { x: 0.09, y: 0, z: 0.03 };
+    checkHand(body, body.start.place.position.y, front, { ...front, x: -front.x }, ahead, []);
+  });
+
+  function checkHand(
+    body: IAutoMovieStagingBody, h: number, front: IAutoMovieVector3, rear: IAutoMovieVector3,
+    ahead: number, declarations: readonly IAutoMovieDeclaration[],
+  ): void {
     const foothold: IAutoMovieVector3 = { ...front, y: 0, z: front.z + ahead };
     const target: IAutoMovieVector3 = { x: -0.15 * h, y: 1.3 * h, z: 0.6 * h };
     // The ground bears a whole sole. A bare place in the world has no border and bears a point of it.
     const stands = (end: string, { x, z }: IAutoMovieVector3) => ({ type: "on", end: onPart("person", end), on: shifted(onPart("ground", "top"), { x, z }) }) as const;
     const played = playActs({
-      seconds: 1.6, bodies: [ground, body, pad], declarations: [declaration],
+      seconds: 1.6, bodies: [ground, body, pad], declarations,
       statements: [AutoMovieMotionStrike.strike({
         id: "blow", from: STAGE_START, end: onPart("person", "rightPalm"), target: worldAt(target), speed: null,
         windup: { type: "joints", joints: [
@@ -209,7 +234,7 @@ describe("One blow on bodies of every kind", (): void => {
     assertNear(distanceOf(played.frame("person", "rightSole", 1).position, { ...rear, y: 0 }), 0, "rear foot");
     assertNear(distanceOf(played.frame("person", "rightPalm", 1).position, target), 0, "target");
     assertInRange(played, "person", 0.6, 1.4);
-  });
+  }
 
   test("a point is as fast as its time and its way let it be, and the rest is told", (): void => {
     const level = { x: 0, y: 0, z: 0, w: 1 };
@@ -248,10 +273,28 @@ describe("One blow on bodies of every kind", (): void => {
   test("a horse kicks behind it while three hooves stand", (): void => {
     const { body, declaration, height } = placeHorse({ id: "horse", horse: "horse", at: ORIGIN });
     const hoof: IAutoMovieVector3 = playActs({ seconds: 0.1, gravity: 0, bodies: [body], declarations: [declaration], statements: [] }).frame("horse", "leftHind", 0).position;
+    checkHoof(body, height, hoof, [declaration]);
+  });
+
+  test("three planted feet hold the trunk as the fourth kicks backwards", () => {
+    const height = 0.52;
+    const walker = placeWalker({ id: "horse", legs: 4, height, speed: 0 });
+    assert.ok(walker.rig.type === "rig");
+    const names = ["leftFore", "rightFore", "leftHind", "rightHind"];
+    const sites = walker.rig.sites!.map((site) => site.id.startsWith("foot")
+      ? { ...site, id: names[Number(site.id.slice(4))]! } : site);
+    // In stance each two-bar leg ends directly below its hip.
+    checkHoof({ ...walker, rig: { ...walker.rig, sites } }, height, { x: 0.1, y: 0, z: -0.25 }, []);
+  });
+
+  function checkHoof(
+    body: IAutoMovieStagingBody, height: number, hoof: IAutoMovieVector3,
+    declarations: readonly IAutoMovieDeclaration[],
+  ): void {
     const target: IAutoMovieVector3 = { x: hoof.x, y: hoof.y + 0.35 * height, z: hoof.z - 0.5 * height };
     const stands = ["leftFore", "rightFore", "rightHind"] as const;
     const played = playActs({
-      seconds: 1.4, bodies: [ground, body, pad], declarations: [declaration],
+      seconds: 1.4, bodies: [ground, body, pad], declarations,
       statements: [AutoMovieMotionStrike.strike({
         id: "kick", from: STAGE_START, end: onPart("horse", "leftHind"), target: worldAt(target), speed: { along: { x: 0, y: 0, z: -1 }, value: 4, tolerance: 0.3 },
         windup: { type: "place", turn: { x: 0, y: 0, z: 0.4 } }, between: { a: { bodies: ["horse"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
@@ -259,13 +302,20 @@ describe("One blow on bodies of every kind", (): void => {
         bearings: stands.map((end) => ({ type: "stays" as const, end: onPart("horse", end), on: onPart("ground", "top") })),
       })],
     });
-    assertNear(distanceOf(played.frame("horse", "leftHind", 0.8).position, target), 0, "target");
-    for (const end of stands) assertNear(distanceOf(played.frame("horse", end, 0.8).position, played.frame("horse", end, 0).position), 0, `${end} stands`);
+    const start = played.pose("horse", 0);
+    const hit = played.pose("horse", 0.8);
+    assertNear(distanceOf(hit("leftHind").position, target), 0, "target");
+    for (const end of stands) assertNear(distanceOf(hit(end).position, start(end).position), 0, `${end} stands`);
     assertNear((played.frame("horse", "leftHind", 0.7995).position.z - played.frame("horse", "leftHind", 0.8005).position.z) / 0.001, 4, "speed", 0.3);
-  });
+  }
 });
 
 describe("What the touch of a blow does", (): void => {
+  // Both speed and place compare against the same two unaltered blows.
+  let comparison: ReturnType<typeof compareBlows> | undefined;
+  const sent = () => comparison ??= compareBlows();
+  afterAll(() => { comparison = undefined; });
+
   test("the law changes nothing before the touch, and what is passed through stays", (): void => {
     const [pass, solid, stick] = ([{ type: "pass" }, { type: "solid", rebound: 1 }, { type: "stick" }] as const).map((law) => playActs(blow({ struck: ball, law })));
     assert.ok(pass && solid && stick);
@@ -333,7 +383,12 @@ describe("What the touch of a blow does", (): void => {
   test("something that comes in between stops the blow on its own way", (): void => {
     const [stopped, free] = [guard, pad].map((struck) => playActs(blow({ struck, law: { type: "solid", rebound: 0 }, starts: { lift: 45, bend: -130 } })));
     assert.ok(stopped && free);
-    assertNear(farthest(stopped, 0), FACE, `it ends at the guard: ${course(stopped)}, free: ${course(free)}`);
+    const end = farthest(stopped, 0);
+    try {
+      assertNear(end, FACE, "it ends at the guard");
+    } catch (error) {
+      throw new Error(`Stopped: ${course(stopped)}, free: ${course(free)}`, { cause: error });
+    }
     // No other way is sought: until the touch it is the way of the free blow.
     for (const second of [0.2, 0.5, 0.65]) assertNear(distanceOf(stopped.frame("arm", "tip", second).position, free.frame("arm", "tip", second).position), 0, `way at ${second}`);
     assertNear(distanceOf(free.frame("arm", "tip", 0.9).position, PLACE), 0, "the free blow");
@@ -350,12 +405,16 @@ describe("What the touch of a blow does", (): void => {
 describe("The wind-up and the end of a blow", (): void => {
   test("a wind-up is seen from any pose before it", (): void => {
     const played = playActs(blow({ struck: pad, law: { type: "pass" }, starts: { turn: 0, lift: 30, bend: -115 } }));
-    for (const { coordinate: { of }, begins, turn } of JOINTS) {
+    for (const { coordinate: { of }, begins, turn } of JOINTS)
       assertNear(played.value("arm", of, 0.9 - begins), turn, `${of} at its turn`, TURN);
-      // The fastest joint makes 60 degrees and more within 0.2 seconds, and never a step.
-      for (let step = 0; step < 1300; step++) {
-        const way: number = Math.abs(played.value("arm", of, (step + 1) / 1000) - played.value("arm", of, step / 1000));
-        assert.ok(way < 1, `${of} jumps by ${way} degrees at ${step / 1000}`);
+    // Read all joints at one instant before moving the reader to the next.
+    const previous = JOINTS.map(({ coordinate: { of } }) => played.value("arm", of, 0));
+    for (let step = 1; step <= 1300; ++step) {
+      for (const [i, { coordinate: { of } }] of JOINTS.entries()) {
+        const current = played.value("arm", of, step / 1000);
+        const way = Math.abs(current - previous[i]!);
+        assert.ok(way < 1, `${of} jumps by ${way} degrees at ${(step - 1) / 1000}`);
+        previous[i] = current;
       }
     }
     assertInRange(played, "arm", 0.6, 1.3);

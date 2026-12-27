@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingBody, IAutoMovieStagingGoal, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -277,7 +278,7 @@ describe("Something that is met with speed", (): void => {
     assertNear(distanceOf(played.frame("ball", "middle", 1.5).position, target), 0, "target");
     // Half way in time a parabola stands g T^2 / 8 over the chord.
     const half: IAutoMovieVector3 = played.frame("ball", "middle", 1.2).position;
-    assertNear(half.y, (from.y + target.y) / 2 + (9.81 * 0.6 ** 2) / 8, "height");
+    assertNear(half.y, (from.y + target.y) / 2 + (9.81 * (0.6 * 0.6)) / 8, "height");
     assertNear(half.x, (from.x + target.x) / 2, "aside");
     assertNear(half.z, (from.z + target.z) / 2, "ahead");
   });
@@ -305,7 +306,7 @@ describe("Something that is met with speed", (): void => {
     assertNear(distanceOf(played.frame("ball", "middle", 0.9).position, STRUCK), 0, "it lies until then");
     const { y, z } = played.frame("ball", "middle", 1.2).position;
     assertNear(z, STRUCK.z + 1.5 * 0.2, "ahead", 0.011);
-    assertNear(y, STRUCK.y - (9.81 * 0.2 ** 2) / 2, "height", 0.011);
+    assertNear(y, STRUCK.y - (9.81 * (0.2 * 0.2)) / 2, "height", 0.011);
   });
 
   test("the first touch decides what follows, and a miss is one of the answers", (): void => {
@@ -517,7 +518,7 @@ describe("Something that is met with speed", (): void => {
   test("a sent thing comes to its place at its time", (): void => {
     // An upright face is pushed ahead, so the ball leaves level with 1.5 m/s and falls from rest.
     const flight: number = 0.3;
-    const landAt: IAutoMovieVector3 = { x: 0, y: STRUCK.y - (9.81 * flight ** 2) / 2, z: STRUCK.z + 1.5 * flight };
+    const landAt: IAutoMovieVector3 = { x: 0, y: STRUCK.y - (9.81 * (flight * flight)) / 2, z: STRUCK.z + 1.5 * flight };
     const placeSent = playActs({
       seconds: 2,
       bodies: [
@@ -562,7 +563,7 @@ describe("Something that is met with speed", (): void => {
     });
     assertNear(spinSent.frame("ball", "middle", 1.4).position.z, STRUCK.z + 0.5, "linear speed met", 0.03);
     const { rotation: spinRot } = spinSent.frame("ball", "middle", 1.4);
-    assertNear((2 * Math.acos(Math.min(1, Math.abs(spinRot.w))) * 180) / Math.PI, 60, "angular speed met", 5);
+    assertNear((2 * AutoMovieGeometryMath.acos(Math.min(1, Math.abs(spinRot.w))) * 180) / Math.PI, 60, "angular speed met", 5);
   });
 
   test("a thing that something holds does not leave, and that is told", (): void => {
