@@ -61,6 +61,7 @@ import * as AutoMovieCoreMathDelaunay from "../../internal/delaunay/delaunayTetr
 import {
   decomposeSingularMatrix as decomposeSingularMatrixImplementation,
   reduceQrDesign as reduceQrDesignImplementation,
+  reduceQrDesigns as reduceQrDesignsImplementation,
 } from "../../internal/dense-linear-algebra/matrixReduction";
 import { prepareDenseSolver } from "../../internal/dense-linear-algebra/prepareDenseSolver";
 import { prepareDenseSolverPair } from "../../internal/dense-linear-algebra/prepareDenseSolverPair";
@@ -1235,6 +1236,20 @@ export namespace AutoMovieGeometryMath {
     budget: IAutoMovieQrDesignBudget,
   ): IAutoMovieQrDesignReduction {
     return reduceQrDesignImplementation(rows, right, budget);
+  }
+
+  /**
+   * Reduce one design and several right-hand columns in one rotation stream.
+   * Each column has one value per observation. With m observations, n design
+   * columns and k right sides, allow m*n and n*(n+k) entries separately and
+   * at most m*n*(n+k) transformed cells.
+   */
+  export function reduceQrDesigns(
+    rows: readonly (readonly number[])[],
+    rights: readonly (readonly number[])[],
+    budget: IAutoMovieQrDesignBudget,
+  ): IAutoMovieQrDesignReduction.IBatch {
+    return reduceQrDesignsImplementation(rows, rights, budget);
   }
 
   /**

@@ -23,3 +23,20 @@ export interface IAutoMovieQrDesignReduction {
    */
   transformedCells: number;
 }
+
+export namespace IAutoMovieQrDesignReduction {
+  /** Several objectives with one design and independent right sides. */
+  export interface IBatch {
+    /** Common upper triangular design in the original column order. */
+    rows: number[][];
+
+    /** Transformed right-hand columns in the order given. */
+    rights: number[][];
+
+    /** Norm of the discarded residual for each right side. */
+    orthogonalResidualNorms: number[];
+
+    /** Actual transformed cells, counting the shared design once. */
+    transformedCells: number;
+  }
+}

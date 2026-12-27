@@ -9,8 +9,8 @@ export interface IAutoMovieQrDesignBudget {
   maxEntries: number;
 
   /**
-   * Positive safe-integer ceiling on the admitted m_n_(n+1) transformed-cell
-   * bound.
+   * Positive safe-integer ceiling on the transformed-cell bound m*n*(n+k)
+   * for m rows, n design columns and k right sides.
    *
    * @exclusiveMinimum 0
    */
