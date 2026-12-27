@@ -16,7 +16,7 @@ import { momentAt } from "./trial/momentAt";
 import { timeStaging } from "./trial/timeStaging";
 
 /** Keep the historical four-second squat separate from the two slides on a pad. */
-export function sessionTrials(input: "squat" | "slides" | "slides-report" | "slides-play") {
+export function sessionTrials(input: "squat" | "slides" | "slides-report" | "slides-play" | "slides-held") {
   if (input === "squat") {
     const stage = stageSquat();
     return {
@@ -32,7 +32,7 @@ export function sessionTrials(input: "squat" | "slides" | "slides-report" | "sli
     };
   }
   const played = playSquat();
-  if (input !== "slides") return slideReport(played, input === "slides-play");
+  if (input !== "slides") return slideReport(played, input);
   const seconds = [0, 1].flatMap((start) =>
     seenSeconds({ start, end: start + 1 }, []).map((second) => ({
       second, side: second === start + 1 ? "left" as const : "right" as const,
@@ -52,7 +52,11 @@ export function sessionTrials(input: "squat" | "slides" | "slides-report" | "sli
 }
 
 /** Weigh all four questions together, then repeat with the cold check, write and player included. */
-function slideReport(played: ReturnType<typeof playSquat>, whole: boolean) {
+function slideReport(
+  played: ReturnType<typeof playSquat>,
+  input: "slides-report" | "slides-play" | "slides-held",
+) {
+  const whole = input !== "slides-report";
   const declaration = played.staging.staging;
   const { staging, schedule, reads } = timeStaging({
     ...declaration, report: ["effort"],
@@ -67,7 +71,15 @@ function slideReport(played: ReturnType<typeof playSquat>, whole: boolean) {
       },
     ],
   });
-  const pieces = viewPieces(staging, played.motion);
+  // The fixed pad is at the world origin with no turn. In its frame the same
+  // root curves describe the slides. Keep the world-frame conflict in slides-play.
+  const original = viewPieces(staging, played.motion);
+  const stands = staging.statements.findIndex(({ statement }) =>
+    statement.type === "relation" && statement.id === "stands");
+  if (input === "slides-held" && stands < 0) throw new Error("The slides need their support.");
+  const pieces = input === "slides-held"
+    ? original.map((piece) => piece.body === 1 ? { ...piece, holder: stands } : piece)
+    : original;
   const interval = played.motion.interval;
   const stage = { declaration: staging.staging, pieces, whole };
   const report = (motion: typeof played.motion, checked?: AutoMovieKinematicsBaseChecking.IChecked) =>

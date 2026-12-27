@@ -12,16 +12,21 @@ import { sessionCounts } from "./sessionCounts.ts";
 
 interface ISource extends loadCast.ISource {
   sessionStage(input: string): IAutoMovieStaging;
-  sessionTrials(input: "squat" | "slides" | "slides-report" | "slides-play"): {
+  sessionTrials(input: "squat" | "slides" | "slides-report" | "slides-play" | "slides-held"): {
     stage: unknown;
     run(): { answer: unknown; calls: Readonly<Record<string, number>> };
   };
 }
 
 const SCENES = [
-  "limb", "person", "squat", "slides", "slides-report", "slides-play", "hold", "wait", "stick", "solid",
+  "limb", "person", "squat", "slides", "slides-report", "slides-play", "slides-held", "hold", "wait", "stick", "solid",
   "still8", "still32", "still128", "limb-return", "person-return",
 ] as const;
+
+function isTrial(scene: string): scene is Parameters<ISource["sessionTrials"]>[0] {
+  return scene === "squat" || scene === "slides" || scene === "slides-report" ||
+    scene === "slides-play" || scene === "slides-held";
+}
 
 function editsOf(scene: string): readonly number[] {
   if (scene === "person-return") return [1.01];
@@ -45,7 +50,7 @@ export const sessions: IMotionWorkload<ISource> = {
   inputs: [{ scene: SCENES }],
   cases({ scene }) {
     assert(scene && SCENES.some((one) => one === scene), "Unknown session scene");
-    if (scene === "squat" || scene === "slides" || scene === "slides-report" || scene === "slides-play") return ["cold"];
+    if (isTrial(scene)) return ["cold"];
     return [
       "cold", "repeat",
       ...editsOf(scene).map((value, index) => labelOf(scene, value, index)),
@@ -64,7 +69,7 @@ export const sessions: IMotionWorkload<ISource> = {
   async run(source, { input: { scene }, observe, report, workSinceLast, enter }) {
     assert(scene && SCENES.some((one) => one === scene), "Unknown session scene");
     const counted = observe !== undefined;
-    if (scene === "squat" || scene === "slides" || scene === "slides-report" || scene === "slides-play") {
+    if (isTrial(scene)) {
       enter?.("cold");
       const { stage, run } = source.sessionTrials(scene);
       const inputHash = digest(stage);
@@ -158,7 +163,8 @@ function change(staging: IAutoMovieStaging, value: number, person: boolean): IAu
     return JSON.parse(parts.slice(0, 3).join('"value":0.14') + '"value":' + value + parts[3]);
   }
   const declarations = staging.statements.map((one) => JSON.stringify(one));
-  const last = declarations.findLastIndex((one) => /"value":0\.\d+/u.test(one));
+  let last = declarations.length - 1;
+  while (last >= 0 && !/"value":0\.\d+/u.test(declarations[last]!)) --last;
   assert(last >= 0);
   const edited: IAutoMovieStagingStatement = JSON.parse(declarations[last]!.replace(
     /"value":(0\.\d+)/u, (_, old: string) => '"value":' + Number(old) * value,
