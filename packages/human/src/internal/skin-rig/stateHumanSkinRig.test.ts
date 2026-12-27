@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigPoseOperations as RigPose,
   AutoMovieGeometryVector3 as V,
@@ -18,12 +19,36 @@ import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHuma
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
 import type { IHumanChannelMotion } from "./IHumanChannelMotion";
+import type { IHumanBone } from "./IHumanBone";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { registerHumanSkinFrames } from "./registerHumanSkinFrames";
 import { stateHumanSkinRig } from "./stateHumanSkinRig";
 
 describe("the rig of a drawn skin", () => {
+  test("each clinical frame is read only once along a chain of hinges", () => {
+    let reads = 0;
+    const bones: IHumanBone[] = Array.from({ length: 32 }, (_, i) => ({
+      bone: String(i),
+      parent: i ? String(i - 1) : null,
+      rest: { translation: { x: 0, y: 0.1, z: 0 }, rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 } },
+      constraint: { flexion: { min: -10, max: 100 }, abduction: null, twist: null },
+      get axes() {
+        ++reads;
+        return {
+          flexion: { x: 1, y: 0, z: 0 }, abduction: { x: 0, y: 1, z: 0 }, twist: { x: 0, y: 0, z: 1 },
+        };
+      },
+    }));
+    const { rig, readings } = stateHumanSkinRig({
+      skeleton: { id: "chain", bones, helpers: [], follows: [], floors: [] },
+      jointAxes: {}, restFrames: {}, expressionJoints: [],
+    });
+    assert.deepEqual(readings, []);
+    assert.equal(rig.joints!.length, bones.length - 1);
+    assert.ok(reads <= bones.length - 1, `${reads} frames for ${bones.length - 1} joints`);
+  });
+
   test("rests where the skin is bound", () => {
     const { derived, rest } = prepare();
     for (const { bone, parent, rest: own } of derived.skeleton.bones) {
@@ -82,12 +107,12 @@ describe("the rig of a drawn skin", () => {
     const [shoulder, elbow, wrist] = ["UpperArm", "LowerArm", "Hand"].map((bone) => rest.get(`${side}${bone}`)!.worldPosition);
     const [upper, fore] = [V.normalize(V.subtract(elbow!, shoulder!)), V.normalize(V.subtract(wrist!, elbow!))];
     // The forearm bends in the plane of the upper arm and forward. Out of that plane it keeps the lean of the bind.
-    const lean = Math.abs(Math.asin(V.dot(fore, V.cross(upper, { x: 1, y: 0, z: 0 }))) * 180 / Math.PI);
+    const lean = Math.abs(AutoMovieGeometryMath.asin(V.dot(fore, V.cross(upper, { x: 1, y: 0, z: 0 }))) * 180 / Math.PI);
     for (const flexion of [90, 140]) {
       const posed = place({ root: null, values: [{ coordinate: { of: `${side}LowerArm`, axis: "flexion" }, value: flexion }] });
       const hand = posed.get(`${side}Hand`)!.worldPosition;
       const reach = V.subtract(hand, elbow!);
-      const angle = Math.acos(-V.dot(V.normalize(reach), upper) ) * 180 / Math.PI;
+      const angle = AutoMovieGeometryMath.acos(-V.dot(V.normalize(reach), upper) ) * 180 / Math.PI;
       const from = V.subtract(hand, shoulder!);
       const told = `${flexion} degrees: ${angle.toFixed(1)} at the elbow, lean ${lean.toFixed(1)}, hand from the shoulder ` +
         `${[from.x, from.y, out * from.z].map((value) => (1000 * value).toFixed(0)).join(", ")} mm ahead, up and out`;
@@ -181,5 +206,5 @@ function lay(name: keyof typeof HUMAN_TEST_PEOPLE): IRegisteredHumanConstruction
 /** Angle between two attitudes, degrees. */
 function turnBetween(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
   const { x, y, z, w } = Q.multiply(Q.inverse(a), b);
-  return (360 / Math.PI) * Math.atan2(Math.hypot(x, y, z), Math.abs(w));
+  return (360 / Math.PI) * AutoMovieGeometryMath.atan2(AutoMovieGeometryMath.hypot(x, y, z), Math.abs(w));
 }

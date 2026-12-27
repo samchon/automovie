@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryModelValidationOperations as Validation,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
@@ -41,7 +42,7 @@ function tubes(
         const angle: number = (2 * Math.PI * k) / SIDES;
         const { x, y, z } = V.add(
           V.add(from, V.scale(along, i / RINGS)),
-          V.add(V.scale(side, radius * Math.cos(angle)), V.scale(over, radius * Math.sin(angle))),
+          V.add(V.scale(side, radius * AutoMovieGeometryMath.cos(angle)), V.scale(over, radius * AutoMovieGeometryMath.sin(angle))),
         );
         positions.push(x, y, z);
         if (i === RINGS) continue;
@@ -73,7 +74,7 @@ function bend(channel: string, joint: string, flexion: number): IHumanChannelMot
 function moved(a: ArrayLike<number>, b: ArrayLike<number>, from: number, to: number): number {
   let most: number = 0;
   for (let v = 3 * from; v < 3 * to; v += 3)
-    most = Math.max(most, Math.hypot(a[v]! - b[v]!, a[v + 1]! - b[v + 1]!, a[v + 2]! - b[v + 2]!));
+    most = Math.max(most, AutoMovieGeometryMath.hypot(a[v]! - b[v]!, a[v + 1]! - b[v + 1]!, a[v + 2]! - b[v + 2]!));
   return most;
 }
 
@@ -117,7 +118,7 @@ describe("a part of a chain, a surface and its actions", (): void => {
     assert.ok(moved(rest, surface.positions, 0, count) < 2e-7, "rest");
     const [lift, curl, half] = [read({ trunkLift: 1 }), read({ trunkCurl: 1 }), read({ trunkCurl: 0.5 })];
     // The root turns 40 degrees and takes 0.3 m of trunk with it: a chord of 0.2 m at the tip.
-    assert.ok(Math.abs(moved(lift, rest, count - SIDES, count) - 0.6 * Math.sin(Math.PI / 9)) < 0.02, "lift");
+    assert.ok(Math.abs(moved(lift, rest, count - SIDES, count) - 0.6 * AutoMovieGeometryMath.sin(Math.PI / 9)) < 0.02, "lift");
     assert.ok(moved(curl, rest, count - SIDES, count) > 0.1, "curl");
     assert.ok(moved(curl, rest, 0, SIDES) < 0.02, "the root of a curled trunk stays at the head");
     const way: number = moved(half, rest, count - SIDES, count);
