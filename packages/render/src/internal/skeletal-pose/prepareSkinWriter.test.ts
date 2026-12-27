@@ -97,6 +97,41 @@ describe("prepareSkinWriter", (): void => {
     assert.equal(uploads([...REST], FOLDED, 0.5), 4);
   });
 
+  test("queues only the changed spans as two skin keys trade weight", (): void => {
+    const { drawn, write, read } = prepare([]);
+    const reach: Int32Array = Int32Array.of(1);
+    function queued(): number {
+      let bytes: number = 0;
+      for (const { mesh } of drawn) {
+        for (const name of ["position", "skinTurn"]) {
+          const attribute = mesh.geometry.getAttribute(name) as THREE.BufferAttribute;
+          for (const { count } of attribute.updateRanges)
+            bytes += count * attribute.array.BYTES_PER_ELEMENT;
+          attribute.clearUpdateRanges();
+        }
+      }
+      return bytes;
+    }
+    let total: number = 0;
+    for (let step: number = 1; step <= 10; ++step) {
+      const weight: number = step / 16;
+      const fold: number = 1 - weight;
+      const shares: ISkinWriter.IShare[] = [
+        { surface: FOLDED, weight: fold },
+        { surface: PRESSED, weight },
+      ];
+      write(REST, reach, shares);
+      const x: number = 1 + 2 * fold;
+      assert.deepEqual(read("position"), [[0, 0, 0, x, 0, 0, x, 0, 0], [x, 0, 0, 2, weight, 0]]);
+      assert.deepEqual(read("skinTurn"), [[0, 0, 0, fold, 0, 0, fold, 0, 0], [fold, 0, 0, 0, 0, weight]]);
+      total += queued();
+      write(REST, reach, shares);
+      assert.equal(queued(), 0);
+    }
+    // Four copies, two triples apiece, in 32-bit floats.
+    assert.equal(total, 10 * 4 * 2 * 3 * 4);
+  });
+
   test("joins the spans that wait for an upload", (): void => {
     const { drawn, write } = prepare([]);
     write(REST, Int32Array.of(1), [{ surface: FOLDED, weight: 1 }]);

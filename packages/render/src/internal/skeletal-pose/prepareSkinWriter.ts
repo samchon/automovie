@@ -61,7 +61,7 @@ export function prepareSkinWriter(
       for (let i: number = 0; i < vertices.length; ++i) {
         const from: number = 3 * vertices[i]!;
         for (let at: number = first[vertices[i]!]!; at !== -1; at = next[at]!) {
-          const { array, at: to }: IPlace = placeOf(name, at);
+          const { array, at: to }: ISpan = placeOf(name, at);
           for (let k: number = 0; k < 3; ++k) array[to + k] = values === null ? 0 : values[from + k]!;
         }
       }
@@ -70,21 +70,20 @@ export function prepareSkinWriter(
     function add(name: Name, vertices: Int32Array, by: ArrayLike<number>, scale: number): void {
       for (let i: number = 0; i < vertices.length; ++i)
         for (let at: number = first[vertices[i]!]!; at !== -1; at = next[at]!) {
-          const { array, at: to }: IPlace = placeOf(name, at);
+          const { array, at: to }: ISpan = placeOf(name, at);
           for (let k: number = 0; k < 3; ++k) array[to + k]! += scale * by[3 * i + k]!;
         }
     }
 
     /** Find the numbers of a drawn vertex, and widen the span that is uploaded over them. */
-    function placeOf(name: Name, drawn: number): IPlace {
+    function placeOf(name: Name, drawn: number): ISpan {
       const number: number = piece[drawn]!;
       const span: ISpan = (spans[name][number] ??= spanOf(attributeOf(name, number)));
       const at: number = 3 * (drawn - starts[number]!);
       if (at < span.low) span.low = at;
       if (at + 3 > span.high) span.high = at + 3;
-      PLACE.array = span.array;
-      PLACE.at = at;
-      return PLACE;
+      span.at = at;
+      return span;
     }
   };
 
@@ -130,19 +129,12 @@ interface ISpan {
   readonly array: THREE.TypedArray;
   low: number;
   high: number;
-}
-
-/** Where a drawn vertex has its three numbers. */
-interface IPlace {
-  array: THREE.TypedArray;
+  /** The first component of the current copy. */
   at: number;
 }
 
-/** The one place that is read at a time. */
-const PLACE: IPlace = { array: new Float32Array(0), at: 0 };
-
 function spanOf(attribute: THREE.BufferAttribute): ISpan {
-  return { attribute, array: attribute.array, low: Infinity, high: 0 };
+  return { attribute, array: attribute.array, low: Infinity, high: 0, at: 0 };
 }
 
 function listFilled(lists: readonly Int32Array[]): readonly Int32Array[] {
