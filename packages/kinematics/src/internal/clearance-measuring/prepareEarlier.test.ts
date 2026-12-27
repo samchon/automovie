@@ -73,7 +73,7 @@ function askBehind(movement: Measuring.IMovement, last: Measuring.ILast | null):
 /** Measure a movement, also behind another one, and tell over which times pairs were asked. */
 function measure(movement: Measuring.IMovement, before: Measuring.IMovement | null = null): {
   readonly asked: readonly IAutoMovieMotionInterval[];
-  readonly found: readonly Measuring.IMeasured[];
+  readonly found: Measuring.IMeasurements;
 } {
   const last: Measuring.ILast | null = before && {
     schedule: before.schedule, pieces: before.pieces, moving: wholeOf(before), later: [], measured: measure(before).found,
@@ -482,7 +482,7 @@ describe("What is known of a pair from an earlier look", (): void => {
       ...original, pieces: original.pieces.map((one) => one.body === 1 ? { ...one, place } : one),
     };
     const moving: readonly Measuring.ISpan[] = wholeOf(movement);
-    const measured: readonly Measuring.IMeasured[] = measure(movement).found;
+    const measured: Measuring.IMeasurements = measure(movement).found;
     assert.deepEqual(measured.map(({ clearance }) => clearance.answer), ["below", "below"]);
     isNear(measured[0]!.clearance.worst!, 2.1, 0.001);
     isNear(measured[1]!.clearance.worst!, 6.1, 0.001);
@@ -491,19 +491,22 @@ describe("What is known of a pair from an earlier look", (): void => {
     const { units, lawOf } = preparePairTable(context, movement.prepared.rules).during(interval);
     const law = lawOf(units[0]!, units[1]!);
     assert.ok(law !== null && typeof law !== "string");
-    const recall = (rows: readonly Measuring.IMeasured[]) =>
+    const withSearches = (rows: readonly Measuring.IMeasured[]): Measuring.IMeasurements =>
+      Object.assign([...rows], { searches: measured.searches });
+    const recall = (rows: Measuring.IMeasurements) =>
       preparePairRecall(rows, movement.staging.staging.tolerance.time)(law, units[0]!, units[1]!, interval);
     const cold = reportPairs(context, false, []);
     assert.equal(cold.length, 2);
     assert.deepEqual(reportPairs(context, false, measured), cold);
-    assert.deepEqual(recall([...measured].reverse())?.map(({ worst }) => worst),
+    assert.equal(recall([...measured].reverse()), null);
+    assert.deepEqual(recall(withSearches([...measured].reverse()))?.map(({ worst }) => worst),
       measured.map(({ clearance }) => clearance.worst));
     const last: Measuring.ILast = {
       schedule: movement.schedule, pieces: movement.pieces, moving, later: [], measured,
     };
     assert.deepEqual(askBehind(movement, last), []);
     for (const one of measured) {
-      for (const rows of [[one], [one, one]]) {
+      for (const rows of [withSearches([one]), withSearches([one, one])]) {
         const incomplete: Measuring.ILast = { ...last, measured: rows };
         assert.equal(recall(rows), null);
         assert.deepEqual(reportPairs(context, false, rows), cold);
