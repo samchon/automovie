@@ -265,6 +265,31 @@ describe("Movement of a common mass", (): void => {
     }
   });
 
+  test("running out a push never asks a light contact to pull the mass down", (): void => {
+    const sole = region(0, 0, 0.12);
+    const { masses } = alone({
+      bodies: Int32Array.of(0), start: rest(0, 0.42), end: rest(0, 0.52),
+      wishes: [wish(0.2, [0, 1, 0, 0.52]), wish(0.6, [0, 1, 0, 0.52])],
+      phases: [phase(0, 0, 0.2, 20, [sole]), phase(1, 0.2, 0.6, 20, []), phase(2, 0.6, 1.5, 20, [sole])],
+    });
+    balance(masses);
+    near(read(masses, 0)[1], 0.42, 1e-9, "start height");
+    near(read(masses, 0, 1)[1], 0, 1e-9, "start speed");
+    near(read(masses, 0.2)[1], 0.52, 1e-3, "release height");
+    near(read(masses, 0.2, 1)[1], 1.962, 0.005, "speed for a flight of 0.4 s");
+    const force = masses[0]!.load!.force;
+    // Acceleration is linear on every cubic. Include both limits at every knot.
+    for (const second of force.times)
+      for (const side of ["left", "right"] as const) {
+        const value = new Float64Array(3);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(force, second, side, value, null);
+        assert.ok(value[1]! >= -1e-6, `support at ${second} s on the ${side}: ${value[1]} N`);
+      }
+    // The mean over the last 1/4096 of the push differs from the end by
+    // 20 kg times half the rise of 28.86 m/s² divided by 4096, about 0.07 N.
+    near(evaluateStagedCurve(force, 0.2)[1], 0, 0.1, "load at release");
+  });
+
   test("the load runs out before a leave and sets in behind a landing, at any size", (): void => {
     for (const size of [0.02, 1, 30]) {
       const time = (seconds: number): number => seconds * Math.sqrt(size);

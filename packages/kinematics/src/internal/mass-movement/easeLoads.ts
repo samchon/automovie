@@ -9,6 +9,7 @@ import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
 import { readInnerRate } from "./readInnerRate";
+import { sortSeconds } from "./sortSeconds";
 
 /** Seconds, as a part of an eased time, over which the change of a rate is read. */
 const BESIDE: number = AutoMovieGeometryMath.pow(2, -12);
@@ -108,12 +109,12 @@ export function easeLoads(
     const { rate } = start;
     const duration: number = Math.abs(rate.y) / fall;
     const room: number = roomFrom(index, edge, sign);
-    const length: number = Math.min(duration, room, sign > 0 ? stopBehind(edge, Math.abs(rate.y)) / 2 : Infinity);
-    if (!(length > near)) return [];
-    const changeOver = (span: number, side: AutoMovieCompilerSide): Vector =>
-      V.scale(V.subtract(read(edge + span, side).rate, read(edge, side).rate), 1 / span);
+    const span: number = Math.min(duration, room, sign > 0 ? stopBehind(edge, Math.abs(rate.y)) / 2 : Infinity);
+    if (!(span > near)) return [];
+    const changeOver = (dt: number, side: AutoMovieCompilerSide): Vector =>
+      V.scale(V.subtract(read(edge + dt, side).rate, read(edge, side).rate), 1 / dt);
     const flying: Vector = changeOver(-sign * BESIDE * flight, free!);
-    const change: Vector = V.subtract(flying, changeOver(sign * BESIDE * length, borne!));
+    const change: Vector = V.subtract(flying, changeOver(sign * BESIDE * span, borne!));
     // When even a free fall from rest would take longer to attain this
     // speed than remains to brake it, keep the load reserved by lower()
     // throughout the uncommanded stop, including its first instant.
@@ -121,8 +122,10 @@ export function easeLoads(
       room < duration && room === stretches[stretches.length - 1]!.end - edge &&
       !wants.some(({ second }) => second - edge > near);
     const y: number = braking ? change.y + fall * BORNE : change.y;
+    if (y >= 0) return [];
+    const length: number = sign < 0 ? roomForPush(edge, span, -y) : span;
     // A load that is less than nothing at the edge is no push, and nobody sees what stays within the tolerance.
-    if (y >= 0 || (leans[index] ? -y : V.length(change)) * length * length * FARTHEST <= tolerance) return [];
+    if (!(length > near) || (leans[index] ? -y : V.length(change)) * length * length * FARTHEST <= tolerance) return [];
     const lack: Vector = leans[index] ? beside() : braking ? V.scale(change, y / change.y) : change;
     return [{ edge, sign, length, lack }];
 
@@ -158,6 +161,39 @@ export function easeLoads(
         ((a.y + y) * b[axis] - (b.y + fraction * y) * a[axis]) / over;
       return { x: along("x"), y, z: along("z") };
     }
+  }
+
+  /**
+   * Before a leave the last positive lobe of ADDED takes up to a third of the
+   * outgoing push from an earlier, often lighter load. Give it only the time
+   * over which that much push is available. Shortening the whole curve keeps
+   * both its displacement and its impulse zero.
+   *
+   * On a cubic the load per kilogram is linear. The mean on each half
+   * gives its value at that quarter, so two differences of rates locate the
+   * first crossing exactly, even when the acceleration jumps at a key.
+   */
+  function roomForPush(edge: number, span: number, push: number): number {
+    const needed: number = push * ADDED[PIECES - 1]![2];
+    const start: number = edge - span;
+    const cuts = sortSeconds([start, ...seconds.filter((second) => start < second && second < edge - near)], near);
+    let end: number = edge;
+    for (let i = cuts.length - 1; i >= 0; --i) {
+      const begin: number = cuts[i]!;
+      const half: number = (end - begin) / 2;
+      const middle: number = read(begin + half, "right").rate.y;
+      const late: number = fall + (read(end, "left").rate.y - middle) / half;
+      const early: number = fall + (middle - read(begin, "right").rate.y) / half;
+      const last: number = late + (late - early) / 2;
+      const first: number = early + (early - late) / 2;
+      // On one cubic the only interior minimum that can go below zero
+      // lies one fifth from the start. Keep an already sound push intact.
+      if (cuts.length === 1 && first >= 0 && first + (last - first) / PIECES >= needed) return span;
+      if (last <= needed) return edge - end;
+      if (first < needed) return edge - end + (end - begin) * (last - needed) / (last - first);
+      end = begin;
+    }
+    return span;
   }
 
   /**
