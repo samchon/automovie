@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieGeometryRigReadingOperations as Reading } from "../../index";
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 
 const rest = {
   translation: { x: 2, y: 3, z: 0 },
@@ -49,8 +50,16 @@ test("the ball range and its offsets count the same way at the threshold", () =>
     assert.deepEqual(symmetry.parts, [...parts, { from: "a#x#y", to: "b#x#y" }]);
     assert.deepEqual(symmetry.values.map(({ coordinate, factor, offset }) =>
       [coordinate.axis, factor, offset]), [["y", -1, -3 * z], ["y", -1, 0]]);
-    const small = { entity: null, joints: [joint(z, 85 - 2 ** -46)] };
-    assert.equal(Reading.modelTree(small).joints[0]!.motion.type, "axes");
+    for (const reach of [adjacentFloat64(85, false), 85, adjacentFloat64(85, true)]) {
+      const lower = joint(z, reach);
+      const upper: IAutoMovieModelProducts.IJoint = {
+        ...lower, axes: lower.axes.map((axis, i): IAutoMovieModelProducts.IAxis =>
+          i === 1 ? { ...axis, range: [-10, reach] } : axis),
+      };
+      for (const item of [lower, upper])
+        assert.equal(Reading.modelTree({ entity: null, joints: [item] }).joints[0]!.motion.type,
+          reach < 85 ? "axes" : "ball");
+    }
   }
 });
 
