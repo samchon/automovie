@@ -20,6 +20,9 @@ import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { stageLimbWalk } from "../test/trial/stageLimbWalk";
+import { timeStaging } from "../test/trial/timeStaging";
+import { changedBodies } from "./changedBodies";
+import { sameBodies } from "./sameBodies";
 
 interface ISession {
   readonly compile: (staging: IAutoMovieStaging) => IAutoMovieStagingCompilation;
@@ -120,6 +123,51 @@ describe("Another edition of a staging of two that walk side by side", (): void 
   const lower: IAutoMovieStagingBody = {
     ...ground, start: { ...ground.start!, place: { ...TRIAL_ORIGIN, position: { x: 0, y: -0.501, z: 0 } } },
   };
+  test("writing the material friction and undoing it reopens only the walker that used the material", (): void => {
+    const withFriction = (friction?: number): IAutoMovieStaging => ({
+      ...before,
+      statements: before.statements.map((group) => group.type !== "group" || group.id !== "walk" ? group : {
+        ...group,
+        statements: group.statements.map((one) => {
+          if (one.type !== "relation" || one.id !== "rightIn") return one;
+          const { friction: prior, ...rest } = one;
+          assert.equal(prior, 0.8);
+          return friction === undefined ? rest : { ...rest, friction };
+        }),
+      }),
+    });
+    const derived = withFriction();
+    const written = withFriction(0.7);
+    const left = timeStaging(derived);
+    const right = timeStaging(written);
+    const index = left.staging.statements.findIndex(({ address }) =>
+      address.path[0] === "walk" && address.path.at(-1) === "rightIn");
+    const a = left.staging.statements[index]!;
+    const b = right.staging.statements[index]!;
+    assert.deepEqual(a.statement, b.statement);
+    assert.deepEqual([a.materialFriction, b.materialFriction], [true, undefined]);
+    for (const [old, now] of [[left, right], [right, left]] as const) {
+      assert.deepEqual(sameBodies(old, now, []), new Set([0, 2]));
+      assert.deepEqual(changedBodies({ before: old, after: now, tracked: [], second: 0.5 }), new Set(["a"]));
+      assert.deepEqual(changedBodies({ before: old, after: now, tracked: [], second: 1.1 }), new Set());
+    }
+
+    const session = openSession();
+    const fresh = openSession();
+    try {
+      const original = session.compile(derived);
+      assert.deepEqual(session.compile(written), fresh.compile(written));
+      const asked = session.asked("pose");
+      assert.ok(asked.some((unit) => unit.endsWith("/a")));
+      assert.deepEqual(asked.filter((unit) => unit.endsWith("/b")), []);
+      assert.deepEqual(session.compile(derived), original);
+      assert.deepEqual(session.asked("pose").filter((unit) => unit.endsWith("/b")), []);
+    } finally {
+      session.close();
+      fresh.close();
+    }
+  });
+
   const cases: readonly (readonly [edit: string, after: IAutoMovieStaging, stays: boolean, first?: IAutoMovieStaging])[] = [
     ["the swing of one", edited, true],
     ["the swing of one and a thing before both", { ...edited, bodies: [crate, ...edited.bodies] }, true],

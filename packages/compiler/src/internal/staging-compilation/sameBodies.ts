@@ -8,6 +8,7 @@ import {
 } from "@automovie/kinematics";
 
 import { equalValues } from "../records/equalValues";
+import { sameDeclaration } from "./sameDeclaration";
 
 /**
  * Find the bodies that two editions of a staging move in the same way.
@@ -158,8 +159,7 @@ function isSameBody(one: Plan, first: number, other: Plan, last: number): boolea
 
 function isSameStatement(one: Plan, first: number, other: Plan, last: number): boolean {
   const [a, b]: readonly IAutoMovieResolvedStatement[] = [one.staging.statements[first]!, other.staging.statements[last]!];
-  return a!.rank === b!.rank &&
-    equalValues(a!.statement, b!.statement) &&
+  return sameDeclaration(a!, b!) &&
     isSameTime(one, momentsOf(a!), other, momentsOf(b!)) &&
     equalValues(one.opened.get(first), other.opened.get(last));
 }

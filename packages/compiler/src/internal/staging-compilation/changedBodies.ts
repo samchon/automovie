@@ -4,7 +4,7 @@ import {
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
-import { equalValues } from "../records/equalValues";
+import { sameDeclaration } from "./sameDeclaration";
 
 /**
  * Find the bodies whose movement behind a second is another one than was planned before.
@@ -142,7 +142,7 @@ export function changedBodies(props: {
     const a: IAutoMovieResolvedStatement = one.staging.statements[first]!;
     const b: IAutoMovieResolvedStatement = other.staging.statements[last]!;
     return (
-      a.rank === b.rank && equalValues(a.statement, b.statement) &&
+      sameDeclaration(a, b) &&
       isNear(momentsOf(one, [a.from, a.to, ...a.moments, ...a.cuts]), momentsOf(other, [b.from, b.to, ...b.moments, ...b.cuts]))
     );
   }
