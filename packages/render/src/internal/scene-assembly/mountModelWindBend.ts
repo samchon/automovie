@@ -4,32 +4,30 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
+import type { IAutoMovieRenderWindBendObject } from "../../scene/mesh/IAutoMovieRenderWindBendObject";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { isMesh } from "../three-kinds/isMesh";
 import { prepareWindBend } from "../wind-bend/prepareWindBend";
 
 /**
- * Turn the leaves of one model instance in a wind, each leafy part on the stem
- * the model publishes for it.
+ * Bind flexible wind-bending parts of one model instance from the beam
+ * declarations published on the model.
  *
- * The turn writes two attributes and grows the bounds of the geometry it
- * reads, and a prepared model's instances share their geometries. So each
- * leafy part first draws a geometry of its own over the same buffers, its
- * siblings keep theirs as they were, and nothing is copied or uploaded again.
- * `dispose` gives the part its shared geometry back and lets go of its own
- * without the shared buffers, which stay on the GPU for the siblings.
+ * Each bound part wraps the prepared template's shared buffers in an
+ * instance-owned `BufferGeometry` so sibling instances keep their shared
+ * buffers and bounds untouched. Disposing releases only the wrapper geometry
+ * without disposing shared attributes.
  *
- * A stem that names no drawn part of the instance turns nothing, which the object
- * of the instance names as a fault.
+ * A beam declaration naming no drawn part records a `wind-bend-missing` fault
+ * on the instance root.
  */
-export function mountModelLeaves(props: {
+export function mountModelWindBend(props: {
   model: string;
   object: THREE.Object3D;
   stems: Readonly<Record<string, IAutoMovieMotionBranch>>;
   parts: ReadonlyMap<string, THREE.Object3D>;
   wind: IAutoMovieWind;
-}): IAutoMovieRenderLeavesObject {
+}): IAutoMovieRenderWindBendObject {
   const kinds: [THREE.Mesh, IAutoMovieMotionBranch][] = Object.entries(
     props.stems,
   ).flatMap(
@@ -40,9 +38,9 @@ export function mountModelLeaves(props: {
       const part: THREE.Object3D | undefined = props.parts.get(id);
       if (part !== undefined && isMesh(part)) return [[part, beam]];
       setDrawFault(props.object, {
-        code: "leaves-missing",
+        code: "wind-bend-missing",
         about: id,
-        message: `The model "${props.model}" has a stem for "${id}", which is not one of its drawn parts, so nothing turns on it.`,
+        message: `The model "${props.model}" declares wind bending for "${id}", which is not one of its drawn parts, so nothing turns on it.`,
       });
       return [];
     },
@@ -76,13 +74,12 @@ export function mountModelLeaves(props: {
     });
   }
   try {
-    const turned: IAutoMovieRenderLeavesObject = prepareWindBend({
+    const turned: IAutoMovieRenderWindBendObject = prepareWindBend({
       wind: props.wind,
-      leaves: kinds.map(
+      plates: kinds.map(
         (
           [mesh, { leaves: area, ...stem }]: [THREE.Mesh, IAutoMovieMotionBranch],
-        ) =>
-          ({ mesh, beam: { ...stem, area } }),
+        ) => ({ mesh, beam: { ...stem, area } }),
       ),
     });
     restore.push((): void => turned.dispose());

@@ -1,23 +1,22 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type * as THREE from "three";
 
-import type { ILeafBlades } from "./ILeafBlades";
+import type { IWindBlades } from "./IWindBlades";
 
 /**
- * Find every leaf of a mesh: each connected piece of its triangles, whose
- * texture's `v` runs from 0 at the stem to 1 at the tip, as a `blade` shape
- * writes it and ez-tree `dcf309bd86` (`src/lib/tree.js`) weighs its leaf's sway
- * by `uv.y`. A leaf's base is the middle of its vertices of least `v`, its tip
- * the middle of those of greatest.
+ * Extract per-vertex anchor (`base`) and `tip` positions for each connected
+ * triangle piece whose texture coordinate `v` rises from anchor to tip, as a
+ * `blade` shape writes it. The anchor is the middle of the piece's vertices of
+ * least `v`, the tip the middle of those of greatest.
  *
- * @reference [ez-tree](https://github.com/dgreenheck/ez-tree): the sway of a leaf by
- * its texture
- * @returns The leaves, or why they cannot be told: the mesh has no texture
- *   coordinates, or a leaf's `v` does not rise from its base to its tip.
+ * @reference [ez-tree](https://github.com/dgreenheck/ez-tree) `dcf309bd86`
+ *   (`src/lib/tree.js`): the sway of a blade weighed by its texture's `v`
+ * @returns The extracted blade attributes, or a reason string when `uv` is
+ *   absent or a connected piece has non-increasing `v`.
  */
-export function readLeafBlades(
+export function readWindBlades(
   geometry: THREE.BufferGeometry,
-): ILeafBlades | string {
+): IWindBlades | string {
   const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     geometry.getAttribute("position");
   const uv: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined =
@@ -63,7 +62,7 @@ export function readLeafBlades(
       high = Math.max(high, uv.getY(i));
     }
     if (high <= low)
-      return `the texture v of a leaf of ${vertices.length} vertices does not rise from its base to its tip`;
+      return `the texture v of a piece of ${vertices.length} vertices does not rise from its anchor to its tip`;
     const at = (v: number): [number, number, number] => {
       const sum: [number, number, number] = [0, 0, 0];
       let n: number = 0;

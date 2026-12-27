@@ -5,7 +5,7 @@ import { bindStrands } from "../../internal/strand-coverage/bindStrands";
 import { drawWithStrands } from "../../internal/strand-coverage/drawWithStrands";
 import type { IAutoMovieRenderStrandsObject } from "./IAutoMovieRenderStrandsObject";
 
-/** Public operations for hair, fur, grass, rope, wire and other thin strands. */
+/** Public operations for meshes of thin strands that state how far each corner is from its centre line. */
 export namespace AutoMovieRenderStrands {
   /**
    * The name of the vertex attribute that every geometry of a bound mesh needs:

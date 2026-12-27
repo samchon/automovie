@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 
 /**
- * One leaf kind's turn in one wind, bound to its mesh: the uniform cells every
+ * One plate mesh's turn in one wind, bound to it: the uniform cells every
  * material drawing it shares, so a pass that swaps its material turns it alike.
  */
 export interface IWindBend {

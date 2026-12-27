@@ -4,16 +4,16 @@ import * as THREE from "three";
 import type { IWindBend } from "./IWindBend";
 
 /**
- * The program's own turn of one vertex, on the CPU: `writeWindBendPars` and
- * `WIND_BEND_POSITION` line by line, in double precision.
+ * Evaluate the GPU wind-bend vertex turn on the CPU in binary64 precision,
+ * matching `writeWindBendPars` and `WIND_BEND_POSITION`.
  *
- * @param place The placement, model matrix times instance matrix.
- * @param base The vertex's leaf base, geometry units.
- * @param tip The vertex's leaf tip, geometry units.
- * @param point The vertex at rest, geometry units.
- * @returns The vertex turned, geometry units, and the leaf's turn, degrees.
+ * @param place Placement matrix (model matrix times instance matrix).
+ * @param base Anchor position of the vertex's piece, geometry units.
+ * @param tip Tip position of the vertex's piece, geometry units.
+ * @param point Vertex at rest, geometry units.
+ * @returns Turned vertex in geometry units and turn angle in degrees.
  */
-export function turnLeafPoint(
+export function turnWindPoint(
   { uniforms }: IWindBend,
   place: THREE.Matrix4,
   base: THREE.Vector3,

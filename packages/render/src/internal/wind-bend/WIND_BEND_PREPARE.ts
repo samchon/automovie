@@ -1,4 +1,4 @@
-/** Read the leaf's placement with its inverse, its base and its turn once for its vertex. */
+/** Read the piece's placement with its inverse, its anchor and its turn once for its vertex. */
 export const WIND_BEND_PREPARE: string = `
 mat4 automovieBendM = automovieBendPlace();
 mat3 automovieBendI = inverse(mat3(automovieBendM));

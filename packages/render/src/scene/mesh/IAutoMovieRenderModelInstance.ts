@@ -5,8 +5,8 @@ import type { IAutoMovieRenderDetachedGpuBytes } from "../assembly/IAutoMovieRen
 import type { IAutoMovieRenderShapeUpdate } from "../geometry/IAutoMovieRenderShapeUpdate";
 import type { IAutoMovieRenderBody } from "./IAutoMovieRenderBody";
 import type { IAutoMovieRenderBodyBinding } from "./IAutoMovieRenderBodyBinding";
-import type { IAutoMovieRenderLeavesObject } from "./IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderWindBendObject } from "./IAutoMovieRenderWindBendObject";
 
 /**
  * One independent runtime instance instantiated from an immutable
@@ -109,18 +109,18 @@ export interface IAutoMovieRenderModelInstance {
   applyShape(shape: IAutoMovieRenderShapeUpdate): void;
 
   /**
-   * Turn this instance's leaves in a wind, as `AutoMovieRenderLeaves.prepare`
-   * does, each leafy part on the stem its model publishes in `stems`. A model
-   * without stems turns nothing.
+   * Bind flexible wind-bending parts of this instance from the beam declarations
+   * published on the model, as `AutoMovieRenderWindBend.prepare` does. A model
+   * without stems turns nothing; a stem naming no drawn part records a
+   * `wind-bend-missing` fault on the instance root.
    *
-   * Sibling instances keep their leaves still: each leafy part draws a geometry
-   * of its own over the shared buffers until the returned object is disposed.
-   * Disposing the instance disposes it too.
+   * Sibling instances keep their shared buffers untouched until the returned
+   * object is disposed. Disposing the instance disposes it too.
    *
-   * @param wind The shot's wind, the same that bends the model's limbs.
-   * @throws {Error} If a stem names no drawn part, or the turn refuses one.
+   * @param wind The shot's declared wind field.
+   * @throws {Error} If this model instance has been disposed.
    */
-  leaves(wind: IAutoMovieWind): IAutoMovieRenderLeavesObject;
+  windBend(wind: IAutoMovieWind): IAutoMovieRenderWindBendObject;
 
   /**
    * Retire only this instance's owned GPU resources (skeletons, bone textures

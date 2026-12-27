@@ -1,18 +1,18 @@
 /**
  * Write the declarations of a bend that sums `gusts` harmonics, at least one:
  * the wind's numbers from `AutoMoviePhysicsWind.plates`,
- * each leaf's base and tip, and the turn about the base in world space.
+ * each piece's anchor (`base`) and tip, and the turn about the anchor in world space.
  *
  * The turn is `atan(slope * p)` about `d × across`, `d` the unit way from base to
- * tip and `across` the shear-scaled mean square to it at the stem's midpoint:
+ * tip and `across` the shear-scaled mean square to it at the beam's midpoint:
  * the tip's turn of Habel, Kusternig and Wimmer (2009) that
  * `AutoMoviePhysicsWind.sway` gives the same beam there. Its cosine and sine come
  * from the tangent alone, and the rotation from Rodrigues' formula. Each gust's
  * phase arrives already advanced to the frame's second.
  *
  * The placement is that of the vertex: of its member in a batch or a crowd and of
- * its bones in a skin. So the leaves of a tree that bends turn as those of a rigid
- * one. Four texels for each of four bones is what a skinned leaf costs more.
+ * its bones in a skin. So the pieces on a carrier that bends turn as those on a rigid
+ * one. Four texels for each of four bones is what a skinned piece costs more.
  */
 export function writeWindBendPars(gusts: number): string {
   return `
