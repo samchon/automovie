@@ -10,6 +10,8 @@ import type { IStore } from "./IStore";
 import { createDatabase } from "./createDatabase";
 import { createSharedStore } from "./createSharedStore";
 import type { IRoot } from "./inputs/IRoot";
+import { emptyForest } from "./inputs/emptyForest";
+import { ownerForests } from "./ownerForests";
 import { releaseRecord } from "./releaseRecord";
 
 /** A buffer whose first element is a number. */
@@ -607,5 +609,32 @@ test("exact byte accounting for raw ArrayBuffer, frozen identity, complete evict
     tightDb.close();
     zeroDb.close();
     shared.close();
+  }
+});
+
+test("current owners cost no pin visits and all older owners cost one pass", () => {
+  for (const size of [8, 16]) {
+    let visits = 0;
+    const current = emptyForest(new Map(), 1);
+    const before = emptyForest(new Map(), 0);
+    const entries = new Map([["A", current]]);
+    const pins = new Map(Array.from({ length: size }, (_, index) => [{
+      get entry() { ++visits; return index % 2 ? "A" : "B"; },
+      release() {},
+    }, index === 1 ? current : before] as const));
+    const owners = ownerForests(entries, pins);
+    for (const forest of owners("A")) {
+      assert.equal(forest, current);
+      break;
+    }
+    assert.equal(visits, 0);
+    for (let i = 0; i < size; ++i) {
+      assert.deepEqual([...owners("A")], [current, before]);
+      assert.deepEqual([...owners("B")], [before]);
+      assert.deepEqual([...owners("missing")], []);
+    }
+    assert.equal(visits, size);
+    pins.clear();
+    assert.deepEqual([...ownerForests(entries, pins)("A")], [current]);
   }
 });

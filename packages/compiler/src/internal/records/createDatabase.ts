@@ -34,6 +34,7 @@ import { layOver } from "./layOver";
 import { matchLocalRoot } from "./matchLocalRoot";
 import { observeWork } from "./observeWork";
 import { register } from "./register";
+import { ownerForests } from "./ownerForests";
 import { trim } from "./trim";
 
 /**
@@ -289,20 +290,12 @@ export function createDatabase(
   function finish(request: IRequest): void {
     request.names = undefined;
     try {
-      if (!closed) trim(request, forestsOf);
+      if (!closed) trim(request, ownerForests(entries, pins));
     } finally {
       for (const base of request.bases) dropOverlays(base, request.number);
       active = undefined;
       if (closed) clearStore();
     }
-  }
-
-  /** The present declarations of an entry and the pinned ones. */
-  function forestsOf(entry: string): readonly IForest[] {
-    const present: IForest | undefined = entries.get(entry);
-    const pinned: readonly IForest[] = [...pins].flatMap(([source, forest]) =>
-      source.entry === entry && forest !== present ? [forest] : []);
-    return present ? [present, ...pinned] : pinned;
   }
 
   function clearStore(): void {

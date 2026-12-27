@@ -96,6 +96,35 @@ async function made(declarations: readonly IAutoMovieDeclaration[] = DECLARED, v
 }
 
 describe("A result that another process kept", (): void => {
+  test("a replacement compares the observed generation and leaves a newer writer intact", async () => {
+    const storage = await made();
+    const [address, first] = [...storage.objects][0]!;
+    const losing = open([sequence("a", "2"), ...DECLARED.slice(1)]);
+    const changed = [sequence("a", "3"), ...DECLARED.slice(1)];
+    const winner = open(changed);
+    const restored = open(changed);
+    try {
+      const result = await losing.keep({
+        read: storage.read,
+        async store(request) {
+          assert.equal(request.expected, first.generation);
+          accept(await winner.keep(storage), "rebuilt", 107);
+          return storage.store(request);
+        },
+      });
+      assert.ok(result.success);
+      assert.deepEqual([result.value.type, result.value.value, result.value.size], ["rebuilt", 106, 0]);
+      assert.deepEqual(result.warnings?.map(({ kind }) => kind), ["storage"]);
+      assert.notEqual(storage.objects.get(address)?.generation, first.generation);
+      accept(await restored.keep(storage), "restored", 107);
+      assert.deepEqual(restored.runs, []);
+    } finally {
+      losing.db.close();
+      winner.db.close();
+      restored.db.close();
+    }
+  });
+
   test("rests on every place in the declarations once, and on none that a computation laid over them", async (): Promise<void> => {
     const rows = [...(await made()).objects.values()].flatMap(({ bytes }) => readArchive(bytes));
     // What `sum` asked on its way stands in its own answer.

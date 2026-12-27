@@ -21,7 +21,7 @@ import { workOf } from "./workOf";
  */
 export function trim(
   request: IRequest,
-  forestsOf: (entry: string) => readonly IForest[],
+  forestsOf: (entry: string) => Iterable<IForest>,
 ): void {
   const { store, base, number, admitted, loose }: IRequest = request;
   const events: IAutoMovieCompilerExecution[] = [];

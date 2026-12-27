@@ -17,18 +17,22 @@ import { keepReached } from "./keepReached";
  */
 export function keepOwned(
   store: IStore,
-  forestsOf: (entry: string) => readonly IForest[],
+  forestsOf: (entry: string) => Iterable<IForest>,
   tell: (record: IRecord) => void,
 ): void {
   const known: Map<IForest, Map<IRecord, boolean>> = new Map();
   keepReached(
     store,
-    (record) => record.used > store.editions.before ||
-      (record.edges.length > 0 && forestsOf(record.entry).some((forest) => {
+    (record) => {
+      if (record.used > store.editions.before) return true;
+      if (record.edges.length === 0) return false;
+      for (const forest of forestsOf(record.entry)) {
         let tested: Map<IRecord, boolean> | undefined = known.get(forest);
         if (!tested) known.set(forest, (tested = new Map()));
-        return isRight(record, forest, tested);
-      })),
+        if (isRight(record, forest, tested)) return true;
+      }
+      return false;
+    },
     tell,
   );
 }
