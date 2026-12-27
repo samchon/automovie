@@ -25,7 +25,7 @@ export function prepareHumanLipProfile(
       const site = lip === "upper" ? head.landmarks.labraleSuperius : head.landmarks.labraleInferius;
       if (up !== site[1] || ahead !== site[2]) return false;
     }
-    return part.breadth > part.lap && part.lap > 0 &&
+    return part.breadth > part.lap && part.lap > part.under && part.under > 0 &&
       part.slit.cut > 0 && part.slit.open.to > part.slit.open.from &&
       [0.25, 0.5, 0.75, 1].every((side) => part.contact(side)[0] === part.middle(side));
   });

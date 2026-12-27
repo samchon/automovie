@@ -51,8 +51,12 @@ export function fillHumanBust(
     // Rebuild only if the returned estimate is neither retained argument.
     return fill(chosen);
   };
-  return (height > NEAR ? search(height - NEAR, height + NEAR) : null)
-    ?? search(0, girth / (2 * Math.PI))!;
+  if (height > NEAR) {
+    const near = search(height - NEAR, height + NEAR);
+    if (near) return near;
+  }
+  // Starting at zero always returns a section, even for a short tape.
+  return search(0, girth / (2 * Math.PI))!;
 }
 /** Millimetres beside the last height between which the next one is looked for first. */
 const NEAR: number = 1;

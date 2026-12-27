@@ -29,18 +29,16 @@ export function layHumanOpenings(
     side: "left" | "right",
   ): IHumanLidOpening => {
     let measured: IHumanLidOpening | undefined;
-    const anatomical = (): IHumanLidOpening => measured ??= openHumanLids(
-      eye,
-      measures.sex,
-      identity,
-      side,
-      notes,
-    );
+    const anatomical = (): IHumanLidOpening => {
+      measured ??= openHumanLids(eye, measures.sex, identity, side, notes);
+      return measured;
+    };
     const drawn = features?.draw("lids", side, eye, anatomical, (
       part: IHumanLidOpening,
     ): boolean =>
       part.eye.every((value: number, i: number): boolean => value === eye[i]) && part.radius > 0 && part.axial > 0 &&
-      part.half[0] > 0 && part.half[1] > 0 && part.lap > 0 && part.lap < 1) ?? anatomical();
+      part.half[0] > 0 && part.half[1] > 0 &&
+      part.under > 0 && part.under < part.lap && part.lap < 1) ?? anatomical();
     // A builder can remove just the fold from a measured lid. Its inherited
     // brow support and the matching sink still close over the old height.
     if (!measured || drawn === measured || drawn.crease.depth !== 0 ||

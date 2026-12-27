@@ -244,7 +244,8 @@ function close(
     return { noseRise, turn, sto, sn, n: sn + noseRise, measured: point, stoOffset };
   };
   const preferred: IChain = place(measured);
-  if (!measured || (lip !== undefined && upper !== undefined)) return preferred;
+  const radius = lip ?? upper;
+  if (radius === undefined || (lip !== undefined && upper !== undefined)) return preferred;
   // The projection of either border on the normal must be closer than
   // its distance from Sto. Both measured chords would fix Sto outright.
   const least: number = Math.max(upperOffset - top, lowerOffset - bottom);
@@ -253,7 +254,6 @@ function close(
   // Intersect the lower circular arc of the one chord with the line
   // through the lip borders. The chin radius changes with the drop, so
   // recompute the lower face at each abscissa, including in a tragion fit.
-  const radius: number = lip ?? upper!;
   const rise: number = lip === undefined ? noseRise : 0;
   const origin: number = lip === undefined ? 0 : snx;
   const reach: number = Math.sqrt((radius - rise) * (radius + rise));
