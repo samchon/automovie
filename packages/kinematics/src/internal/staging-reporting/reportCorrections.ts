@@ -24,15 +24,18 @@ import { rigCoordinate } from "./rigCoordinate";
  * empty.
  *
  * @param reads What each statement reads.
+ * @param only Bodies with a base whose growth time the report has to explain.
  */
 export function reportCorrections(
   { context, held }: IReportBasis,
   reads: IAutoMovieResolvedReads,
+  only?: ReadonlySet<number>,
 ): readonly IAutoMovieStagingReportCorrection[] {
   const { laid, motion, staging } = context;
   if (laid === null) return [];
   const { tolerance } = staging.staging;
   return motion.bodies.flatMap((body, number) => {
+    if (only && !only.has(number)) return [];
     const { rig } = body;
     const times: readonly IAutoMovieMotionInterval[] = clipTimes(body.exists, motion.interval).flatMap((
       one,
@@ -63,6 +66,7 @@ export function reportCorrections(
     number: number,
     { start, end }: IAutoMovieMotionInterval,
   ): readonly IAutoMovieStagingOpponent[] {
+    if (only) return [];
     return held
       .filter(({ second, statement }) => second >= start && second <= end && reads.statements[statement]!.unknowns.some((
         { body },

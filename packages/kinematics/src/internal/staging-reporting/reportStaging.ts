@@ -2,6 +2,8 @@ import type {
   AutoMovieStagingReportPart,
   IAutoMovieResolvedReads,
   IAutoMovieStagingAnswer,
+  IAutoMovieStagingAssumed,
+  IAutoMovieStagingHeld,
   IAutoMovieStagingReport,
   IAutoMovieStagingReportCorrection,
   IAutoMovieStagingReportStatement,
@@ -14,7 +16,7 @@ import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinem
 import { findDeclared } from "../condition-judging/findDeclared";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { createContext } from "../motion-measuring/createContext";
-import { sameAddress } from "../motion-measuring/sameAddress";
+import { addressKey } from "../staging-reading/addressKey";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import { prepareInstants } from "./prepareInstants";
 import { prepareRanges } from "./prepareRanges";
@@ -82,46 +84,57 @@ export function reportStaging(
   const corrections: readonly IAutoMovieStagingReportCorrection[] | null = isAsked("corrections")
     ? reportCorrections(basis, reads)
     : null;
+  const declaredAt = findDeclared(staging.staging.statements);
+  const decisions: IAutoMovieStagingAssumed[][] = [];
+  const obstacles: IAutoMovieStagingHeld[][] = [];
+  const unanswered = new Map<string, IAutoMovieStagingAnswer[]>();
+  for (const { statement, what } of assumed) (decisions[statement] ??= []).push(what);
+  for (const one of held) (obstacles[one.statement] ??= []).push(one);
+  for (const { interval, missing, of } of untested) {
+    if (of.type !== "statement") continue;
+    const key = addressKey(of.statement);
+    let own = unanswered.get(key);
+    if (!own) unanswered.set(key, (own = []));
+    own.push(untestedAnswer(interval, null, missing));
+  }
+  // Even without the detailed correction report, a base can owe its
+  // growth time to the solver. Compare just those bodies to their bases.
+  const implicit = new Set<number>();
+  if (corrections === null && laid && laid !== motion)
+    for (const { statement, bodies } of staging.statements)
+      if (statement.type === "base" && statement.correction?.fade === undefined)
+        implicit.add(bodies[0]!);
+  const changed = corrections ?? (implicit.size ? reportCorrections(basis, reads, implicit) : []);
   const removed: ReturnType<typeof reportRemoved> = isAsked("removed")
     ? reportRemoved(context, props)
     : new Map();
   const statementsAt: ReturnType<typeof prepareStatementsAt> = prepareStatementsAt(context);
   const statements: readonly IAutoMovieStagingReportStatement[] = staging.statements.map(
     ({ address, location, statement }, number) => {
+      const local = { ...basis, held: obstacles[number] ?? [] };
       const found: readonly IAutoMovieStagingAnswer[] = reportHeld(
-        basis,
+        local,
         number,
         reads.statements[number]!.unknowns,
-        reportStatement(basis, number),
+        reportStatement(local, number),
       );
       const missing: string | null = removed.get(number)?.missing ?? null;
       const own: readonly IAutoMovieStagingAnswer[] = missing === null
         ? found
         : [...found, untestedAnswer(motion.interval, "removed", missing)];
-      const handed: readonly IAutoMovieStagingAnswer[] = untested.flatMap(
-        ({ interval, missing: lacks, of }) =>
-          of.type === "statement" && sameAddress(of.statement, address)
-            ? [untestedAnswer(interval, null, lacks)]
-            : [],
-      );
-      const declared: IAutoMovieStagingStatement | null = findDeclared(
-        staging.staging.statements,
-        address.path,
-      );
+      const declared: IAutoMovieStagingStatement | null = declaredAt(address.path);
       return {
         statement: address,
         location,
         ...((statement.type === "goal" || statement.type === "condition") && !statement.required && { wish: true }),
-        answers: own.length > 0 ? own : handed,
+        answers: own.length > 0 ? own : unanswered.size ? unanswered.get(addressKey(address)) ?? [] : [],
         unread: declared === null ? [] : reportUnread(declared),
         assumed: reportAssumed(
           context,
           number,
           reads,
-          corrections ?? [],
-          assumed.filter(({ statement }) => statement === number).map(
-            ({ what }) => what,
-          ),
+          changed,
+          decisions[number] ?? [],
           statementsAt,
         ),
         removed: removed.get(number)?.removed ?? null,

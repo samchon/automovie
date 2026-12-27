@@ -38,10 +38,11 @@ export function locateReport(
     }));
 
   const statements: IAutoMovieStagingReportStatement[] = [];
+  const declaredAt = findDeclared(staging.statements, generates);
   let counts: Map<IAutoMovieStagingIntervalTracks, number> | undefined;
   for (const [index, entry] of report.statements.entries()) {
     const { path } = entry.statement;
-    const declared: IAutoMovieStagingStatement | null = findDeclared(staging.statements, path, generates);
+    const declared: IAutoMovieStagingStatement | null = declaredAt(path);
     if (declared !== null) {
       const { location: _former, ...told } = entry;
       const location: IAutoMovieStagingStatement["location"] = props.locationOf === undefined ? declared.location : props.locationOf(declared);
