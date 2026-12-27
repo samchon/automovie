@@ -6,9 +6,9 @@ import type { IPairReading } from "./IPairReading";
 import type { ISolidUnit } from "./ISolidUnit";
 
 /**
- * Index prior clearance measurements once by canonical `(body, link)` pair so recalling
- * measurements for eligible pairs runs in O(1) bucket lookup instead of scanning all
- * measurements per pair.
+ * Index the last check by both links and their law, retaining the order of its readings.
+ * A clear answer must cover the time in question. Without it or a reported miss during
+ * that time, the reporter has to read the pair.
  */
 export function preparePairRecall(
   measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[],
@@ -23,8 +23,8 @@ export function preparePairRecall(
     new Map();
   for (let i: number = 0; i < measured.length; ++i) {
     const entry: AutoMovieKinematicsClearanceMeasuring.IMeasured = measured[i]!;
-    const { a, b } = entry.clearance;
-    const key: string = linkPairKey(a.body, a.link, b.body, b.link);
+    const { a, b, statement, gap } = entry.clearance;
+    const key: string = linkPairKey(a.body, a.link, b.body, b.link, statement, gap);
     let bucket = byPair.get(key);
     if (bucket === undefined) {
       bucket = [];
@@ -39,20 +39,13 @@ export function preparePairRecall(
     other: ISolidUnit,
     { start, end }: IAutoMovieMotionInterval,
   ): readonly IPairReading[] | null => {
-    const bucket = byPair.get(
-      linkPairKey(one.body, one.link, other.body, other.link),
+    // A link number alone cannot name a subset of its solids.
+    if (one.split || other.split) return null;
+    const own = byPair.get(
+      linkPairKey(one.body, one.link, other.body, other.link, statement, gap),
     );
-    if (bucket === undefined) return null;
-    const own: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = [];
-    for (let i: number = 0; i < bucket.length; ++i) {
-      const entry = bucket[i]!;
-      if (
-        entry.clearance.gap === gap &&
-        entry.clearance.statement === statement
-      )
-        own.push(entry);
-    }
-    if (own.length === 0) return null;
+    if (own === undefined) return null;
+    let clearUntil = start;
     const readings: IPairReading[] = [];
     for (let i: number = 0; i < own.length; ++i) {
       const { answer, interval, least, missing, worst } = own[i]!.clearance;
@@ -63,7 +56,9 @@ export function preparePairRecall(
         start: duringStart,
         end: duringEnd,
       };
-      if (answer === "below" && least !== null) {
+      if (answer === "clear") {
+        if (duringStart <= clearUntil) clearUntil = Math.max(clearUntil, duringEnd);
+      } else if (answer === "below" && least !== null) {
         readings.push({
           interval: during,
           least,
@@ -77,7 +72,7 @@ export function preparePairRecall(
             against: [],
           },
         });
-      } else if (answer !== "clear") {
+      } else {
         readings.push({
           interval: during,
           least: null,
@@ -89,7 +84,7 @@ export function preparePairRecall(
         });
       }
     }
-    return readings;
+    return readings.length > 0 || clearUntil >= end ? readings : null;
   };
 }
 
@@ -98,8 +93,10 @@ function linkPairKey(
   linkA: number,
   bodyB: number,
   linkB: number,
+  statement: number,
+  gap: number,
 ): string {
   return bodyA < bodyB || (bodyA === bodyB && linkA <= linkB)
-    ? `${bodyA}:${linkA}:${bodyB}:${linkB}`
-    : `${bodyB}:${linkB}:${bodyA}:${linkA}`;
+    ? `${bodyA}:${linkA}:${bodyB}:${linkB}:${statement}:${gap}`
+    : `${bodyB}:${linkB}:${bodyA}:${linkA}:${statement}:${gap}`;
 }

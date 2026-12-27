@@ -49,6 +49,38 @@ describe("What the last check has read of a pair", (): void => {
   const [one, other]: readonly [ISolidUnit, ISolidUnit] = [unit(0, 2), unit(1, 3)];
   const whole = { start: 0, end: 4 };
 
+  test("a clear reading covers only its own time and whole links", () => {
+    const left = measured("clear", { start: 0, end: 2 }, 0.2);
+    const right = measured("clear", { start: 2, end: 4 }, 0.3);
+    const early = preparePairRecall([left]);
+    assert.equal(early(law(), one, other, whole), null);
+    assert.equal(early(law(), one, other, right.clearance.interval), null);
+    const both = preparePairRecall([left, right]);
+    assert.deepEqual(both(law(), other, one, whole), []);
+    assert.equal(both(law(), { ...one, split: true }, other, whole), null);
+    assert.equal(both(law(), one, { ...other, split: true }, whole), null);
+  });
+
+  test("reading one gap does not revisit every law of the links", () => {
+    for (const count of [1, 32, 64]) {
+      let reads = 0;
+      const entries = Array.from({ length: count }, (_, index) => {
+        const entry = measured("below", whole, -0.25, { gap: index / count });
+        return { ...entry, get clearance() { ++reads; return entry.clearance; } };
+      });
+      const recall = preparePairRecall(entries);
+      assert.equal(reads, count);
+      for (let i = 0; i < count; ++i) {
+        const found = recall(law({ gap: i / count }), one, other, whole);
+        assert.equal(found?.length, 1);
+        const outcome = found![0]!.outcome;
+        assert.ok(outcome.type === "nearest");
+        assert.equal(outcome.remains.value, i / count + 0.25);
+      }
+      assert.equal(reads, 2 * count);
+    }
+  });
+
   test("a miss is told within the time that is asked, whichever link stands first", (): void => {
     const recall = preparePairRecall([measured("below", { start: 1, end: 3 }, 0.04)]);
     for (const [a, b] of [[one, other], [other, one]] as const) {
