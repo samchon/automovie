@@ -7,8 +7,8 @@ import type { ISolidUnit } from "./ISolidUnit";
 
 /**
  * Index the last check by both links and their law, retaining the order of its readings.
- * A clear answer must cover the time in question. Without it or a reported miss during
- * that time, the reporter has to read the pair.
+ * Together the readings must cover the time in question. A minimum outside that time
+ * says nothing about the minimum inside it, even when its bracket crosses the cut.
  */
 export function preparePairRecall(
   measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[],
@@ -45,27 +45,27 @@ export function preparePairRecall(
       linkPairKey(one.body, one.link, other.body, other.link, statement, gap),
     );
     if (own === undefined) return null;
-    let clearUntil = start;
+    let covered = start;
     const readings: IPairReading[] = [];
     for (let i: number = 0; i < own.length; ++i) {
       const { answer, interval, least, missing, worst } = own[i]!.clearance;
       const duringStart: number = Math.max(start, interval.start);
       const duringEnd: number = Math.min(end, interval.end);
       if (duringStart >= duringEnd) continue;
+      if (duringStart <= covered) covered = Math.max(covered, duringEnd);
+      if (answer === "clear") continue;
       const during: IAutoMovieMotionInterval = {
         start: duringStart,
         end: duringEnd,
       };
-      if (answer === "clear") {
-        if (duringStart <= clearUntil) clearUntil = Math.max(clearUntil, duringEnd);
-      } else if (answer === "below" && least !== null) {
+      if (answer === "below" && least !== null) {
+        if (worst === null
+          ? duringStart !== interval.start || duringEnd !== interval.end
+          : worst < duringStart || worst > duringEnd) return null;
         readings.push({
           interval: during,
           least,
-          worst:
-            worst === null
-              ? null
-              : Math.min(Math.max(worst, duringStart), duringEnd),
+          worst,
           outcome: {
             type: "nearest",
             remains: { value: gap - least, unit: "m" },
@@ -84,7 +84,7 @@ export function preparePairRecall(
         });
       }
     }
-    return readings.length > 0 || clearUntil >= end ? readings : null;
+    return covered >= end ? readings : null;
   };
 }
 

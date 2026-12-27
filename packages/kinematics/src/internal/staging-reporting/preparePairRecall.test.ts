@@ -82,8 +82,17 @@ describe("What the last check has read of a pair", (): void => {
   });
 
   test("a miss is told within the time that is asked, whichever link stands first", (): void => {
-    const recall = preparePairRecall([measured("below", { start: 1, end: 3 }, 0.04)]);
+    const miss = measured("below", { start: 1, end: 3 }, 0.04);
+    const tail = measured("clear", { start: 3, end: 4 }, 0.2);
+    const inside = measured("below", miss.clearance.interval, 0.04, { worst: 2 });
+    const unknown = measured("untested", miss.clearance.interval, null);
+    const recall = preparePairRecall([inside, tail]);
     for (const [a, b] of [[one, other], [other, one]] as const) {
+      const query = { start: 2, end: 4 };
+      // Neither an uncovered tail nor a minimum at 1 can be reported as a minimum at 2.
+      for (const readings of [[miss], [miss, tail], [inside], [unknown]])
+        assert.equal(preparePairRecall(readings)(law(), a, b, query), null);
+      assert.equal(preparePairRecall([unknown, tail])(law(), a, b, query)?.length, 1);
       const [found, ...more] = recall(law(), a, b, { start: 2, end: 4 })!;
       assert.equal(more.length, 0);
       assert.deepEqual([found!.interval, found!.least, found!.worst], [{ start: 2, end: 3 }, 0.04, 2]);
