@@ -100,7 +100,8 @@ export function raiseHumanNeckCords({ positions, normals, stations, joints, oute
       if (Math.abs(beside) >= 1) return 0;
       const { smoothstepBetween: step } = AutoMovieGeometryUnitStepOperations;
       const depth: number = Math.abs(V.dot(V.sub(at, foot), out)) / unit;
-      return unit * form.height * (1 - beside * beside) ** 2 *
+      const profile: number = 1 - beside * beside;
+      return unit * form.height * (profile * profile) *
         step(0, ENDS.top, share) * step(1, 1 - ENDS.bottom, share) * step(DEPTH.none, DEPTH.whole, depth);
     }
   });

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 /**
  * Name the lip of each skin vertex beside the mouth by its nearest rim vertex
  * along the skin.
@@ -24,6 +25,7 @@ export function spreadHumanRimSides(
   sides: Int8Array,
   beside: (vertex: number) => boolean,
 ): Int8Array {
+  if (!sides.some((side) => side !== 0)) return new Int8Array(sides.length);
   const near: Uint8Array = Uint8Array.from(
     sides,
     (_side: number, v: number): number => Number(beside(v)),
@@ -68,7 +70,7 @@ export function spreadHumanRimSides(
     for (const a of front) {
       if (corners.has(a)) continue;
       for (const b of links.get(a)!) {
-        const reach: number = distance[a]! + Math.hypot(
+        const reach: number = distance[a]! + AutoMovieGeometryMath.hypot(
           positions[3 * a]! - positions[3 * b]!,
           positions[3 * a + 1]! - positions[3 * b + 1]!,
           positions[3 * a + 2]! - positions[3 * b + 2]!,

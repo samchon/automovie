@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -22,7 +23,7 @@ describe("raiseHumanNeckCords", (): void => {
       const heights: number[] = Array.from(target.indices!, (v: number, n: number): number => {
         const shift: number[] = [0, 1, 2].map((k: number): number => target.positions[3 * n + k]!);
         assert.ok(shift.reduce((sum: number, x: number, k: number): number => sum + x * neck.normals[3 * v + k]!, 0) > 0);
-        return Math.hypot(...shift);
+        return AutoMovieGeometryMath.hypot(shift[0]!, shift[1]!, shift[2]!);
       });
       const highest: number = Math.max(...heights);
       assert.ok(highest > 0.0015 && highest < 0.0071, `${highest}`);
@@ -69,11 +70,14 @@ function tube(scale: number = 1, radius: number = 58): Parameters<typeof raiseHu
   const normals: number[] = [];
   const metres = (point: readonly number[]): AutoMovieVector3Tuple =>
     point.map((x: number): number => (x * scale) / 1000) as [number, number, number];
+  const circle = Array.from({ length: 120 }, (_, n) => {
+    const turn: number = ((n + 0.5) * Math.PI) / 60;
+    return [AutoMovieGeometryMath.cos(turn), AutoMovieGeometryMath.sin(turn)] as const;
+  });
   for (let y: number = 1350; y <= 1550; y += 3)
-    for (let n: number = 0; n < 120; ++n) {
-      const turn: number = ((n + 0.5) * Math.PI) / 60;
-      positions.push(...metres([radius * Math.cos(turn), y, radius * Math.sin(turn)]));
-      normals.push(Math.cos(turn), 0, Math.sin(turn));
+    for (const [x, z] of circle) {
+      positions.push(...metres([radius * x, y, radius * z]));
+      normals.push(x, 0, z);
     }
   return {
     positions,

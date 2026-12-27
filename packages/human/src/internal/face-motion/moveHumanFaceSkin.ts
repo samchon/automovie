@@ -62,10 +62,17 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
   const reach: number = REACH * unit;
   const { vertices, lips }: IHumanFaceRegion = region;
   const points: Float64Array = new Float64Array(4 * vertices.length);
+  // An immobile vertex cannot supply a depth. For positive accuracy its shift
+  // is also absent from every target, so no motion needs its coordinates.
+  const mobile: number[] = [];
   vertices.forEach((v: number, row: number): void => {
+    if (mobility[row] !== 0) mobile.push(row);
+    else if (leastShift > 0) return;
     const at: AutoMovieVector3Tuple = [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!];
     points.set([...at, part(at, lips[row]!)], 4 * row);
   });
+
+  const active = leastShift > 0 ? mobile : Array.from(vertices.keys());
 
   /** The fourth coordinate, half the reach of the field in the middle of a lip. */
   function part([, y, z]: AutoMovieVector3Tuple, lip: number): number {
@@ -92,8 +99,7 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
     if (found) return found;
     const rows: number[] = [];
     const shares: number[] = [];
-    for (let row: number = 0; row < vertices.length; ++row) {
-      if (leastShift > 0 && mobility[row] === 0) continue;
+    for (const row of active) {
       const share: number = near(points, row, centre);
       if (share === 0) continue;
       rows.push(row);
@@ -116,8 +122,8 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
     at[2] *= side;
     let nearest: number = Infinity;
     let depth: number = at[0];
-    for (let n: number = 0; n < vertices.length; ++n) {
-      if (mobility[n] === 0 || (place.lip !== undefined && lips[n] !== place.lip)) continue;
+    for (const n of mobile) {
+      if (place.lip !== undefined && lips[n] !== place.lip) continue;
       const far: number = AutoMovieGeometryMath.hypot(
         points[4 * n]! - at[0], points[4 * n + 1]! - at[1], points[4 * n + 2]! - at[2],
       );
@@ -178,7 +184,7 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility, accur
         field[offset + 2]! += share * pulls[2]![n]!;
       }
     });
-    for (let row: number = 0; row < vertices.length; ++row) {
+    for (const row of active) {
       const scale: number = mobility[row]!;
       const x: number = field[3 * row]! * scale;
       const y: number = field[3 * row + 1]! * scale;
