@@ -45,7 +45,6 @@ export function bindDressingFit(
   vertices?: readonly number[],
   covered?: (triangle: number, layer: string) => void,
   solver?: IAutoMovieGarmentSolver,
-  bare?: (region: number, triangle: number, depth: number) => void,
 ): IAutoMovieResult<
   IAutoMovieGarmentStretchFit,
   IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
@@ -56,6 +55,7 @@ export function bindDressingFit(
   const worn: {
     readonly declared: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>;
     readonly cut: IAutoMovieModelProducts.ILayer["cut"];
+    readonly origin: IAutoMovieModelProducts.ILayer["origin"];
   }[] = [];
   // Placement can omit a rejected layer. Retain the first declared
   // ordinal for each identity, even on an incomplete dressing.
@@ -82,7 +82,7 @@ export function bindDressingFit(
       );
       continue;
     }
-    worn.push({ declared, cut: layer.cut });
+    worn.push({ declared, cut: layer.cut, origin: layer.origin });
     layers.push({
       name: layer.id,
       color: AutoMovieGeometryMath.srgbHexToLinearColor(color),
@@ -111,7 +111,8 @@ export function bindDressingFit(
     layers,
   );
   const charts = topology.map(({ positions }) => positions);
-  const limits = worn.map(({ declared: layer, cut }) => ({
+  const limits = worn.map(({ declared: layer, cut, origin }) => ({
+    origin: { ...origin },
     clearance: layer.clearance, stretch: layer.stretch,
     thickness: AutoMovieGeometryGarment.measureThickness(cut.topology!, cut.pattern, layer.fabric.thickness),
     fabric: structuredClone(layer.fabric),
@@ -212,13 +213,14 @@ export function bindDressingFit(
     return places;
   }
   const measureCoverage = requirements
-    ? prepareDressingCoverage(neutral, topology, requirements, selected, bare)
+    ? prepareDressingCoverage(neutral, topology, requirements, selected)
     : undefined;
   const obstacles = wearer.obstacles?.length && charts.length ? structuredClone(wearer.obstacles) : undefined;
   const faces = obstacles && topology.map(({ indices }) => [...indices]);
   const margins = obstacles && limits.map(({ clearance, thickness }) => garmentBranchMargins(clearance, thickness));
   interface IChecked {
     report: IAutoMovieGarmentStretchFit.IReport;
+    descriptions?: string[];
     boxes: readonly IAutoMovieSoftBounds[];
     cleared?: readonly number[][];
   }
@@ -233,7 +235,9 @@ export function bindDressingFit(
   function update(
     skin: ArrayLike<number>, buffers: readonly Float32Array[], touching?: boolean,
     positions?: ReadonlyMap<string, ArrayLike<number>>,
+    descriptions?: string[],
   ): IAutoMovieGarmentStretchFit.IReport {
+    if (descriptions) descriptions.length = 0;
     const findings: string[] = [];
     /** Give up on this pose, with what was found before. */
     function refuse(...reasons: readonly string[]): IAutoMovieGarmentStretchFit.IReport {
@@ -320,6 +324,8 @@ export function bindDressingFit(
         source = { ...source, contacts };
       }
       const checked = check(prior.boxes, prior);
+      if (descriptions && prior.descriptions)
+        prior.descriptions.forEach((text, index) => { descriptions[index] = text; });
       const { contacts, ...plain } = source;
       const report = structuredClone(touching && contacts ? source : plain);
       if (findings.length) return { ...report, success: false, findings };
@@ -333,7 +339,7 @@ export function bindDressingFit(
     }
     // Reproduce the exact same Float32 draw from our private chart snapshot.
     // A nonzero translation can round differently and needs fresh evidence.
-    const unchanged = !covered && !bare &&
+    const unchanged = !covered &&
       translation &&
       delta.every((value) => value === 0);
     if (unchanged && neutralReport) {
@@ -534,8 +540,23 @@ export function bindDressingFit(
       if (failure) return failure;
     }
     const cleared = check(boxes);
+    // Retain only the failed faces' descriptions. A later contact read reuses this exact drawing.
+    let details: string[] | undefined;
     const covering = measureCoverage
-      ? measureCoverage(skin, buffers, findings.length ? undefined : covered)
+      ? measureCoverage(skin, buffers, findings.length ? undefined : covered, (index, _face, _depth, text) => {
+        const { by } = requirements!.regions[index]!;
+        const origins = topology.flatMap(({ name }, i) => {
+          if (!by.includes(name)) return [];
+          const { x, y, z } = limits[i]!.origin;
+          return [`${name} (${x}, ${y}, ${z}) m`];
+        });
+        const route = translation
+          ? delta.every((value) => value === 0) ? "rest" : "translation"
+          : motion ? "rigid motion" : "skin binding";
+        const detail = `${text} Layer origins: ${origins.join(", ")}. Draw from ${route}.`;
+        (details ??= [])[index] = detail;
+        if (descriptions) descriptions[index] = detail;
+      })
       : { success: true, regions: [] };
     const report: IAutoMovieGarmentStretchFit.IReport = contacts
       ? { ...covering, contacts }
@@ -547,16 +568,17 @@ export function bindDressingFit(
         findings,
       };
     }
-    if (unchanged) neutralReport = { report: structuredClone(report), boxes, cleared };
-    else if (!covered && !bare) {
+    if (unchanged) neutralReport = { report: structuredClone(report), boxes, cleared, descriptions: details };
+    else if (!covered) {
       if (!posed) posed = {
         skin: Float64Array.from(skin), draw: buffers.map((buffer) => buffer.slice()),
-        report: structuredClone(report), boxes, cleared,
+        report: structuredClone(report), boxes, cleared, descriptions: details,
       };
       else {
         posed.skin.set(skin);
         for (const [i, draw] of posed.draw.entries()) draw.set(buffers[i]!);
         posed.report = structuredClone(report);
+        posed.descriptions = details;
         posed.boxes = boxes;
         posed.cleared = cleared;
       }

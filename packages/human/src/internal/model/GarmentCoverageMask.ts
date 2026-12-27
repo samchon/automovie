@@ -72,6 +72,20 @@ export class GarmentCoverageMask {
     return this.polygons.length === 0;
   }
 
+  /** The triangle centre has equal barycentric weights. Include the boundary of each remaining polygon. */
+  public containsCentre(): boolean {
+    return this.polygons.some((polygon) => {
+      let a: Point = polygon[polygon.length - 1]!.point;
+      for (const { point: b } of polygon) {
+        // The corners keep their initial winding even on the discarded side of a cut.
+        if (a[0] * (b[1] - b[2]) + a[1] * (b[2] - b[0]) + a[2] * (b[0] - b[1]) < 0n)
+          return false;
+        a = b;
+      }
+      return true;
+    });
+  }
+
   /** A cut replaces the polygon list and never edits its corners. */
   public clone(): GarmentCoverageMask {
     const copy: GarmentCoverageMask = new GarmentCoverageMask();

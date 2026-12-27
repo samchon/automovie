@@ -136,6 +136,14 @@ test("a transverse cut carries ordered physical edges and asymmetric arcs into t
   }
   const center = { x: 0, y: 1, z: 0 };
   const wearer = { positions, indices, joints: {} };
+  for (const index of [3, 4, 5]) {
+    const broken = indices.slice();
+    broken[index] = positions.length / 3;
+    const result = prepareGarmentSection({ ...wearer, indices: broken, accepts: () => false })(center);
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.path, "indices");
+    assert.equal(result.errors[0]!.value, index);
+  }
   const measured = prepareGarmentSection(wearer)(center);
   assert.ok(measured.success);
   const section = measured.value;
@@ -164,6 +172,23 @@ test("a transverse cut carries ordered physical edges and asymmetric arcs into t
     indices: [...indices.map((i) => i + 8), ...indices],
   };
   assert.deepEqual(prepareGarmentSection(both)(center), measured);
+  // The loop about the centre is intact in all three refusals. Removing
+  // a face and excluding it by its third vertex leave the same open edge.
+  for (const [input, rows, degree, omitted] of [
+    [{ ...both, accepts: (row: number) => row !== 12 }, "9, 13", 1, 1],
+    [{ ...both, indices: both.indices.slice(6) }, "9, 13", 1, 0],
+    [{ ...both, indices: [...both.indices, 8, 12, 9] }, "8, 12", 3, 0],
+  ] as const) {
+    const open = prepareGarmentSection(input)(center);
+    assert.ok(!open.success);
+    assert.equal(open.errors[0]!.reason,
+      "Missing, branching or open skin section. Centre (0, 1, 0) m. " +
+      `First break at rows ${rows} with signed heights -1, 1 m, ` +
+      `degree ${degree}, excluded incident triangles ${omitted}.`);
+  }
+  const above = prepareGarmentSection(both)({ ...center, y: 3 });
+  assert.ok(!above.success);
+  assert.match(above.errors[0]!.reason, /No selected segment at centre \(0, 3, 0\) m/u);
   const beside = prepareGarmentSection(both)({ ...center, x: 10 });
   assert.ok(beside.success);
   assert.deepEqual(beside.value.points, section.points);

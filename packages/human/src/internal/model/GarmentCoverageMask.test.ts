@@ -3,6 +3,20 @@ import { test } from "vitest";
 
 import { GarmentCoverageMask } from "./GarmentCoverageMask";
 
+test("both closed patches contain a centre on their cut and only one contains it on either side", () => {
+  // At (1, 1, 1) the sign is the sum of the three weights. Conversion
+  // to binary64 would lose the unit displacement of the last one.
+  const scale = 1n << 80n;
+  for (const step of [-1n, 0n, 1n]) {
+    const mask = new GarmentCoverageMask();
+    const taken = mask.take([[scale, scale, step - 2n * scale]]);
+    assert.equal(taken.containsCentre(), step >= 0n);
+    assert.equal(mask.containsCentre(), step <= 0n);
+    assert.equal(mask.take([]).containsCentre(), step <= 0n);
+    assert.equal(mask.containsCentre(), false);
+  }
+});
+
 test("overlapping garment regions claim each area only once", (): void => {
   const mask: GarmentCoverageMask = new GarmentCoverageMask();
   assert.equal(mask.take([[-1n, -1n, -1n]]).fraction(), 0);

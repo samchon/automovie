@@ -579,6 +579,8 @@ test("a held opening shifts the solver origin once even when the waist section i
     ...AutoMoviePhysicsGarment,
     wear(_cut, support) {
       heights.push(support.at.y);
+      assert.equal(support.deviation, WEARER_DEVIATION);
+      assert.equal(support.clearance, given.clearance + WEARER_DEVIATION);
       const positions = Float64Array.of(0, 0, 1, 1, 0, 1, 0, 1, 1);
       return { success: true, value: { positions, extension: 0 } };
     },
@@ -595,6 +597,9 @@ test("a held opening shifts the solver origin once even when the waist section i
     const origin = placed.value![0]!.origin;
     assert.ok(nclose(origin.y, height, Number.EPSILON));
     assert.equal(heights.at(-1), origin.y);
+    assert.equal(placed.value![0]!.support.clearance, given.clearance);
+    assert.ok(placed.errors[0]!.reason.includes(`Centre (0.125, ${origin.y}, 0) m.`));
+    assert.match(placed.errors[0]!.reason, /First break at rows 1, 2 .*degree 1, excluded incident triangles 0/u);
   }
   assert.equal(heights.length, 2);
 });

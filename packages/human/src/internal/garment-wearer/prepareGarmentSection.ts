@@ -94,21 +94,34 @@ export function prepareGarmentSection(
   }
   const selected = new Uint32Array(indices.length);
   let length: number = 0;
+  let end: number = selected.length;
+  function rowAt(index: number): number {
+    const vertex: number = indices[index]!;
+    if (!Number.isInteger(vertex) || vertex < 0 || vertex >= count) return -1;
+    return rows?.[vertex] ?? vertex;
+  }
+  function invalid(index: number): Reader {
+    return () => refuseGarmentWearer("indices", index, "Invalid triangle vertex.");
+  }
   for (let i = 0; i < indices.length; i += 3) {
-    let keep: boolean = true;
-    for (let j = 0; j < 3; ++j) {
-      const vertex: number = indices[i + j]!;
-      if (!Number.isInteger(vertex) || vertex < 0 || vertex >= count)
-        return () => refuseGarmentWearer("indices", i + j, "Invalid triangle vertex.");
-      const row: number = rows?.[vertex] ?? vertex;
-      selected[length + j] = row;
-      if (active && !active[row]) keep = false;
-    }
-    if (!keep) continue;
-    length += 3;
+    const a = rowAt(i);
+    if (a < 0) return invalid(i);
+    const b = rowAt(i + 1);
+    if (b < 0) return invalid(i + 1);
+    const c = rowAt(i + 2);
+    if (c < 0) return invalid(i + 2);
+    // Keep excluded incidences in the unused tail for an open cut.
+    const keep = !active || (active[a] === 1 && active[b] === 1 && active[c] === 1);
+    if (!keep) end -= 3;
+    const offset = keep ? length : end;
+    selected[offset] = a;
+    selected[offset + 1] = b;
+    selected[offset + 2] = c;
+    if (keep) length += 3;
   }
   // Every cut across the skin reads the same boxes.
   const triangles: Uint32Array = selected.subarray(0, length);
+  const excluded: Uint32Array = selected.subarray(end);
   let read: ReturnType<typeof prepareGarmentSectionRanges> | undefined;
   return (center) => {
     const frame = frameAt(center);
@@ -117,7 +130,7 @@ export function prepareGarmentSection(
     read ??= prepareGarmentSectionRanges(positions, triangles);
     const ranges: Uint32Array[] = read(up, heightOver(center, up), (low, high) => low <= 0 && high > 0)
       .map(([start, stop]) => triangles.subarray(start, stop));
-    return cut(positions, ranges, center, up, left, front);
+    return cut(positions, ranges, excluded, center, up, left, front);
   };
 }
 
@@ -160,6 +173,7 @@ type Reader = (center: IAutoMovieVector3) => Section;
 function cut(
   positions: Float64Array,
   ranges: readonly Uint32Array[],
+  excluded: Uint32Array,
   center: IAutoMovieVector3,
   up: IAutoMovieVector3,
   left: IAutoMovieVector3,
@@ -235,11 +249,33 @@ function cut(
       neighbors[cuts[1]!]!.push(cuts[0]!);
     }
   }
-  if (
-    neighbors.every((n: number[]): boolean => n.length === 0) ||
-    neighbors.some((n: number[]): boolean => n.length !== 0 && n.length !== 2)
-  )
-    return refuseGarmentWearer("section", center, "Missing, branching or open skin section.");
+  // A break on a neighbouring limb also prevents a closed section.
+  let connected: boolean = false;
+  for (let i = 0; i < neighbors.length; ++i) {
+    const degree: number = neighbors[i]!.length;
+    if (!degree) continue;
+    connected = true;
+    if (degree === 2) continue;
+    const [a, b] = sources[i]!;
+    let omitted: number = 0;
+    for (let j = 0; j < excluded.length; j += 3) {
+      const x = excluded[j]!;
+      const y = excluded[j + 1]!;
+      const z = excluded[j + 2]!;
+      if ((x === a || y === a || z === a) && (x === b || y === b || z === b)) ++omitted;
+    }
+    return refuseGarmentWearer(
+      "section", center,
+      `Missing, branching or open skin section. Centre (${center.x}, ${center.y}, ${center.z}) m. ` +
+      `First break at rows ${a}, ${b} with signed heights ${height(a)}, ${height(b)} m, ` +
+      `degree ${degree}, excluded incident triangles ${omitted}.`,
+    );
+  }
+  if (!connected)
+    return refuseGarmentWearer(
+      "section", center,
+      `Missing, branching or open skin section. No selected segment at centre (${center.x}, ${center.y}, ${center.z}) m.`,
+    );
   const origin: IAutoMovieVector2 = { x: 0,y: 0 };
   // A level can cross both legs. The section is the loop round the centre.
   const around: { loop: IAutoMovieVector2[]; edges: [number, number][] }[] = [];

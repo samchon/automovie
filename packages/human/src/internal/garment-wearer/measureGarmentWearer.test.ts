@@ -45,14 +45,18 @@ const TRUNK: readonly Row[] = [
 const GIRTHS: ReadonlySet<string> = new Set(["waist", "waistBack", "seat", "seatBack", "hips", "chest", "upperLeg", "neck"]);
 const ARM: readonly Row[] = [[0.9, 0.04, 0.04, 0.04], [1.38, 0.04, 0.04, 0.04]];
 
-/** A figure of blocks whose seat, waist, chest, armpits and crotch lie on the rows. */
-const FIGURE: IAutoMovieGarmentWearer = {
-  ...build([
+function blocks(trunk: readonly Row[]): ReturnType<typeof build> {
+  return build([
     [0.09, LEG], [-0.09, LEG], [0.25, ARM], [-0.25, ARM],
-    [0, TRUNK],
+    [0, trunk],
     [0, [[1.38, 0.29, 0.1, 0.1], [1.42, 0.29, 0.08, 0.08], [1.48, 0.06, 0.06, 0.06]]],
     [0, [[1.48, 0.06, 0.06, 0.06], [1.8, 0.06, 0.06, 0.06]]],
-  ]),
+  ]);
+}
+
+/** A figure of blocks whose seat, waist, chest, armpits and crotch lie on the rows. */
+const FIGURE: IAutoMovieGarmentWearer = {
+  ...blocks(TRUNK),
   joints: Object.fromEntries(([
     ["hips", 0.95, 0], ["spine", 1, 0], ["chest", 1.15, 0], ["upperChest", 1.3, 0],
     ["neck", 1.47, 0], ["head", 1.6, 0],
@@ -157,6 +161,37 @@ it("takes the first rib section when the front recedes or stays level towards th
     // Allow rounding of the cut coordinates and the sum round the rectangle.
     assert.ok(Math.abs(chest - expected) < 1e-12, `${chest} for ${expected}`);
   }
+});
+
+it("a millimetre of projection can move the chest tape by 39 steps without moving the lower tapes", () => {
+  const lower = [-1, 0, 1].map((change) => {
+    const shape = blocks([
+      ...TRUNK.slice(0, 3),
+      [1.17, 0.145, 0.125, 0.1],
+      [1.25, 0.16, (125 + change) / 1000, 0.1],
+      TRUNK[4]!,
+    ]);
+    const result = measureGarmentWearer({ ...shape, joints: FIGURE.joints });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    const { waist, measures } = result.value;
+    // In mm the first cut inside the shallow slope is 1.478 above
+    // 1170, the last 0.522 below 1250. Its gradient is at most 1/80,
+    // against 45/120 below and at least 24/130 above. Neither exterior
+    // neighbour wins. An exactly level front takes the lower cut.
+    const ribs = 950 + 520 * 18 / 46;
+    const height = ribs + (change > 0 ? 96 : 18);
+    const fraction = (height - 1170) / 80;
+    const expected = (1030 + (60 + 2 * change) * fraction) / 1000;
+    // Roundoff in the stepped heights, interpolation and perimeter sum.
+    assert.ok(Math.abs(measures.chest - expected) < 1e-12, `${measures.chest} for ${height} mm`);
+    return [
+      waist, measures.waist, measures.waistBack, measures.hips, measures.seat, measures.seatBack,
+      measures.upperLeg, measures.waistToHips, measures.waistToSeat, measures.waistToSeatSide,
+      measures.waistToUpperLeg, measures.crossSeam, measures.crossSeamFront,
+    ];
+  });
+  assert.deepEqual(lower[0], lower[1]);
+  assert.deepEqual(lower[2], lower[1]);
 });
 
 it("keeps the seat below the crest and the waist above it when girth increases through both", () => {

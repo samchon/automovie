@@ -34,12 +34,11 @@ export function prepareDressingCoverage(
   layers: readonly IAutoMovieGarmentStretchFit.ILayer[],
   coverage: IAutoMovieGarmentCoverage,
   selected?: ReadonlySet<number>,
-  /** Zero-based region and skin triangle of each largest uncovered patch, with the hollow depth in metres. */
-  bare?: (region: number, triangle: number, depth: number) => void,
 ): (
   skin: ArrayLike<number>,
   buffers: readonly ArrayLike<number>[],
   covered?: (triangle: number, layer: string) => void,
+  bare?: Describe,
 ) => IAutoMovieGarmentStretchFit.IReport {
   const { minimum, maximum } = coverage.standoff;
   const indices: ArrayLike<number> = wearer.indices;
@@ -110,6 +109,7 @@ export function prepareDressingCoverage(
     skin: ArrayLike<number>,
     buffers: readonly ArrayLike<number>[],
     covered?: (triangle: number, layer: string) => void,
+    bare?: Describe,
   ): IAutoMovieGarmentStretchFit.IReport => {
     const prepared = new Map<number, IAutoMovieMeshQueryHierarchy<IClothFace>>();
     const depths = new Map<string, ReturnType<typeof prepareHollowDepth>>();
@@ -195,7 +195,7 @@ export function prepareDressingCoverage(
       let required: number = 0;
       let uncovered: number = 0;
       let unresolved: number = 0;
-      let worst: { face: number[]; amount: number; triangle: number; depth: number } | undefined;
+      let worst: IUncovered | undefined;
       if (!ready) prepareNeutral();
       for (const entry of entries) {
         if (entry.type === "invalid") return refuse(entry.reason);
@@ -293,12 +293,11 @@ export function prepareDressingCoverage(
           }
         }
         if (uncovered - before > (worst?.amount ?? 0))
-          worst = { face, amount: uncovered - before, triangle: i / 3, depth: extra };
+          worst = { face, amount: uncovered - before, triangle: i / 3, depth: extra, required: entry.patches, patches };
       }
       // Detects arithmetic overflow in the integrated required area.
       if (required <= 0 || required === Infinity)
         return refuse("No measurable required area.");
-      if (worst) bare?.(index, worst.triangle, worst.depth);
       return {
         name,
         success: uncovered === 0 && unresolved === 0,
@@ -306,13 +305,33 @@ export function prepareDressingCoverage(
         uncovered,
         unresolved,
         reason: null,
-        ...(worst && { bare: tellBare(worst.face, eligible) }),
+        ...(worst && { bare: tellBare(index, worst, eligible) }),
       };
     }
     /** Where the skin is uncovered, and the nearest of the cloths that should cover it. */
-    function tellBare(face: readonly number[], eligible: readonly number[]): IAutoMovieGarmentStretchFit.IBare {
+    function tellBare(index: number, worst: IUncovered, eligible: readonly number[]): IAutoMovieGarmentStretchFit.IBare {
       // Every eligible panel was refitted before this face was judged.
-      const { at: [x, y, z], gap } = readGarmentGap(face, eligible.map((layer) => faces(prepared.get(layer)!)));
+      const { face, triangle, depth } = worst;
+      const { at: [x, y, z], gap, panel, layer } = readGarmentGap(face, eligible.map((id) => faces(prepared.get(id)!)));
+      if (bare) {
+        const centre: string = worst.patches.some((patch) => patch.containsCentre())
+          ? "in the uncovered area"
+          : worst.required.some(({ mask }) => mask.containsCentre())
+            ? "in the required area outside the uncovered part" : "outside the required area";
+        const rows: number[] = [indices[3 * triangle]!, indices[3 * triangle + 1]!, indices[3 * triangle + 2]!];
+        const chosen: number = selected ? rows.filter((row) => selected.has(row)).length : 3;
+        let hit: string = "No nearby cloth face on the normal.";
+        if (panel) {
+          const outward: boolean = facing(face, panel.cloth) > 0;
+          const limit: number = outward ? maximum + depth : maximum;
+          hit = `${layers[eligible[layer]!]!.name} triangle ${panel.ordinal / 3} faces ${outward ? "out" : "in"} with a limit of ${limit} m.`;
+        }
+        bare(index, triangle, depth,
+          `Skin triangle ${triangle}, standoff [${minimum}, ${maximum}] m, ` +
+          `hollow depth ${depth} m, maximum for outward-facing cloth ${maximum + depth} m. ` +
+          `Rows ${rows.join(", ")} (${chosen} selected), ${worst.amount} square metres uncovered. ` +
+          `The triangle centre is ${centre}. ${hit}`);
+      }
       return { at: { x, y, z }, gap };
     }
     const measured: IAutoMovieGarmentStretchFit.IRegion[] = regions.map(measure);
@@ -326,6 +345,18 @@ export function prepareDressingCoverage(
 }
 
 type Project = ReturnType<typeof garmentProjection>;
+
+/** Zero-based region and skin triangle, hollow depth in metres and the limit on the nearest panel. */
+type Describe = (region: number, triangle: number, depth: number, detail: string) => void;
+
+interface IUncovered {
+  readonly face: number[];
+  readonly amount: number;
+  readonly triangle: number;
+  readonly depth: number;
+  readonly required: readonly IPatch[];
+  readonly patches: readonly GarmentCoverageMask[];
+}
 
 interface IRegion {
   readonly region: IAutoMovieGarmentCoverage.IRegion;

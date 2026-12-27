@@ -66,9 +66,11 @@ test("an uncovered face reuses each drawn triangle and takes the first equally n
     const buffer: number[] = Array.from(positions);
     for (let i: number = 0; i < buffer.length; ++i)
       Object.defineProperty(buffer, i, { get() { ++reads; return positions[i]; } });
-    const report = read(wearer.positions, [buffer]);
+    let detail = "";
+    const report = read(wearer.positions, [buffer], undefined, (_index, _face, _depth, text) => { detail = text; });
     assert.equal(report.success, false);
     assert.equal(report.regions[0]!.bare!.gap, first);
+    assert.match(detail, /panel triangle 0 faces out/u);
     assert.equal(reads, 9 * count);
   }
 });
@@ -112,6 +114,46 @@ test.each([
   else assert.ok(Math.abs(gap! - expected) < 1e-12, `${gap}`);
 });
 
+test("a cloth over the centre can miss the entire required corner", (): void => {
+  const corner: IAutoMovieGarmentCoverage.IPart = {
+    bounds: [{ type: "beyond", from: HIPS, to: ["leftUpperLeg"], share: 0.75 }],
+  };
+  const read = prepareDressingCoverage(wearer, [layer], {
+    regions: [{ name: "tip", by: ["panel"], parts: [corner, corner] }],
+    standoff: { minimum: 0, maximum: 1 / 64 },
+  }, new Set([1]));
+  // On x + y <= 1 the cut x >= 3/4 leaves a right triangle with legs 1/4.
+  const near = (x: number, y: number): number[] => [x, y, 1 / 64];
+  const middle: number[] = [...near(0, 0), ...near(0.75, 0), ...near(0, 0.75)];
+  const tip: number[] = [...near(0.75, 0), ...near(1, 0), ...near(0.75, 0.25)];
+  const descriptions: string[] = [];
+  for (const [cloth, covered] of [[middle, false], [tip, true]] as const) {
+    const report = read(wearer.positions, [cloth], undefined, (_i, _face, _depth, detail) => descriptions.push(detail));
+    const region = report.regions[0]!;
+    assert.equal(report.success, covered);
+    assert.equal(region.required, 1 / 32);
+    assert.equal(region.uncovered, covered ? 0 : 1 / 32);
+    assert.equal(region.unresolved, 0);
+    if (!covered) assert.equal(region.bare!.gap, 1 / 64);
+  }
+  assert.equal(descriptions.length, 1);
+  assert.match(descriptions[0]!, /1 selected.*centre is outside the required area/u);
+
+  // Ask for the whole triangle instead. Both layers are equally near at
+  // the centre. The first eligible one wins, despite its reversed face.
+  const whole = prepareDressingCoverage(wearer, [
+    { ...layer, name: "unrelated" }, { ...layer, name: "lining", indices: [0, 2, 1] }, layer,
+  ], {
+    regions: [{ name: "all", by: ["panel", "lining"], parts: [part] }],
+    standoff: { minimum: 0, maximum: 1 / 64 },
+  });
+  const partly = whole(wearer.positions, [tip, middle, middle], undefined,
+    (_i, _face, _depth, detail) => descriptions.push(detail));
+  assert.equal(partly.regions[0]!.uncovered, 7 / 32);
+  assert.equal(partly.regions[0]!.bare!.gap, 1 / 64);
+  assert.match(descriptions[1]!, /centre is in the required area outside the uncovered part\. lining triangle 0 faces in/u);
+});
+
 test("the bare triangle keeps its skin ordinal and the depth allowed for an outward bridge", (): void => {
   // A floor between two walls. The hull of their upper edges is two units over the floor.
   const unit = 1 / 1024;
@@ -123,16 +165,17 @@ test("the bare triangle keeps its skin ordinal and the depth allowed for an outw
     { ...wearer, positions, indices },
     [{ ...layer, indices, positions: Float64Array.from(positions) }],
     { ...coverage, standoff: { minimum: unit, maximum: 4 * unit } },
-    new Set([8]), (region, triangle, depth) => {
-      // The wall planes are dyadic. Allow one binary64 step at metre scale for the hull normal.
-      assert.ok(Math.abs(depth - 2 * unit) <= Number.EPSILON, String(depth));
-      faces.push([region, triangle]);
-    },
+    new Set([8]),
   );
   for (const [height, reverse] of [[6, false], [7, false], [6, true]] as const) {
     const end = reverse ? [0, 1, height, 1, 0, height] : [1, 0, height, 0, 1, height];
     const cloth = [...walls, 0, 0, height, ...end].map((n) => n * unit);
-    const report = read(positions, [cloth]);
+    const report = read(positions, [cloth], undefined, (region, triangle, depth, detail) => {
+      // The wall planes are dyadic. Allow one binary64 step at metre scale for the hull normal.
+      assert.ok(Math.abs(depth - 2 * unit) <= Number.EPSILON, String(depth));
+      faces.push([region, triangle]);
+      assert.ok(detail.includes(`triangle 4 faces ${reverse ? "in" : "out"} with a limit of ${(reverse ? 4 : 6) * unit} m.`), detail);
+    });
     assert.equal(report.success, height === 6 && !reverse);
     const region = report.regions[0]!;
     assert.equal(region.required, unit * unit / 2);

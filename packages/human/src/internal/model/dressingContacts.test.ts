@@ -14,6 +14,7 @@ import type {
 import { AutoMoviePhysicsGarment } from "@automovie/physics";
 import { test } from "vitest";
 
+import type { UpdateDressing } from "./UpdateDressing";
 import { bindDressingFit } from "./bindDressingFit";
 import { coverDressing } from "./coverDressing";
 import { placeDressingLayers } from "./placeDressingLayers";
@@ -342,10 +343,47 @@ test("a coverage failure keeps the placed layer and reports its signed gap at th
       ...findings,
       "front: uncovered 0.0078125, unresolved 0 square metres. Required 0.0078125 square metres.",
       `Largest uncovered face at (${1 / 6}, ${1 / 6}, 0) m, ${detail}.`,
-      "Skin triangle 0, standoff [0.02, 0.025] m, hollow depth 0 m, maximum for outward-facing cloth 0.025 m.",
-      "Layer origins: shirt (0, 0, 0) m.",
+      "Skin triangle 0, standoff [0.02, 0.025] m, hollow depth 0 m, maximum for outward-facing cloth 0.025 m. " +
+        "Rows 0, 1, 2 (3 selected), 0.0078125 square metres uncovered. The triangle centre is in the uncovered area. " +
+        (gap === null ? "No nearby cloth face on the normal." : "shirt triangle 0 faces out with a limit of 0.025 m."),
+      "Layer origins: shirt (0, 0, 0) m. Draw from rest.",
       "No layer covers the requested region.",
     ].join(" "));
+  }
+});
+
+test("a repeated draw keeps the failed face and the limit with the pose that produced them", (): void => {
+  const declaration = layers[0]!;
+  const panel = linedPanel("front", 1 / 8, 1);
+  const neutral = {
+    positions: [1 / 8, 1 / 8, 0, 1 / 4, 1 / 8, 0, 1 / 8, 1 / 4, 0],
+    indices: [0, 1, 2],
+    joints: { base: { x: 0, y: 0, z: 0 }, top: { x: 0, y: 1, z: 0 } },
+  };
+  const bound = bindDressingFit(neutral, [declaration], [placedPieces(declaration, [[panel, 1 / 32]])], {
+    standoff: { minimum: 0, maximum: 1 / 64 },
+    regions: [{ name: "front", by: [declaration.id], parts: [
+      { bounds: [{ type: "beyond", from: ["base"], to: ["top"], share: 0 }] },
+    ] }],
+  }, undefined, undefined, AutoMoviePhysicsGarment);
+  assert.ok(bound.success);
+  const update: UpdateDressing = bound.value.update;
+  const buffers = [new Float32Array(9)];
+  const first = update(neutral.positions, buffers);
+  assert.equal(first.regions[0]!.uncovered, 1 / 128);
+  const moved = neutral.positions.map((value, i) => i % 3 === 0 ? value + 1 : value);
+  const details: string[] = [];
+  for (const pose of [neutral.positions, moved, moved, neutral.positions]) {
+    details[1] = "stale";
+    buffers[0]!.fill(0);
+    const report = update(pose, buffers, false, undefined, details);
+    assert.equal(report.regions[0]!.bare!.gap, 1 / 32);
+    assert.equal(buffers[0]![0], pose[0]);
+    assert.equal(details.length, 1);
+    assert.match(details[0]!, /shirt triangle 0 faces out with a limit of 0\.015625 m/u);
+    assert.ok(details[0]!.endsWith(pose === neutral.positions ? "Draw from rest." : "Draw from translation."));
+    details[0] = "changed by a reader";
+    if (pose === neutral.positions) assert.deepEqual(report, first);
   }
 });
 

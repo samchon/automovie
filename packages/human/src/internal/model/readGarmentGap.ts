@@ -1,3 +1,10 @@
+interface IHit {
+  readonly at: readonly [number, number, number];
+  readonly gap: number | null;
+  readonly panel?: { readonly cloth: readonly number[]; readonly ordinal: number };
+  readonly layer: number;
+}
+
 /**
  * Read how far the nearest cloth lies from the middle of a triangle of skin, straight out of it.
  *
@@ -9,17 +16,20 @@
 export function readGarmentGap(
   face: readonly number[],
   layers: readonly Iterable<{ readonly cloth: readonly number[]; readonly ordinal: number }>[],
-): { readonly at: readonly [number, number, number]; readonly gap: number | null } {
+): IHit {
   const [[a, b, c], [d, e, f]]: number[][] = [side(face, 3), side(face, 6)] as [number[], number[]];
   const way: number[] = [b! * f! - c! * e!, c! * d! - a! * f!, a! * e! - b! * d!];
   const long: number = Math.sqrt(way[0]! * way[0]! + way[1]! * way[1]! + way[2]! * way[2]!);
   const [x, y, z]: number[] = way.map((value) => value / long);
   const at: [number, number, number] = [mean(face, 0), mean(face, 1), mean(face, 2)];
   let gap: number | null = null;
-  for (const layer of layers) {
+  let panel: IHit["panel"];
+  let index: number = -1;
+  for (const [i, layer] of layers.entries()) {
     // The first face wins a tie within a layer. A later layer must lie closer.
     let first: number = -1;
-    for (const { cloth, ordinal } of layer) {
+    for (const candidate of layer) {
+      const { cloth, ordinal } = candidate;
       const [[ux, uy, uz], [vx, vy, vz]]: number[][] = [side(cloth, 3), side(cloth, 6)] as [number[], number[]];
       // The way out meets the plane of the cloth inside of its triangle.
       const [px, py, pz]: number[] = [y! * vz! - z! * vy!, z! * vx! - x! * vz!, x! * vy! - y! * vx!];
@@ -36,10 +46,12 @@ export function readGarmentGap(
       if (away <= FAR && (gap === null || away < Math.abs(gap) || (away === Math.abs(gap) && ordinal < first))) {
         gap = met;
         first = ordinal;
+        panel = candidate;
+        index = i;
       }
     }
   }
-  return { at, gap };
+  return { at, gap, panel, layer: index };
 }
 
 /** Own: cloth farther off lies on another side of the body, metres. */

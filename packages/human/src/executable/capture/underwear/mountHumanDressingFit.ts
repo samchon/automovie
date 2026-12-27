@@ -5,6 +5,7 @@ import type {
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
+import type { UpdateDressing } from "../../../internal/model/UpdateDressing";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanUnderwearDraw } from "./IHumanUnderwearDraw";
 import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
@@ -63,6 +64,8 @@ export function mountHumanDressingFit(
   if (seen.includes(0)) throw new Error("Missing garment vertex binding.");
   checkFaces();
   const fit: IAutoMovieGarmentStretchFit = acquire();
+  const update: UpdateDressing = fit.update.bind(fit);
+  const descriptions: string[] = [];
   const posed = new Float64Array(skin.coordinates.length);
   const draws: IHumanUnderwearDraw[] = fit.layers.map((
     layer: IAutoMovieGarmentStretchFit.ILayer,
@@ -153,9 +156,11 @@ export function mountHumanDressingFit(
         for (let i = 0; i < points.length; i += 3)
           read(part, i / 3).toArray(points, i);
       }
-      const report: IAutoMovieGarmentStretchFit.IReport = fit.update(posed, layers, false, obstacles);
+      descriptions.length = 0;
+      const report: IAutoMovieGarmentStretchFit.IReport = update(posed, layers, false, obstacles, descriptions);
       if (!report.success || report.findings?.length) {
-        const faults: string = `Garment coverage failed: ${describeHumanGarmentCoverage(report) || "no reason supplied"}.`;
+        const faults: string = [`Garment coverage failed: ${describeHumanGarmentCoverage(report) || "no reason supplied"}.`,
+          ...descriptions.filter(Boolean)].join(" ");
         // Without regions the pass ended early, and the layers still lie as in another pose.
         if (required || !report.regions.length) throw new Error(faults, { cause: report });
         console.error(faults);
