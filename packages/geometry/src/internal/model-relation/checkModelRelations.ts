@@ -81,7 +81,7 @@ export function checkModelRelations(
     const least: number = (relation.type === "apart" || relation.type === "above" || relation.type === "clear"
       ? relation.distance
       : relation.margin) ?? 0;
-    if (!Number.isFinite(least) || least < 0)
+    if (least < 0)
       throw new RangeError("A relation cannot ask for a negative distance");
     const first: readonly IRelationName[] = relation.things.flatMap(names);
     if (relation.type === "above") {
@@ -110,7 +110,7 @@ export function checkModelRelations(
     if (relation.type === "clear") {
       const normal: IAutoMovieVector3 = unitNormal(relation.normal);
       const offset: number = relation.offset ?? 0;
-      if (!Number.isFinite(offset))
+      if (Math.abs(offset) === Infinity)
         throw new RangeError("A plane relation requires a finite offset");
       if (relation.of === undefined) {
         for (const { thing } of first) {
@@ -357,16 +357,14 @@ export function checkModelRelations(
 
 function unitNormal(normal: IAutoMovieVector3): IAutoMovieVector3 {
   const { x, y, z } = normal;
-  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
-    throw new RangeError("A plane relation requires a finite nonzero normal");
   const scale: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
-  if (!(scale > 0))
+  if (scale === 0 || scale === Infinity)
     throw new RangeError("A plane relation requires a finite nonzero normal");
   const sx: number = x / scale;
   const sy: number = y / scale;
   const sz: number = z / scale;
   const length: number = hypotBinary64(sx, sy, sz);
-  if (!(length > 0) || !Number.isFinite(length))
+  if (length === 0)
     throw new RangeError("A plane relation requires a finite nonzero normal");
   return { x: sx / length, y: sy / length, z: sz / length };
 }

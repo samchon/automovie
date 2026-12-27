@@ -24,7 +24,7 @@ export function resolveFillOutput(
   issues: ModelIssues,
 ): IAutoMovieModelOutputFill | null {
   const { repose, density, mass } = to;
-  if (repose !== undefined && (!Number.isFinite(repose) || repose < 0 || repose > 90)) {
+  if (repose !== undefined && (repose < 0 || repose > 90)) {
     issues.tell(
       "model.output",
       "range",
@@ -68,7 +68,7 @@ export function resolveFillOutput(
   }
   let share: number;
   if (depth !== undefined) {
-    if (!Number.isFinite(depth) || depth < 0) {
+    if (depth < 0) {
       issues.tell(
         "model.output",
         "range",
@@ -89,7 +89,7 @@ export function resolveFillOutput(
     const closed: boolean =
       mesh !== null && indices !== null && isClosedOrientedMesh(mesh.positions, indices);
     const room = closed ? fillVessel({ positions: mesh!.positions, indices: indices! }) : null;
-    if (!room || !Number.isFinite(room.volume) || !(room.volume > 0)) {
+    if (!room || room.volume <= 0 || room.volume === Infinity) {
       issues.tell(
         "model.output",
         "range",
@@ -110,9 +110,9 @@ export function resolveFillOutput(
         up.z * mesh!.positions[3 * point + 2]!;
       if (height < low) low = height;
     }
-    share = Number.isFinite(low) ? room.holds(up, scale(up, low + depth)) : 0;
+    share = low === Infinity ? 0 : room.holds(up, scale(up, low + depth));
   } else {
-    if (!Number.isFinite(shareInput!) || shareInput! < 0 || shareInput! > 1) {
+    if (shareInput! < 0 || shareInput! > 1) {
       issues.tell(
         "model.output",
         "range",
