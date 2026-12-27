@@ -42,20 +42,20 @@ export function PeopleViewer({ people }: { people: readonly IPerson[] }): ReactE
   }, []);
 
   useEffect(() => {
-    let alive = true;
+    const request = new AbortController();
     setShown(undefined);
     import("./mountPerson")
       .then(async ({ mountPerson }) => {
-        if (!alive) return;
+        if (request.signal.aborted) return;
         view.current ??= mountPerson(canvas.current!);
-        await view.current.show(id, () => alive);
-        if (alive) setShown({ id, state: "ready" });
+        await view.current.show(id, request.signal);
+        if (!request.signal.aborted) setShown({ id, state: "ready" });
       })
       .catch(() => {
-        if (alive) setShown({ id, state: "failed" });
+        if (!request.signal.aborted) setShown({ id, state: "failed" });
       });
     return () => {
-      alive = false;
+      request.abort();
     };
   }, [id]);
 

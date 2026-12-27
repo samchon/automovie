@@ -8,7 +8,7 @@ import { type IMountedView, mountView } from "../stage/mountView";
 
 /** The view lives as long as its canvas. Only the person changes. */
 export interface IPeopleView extends IMountedView {
-  show(id: string, current: () => boolean): Promise<void>;
+  show(id: string, signal: AbortSignal): Promise<void>;
 }
 
 /** Keep the same camera distance for all the finished people. */
@@ -25,9 +25,9 @@ export function mountPerson(canvas: HTMLCanvasElement): IPeopleView {
   }
   return {
     ...view,
-    async show(id, current): Promise<void> {
-      const model = await bakedFile.load<IAutoMovieModel>("people", id);
-      if (!current()) return;
+    async show(id, signal): Promise<void> {
+      const model = await bakedFile.load<IAutoMovieModel>("people", id, signal);
+      if (signal.aborted) return;
       clear();
       const template = AutoMovieRenderPreparedModel.prepare(model);
       release.push(() => template.dispose());
