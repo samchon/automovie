@@ -10,6 +10,7 @@ import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDe
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -244,7 +245,7 @@ export function declareTent(
             ? []
             : [`vestibule${row}${side}`, `flank${row}${side}`]),
         ],
-        depth: Math.max(build.line, build.peg.radius),
+        depth: larger(build.line, build.peg.radius),
       })),
     ),
     joints: doors.joints,

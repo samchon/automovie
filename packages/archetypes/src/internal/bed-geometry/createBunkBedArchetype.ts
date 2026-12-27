@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
@@ -172,7 +173,7 @@ export function createBunkBedArchetype(
     fits: [
       { parts: ["guard-left", "post-2", "post-4"], depth: POST / 2 },
       { parts: ["guard-right", "post-3"], depth: POST / 2 },
-      { parts: ["guard-right", "ladder", "rung"], depth: Math.max(BAR, RUNG) / 2 },
+      { parts: ["guard-right", "ladder", "rung"], depth: larger(BAR / 2, RUNG / 2) },
     ],
     connections: [
       ...BED_CORNERS.map(

@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -458,7 +459,7 @@ export function createEspressoMachine(
       // The wand mount and steam wand meet inside the ball joint.
       {
         parts: ["wandMount", "wandBall", "wand"],
-        depth: scaled(Math.max(1, made.wandBall), wandRadius),
+        depth: larger(wandRadius, scaled(made.wandBall, wandRadius)),
       },
     ],
     ...(coffee && { outputs: coffee.outputs }),

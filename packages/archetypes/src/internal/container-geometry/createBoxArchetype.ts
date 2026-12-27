@@ -8,6 +8,7 @@ import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieA
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
@@ -186,7 +187,7 @@ export function createBoxArchetype(
               `${side.id}-handle-mount--1`,
               `${side.id}-handle-mount-1`,
             ],
-            depth: Math.max(bar.radius, bar.mount),
+            depth: larger(bar.radius, bar.mount),
           })),
         }
       : {}),

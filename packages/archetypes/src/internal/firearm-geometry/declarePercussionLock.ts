@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
+import { larger } from "../authored-measures/larger";
 import { caughtUntil } from "../rig-ties/caughtUntil";
 import type { StagePeriodGunConstructionDimension } from "../stage-prop-geometry/StagePeriodGunConstructionDimension";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
@@ -145,7 +146,7 @@ export function declarePercussionLock(
     fits: [
       {
         parts: ["hammer", "hammer-nose", "hammer-spur"],
-        depth: Math.max(sizes.hammer, sizes.spur),
+        depth: larger(sizes.hammer, sizes.spur),
       },
       {
         parts: ["hammer-nose", cap ? "cap" : "nipple"],

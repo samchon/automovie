@@ -9,7 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
@@ -65,7 +67,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
     readonly link: string | null;
     readonly rides: string | null;
     readonly side: 1 | -1 | 0;
-    readonly depth: number;
+    readonly depth: Bind<D>;
   }[] = [];
   const joints: Node<IAutoMovieModelJoint, D>[] = [];
   const contacts: ILeggedContact<D>[] = [];
@@ -113,7 +115,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
           link,
           rides,
           side,
-          depth: shape.radius,
+          depth: share(shape.radius),
         });
       } else if (shape.type === "turned") {
         parts.push({
@@ -133,14 +135,15 @@ export function declareJointedBuild<D extends string, Id extends string>(
         connections.push(
           placeAt<D>(id, offset(shape.at, sign), undefined, { x: 90 }),
         );
-        const radius: number = Math.max(...shape.profile.map(([r]) => r));
         members.push({
           id,
           kind: "body",
           link,
           rides,
           side,
-          depth: radius,
+          depth: shape.profile
+            .map(([radius]) => share(radius))
+            .reduce((left, right) => larger<D>(left, right)),
         });
       } else {
         const [x, y, z] = shape.radii;
@@ -161,7 +164,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
           link,
           rides,
           side,
-          depth: Math.max(x, y, z),
+          depth: larger<D>(share(x), larger<D>(share(y), share(z))),
         });
       }
       if (joint === undefined) continue;
@@ -247,7 +250,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
           link: joint,
           rides: boneRides,
           side: limbSide,
-          depth: limb.radius,
+          depth: share(limb.radius),
         });
         if (index > 0) {
           const previous: string = bones[index - 1]!.part;
@@ -288,7 +291,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
     for (let j = i + 1; j < members.length; j++) {
       const b = members[j]!;
       if (!isStructuralAttachment(a, b)) continue;
-      fits.push({ parts: [a.id, b.id], depth: share(a.depth + b.depth) });
+      fits.push({ parts: [a.id, b.id], depth: sum<D>(a.depth, b.depth) });
     }
   }
   return {

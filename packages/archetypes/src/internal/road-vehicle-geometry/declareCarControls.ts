@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
@@ -145,11 +146,11 @@ export function declareCarControls(
     fits: [
       {
         parts: ["steering-rim", "steering-spoke"],
-        depth: Math.max(0.5 * steering.rim, steering.spoke),
+        depth: larger(0.5 * steering.rim, steering.spoke),
       },
       {
         parts: ["steering-column", "steering-spoke"],
-        depth: Math.max(steering.column, steering.spoke),
+        depth: larger(steering.column, steering.spoke),
       },
       ...(fittings?.fits ?? []),
       ...(stems?.fits ?? []),

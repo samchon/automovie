@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
@@ -233,7 +234,7 @@ export function declareCrossbow(
         ? [
             {
               parts: ["crankArm", "crankGrip"],
-              depth: Math.max(thickness, build.crankGripRadius),
+              depth: larger(thickness, build.crankGripRadius),
             },
           ]
         : []),

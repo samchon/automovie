@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
 import { geared } from "../rig-ties/geared";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -87,7 +88,7 @@ export function declareCarWipers(l: ICarLayout): ICarGroup {
     ),
     fits: WIPERS.map(([id]) => ({
       parts: [`${id}-spindle`, `${id}-arm`],
-      depth: Math.max(spindle, arm),
+      depth: larger(spindle, arm),
     })),
     joints: WIPERS.map(([id, seat]) => ({
       id,

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
+import { larger } from "../authored-measures/larger";
 import { touching } from "../contact-surfaces/touching";
 import type { ApplianceDimension } from "./ApplianceDimension";
 import { REFRIGERATOR_BUILD } from "./REFRIGERATOR_BUILD";
@@ -241,7 +242,7 @@ export function createRefrigeratorArchetype(
         `${leaf.handle}-bar`,
         ...ENDS.map(({ end }) => `${leaf.handle}-mount-${end}`),
       ],
-      depth: Math.max(bar, mount),
+      depth: larger(bar, mount),
     })),
     joints: doors.map(
       (

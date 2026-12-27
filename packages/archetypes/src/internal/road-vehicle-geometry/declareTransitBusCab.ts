@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelFit,
   IAutoMovieModelJoint,
@@ -7,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import { larger } from "../authored-measures/larger";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
@@ -27,7 +29,7 @@ export function declareTransitBusCab(
   cab: AutoMovieArchetypeTransitBus.ICab,
 ): Readonly<{
   parts: readonly IAutoMovieModelElement[];
-  fits: readonly IAutoMovieModelFit[];
+  fits: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, never>[];
   connections: readonly IAutoMovieModelConnection[];
   joints: readonly IAutoMovieModelJoint<Affordance>[];
   sites: readonly IAutoMovieModelSite<Affordance>[];
@@ -147,7 +149,7 @@ export function declareTransitBusCab(
     fits: [
       {
         parts: ["steering-column", "steering-spoke", "steering-rim"],
-        depth: 0.5 * Math.max(wheel.rim, wheel.spoke),
+        depth: larger(0.5 * wheel.rim, 0.5 * wheel.spoke),
       },
     ],
     connections: [

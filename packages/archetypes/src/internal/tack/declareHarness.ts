@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
@@ -361,7 +362,7 @@ export function declareHarness(
           HARNESS_ENDS.ring.left,
           HARNESS_ENDS.ring.right,
         ],
-        depth: Math.max(radius, ring),
+        depth: larger(radius, ring),
       },
       {
         parts: ["pad", HARNESS_ENDS.terret.left, HARNESS_ENDS.terret.right],
@@ -377,11 +378,11 @@ export function declareHarness(
           HARNESS_ENDS.bit.right,
           "bit",
         ],
-        depth: Math.max(radius, ring),
+        depth: larger(radius, ring),
       },
       ...HARNESS_SIDES.map(([side]) => ({
         parts: [`cheek-${side}`, `blinker-${side}`],
-        depth: Math.max(radius, 0.5 * blinkerThickness),
+        depth: larger(radius, 0.5 * blinkerThickness),
       })),
       {
         parts: [

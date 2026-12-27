@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeDeskMonitor } from "../../models/props/instrumen
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
 import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
@@ -187,7 +188,10 @@ export function createDeskMonitorArchetype(
     fits: [
       {
         parts: ["column", "tiltHead"],
-        depth: scaled(Math.min(build.column, build.head.height) / 2, columnWidth),
+        depth: smaller(
+          scaled(build.column / 2, columnWidth),
+          scaled(build.head.height / 2, columnWidth),
+        ),
       },
       ...(barred
         ? [{ parts: ["tiltHead", "crossbar"], depth: scaled(build.bar.depth, columnWidth) }]

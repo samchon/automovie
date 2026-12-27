@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -274,7 +275,7 @@ export function declareSculler(
       // The stays are bolted through the gunwale and meet round the lock's shank.
       ...sculls.map(({ name }) => ({
         parts: ["shell", `${name}-rigger-0`, `${name}-rigger-1`, `lock-${name}-shank`],
-        depth: Math.max(rigger.thick, rigger.shank) / 2,
+        depth: larger(rigger.thick / 2, rigger.shank / 2),
       })),
       // The footplates rest on the middle of the bar behind them.
       {

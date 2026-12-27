@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { larger } from "../authored-measures/larger";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -68,7 +69,7 @@ export function declareTrick(
     fits: [
       {
         parts: ["horn", "pommel", "saddle-pommel"],
-        depth: Math.max(own.horn, gripRadius),
+        depth: larger(own.horn, gripRadius),
       },
     ],
     sites: [

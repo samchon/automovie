@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoM
 import { ANIMAL_DETAILS } from "../animal-detail/ANIMAL_DETAILS";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { dressModel } from "../detail-forms/dressModel";
@@ -52,6 +53,11 @@ export function createSquidArchetype(
         outer: share(0.5 * radius * width),
       })),
     }) as const;
+  // The mantle's radius where it is widest, and that of the thicker kind of limb.
+  const widest = made.mantle
+    .map(([, radius]) => share(0.5 * radius))
+    .reduce((left, right) => larger<Dimension>(left, right));
+  const limb = larger<Dimension>(share(made.armRadius), share(made.tentacleRadius));
   const mouth = share(-(made.headBack + made.mouth * made.headRadius));
   const arms = declareRadialLimbs<Dimension, Affordance>({
     count: made.arms,
@@ -186,18 +192,14 @@ export function createSquidArchetype(
         : []),
       {
         parts: ["mantle", "head", "funnel"],
-        depth: share(
-          Math.max(
-            made.funnelRadius,
-            0.5 * Math.max(...made.mantle.map(([, r]) => r)) +
-              made.funnelRadius -
-              Math.abs(made.funnelRoot[0]),
-          ),
+        depth: larger(
+          share(made.funnelRadius),
+          sum(widest, share(made.funnelRadius - Math.abs(made.funnelRoot[0]))),
         ),
       },
       {
         parts: ["mantle", "leftFin", "rightFin"],
-        depth: share(0.5 * Math.max(...made.mantle.map(([, r]) => r))),
+        depth: widest,
       },
       {
         parts: [
@@ -206,13 +208,7 @@ export function createSquidArchetype(
           "leftLimb",
           "rightLimb",
         ],
-        depth: share(
-          Math.max(
-            Math.max(made.armRadius, made.tentacleRadius),
-            (1 - made.mouth) * made.headRadius +
-              Math.max(made.armRadius, made.tentacleRadius),
-          ),
-        ),
+        depth: larger(limb, sum(share((1 - made.mouth) * made.headRadius), limb)),
       },
     ],
     joints: [

@@ -3,7 +3,9 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCableCar } from "../../models/vehicles/rail/AutoMovieArchetypeCableCar";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
 import { sum } from "../authored-measures/sum";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
@@ -240,9 +242,15 @@ export function createCableCarArchetype(
     fits: [
       {
         parts: ["grip", "hangerBar"],
-        depth: scaled(
-          Math.max(0.5, 0.5 * Math.min(grip.width, grip.height, grip.depth)),
-          hangerDiameter,
+        depth: larger(
+          scaled(0.5, hangerDiameter),
+          smaller(
+            scaled(0.5 * grip.width, hangerDiameter),
+            smaller(
+              scaled(0.5 * grip.height, hangerDiameter),
+              scaled(0.5 * grip.depth, hangerDiameter),
+            ),
+          ),
         ),
       },
     ],

@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -140,15 +141,14 @@ export function declareSwivelGun(
     fits: [
       {
         parts: ["pin", "yoke-left", "yoke-right"],
-        depth: scaled(Math.max(radii.pin, radii.arm), outer),
+        depth: larger(scaled(radii.pin, outer), scaled(radii.arm, outer)),
       },
       {
         parts: ["tube", "trunnion-left", "trunnion-right"],
-        depth: {
-          operator: "max",
-          left: scaled(0.25 * (2 * tube - 1 - tube * muzzle), dim("bore")),
-          right: scaled(radii.arm, outer),
-        },
+        depth: larger(
+          scaled(0.25 * (2 * tube - 1 - tube * muzzle), dim("bore")),
+          scaled(radii.arm, outer),
+        ),
       },
       {
         parts: ["yoke-left", "trunnion-left"],

@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -113,7 +114,10 @@ export function createHairdryer(
     fits: [
       {
         parts: ["grilleSpoke", "grilleRing", "motor", "housing"],
-        depth: scaled(Math.max(form.spokeWire, form.grilleWire), bodyRadius),
+        depth: larger(
+          scaled(form.spokeWire, bodyRadius),
+          scaled(form.grilleWire, bodyRadius),
+        ),
       },
       { parts: ["housing", "handle"], depth: scaled(form.root, bodyRadius) },
     ],

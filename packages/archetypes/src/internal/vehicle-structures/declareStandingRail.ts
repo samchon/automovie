@@ -1,11 +1,13 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelFit,
   IAutoMovieModelRepeat,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { larger } from "../authored-measures/larger";
 import { touching } from "../contact-surfaces/touching";
 import type { IStandingFittings } from "./IStandingFittings";
 import { STANDING_BUILD } from "./STANDING_BUILD";
@@ -41,7 +43,7 @@ export function declareStandingRail(rail: {
   fittings: IStandingFittings;
 }): {
   parts: IAutoMovieModelElement[];
-  fits: IAutoMovieModelFit[];
+  fits: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, never>[];
   connections: IAutoMovieModelConnection[];
   repeats: IAutoMovieModelRepeat[];
   sites: IAutoMovieModelSite<StandingRailAffordance>[];
@@ -128,7 +130,7 @@ export function declareStandingRail(rail: {
     // The stays hang from the rail's middle, and each band is moulded to its collar and loop.
     fits: [
       { parts: ["overhead-rail", "rail-stay"], depth: radius },
-      { parts: ["strap-collar", "strap-band", "strap-loop"], depth: Math.max(bar, ring.wall) },
+      { parts: ["strap-collar", "strap-band", "strap-loop"], depth: larger(bar, ring.wall) },
     ],
     connections: [
       {

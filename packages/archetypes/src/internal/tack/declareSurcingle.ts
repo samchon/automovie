@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { larger } from "../authored-measures/larger";
 import { sitting } from "../contact-surfaces/sitting";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -119,7 +120,7 @@ export function declareSurcingle(
     fits: HARNESS_SIDES.flatMap(([side]) => [
       {
         parts: [`handle-${side}`, `handle-${side}-fore`, `handle-${side}-aft`],
-        depth: Math.max(own.grip, own.post),
+        depth: larger(own.grip, own.post),
       },
       { parts: ["surcingle", `surcingle-${side}`], depth: radius },
     ]),

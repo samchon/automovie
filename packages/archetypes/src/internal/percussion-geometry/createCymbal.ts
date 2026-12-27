@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCymbal } from "../../models/music/AutoMovieArchetypeCymbal";
+import { larger } from "../authored-measures/larger";
 import { touching } from "../contact-surfaces/touching";
 import { CYMBAL_COLORS } from "./CYMBAL_COLORS";
 
@@ -90,7 +91,7 @@ export function createCymbal(
     // The rocking plate presses its felt and never meets the mast.
     relations: [{ type: "apart", things: ["plate"], from: ["mast"] }],
     fits: [
-      { parts: ["leg", "mast"], depth: Math.max(leg, params.mastRadius) },
+      { parts: ["leg", "mast"], depth: larger(leg, params.mastRadius) },
     ],
     joints: [
       {
