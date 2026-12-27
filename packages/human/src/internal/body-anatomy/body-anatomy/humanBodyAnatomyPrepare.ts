@@ -112,10 +112,13 @@ export function humanBodyAnatomyPrepare(
   function foot(side: "left" | "right"): IHumanFootFrame.IDimensions {
     const own: NonNullable<IAutoMovieHumanExtremityDimensions["feet"]>["left"] | undefined =
       params.extremities?.feet?.[side];
+    const length: number = own?.footLength ?? likely("footLength");
     return {
-      length: own?.footLength ?? likely("footLength"),
+      length,
       breadth: own?.footBreadth ?? likely("footBreadth"),
       ankle: own?.ankleHeight ?? likely("ankleHeight"),
+      // One length to the ball is stated for both feet, so feet of two lengths have it at one share.
+      ball: length * likely("ballOfFootLength") / likely("footLength"),
     };
   }
 

@@ -53,8 +53,8 @@ export function humanCanonicalFeet(
     // ANSUR II's foot breadth is across the metatarsal heads: the plan's
     // whole breadth at the first head.
     ballMiddles: {
-      left: floorAt("left", HUMAN_FOOT_PRIOR_PRIOR.first, 0.5),
-      right: floorAt("right", HUMAN_FOOT_PRIOR_PRIOR.first, 0.5),
+      left: floorAt("left", humanFootFrameOf(original.limbs.feet.left).first, 0.5),
+      right: floorAt("right", humanFootFrameOf(original.limbs.feet.right).first, 0.5),
     },
     ballBreadths: {
       left: original.limbs.feet.left.breadth,

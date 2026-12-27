@@ -3,15 +3,14 @@ import type { IHumanFootPrior } from "../../digit/IHumanFootPrior";
 /**
  * The foot's places and toes in normalized foot coordinates.
  *
- * `first` is ANSUR II's and `cascade` Maestro's. The rest are ESTIMATES: the mean of two
- * reference adult bodies (female and male). Each toe's middle lies halfway between the skin
+ * `cascade` is Maestro's, and the person's own ball-of-foot length places the first head. The
+ * rest are ESTIMATES: the mean of two reference adult bodies (female and male). Each toe's middle lies halfway between the skin
  * above and below it, and the malleoli are the sides of the cut across the shank through the
  * ankle's centre.
  */
 export const HUMAN_FOOT_PRIOR_PRIOR: IHumanFootPrior.IPrior = {
   ankle: [0.2198, 0.264],
   heel: 0.3476,
-  first: 0.74,
   cascade: [0, 3.3, 6.5, 12],
   toes: [
     {
