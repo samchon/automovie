@@ -16,6 +16,7 @@ import type {
   IAutoMovieModelJoint,
   IAutoMovieModelLight,
   IAutoMovieModelLine,
+  IAutoMovieModelMirror,
   IAutoMovieModelOutput,
   IAutoMovieModelPhysics,
   IAutoMovieModelRelation,
@@ -45,6 +46,7 @@ import { MODEL_FRAGMENT_FIELD } from "../model-fields/MODEL_FRAGMENT_FIELD";
 import { MODEL_JOINT_FIELD } from "../model-fields/MODEL_JOINT_FIELD";
 import { MODEL_LIGHT_FIELD } from "../model-fields/MODEL_LIGHT_FIELD";
 import { MODEL_LINE_FIELD } from "../model-fields/MODEL_LINE_FIELD";
+import { MODEL_MIRROR_FIELD } from "../model-fields/MODEL_MIRROR_FIELD";
 import { MODEL_OUTPUT_FIELD } from "../model-fields/MODEL_OUTPUT_FIELD";
 import { MODEL_PHYSICS_FIELD } from "../model-fields/MODEL_PHYSICS_FIELD";
 import { MODEL_RELATION_FIELD } from "../model-fields/MODEL_RELATION_FIELD";
@@ -94,6 +96,7 @@ export function bindModel(
   const origin = member.field("origin")?.value;
   const drawings = member.field("drawings")?.value;
   const rig = member.field("rig")?.value;
+  const mirrors = member.field("mirrors")?.value;
   const lights = member.field("lights")?.value;
   const fits = member.field("fits")?.value;
   const formings = member.field("formings")?.value;
@@ -118,6 +121,7 @@ export function bindModel(
       MODEL_REPEAT_FIELD,
       member.field("repeats")?.value,
     ),
+    ...(mirrors && { mirrors: list<IAutoMovieModelMirror>("mirrors", MODEL_MIRROR_FIELD, mirrors) }),
     bends: list<IAutoMovieModelBend>(
       "bends",
       MODEL_BEND_FIELD,

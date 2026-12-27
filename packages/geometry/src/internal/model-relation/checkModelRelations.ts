@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelMirror,
   IAutoMovieModelReader,
   IAutoMovieModelRelation,
   IAutoMovieModelRepeat,
@@ -48,6 +49,7 @@ import { searchRelationWorst } from "./searchRelationWorst";
 export function checkModelRelations(
   record: IModelRecord, relations: readonly IAutoMovieModelRelation[],
   repeats: readonly IAutoMovieModelRepeat[], issues: ModelIssues, indices?: readonly number[],
+  mirrors?: readonly IAutoMovieModelMirror[],
 ): void {
   if (!relations.length) return;
   const state: ReturnType<typeof modelState> = modelState(record);
@@ -63,6 +65,7 @@ export function checkModelRelations(
   const copies: ReturnType<typeof relationNames> = relationNames(
     repeats,
     (part) => parts.has(part),
+    mirrors,
   );
   const things: Map<string, { readonly thing: IRelationThing; readonly reach: number }> = new Map();
   for (const [i, relation] of relations.entries()) {

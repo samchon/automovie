@@ -105,6 +105,35 @@ test("a coupling names a joint of another copy", (): void => {
   assert.deepEqual(issues.errors.map(({ segments }) => segments), [["repeats", 0, "couplings", 0]]);
 });
 
+test("reads an immutable row of a hundred corners once and keeps mutable copies independent", () => {
+  let reads: number = 0;
+  const fixed = Object.freeze(Array.from({ length: 100 }, (_, x) => Object.freeze({ x, y: 0, z: 0 })));
+  const points = new Proxy(fixed, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const { model } = expandModel({
+    ...BASE,
+    parts: [
+      { id: "wire", shape: { type: "path", points, radius: 0.01 } },
+      { id: "other", shape: { type: "path", points: [...fixed], radius: 0.01 } },
+    ],
+    repeats: [{ parts: ["wire", "other"], count: 10, spacing: 2, course: { type: "line", along: "y", align: "min" } }],
+  }, none());
+  assert.equal(model.parts.length, 20);
+  const corners = (index: number) => {
+    const { shape } = model.parts[index]!;
+    assert.ok(shape.type === "path");
+    return shape.points;
+  };
+  assert.equal(reads, 100);
+  assert.equal(corners(0), corners(9));
+  assert.notEqual(corners(10), corners(19));
+  assert.deepEqual(corners(10), fixed);
+});
+
 /**
  * 1. Two colors go on in turn over three copies, and a part without any keeps its own.
  * 2. A color of a part that the repeat does not hold is told.

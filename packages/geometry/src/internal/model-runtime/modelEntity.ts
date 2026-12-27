@@ -7,21 +7,26 @@ import type {
   IAutoMovieModelRig,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
+  IAutoMovieRigCoupling,
+  IAutoMovieRigSymmetry,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { combineMassProperties } from "../physical-mass-properties/combineMassProperties";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose, identity } from "../rigid-transforms/transform";
 import { multiply, rotateVector } from "../rotation/quaternion";
 import { cross } from "../vectors/vector3/cross";
+import { dot } from "../vectors/vector3/dot";
 import { length } from "../vectors/vector3/length";
 import { normalize } from "../vectors/vector3/normalize";
 import { scale } from "../vectors/vector3/scale";
 import { subtract } from "../vectors/vector3/subtract";
 import type { IModelInput } from "./IModelInput";
+import type { IModelMirror } from "./IModelMirror";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
 import type { INestedRig } from "./INestedRig";
@@ -29,6 +34,8 @@ import type { ModelIssues } from "./ModelIssues";
 import { NoFloorContact } from "./NoFloorContact";
 import { invertFrame } from "./invertFrame";
 import { joinStatedRigs } from "./joinStatedRigs";
+import { mirrorAxis } from "./mirrorAxis";
+import { mirrorHolds } from "./mirrorHolds";
 import { modelFormings } from "./modelFormings";
 import type { modelJoints } from "./modelJoints";
 import { modelPartName } from "./modelPartName";
@@ -96,6 +103,7 @@ export function modelEntity(
     ...(assembly.ties.length ? [{ couplings: assembly.ties }] : []),
     ...(input.formings?.length ? [modelFormings(input.formings)] : []),
     ...(input.rig ? [stateRig(input.rig)] : []),
+    ...(layout.images.mirrors.length ? [{ symmetries: layout.images.mirrors.map(symmetry) }] : []),
   ]);
   if (!requested) return { sites, entity: null, statedRig };
   const parents: ReadonlyMap<string, string | null> = new Map([
@@ -168,6 +176,29 @@ export function modelEntity(
   }
   return { sites, entity, statedRig };
 
+  /** A slide is a polar vector. An angle about the same axis has the opposite parity. */
+  function symmetry({ id, point, normal, contacts }: IModelMirror): IAutoMovieRigSymmetry {
+    const inverse = rigid(local.get(root)!);
+    const paired = new Set([...contacts.keys(), ...contacts.values()]);
+    const tolerance = weldDistance(1);
+    return {
+      id,
+      map: {
+        type: "mirror",
+        point: preparePoint(inverse)(point),
+        normal: rotateVector(inverse.rotation, normal),
+      },
+      parts: Array.from(contacts).flatMap(([from, to]) => [{ from, to }, { from: to, to: from }]),
+      values: joints.flatMap(({ id: of, axes }) => paired.has(of) ? [] : axes.flatMap((one) => {
+        const axis = rotateVector(frames.get(of)!.rotation, one.direction);
+        const opposite = one.unit === "deg" ? Math.abs(dot(axis, normal)) : length(cross(axis, normal));
+        return opposite > tolerance ? [] : [{
+          coordinate: { of, ...(axes.length > 1 && { axis: one.channel }) }, factor: -1, offset: 0,
+        }];
+      })),
+    };
+  }
+
   /** The link that carries an anchor: the joint of its part, or the root. */
   function carrier(at: IAutoMovieModelAnchor): string {
     const part: string | null = modelPartName(at.part);
@@ -218,7 +249,7 @@ export function modelEntity(
     }
     return {
       ...others,
-      ...(couplings && { couplings: assembly.couplings }),
+      ...(couplings && { couplings: reflectCouplings() }),
       ...(declared && { sites: placed }),
       ...(ends && {
         ends: ends.flatMap((end, i) =>
@@ -226,6 +257,41 @@ export function modelEntity(
         ),
       }),
     };
+  }
+
+  /** The directions of a swing or loop live in a contact frame known only after placement. */
+  function reflectCouplings(): readonly IAutoMovieRigCoupling[] {
+    if (!layout.images.couplings.size) return assembly.couplings;
+    const known = new Map<string, IAutoMovieRigCoupling>();
+    const touches = new Map(affordances.map((one) => [one.id, one.frame]));
+    return assembly.couplings.flatMap((row): IAutoMovieRigCoupling[] => {
+      const image = layout.images.couplings.get(row.id);
+      const source = image && known.get(image.of);
+      let value = row;
+      if (image && source && (source.type === "loop" || source.type === "swing")) {
+        const frameAxis = (key: string): "x" | "z" => {
+          const frame = frames.get(key) ?? touches.get(key);
+          if (!frame) throw new RangeError(`Missing frame ${key} for reflected coupling ${row.id}`);
+          return mirrorAxis(frame, image.mirror.normal);
+        };
+        try {
+          if (source.type === "swing" && row.type === "swing") {
+            const axis = frameAxis(source.ball);
+            value = { ...row, from: { ...source.from, [axis]: 0 - source.from[axis] } };
+          } else if (source.type === "loop" && row.type === "loop") {
+            const axis = frameAxis(source.a);
+            if (axis !== frameAxis(source.b))
+              throw new RangeError("State the two loops separately where their ends reflect different axes.");
+            value = { ...row, hold: mirrorHolds(source.hold, axis) };
+          }
+        } catch (error) {
+          issues.collect(error, "model.entity", layout.path(row));
+          return [];
+        }
+      }
+      known.set(row.id, value);
+      return [value];
+    });
   }
 
   /**

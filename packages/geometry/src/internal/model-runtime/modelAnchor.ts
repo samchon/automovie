@@ -42,6 +42,7 @@ import { floorContact } from "./floorContact";
 import { loftStation } from "./loftStation";
 import { modelPartForms } from "./modelPartForms";
 import { modelPartName } from "./modelPartName";
+import { mirrorFrame } from "./mirrorFrame";
 import { modelSurfaceFrame } from "./modelSurfaceFrame";
 import { placementExtent } from "./placementExtent";
 import { turnToPlane } from "./turnToPlane";
@@ -69,6 +70,16 @@ export function modelAnchor(
   const placed: IModelPlacement | undefined = name === null
     ? undefined
     : part(name);
+  if (placed?.image && (anchor.limb || anchor.station)) {
+    const { mirror, of } = placed.image;
+    const source: IAutoMovieModelAnchor = {
+      ...anchor,
+      part: typeof anchor.part === "object" && anchor.part
+        ? { ...anchor.part, path: [of, ...anchor.part.path.slice(1)] }
+        : of,
+    };
+    return mirrorFrame(modelAnchor(source, part, contact, all, copy, measure, tell, unknown), mirror, "x");
+  }
   let frame: IAutoMovieTransform = placed?.frame ??
     copy?.(anchor, resolve) ??
     identity();

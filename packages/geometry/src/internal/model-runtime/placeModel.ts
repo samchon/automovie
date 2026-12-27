@@ -51,6 +51,12 @@ import { formingTarget } from "./formingTarget";
 import { invertFrame } from "./invertFrame";
 import { matchFormingShape } from "./matchFormingShape";
 import { modelAnchor } from "./modelAnchor";
+import type { IModelImages } from "./IModelImages";
+import { mirrorAxis } from "./mirrorAxis";
+import { mirrorForm } from "./mirrorForm";
+import { mirrorFrame } from "./mirrorFrame";
+import { mirrorModel } from "./mirrorModel";
+import { moveImages } from "./moveImages";
 import { modelPartName } from "./modelPartName";
 import { movingParts } from "./movingParts";
 import { nestedForms } from "./nestedForms";
@@ -71,6 +77,7 @@ export function placeModel(
   issues: ModelIssues,
 ): {
   input: IModelInput;
+  images: IModelImages;
   placed: Map<string, IModelPlacement>;
   anchor: (
     a: IAutoMovieModelAnchor,
@@ -80,7 +87,9 @@ export function placeModel(
   path: (node: object) => Path;
   partPath: (id: string) => Path;
 } {
-  const { model: input, frame: copy, path } = expandModel(source, issues);
+  const expanded = expandModel(source, issues);
+  const { frame: copy } = expanded;
+  const { input, images, path } = mirrorModel(expanded, issues);
   const elements: Map<string, IAutoMovieModelElement> = new Map();
   const connections: Map<string, IAutoMovieModelConnection> = new Map();
   const closures: IAutoMovieModelConnection[] = [];
@@ -118,6 +127,11 @@ export function placeModel(
   for (const link of input.connections) {
     const name: string = modelPartName(link.child.part)!;
     if (issues.blocked.has(name)) continue;
+    if (images.parts.has(name)) {
+      issues.tell("model.assembly", "conflict", [...path(link), "child", "part"],
+        "A mirror image takes its placement from its source.", name);
+      continue;
+    }
     const shape = elements.get(name)?.shape;
     if (!shape) {
       issues.tell(
@@ -252,13 +266,14 @@ export function placeModel(
         : { ...item, frame: compose(transform, item.frame) });
     return {
       input: compiled,
+      images: moveImages(images, transform),
       placed: ordered,
       anchor: (a, measure) => compose(transform, anchor(a, measure)),
       path,
       partPath,
     };
   }
-  return { input: compiled, placed: ordered, anchor, path, partPath };
+  return { input: compiled, images, placed: ordered, anchor, path, partPath };
 
   function anchor(
     a: IAutoMovieModelAnchor,
@@ -397,7 +412,11 @@ export function placeModel(
     const seen: Set<string> = new Set();
     reading.push(seen);
     try {
-      const frame: IAutoMovieTransform = anchor(value.at);
+      const image = images.contacts.get(name);
+      const original = image && contact(image.of);
+      const frame: IAutoMovieTransform = image && original
+        ? mirrorFrame(original, image.mirror, mirrorAxis(original, image.mirror.normal))
+        : anchor(value.at);
       if (surveys === before) named.set(name, { frame, reads: seen });
       return frame;
     } finally {
@@ -475,6 +494,21 @@ export function placeModel(
     element: IAutoMovieModelElement,
     index: number,
   ): IModelPlacement {
+    const image = images.parts.get(name);
+    if (image) {
+      const source = place(image.of);
+      if (source.nested || source.bend || source.formed || source.element.shape.type === "skin" ||
+        bends.has(name) || formings.has(name))
+        throw new RangeError("A mirror image needs one rigid element.");
+      const item: IModelPlacement = {
+        ...source, element: { ...source.element, id: name },
+        frame: mirrorFrame(source.frame, image.mirror, "x"),
+        forms: source.forms.map(mirrorForm),
+        image,
+      };
+      placed.set(name, item);
+      return item;
+    }
     const link = connections.get(name);
     let shape: IAutoMovieModelShape = resolve(element.shape);
     const weight = sizingWeight(shape);

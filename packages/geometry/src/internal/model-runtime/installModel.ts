@@ -237,7 +237,7 @@ export function installModel(
             const repeats = (input.repeats ?? []).filter(({ parts }) =>
               !parts?.length || parts.some((part) => !issues.blocked.has(part)));
             issues.attempt("model.relation", ["relations"], () =>
-              checkModelRelations(record, input.relations ?? [], repeats, issues, input.indices?.relations));
+              checkModelRelations(record, input.relations ?? [], repeats, issues, input.indices?.relations, input.mirrors));
           }
         }
         return record;

@@ -35,6 +35,9 @@ import { jointMoves } from "./jointMoves";
 import { makeBends } from "./makeBends";
 import { makeFormedSites } from "./makeFormedSites";
 import { makeTravels } from "./makeTravels";
+import { mirrorAxis } from "./mirrorAxis";
+import { mirrorFrame } from "./mirrorFrame";
+import { mirrorPlace } from "./mirrorPlace";
 import { modelCouplings } from "./modelCouplings";
 import { modelFormings } from "./modelFormings";
 import { modelPartName } from "./modelPartName";
@@ -74,6 +77,8 @@ export function modelJoints(
   const active: Set<string> = new Set();
   const joints: IAutoMovieModelProducts.IJoint[] = [];
   const affordances: IAutoMovieModelPlaceJoint[] = [];
+  const resolved = layout.images.contacts.size ? new Map<string, IAutoMovieModelProducts.IJoint>() : undefined;
+  const handles = layout.images.contacts.size ? new Map<string, IAutoMovieModelPlaceJoint>() : undefined;
   for (const joint of input.joints) {
     // Placement has told a second joint of one name.
     if (inputs.has(joint.id)) continue;
@@ -215,7 +220,10 @@ export function modelJoints(
       throw new RangeError(`Missing or cyclic joint ${id}`);
     active.add(id);
     try {
-      return own ? hang(own) : resolve(id, joint!);
+      const frame = own ? hang(own) : resolve(id, joint!);
+      resolved?.set(id, joints[joints.length - 1]!);
+      if (handles && affordances.at(-1)?.id === id) handles.set(id, affordances.at(-1)!);
+      return frame;
     } catch (error) {
       const from: number = issues.errors.length;
       issues.collect(error, "model.assembly", own ? own.path : layout.path(joint!));
@@ -231,6 +239,27 @@ export function modelJoints(
     id: string,
     joint: IAutoMovieModelJoint,
   ): IAutoMovieTransform {
+    const image = layout.images.contacts.get(id);
+    if (image) {
+      const { of, mirror } = image;
+      const original = visit(of);
+      const source = resolved!.get(of)!;
+      const parent = source.parent === null ? null : mirror.contacts.get(source.parent) ?? source.parent;
+      const mount = parent === null ? undefined : visit(parent);
+      const across = mirrorAxis(original, mirror.normal);
+      const frame = mirrorFrame(original, mirror, across);
+      const parts = piecesOf(id);
+      const axes = source.axes.map((one) => {
+        const v = { ...one.direction, [across]: 0 - one.direction[across] };
+        const direction = one.unit === "deg" ? { x: 0 - v.x, y: 0 - v.y, z: 0 - v.z } : v;
+        return { ...one, direction };
+      });
+      const place = handles!.get(of);
+      if (place) affordances.push({ ...mirrorPlace(place, id, image), parts, axis: axes[0]!.direction });
+      joints.push({ ...source, id, parts, parent, axes, rest: mount ? compose(invertFrame(mount), frame) : frame });
+      frames.set(id, frame);
+      return frame;
+    }
     const path: readonly (string | number)[] = layout.path(joint);
     const base = modelPartName(joint.at.part);
     if (base !== null && layout.placed.get(base)?.element.shape.type === "skin")

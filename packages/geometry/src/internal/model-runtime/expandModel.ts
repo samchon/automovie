@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDrawing,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
+  IAutoMovieModelMirror,
   IAutoMovieModelRepeat,
   IAutoMovieModelSite,
   IAutoMovieTransform,
@@ -70,7 +71,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       paths.set(node, ["drawings", input.indices?.drawings?.[i] ?? i]);
   for (
     const field of
-    ["bends", "connections", "equations", "fits", "formings", "fragments", "joints", "lights", "lines", "outputs", "sites", "unknowns"] as const
+    ["bends", "connections", "equations", "fits", "formings", "fragments", "joints", "lights", "lines", "mirrors", "outputs", "sites", "unknowns"] as const
   )
     for (const [i, node] of (input[field] ?? []).entries())
       paths.set(node, [field, input.indices?.[field]?.[i] ?? i]);
@@ -80,6 +81,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   if (!input.repeats?.length)
     return { model: input, frame: () => undefined, path };
   const owners: Map<string, Row> = new Map();
+  const inert: Map<object, IModelField> = new Map();
   const frames: Map<object, { course: Course; index: number }> = new Map();
   const templates = new Map(input.parts.map((part) => [part.id, part]));
   const rows: Row[] = [];
@@ -114,6 +116,20 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       0) + spec.mass * course.count;
     rows.push(row);
   }
+  // References to a generated image have the same copy selectors as its
+  // source, even in another part's declaration.
+  const mirrorRows = input.mirrors?.map((mirror) => {
+    const names: [string, string, Row | undefined, Row | undefined][] = [];
+    for (const [from, to] of Object.entries(mirror.pairs)) {
+      const part = owners.get(from);
+      const contact = rows.find((row) => row.contacts.has(from) ||
+        row.spec.couplings?.some(({ id }) => id === from));
+      if (part && !templates.has(to)) owners.set(to, part);
+      if (contact) contact.contacts.add(to);
+      names.push([from, to, part, contact]);
+    }
+    return { mirror, names };
+  });
   let physics = input.physics;
   if (mass !== undefined) {
     // The mass that the model states for itself, or the lack of matter, stands.
@@ -204,6 +220,24 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     }
   }
   couplings.push(...copied);
+  const mirrors = mirrorRows?.map(({ mirror, names }): IAutoMovieModelMirror => {
+    const pairs: [string, string][] = [];
+    for (const [from, to, part, contact] of names) {
+      if (!part && !contact) pairs.push([from, to]);
+      if (part)
+        for (let k: number = 0; k < part.course.count; ++k) {
+          const id = partName(part, from, k);
+          if (skipped.has(id)) skipped.add(partName(part, to, k));
+          else pairs.push([id, partName(part, to, k)]);
+        }
+      if (contact)
+        for (let k: number = 0; k < contact.course.count; ++k)
+          pairs.push([contactName(contact, from, k), contactName(contact, to, k)]);
+    }
+    const expanded = { ...mirror, pairs: Object.fromEntries(pairs) };
+    paths.set(expanded, path(mirror));
+    return expanded;
+  });
   const origin = input.origin &&
     external(input.origin, MODEL_ANCHOR_FIELD, ["origin"]);
   const { origin: _origin, ...rest } = input;
@@ -211,6 +245,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     model: {
       ...rest,
       parts: made.flat(),
+      ...(mirrors && { mirrors }),
       partIndices: made.flatMap((copies, i) => copies.map(() => indexOfPart(i))),
       connections,
       ...(input.drawings?.length && { drawings: input.drawings.flatMap(expandDrawing) }),
@@ -361,6 +396,13 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
         field.record
       )
         return value;
+      // A frozen row of plain numeric data has no names, copy selectors,
+      // diagnostics or frames. Mutable inputs still get independent copies.
+      if (row && Array.isArray(value) && (inert.get(value) === field ||
+        (Object.isFrozen(value) && fixedNumbers(value)))) {
+        inert.set(value, field);
+        return value;
+      }
       if (Array.isArray(value)) {
         const items: readonly unknown[] = value;
         return items.flatMap((item, i): unknown[] => {
@@ -441,6 +483,14 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
         : k;
     }
   }
+}
+
+/** Only recursively frozen numeric leaves in ordinary lists and records. */
+function fixedNumbers(value: unknown): boolean {
+  if (typeof value === "number") return true;
+  if (!value || typeof value !== "object" || !Object.isFrozen(value)) return false;
+  if (Array.isArray(value)) return value.every(fixedNumbers);
+  return !("copy" in value) && Object.values(value).every(fixedNumbers);
 }
 
 /** The coordinates that a coupling ties to each other. */

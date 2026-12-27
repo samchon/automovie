@@ -60,6 +60,8 @@ import { modelMass } from "./modelMass";
 import { modelMaterial } from "./modelMaterial";
 import { modelPartName } from "./modelPartName";
 import { modelSite } from "./modelSite";
+import { mirrorPlace } from "./mirrorPlace";
+import { mirrorDrawings } from "./mirrorDrawings";
 import { placeAssembly } from "./placeAssembly";
 import { placeLight } from "./placeLight";
 import { resolveFillOutput } from "./resolveFillOutput";
@@ -342,6 +344,7 @@ export function assembleModel(
   }
   /** Names of joints and sites already read. Placement has told a second one. */
   const seen: Set<string> = new Set(input.joints.map(({ id }) => id));
+  const originals = layout.images.contacts.size ? new Map<string, IAutoMovieModelPlace>() : undefined;
   for (const site of input.sites) {
     if (!site.id || seen.has(site.id)) continue;
     seen.add(site.id);
@@ -349,7 +352,12 @@ export function assembleModel(
     let value: IAutoMovieModelPlace;
     let part: string | null;
     try {
-      value = modelSite(site, layout, owners);
+      const image = layout.images.contacts.get(site.id);
+      if (image) {
+        const source = originals!.get(image.of);
+        if (!source) throw new RangeError(`Missing source site ${image.of}`);
+        value = mirrorPlace(source, site.id, image);
+      } else value = modelSite(site, layout, owners);
       if (site.passes === "circle" && site.radius === undefined) {
         value.radius = siteAperture(value.frame, solids.values());
         if (!site.surface) value.surface = siteSurface(value).surface;
@@ -386,6 +394,7 @@ export function assembleModel(
       delete value.rides;
     }
     affordances.push(value);
+    originals?.set(site.id, value);
     if (part) contacts.push({ id: site.id, part, point: value.frame.translation,
       normal: rotateVector(value.frame.rotation, { x: 0, y: 1, z: 0 }) });
   }
@@ -691,6 +700,8 @@ export function assembleModel(
         return clear;
       },
     });
+  if (input.drawings?.length && layout.images.parts.size)
+    mirrorDrawings(layout.images, pieces, parts);
   const scene: IAutoMovieModel = {
     id: model.id,
     name: model.name,
