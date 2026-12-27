@@ -34,7 +34,7 @@ export function createInspectorCanvasHost(
         allocations = AutoMovieRenderBudgetPreflight.recordAllocations(context);
         drawn.addEventListener("webglcontextlost", allocations.clear);
       }
-      const opening = allocations && ownOpeningTextures(drawn.getContext("webgl2")!, allocations);
+      const opening = allocations && ownOpeningTextures(drawn.getContext("webgl2")!, allocations, drawn);
       let renderer: THREE.WebGLRenderer;
       try {
         renderer = new THREE.WebGLRenderer({ canvas: drawn, antialias: false });
