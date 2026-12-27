@@ -205,7 +205,7 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
       for (let b: number = 0; b < 3; ++b) work[9 * to + 3 * a + b]! += blocks[from + (turned ? 3 * b + a : 3 * a + b)]!;
   }
 
-  function solve(own: Float64Array): void {
+  function solve(own: Float64Array): number {
     for (let turn: number = 0; turn < count; ++turn) sorted.set(own.subarray(3 * order[turn]!, 3 * order[turn]! + 3), 3 * turn);
     for (let turn: number = 0; turn < count; ++turn) {
       const at: number = 3 * turn;
@@ -241,5 +241,6 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
       sorted[at + 2] = z;
     }
     for (let turn: number = 0; turn < count; ++turn) own.set(sorted.subarray(3 * turn, 3 * turn + 3), 3 * order[turn]!);
+    return 2 * starts[count]! + count;
   }
 }

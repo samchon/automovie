@@ -140,7 +140,10 @@ export function solveSheetRest(
   for (let at: number = 0; at < meshes.edges.length; at += 2)
     spacing += 2 * measurePair(state.places, meshes.edges[at]!, meshes.edges[at + 1]!) / meshes.edges.length;
   const pull: number = Math.sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z);
-  const relaxing: ISheetRelaxing = prepareSheetRelaxing(shape, fabrics, nodes, count, weights, [gravity.x, gravity.y, gravity.z]);
+  const relaxing: ISheetRelaxing = prepareSheetRelaxing(
+    shape, fabrics, nodes, count, weights, [gravity.x, gravity.y, gravity.z],
+    [...ties, ...pairs.map(({ a, b }) => [a, b] as const)].map(([a, b]) => [nodes[a]!, nodes[b]!]),
+  );
   const corners: number = meshes.facets.length;
   const walls: Float64Array = new Float64Array(4 * count);
   const nearest: Float64Array = new Float64Array(count);
@@ -283,7 +286,7 @@ export function solveSheetRest(
     return ties.reduce((far, [a, b]) => Math.max(far, measurePair(places, nodes[a]!, nodes[b]!)), 0);
   }
 
-  /** Whether the points of each tie are together.The sheet lies on itself there, so they may stand apart by its thickness. */
+  /** Whether the points of each tie are together. The sheet lies on itself there, so they may stand apart by its thickness. */
   function shut(): boolean {
     return ties.every(([a, b]) => measurePair(now, a, b) <= one.radii[a]! + one.radii[b]!);
   }

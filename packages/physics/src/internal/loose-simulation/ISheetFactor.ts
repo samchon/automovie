@@ -9,8 +9,12 @@ export interface ISheetFactor {
    */
   readonly lay: (blocks: Float64Array, ties: ISheetFactor.ITies) => number;
 
-  /** Turn three newtons for each place into the ways that ask for them. */
-  readonly solve: (values: Float64Array) => void;
+  /**
+   * Turn three newtons for each place into the ways that ask for them.
+   *
+   * @returns How many blocks were multiplied.
+   */
+  readonly solve: (values: Float64Array) => number;
 }
 export namespace ISheetFactor {
   /** Pairs of different places. Those behind the count are not read. */

@@ -10,14 +10,15 @@ import { readFoldOpening } from "./readFoldOpening";
  * Prepare to bring the potential of a sheet down for all its places at once, in long steps.
  *
  * A step seeks the least of the stretch, shear, bend, weight and inertia by the slope and the stiffness that they have
- * where the sheet stands. The equations of all places are solved together and to their end, since a cloth is much stiffer
- * than it is heavy and its slide as a whole would stay open otherwise. A place that is held on a plane moves in that plane
+ * where the sheet stands. The equations of all places are solved together, and so far that no slide of the whole is left
+ * open, though a cloth is much stiffer than it is heavy. A place that is held on a plane moves in that plane
  * alone. Of the stiffness the parts that could turn the least into a greatest are left out.
  *
  * @param nodes Number of the place of each point. Points that are sewn together share one.
  * @param count How many places there are.
  * @param masses Kilograms at each place, 0 for one that does not move.
  * @param gravity Metres per second squared.
+ * @param pairs Places between which a distance is always stated.
  * @reference M. Hintermüller, K. Ito and K. Kunisch, The primal-dual active set strategy as a semismooth Newton method,
  *   SIAM J. Optimization 13, 2002: what bears is told anew from the solved step
  * @reference D. Baraff and A. Witkin, Large steps in cloth simulation, SIGGRAPH 1998: one implicit step, filtered to what
@@ -34,6 +35,7 @@ export function prepareSheetRelaxing(
   count: number,
   masses: Float64Array,
   gravity: readonly [number, number, number],
+  pairs: readonly (readonly [number, number])[] = [],
 ): ISheetRelaxing {
   const total: number = areas.length;
   const corners: Int32Array = Int32Array.from(cells, (point) => 3 * nodes[point]!);
@@ -73,7 +75,7 @@ export function prepareSheetRelaxing(
   const pulls: Float64Array = new Float64Array(6 * total);
   const hard: Float64Array = new Float64Array(3 * total);
 
-  // Which places a triangle or a bend ties to each other never changes, so the stiffness between them has fixed slots.
+  // Which places a triangle, a bend or a pair ties to each other never changes, so the stiffness between them has fixed slots.
   const bent = bends.map(({ bend: hardness, shares }) => {
     const own: readonly number[] = [...new Set(shares.flatMap(({ fold }) => [...ends.subarray(4 * fold, 4 * fold + 4)]))];
     return {
@@ -87,6 +89,7 @@ export function prepareSheetRelaxing(
   };
   for (let cell: number = 0; cell < total; ++cell) join(corners.subarray(3 * cell, 3 * cell + 3));
   for (const { own } of bent) join(own);
+  for (const [a, b] of pairs) join([3 * a, 3 * b]);
   /** Where the slots of each place begin, and the other place of each slot. */
   const rows: Int32Array = new Int32Array(count + 1);
   for (let node: number = 0; node < count; ++node) rows[node + 1] = rows[node]! + beside[node]!.size;
@@ -103,7 +106,7 @@ export function prepareSheetRelaxing(
   /** Nine numbers for each slot, those of the bend and of all together. */
   const bendings: Float64Array = new Float64Array(9 * columns.length);
   const blocks: Float64Array = new Float64Array(9 * columns.length);
-  /** The same with the distances whose places a triangle or a bend ties anyway, and the slots of one of them. */
+  /** The same with the distances whose places are tied anyway, and the slots of one of them. */
   const joined: Float64Array = blocks.slice();
   const spots: Int32Array = new Int32Array(16);
   /** How the bend of a triangle goes with each of its places, in its three ways. */
@@ -126,6 +129,10 @@ export function prepareSheetRelaxing(
   const holds: Float64Array = new Float64Array(9);
   const ties: ISheetFactor.ITies = { count: 0, nodes: new Int32Array(0), blocks: new Float64Array(0) };
   const factor: ISheetFactor = prepareSheetFactor(rows, columns);
+  /** Blocks that were multiplied to take the equations apart the last time, and in all turns with them since. */
+  let [laid, wasted]: [number, number] = [0, Infinity];
+  /** What the step still misses, and where that asks it to go. */
+  const [left, eased]: [Float64Array, Float64Array] = [pushes.slice(), pushes.slice()];
   return { look, descend, press, tight };
 
   /** Read what bends, weighs and moves on where the sheet stands now. */
@@ -234,7 +241,7 @@ export function prepareSheetRelaxing(
     /** Go to the end of the step, and read what it adds as the slope and the stiffness show it. */
     function show(): number {
       for (let k: number = 0; k < size; ++k) places[k] = tried[k]! + step[k]!;
-      act(step);
+      act(step, blocks);
       tell(places, tells);
       let sum: number = lean(tells);
       for (let k: number = 0; k < size; ++k) sum += (drawn[k]! + asks[k]! / 2) * step[k]!;
@@ -244,7 +251,7 @@ export function prepareSheetRelaxing(
     /** Bring the step back to the least between it and the one before, where what is met on the way already bears. */
     function shorten(): void {
       for (let k: number = 0; k < size; ++k) way[k] = step[k]! - past[k]!;
-      act(way);
+      act(way, blocks);
       let [slants, curves]: [number, number] = [0, 0];
       for (let k: number = 0; k < size; ++k) {
         slants += drawn[k]! * way[k]! + past[k]! * asks[k]!;
@@ -264,6 +271,9 @@ export function prepareSheetRelaxing(
    * Read the step to the least. What a place may not do is taken out of the equations on both sides, and it is held there
    * by a stiffness of its own.
    *
+   * What was taken apart before is nearly the same, but for some contacts and turned threads. So conjugate gradients go on
+   * from it, and what they still miss is told in energy, in which a slow slide of all places counts as much as it does.
+   *
    * @returns How much work it was, in reads of all slots.
    */
   function solve(levels: Float64Array): number {
@@ -278,12 +288,59 @@ export function prepareSheetRelaxing(
         joined[at + k]! += tight * (masses[node] === 0 ? (a === b ? 1 : 0) : levels[4 * node + a]! * levels[4 * node + b]!);
       }
     }
-    const work: number = factor.lay(joined, ties);
-    for (let k: number = 0; k < size; ++k) step[k] = -slope[k]!;
-    filter(step, levels);
-    factor.solve(step);
-    filter(step, levels);
+    // What the step at the end of the last contacts misses.
+    ask(step);
+    for (let k: number = 0; k < size; ++k) left[k] = -slope[k]!;
+    filter(left, levels);
+    for (let k: number = 0; k < size; ++k) left[k]! -= asks[k]!;
+    way.fill(0);
+    let work: number = 0;
+    for (let own: number = 1, fresh: boolean = false; ; ) {
+      // The equations are taken apart anew once the turns with the old ones have cost as much as that does.
+      if (wasted > laid) {
+        if (fresh) break;
+        fresh = true;
+        laid = factor.lay(joined, ties);
+        wasted = 0;
+        work += laid;
+        way.fill(0);
+      }
+      eased.set(left);
+      const cost: number = factor.solve(eased) + columns.length + 2 * ties.count;
+      filter(eased, levels);
+      wasted += cost;
+      work += cost;
+      let [next, whole]: [number, number] = [0, 0];
+      for (let k: number = 0; k < size; ++k) {
+        next += left[k]! * eased[k]!;
+        whole -= step[k]! * slope[k]!;
+      }
+      if (next <= SHARE * SHARE * whole) break;
+      for (let k: number = 0; k < size; ++k) way[k] = eased[k]! + (next / own) * way[k]!;
+      own = next;
+      ask(way);
+      let curves: number = 0;
+      for (let k: number = 0; k < size; ++k) curves += way[k]! * asks[k]!;
+      const goes: number = own / curves;
+      for (let k: number = 0; k < size; ++k) {
+        step[k]! += goes * way[k]!;
+        left[k]! -= goes * asks[k]!;
+      }
+    }
     return Math.ceil(work / columns.length);
+  }
+
+  /** Read into `asks` what a way of all places asks for with the distances that act. */
+  function ask(goes: Float64Array): void {
+    act(goes, joined);
+    for (let tie: number = 0; tie < ties.count; ++tie) {
+      const [a, b, at]: [number, number, number] = [3 * ties.nodes[2 * tie]!, 3 * ties.nodes[2 * tie + 1]!, 9 * tie];
+      for (let i: number = 0; i < 3; ++i)
+        for (let j: number = 0; j < 3; ++j) {
+          asks[a + i]! += ties.blocks[at + 3 * i + j]! * goes[b + j]!;
+          asks[b + j]! += ties.blocks[at + 3 * i + j]! * goes[a + i]!;
+        }
+    }
   }
 
   /** Take out of a block what its two places may not do. */
@@ -327,8 +384,8 @@ export function prepareSheetRelaxing(
     held = gaps;
     const parts: number = gaps.reduce((sum, { nodes: own }) => sum + own.length, 0);
     if (leaning.length < parts) [leaning, leans] = [new Int32Array(2 * parts), new Float64Array(2 * parts)];
-    const pairs: number = gaps.reduce((sum, { nodes: own }) => sum + (own.length * (own.length - 1)) / 2, 0);
-    if (ties.nodes.length < 2 * pairs) [ties.nodes, ties.blocks] = [new Int32Array(4 * pairs), new Float64Array(18 * pairs)];
+    const most: number = gaps.reduce((sum, { nodes: own }) => sum + (own.length * (own.length - 1)) / 2, 0);
+    if (ties.nodes.length < 2 * most) [ties.nodes, ties.blocks] = [new Int32Array(4 * most), new Float64Array(18 * most)];
     if (mosts.length < gaps.length) {
       const room: number = 2 * gaps.length;
       [starts, ups, mosts] = [new Int32Array(room + 1), new Float64Array(3 * room), new Float64Array(room)];
@@ -662,8 +719,8 @@ export function prepareSheetRelaxing(
     }
   }
 
-  /** Read into `asks` what a way of all places asks for without any distance. */
-  function act(goes: Float64Array): void {
+  /** Read into `asks` what a stiffness in the slots asks for a way of all places. */
+  function act(goes: Float64Array, blocks: Float64Array): void {
     for (let node: number = 0; node < count; ++node) {
       let x: number = 0;
       let y: number = 0;
@@ -738,6 +795,9 @@ function longOf(x: number, y: number, z: number): number {
 
 /** What of a distance acts, in one number: that it bears, and that its places slide. */
 const [BEARS, SLIDES]: readonly [number, number] = [1, 2];
+
+/** Share that a step may miss, as the root of its energy. What it leaves is smaller than what the turn of the threads does. */
+const SHARE: number = 1 / 1000;
 
 /** Share of the gain that the slope promises which a way has to bring. The usual one of a backtracking search. */
 const ENOUGH: number = 1e-4;
