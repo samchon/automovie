@@ -2,12 +2,18 @@ import { AutoMovieFilmOperations } from "@automovie/film";
 import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 
 /**
- * Return the pure stateless film transport helpers (`clock`, `playback`, `audioStarts`)
- * without opening a compiler session or registering film queries.
+ * Return the operations of film that read their input alone, without opening a compiler
+ * session or registering film queries.
  */
 export function statelessFilm(): Pick<
   IAutoMovieCompilerFilm,
-  "clock" | "playback" | "audioStarts"
+  | "clock"
+  | "playback"
+  | "audioStarts"
+  | "simplifySurfaceMotion"
+  | "placeSurfaceSwitch"
+  | "holdDeliveryClip"
+  | "shareSurfaceTolerance"
 > {
   return AutoMovieFilmOperations.transport();
 }

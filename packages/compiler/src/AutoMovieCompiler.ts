@@ -1,6 +1,5 @@
 import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerParts,
   IAutoMovieCompilerSharedStore,
@@ -150,13 +149,12 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
   }
 
   /**
-   * Return the pure stateless film transport helpers (`clock`, `playback`, `audioStarts`)
-   * without creating a compiler session or registering film queries.
+   * Return the operations of film that read their input alone: the clock, the playback with its
+   * audio, and the plans of a delivery (`simplifySurfaceMotion`, `placeSurfaceSwitch`,
+   * `holdDeliveryClip`, `shareSurfaceTolerance`). No compiler session is created and no film
+   * query is registered.
    */
-  public static statelessFilm(): Pick<
-    IAutoMovieCompilerFilm,
-    "clock" | "playback" | "audioStarts"
-  > {
+  public static statelessFilm(): ReturnType<typeof statelessFilm> {
     return statelessFilm();
   }
 
