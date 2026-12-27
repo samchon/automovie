@@ -91,5 +91,12 @@ export namespace IAutoMoviePartLeaf {
     readonly shape: Shape;
     readonly material?: string;
     readonly weight: Weight;
+
+    /**
+     * The part is a closed shell, as `IAutoMovieModelElement.hollow` says: `true` for a wall
+     * too thin to count, or the wall's thickness in metres. Its weight is that of the wall.
+     * Absent, the mass fills the shape.
+     */
+    readonly hollow?: IAutoMovieModelElement["hollow"];
   }
 }

@@ -56,11 +56,11 @@ export interface IAutoMoviePartAssembly {
   /**
    * Mass of the whole assembly in kilograms. What its measured and dense parts leave of it
    * goes to the `allocated` ones by their shares. Absent, the parts alone give the mass, and
-   * an `allocated` part has nothing to take from.
+   * an `allocated` part has nothing to take from. It may name a drawn quantity in kilograms.
    *
    * @exclusiveMinimum 0
    */
-  readonly totalKg?: number;
+  readonly totalKg?: IAutoMovieModelDeclaration.IExpression<string>;
 
   /** Pairs of ports that the joints must keep together. Absent, none is checked. */
   readonly guides?: readonly IAutoMoviePartGuide[];
