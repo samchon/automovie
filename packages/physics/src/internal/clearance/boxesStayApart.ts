@@ -63,10 +63,13 @@ export function boxesStayApart(
       boundPairWidth(pair, direction, from, to, scratch, widths);
       const start = widths[0]! - need;
       const end = widths[1]! - need;
+      if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
       if (start >= 0 && end >= 0) return true;
+      if (!Number.isFinite(start - end)) continue;
       if (start === end) continue;
-      if (start > 0) low = Math.max(low, start / (start - end));
-      if (end > 0) high = Math.min(high, start / (start - end));
+      // Expand the overlap for the rounded difference and ratio.
+      if (start > 0) low = Math.max(low, start / (start - end) - 4 * Number.EPSILON);
+      if (end > 0) high = Math.min(high, start / (start - end) + 4 * Number.EPSILON);
       if (low > high) return true;
     }
     return false;

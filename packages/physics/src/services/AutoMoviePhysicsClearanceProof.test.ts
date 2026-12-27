@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieRigSolid, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -460,6 +461,27 @@ describe("The distance of solids over time", (): void => {
     assert.equal(reach(third + 0.003, [0.5, 1]).type, "below");
   });
 
+  test("a common translation cannot hide a breach at the far end of a slide", (): void => {
+    const bodies = prepare([ball(0.055), ball(0.055)]);
+    const d = 0.1201171875, h = 1 / 1024;
+    const { sin, cos } = AutoMovieGeometryMath;
+    for (const x of [0, 2 ** 40]) for (const turn of [0, 0.001]) {
+      const answer = one({
+        bodies, pairs: [{ type: "apart", a: 0, b: 1, gap: 0.0093 }],
+        domain: [{ from: -h, to: h }, { from: -turn, to: turn }],
+        resolution: Float64Array.of(h / 64, h / 64), slack: 0.0001, until: "whole", most: 256,
+        place: (q, out) => out.set([
+          x + q[0]!, 0, 0, 0, 0, 0, 1, x + d, 0, 0, 0, 0, sin(q[1]! / 2), cos(q[1]! / 2),
+        ]),
+        vary: (from, to, out) => out.set([
+          (x + to[0]!) - (x + from[0]!), 0, 0, 0, to[1]! - from[1]!, 0,
+        ]),
+      });
+      assert.equal(answer.type, "below");
+      assert.ok(answer.least < 0.0092);
+    }
+  });
+
   test("the projected travel of two hinges proves the tip stays 20 mm from the wall", (): void => {
     const bodies = prepare([link([], -1, Z), link([sphere(0.05, 0.4)], 0, Z), link([block(0.1, 3, 3)])]);
     const radian = Math.PI / 180;
@@ -472,7 +494,12 @@ describe("The distance of solids over time", (): void => {
         place: (q, out) => {
           ++poses;
           const a = q[0]!, b = q[1]!;
-          lay(out, [[0, 0, a], [0.5 * Math.cos(a), 0.5 * Math.sin(a), a + b], [1.07, 0, 0]]);
+          const { sin, cos } = AutoMovieGeometryMath;
+          out.set([
+            0, 0, 0, 0, 0, sin(a / 2), cos(a / 2),
+            0.5 * cos(a), 0.5 * sin(a), 0, 0, 0, sin((a + b) / 2), cos((a + b) / 2),
+            1.07, 0, 0, 0, 0, 0, 1,
+          ]);
         },
         vary: (from, to, out) => out.set([0, to[0]! - from[0]!, 0, 0, to[1]! - from[1]!, 0, 0, 0, 0]),
       });

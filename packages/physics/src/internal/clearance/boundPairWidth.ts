@@ -5,6 +5,7 @@ import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import { placePoint } from "./placePoint";
+import { projectCorner } from "./projectCorner";
 import { turnDirection } from "./turnDirection";
 
 /**
@@ -81,10 +82,16 @@ export function boundPairWidth(
       }
       return most;
     }
+    if (!hull.length) return Infinity;
     for (let at: number = 0; at < hull.length; at += 4) {
-      placePoint(places, 7 * link, hull, at, scratch);
-      most =
-        Math.max(most, sign * (x * scratch[0]! + y * scratch[1]! + z * scratch[2]!) + hull[at + 3]!);
+      let error: number = 0;
+      if (ground) placePoint(places, 7 * link, hull, at, scratch);
+      else {
+        const scale: number = projectCorner(places, 7 * link, 7 * a.link, hull, at, scratch);
+        // The normal can pass through two more quaternion rotations in the carrier.
+        error = 512 * (Number.EPSILON * scale + Number.MIN_VALUE);
+      }
+      most = Math.max(most, sign * (x * scratch[0]! + y * scratch[1]! + z * scratch[2]!) + hull[at + 3]! + error);
     }
     return most;
   }
