@@ -15,10 +15,10 @@ import { combineMisses } from "./combineMisses";
 import { cutWindows } from "./cutWindows";
 import { decideWindow } from "./decideWindow";
 import { findFirst } from "./findFirst";
+import { openLeaves } from "./openLeaves";
 import { readParts } from "./readParts";
 import { writeOutcome } from "./writeOutcome";
 
-const TRUE: IEnclosed = { least: 0, most: 0, first: 0, last: 0 };
 const FALSE: IEnclosed = {
   least: Infinity,
   most: Infinity,
@@ -62,15 +62,8 @@ export function judgeLeaves(
   );
   for (const number of order) {
     const leaf: IJudgedLeaf = leaves[number]!;
-    const counts = ({ parts }: IJudgedWindow): boolean => {
-      const as = (miss: IEnclosed): boolean | null =>
-        answerMiss(
-          combineMisses(predicate, (one) => (numbers.get(one) === number
-            ? miss
-            : reader(parts)(one))),
-        );
-      return as(TRUE) !== as(FALSE);
-    };
+    const counts = ({ parts }: IJudgedWindow): boolean =>
+      openLeaves(predicate, reader(parts)).includes(declared[number]!);
     const open: readonly IAutoMovieMotionInterval[] = joinTimes(
       cutWindows(known, interval, combine).filter(counts),
     );

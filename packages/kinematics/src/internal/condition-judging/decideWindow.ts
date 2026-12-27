@@ -2,6 +2,7 @@ import type { IEnclosed } from "../motion-measuring/IEnclosed";
 import type { IMeasurePredicate } from "../motion-measuring/IMeasurePredicate";
 import type { IPredicateLeaf } from "../motion-measuring/IPredicateLeaf";
 import { answerMiss } from "./answerMiss";
+import { mixMisses } from "./mixMisses";
 
 /**
  * Find the leaves that decide a predicate where its answer does not change.
@@ -29,31 +30,9 @@ export function decideWindow(
       minCosts.set(node, cost(node));
       return value;
     }
-    const isAll: boolean = node.type === "all";
-    let least: number = isAll ? 0 : Infinity;
-    let most: number = isAll ? 0 : Infinity;
-    let first: number = isAll ? 0 : Infinity;
-    let last: number = isAll ? 0 : Infinity;
-    let minCost: number = Infinity;
-    for (const part of node.of) {
-      const m: IEnclosed = evaluate(part);
-      const c: number = minCosts.get(part)!;
-      if (c < minCost) minCost = c;
-      if (isAll) {
-        if (m.least > least) least = m.least;
-        if (m.most > most) most = m.most;
-        if (m.first > first) first = m.first;
-        if (m.last > last) last = m.last;
-      } else {
-        if (m.least < least) least = m.least;
-        if (m.most < most) most = m.most;
-        if (m.first < first) first = m.first;
-        if (m.last < last) last = m.last;
-      }
-    }
-    const combined: IEnclosed = { least, most, first, last };
+    const combined: IEnclosed = mixMisses(node.type, node.of.map(evaluate));
     misses.set(node, combined);
-    minCosts.set(node, minCost);
+    minCosts.set(node, Math.min(...node.of.map((part) => minCosts.get(part)!)));
     return combined;
   };
 
