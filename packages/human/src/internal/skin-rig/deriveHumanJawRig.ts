@@ -92,14 +92,21 @@ export function deriveHumanJawRig(
       incisorShift: V.scale(V.add(V.sub(Q.rotate(rotation, lever), lever), slide), 0.001),
     };
   }
-  // From the near condyle the incisors lie `lever[0]` ahead and half a jaw aside. A yaw t
-  // carries them `lever[0] sin t + half (1 - cos t)` over to that side.
+  // From each condyle the remaining incisors have their own lateral arm.
+  // A yaw t carries them forwardArm sin t + lateralArm (1 - cos t).
   const half: number = limits.mandibularWidth / 2;
-  const radius: number = AutoMovieGeometryMath.hypot(lever[0], half);
-  const lateral: number = Math.min(limits.mandibularLaterotrusion, radius + half);
-  const yaw: number = AutoMovieGeometryMath.atan2(half, lever[0])
-    + AutoMovieGeometryMath.asin((lateral - half) / radius);
+  const shorter: number = half - Math.abs(lever[2]);
+  const maximum: number = AutoMovieGeometryMath.hypot(lever[0], shorter) + shorter;
+  const lateral: number = Math.min(limits.mandibularLaterotrusion, maximum);
+  if (lateral < limits.mandibularLaterotrusion) notes.push({
+    node: "jaw", contract: "the lateral travel of the incisors",
+    detail: `The two condyles allow ${lateral} mm to both sides of the requested ${limits.mandibularLaterotrusion} mm.`,
+  });
   function aside(name: "jawLeft" | "jawRight", side: 1 | -1): IHumanJawRig.IChannel {
+    const arm: number = half - side * lever[2];
+    const radius: number = AutoMovieGeometryMath.hypot(lever[0], arm);
+    const yaw: number = AutoMovieGeometryMath.atan2(arm, lever[0])
+      + AutoMovieGeometryMath.asin(Math.min(1, (lateral - arm) / radius));
     const rotation: AutoMovieQuaternionTuple = Q.fromAxisAngle([0, 1, 0], -side * yaw * DEGREES);
     const condyle: AutoMovieVector3Tuple = [0, 0, side * half];
     return channel(name, rotation, V.sub(condyle, Q.rotate(rotation, condyle)));
