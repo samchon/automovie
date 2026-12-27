@@ -165,34 +165,27 @@ function countStarted(starts: readonly number[], seconds: number): number {
   return low;
 }
 
-/** Keep a gap between groups of prints on either axis out of the height reads. */
+/** Merge covered spans per row. A diagonal line of prints never fills its bounding square. */
 function joinAreas(
   areas: AutoMovieGeometryGroundImprint.IExtent[],
 ): readonly AutoMovieGeometryGroundImprint.IExtent[] {
   if (areas.length < 2) return areas;
-  const joined: AutoMovieGeometryGroundImprint.IExtent[] = [];
-  areas.sort((a, b) => a.minX - b.minX);
-  for (let first: number = 0; first < areas.length;) {
-    let end: number = first + 1;
-    let right: number = areas[first]!.maxX;
-    while (end < areas.length && areas[end]!.minX <= right + 1) {
-      right = Math.max(right, areas[end]!.maxX);
-      ++end;
+  const lines = new Map<number, { minX: number; maxX: number }[]>();
+  for (const area of areas.sort((a, b) => a.minX - b.minX)) {
+    for (let row: number = area.minZ; row <= area.maxZ; ++row) {
+      let spans = lines.get(row);
+      if (!spans) {
+        spans = [];
+        lines.set(row, spans);
+      }
+      const last = spans.at(-1);
+      if (last && area.minX <= last.maxX + 1) last.maxX = Math.max(last.maxX, area.maxX);
+      else spans.push({ minX: area.minX, maxX: area.maxX });
     }
-    const group = areas.slice(first, end).sort((a, b) => a.minZ - b.minZ);
-    let area = group[0]!;
-    for (let i: number = 1; i < group.length; ++i) {
-      const next = group[i]!;
-      if (next.minZ > area.maxZ + 1) {
-        joined.push(area);
-        area = next;
-      } else area = {
-        minX: Math.min(area.minX, next.minX), maxX: Math.max(area.maxX, next.maxX),
-        minZ: area.minZ, maxZ: Math.max(area.maxZ, next.maxZ),
-      };
-    }
-    joined.push(area);
-    first = end;
   }
+  const joined: AutoMovieGeometryGroundImprint.IExtent[] = [];
+  for (const [row, spans] of lines)
+    for (const { minX, maxX } of spans)
+      joined.push({ minX, maxX, minZ: row, maxZ: row });
   return joined;
 }

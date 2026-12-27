@@ -67,7 +67,7 @@ describe("AutoMovieRenderGroundImprint", (): void => {
     });
     const full = draw({ prints: source.prints, at: source.at, sunk: source.sunk });
     try {
-      for (const [time, expected] of [[0, 49], [1, 18], [2, 16], [2, 0], [1, 16], [0, 18], [2, 49]] as const) {
+      for (const [time, expected] of [[0, 49], [1, 18], [2, 16], [2, 0], [1, 16], [0, 18], [2, 34]] as const) {
         reads = 0;
         assert.equal(local.apply(time), full.apply(time));
         assert.equal(reads, expected);
@@ -174,6 +174,45 @@ describe("AutoMovieRenderGroundImprint", (): void => {
     assert.equal(ground.mesh.parent, null);
     assert.throws(() => ground.apply(1), /disposed/u);
   });
+});
+
+test("the reads for a diagonal trail grow with its length", () => {
+  for (const count of [8, 16]) {
+    let reads = 0;
+    const material = new THREE.MeshBasicMaterial();
+    const trail = Array.from({ length: count }, (_, i) => 3 * i + 1);
+    const last = count * 3 - 1;
+    const mesh = AutoMovieRenderGroundImprint.prepare({
+      spacing: 1, material, bounds: { minX: 0, maxX: last, minZ: 0, maxZ: last },
+      imprint: {
+        prints: trail.map((_, contact) => ({ contact, time: 1, depth: 0.5 })),
+        affected: { spacing: 1, bounds: trail.map((x) => ({ minX: x, maxX: x, minZ: x, maxZ: x })) },
+        sunk: () => () => 0,
+        at: (time) => ({
+          height: (x, z) => {
+            ++reads;
+            return time >= 1 && x === z && x % 3 === 1 ? -0.5 : 0;
+          },
+        }),
+      },
+    });
+    try {
+      mesh.apply(0);
+      for (const [time, expected] of [[1, 9 * count], [1, 0], [0, 9 * count]] as const) {
+        reads = 0;
+        mesh.apply(time);
+        assert.equal(reads, expected);
+        const geometry = mesh.mesh.geometry;
+        const reference = geometry.clone();
+        reference.computeVertexNormals();
+        assert.deepEqual(geometry.getAttribute("normal").array, reference.getAttribute("normal").array);
+        reference.dispose();
+      }
+    } finally {
+      mesh.dispose();
+      material.dispose();
+    }
+  }
 });
 
 test("separate prints skip the ground between them on both seeks", () => {
