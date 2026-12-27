@@ -5,7 +5,7 @@ import type {
   IAutoMovieRigRange,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
+import { middleProjection } from "./middleProjection";
 
 /**
  * Convert ordered child-to-parent model joint axes into rig joint motion, upgrading a
@@ -41,10 +41,7 @@ export function resolveJointMotion(
       middle.range[0] <= -GIMBAL_THRESHOLD_DEG ||
       middle.range[1] >= GIMBAL_THRESHOLD_DEG
     ) {
-      const across: number = AutoMovieGeometryVector3.dot(
-        middle.direction,
-        AutoMovieGeometryVector3.cross(twist.direction, side.direction),
-      );
+      const across: number = middleProjection(side, middle, twist);
       const range: IAutoMovieRigRange | null = rangeOf(middle);
       return {
         type: "ball",
