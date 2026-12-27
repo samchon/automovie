@@ -21,6 +21,7 @@ export const HUMAN_PALM_FORM: IHumanLimbForm = {
     thenar: { place: 0.425, direction: 330, height: 0.279, above: 0.316, below: 0.15, width: 27.7 },
     hypothenar: { place: 0.637, direction: 209.1, height: 0.435, above: 0.314, below: 0.366, width: 26.1 },
     // With the scaphoid before it the bone begins right behind the wrist, so the side of the hand turns out evenly into the root of the thumb.
+    // ESTIMATE: place and height are fitted to that even turn on the average woman and man. No survey tells how far the bone stands out.
     trapezium: { place: 0.08, direction: 350.4, height: 0.2, above: 0.256, below: 0.12, width: 35.2 },
     metacarpalPads: { place: 1.009, direction: 264.3, height: 0.297, above: 0.425, below: 0.272, width: 80.1 },
     firstInterosseous: { place: 0.458, direction: 323.3, height: 0.731, above: 0.327, below: 0.53, width: 24 },
