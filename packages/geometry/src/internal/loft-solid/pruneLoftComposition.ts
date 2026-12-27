@@ -170,33 +170,26 @@ export function pruneLoftComposition(
     const hint: number | undefined =
       evidenceMatch && evidence!.nearest >= 0 ? evidence!.nearest : tree.hint;
     if (root === null && turns <= 0) return null;
-    if (root === null) {
-      const { leaves: _leaves, reach: _reach, hint: _hint, ...rest } = tree;
-      return { ...rest, root: null, middle: { x: px, y: py, z: pz, turns } };
-    }
-    if (leaves !== undefined) {
-      return {
-        ...tree,
-        root,
-        leaves,
-        reach,
-        ...(hint !== undefined ? { hint } : {}),
-        middle: { x: px, y: py, z: pz, turns },
-      };
-    }
-    const { leaves: _leaves, reach: _reach, ...rest } = tree;
+    // Every search reads these fields, so all pruned parts state them in one order.
     return {
-      ...rest,
+      type: "part",
+      name: tree.name,
+      solid,
+      frame,
+      holds: tree.holds,
+      folds: tree.folds,
       root,
-      ...(hint !== undefined ? { hint } : {}),
+      leaves,
+      reach: leaves === undefined ? undefined : reach,
+      hint: root === null ? undefined : hint,
       middle: { x: px, y: py, z: pz, turns },
     };
   }
   const children: ILoftComposition[] = [];
   const reach: number = Math.max(limit + tree.radius, measureLoftRoom(tree));
-  for (const [order, child] of tree.children.entries()) {
+  for (let order: number = 0; order < tree.children.length; ++order) {
     const kept: ILoftComposition | null = pruneLoftComposition(
-      child,
+      tree.children[order]!,
       x,
       y,
       z,

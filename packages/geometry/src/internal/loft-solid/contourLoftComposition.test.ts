@@ -207,6 +207,26 @@ test("a symmetric composition keeps each half on its own side of the plane, howe
   assert.ok(readings <= needed, JSON.stringify({ readings, needed }));
 });
 
+test("a smooth skin asks for no reading that a neighbour or the last step has already", (): void => {
+  let reads: number = 0;
+  const counted = (solid: ILoftSolid): ILoftSolid => ({
+    ...solid,
+    get nodeSlabs(): Float64Array | undefined {
+      ++reads;
+      return solid.nodeSlabs;
+    },
+  });
+  const mesh: ILoftMesh = contourLoftComposition({
+    type: "union", radius: 2, children: [part("left", counted(ball(-8))), part("right", counted(ball(8)))],
+  });
+  const count: number = mesh.positions.length / 3;
+  assert.equal(mesh.turned.count, 0);
+  // A vertex stands for one cell and two crossed edges. The cell and its share of the coarser ones
+  // take four readings, its share of the corners two and a half, the two edges about one each and the
+  // landing two at most. A search reads the slabs twice.
+  assert.ok(reads / 2 < 10.5 * count, `${reads / 2} for ${count}`);
+});
+
 test("a symmetric composition on one part finds the opposite chart without reading normals again", (): void => {
   const solid: ILoftSolid = ball(0);
   let writingCharts: boolean = false;
