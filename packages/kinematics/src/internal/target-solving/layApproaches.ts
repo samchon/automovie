@@ -34,7 +34,7 @@ import { layKeys } from "../joint-keeping/layKeys";
 import { layRates } from "../joint-keeping/layRates";
 import { statedBy } from "../joint-keeping/statedBy";
 import { stopBehind } from "../joint-keeping/stopBehind";
-import { takeOvers } from "../joint-keeping/takeOver";
+import { takeOver } from "../joint-keeping/takeOver";
 import type { IMadeMovement } from "../leg-solving/IMadeMovement";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -596,11 +596,11 @@ function layOnce(
         ownedCoords = null;
       }
     };
-    const pending: Parameters<typeof takeOvers>[2][number][] = [];
+    const pending: Parameters<typeof takeOver>[2][number][] = [];
     const finish = (): IAutoMovieStagingResult<IAutoMovieResolvedPieces> => {
       flushCoords();
       if (pending.length === 0) return { success: true, value: entry };
-      const answer = takeOvers(timed, entry, pending);
+      const answer = takeOver(timed, entry, pending);
       pending.length = 0;
       return answer;
     };

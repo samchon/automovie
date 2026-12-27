@@ -16,9 +16,10 @@ export function ledSections(
   if (!led.length) return sections;
   const byBody = new Map<number, IMovement.ILed[]>();
   for (const one of led) {
-    const own = byBody.get(one.body) ?? [];
+    const { body } = one;
+    let own = byBody.get(body);
+    if (own === undefined) byBody.set(body, own = []);
     own.push(one);
-    byBody.set(one.body, own);
   }
   const readers = new Map<number, ReturnType<typeof divide>>();
   return sections.flatMap((found): readonly IRootSection[] => {

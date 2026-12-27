@@ -92,18 +92,16 @@ export function layRates(
       time: { start: time.start, end: until },
       life,
     });
-    const over: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = takeOver({
+    const over: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = takeOver(
       timed,
-      pieces: {
+      {
         ...entry,
         coordinates: entry.coordinates.map((one, index) => (index === coordinate
           ? written
           : one)),
       },
-      freedom: coordinate,
-      second: until,
-      ramp: rampAt(timed, body, coordinate, until),
-    });
+      [{ freedom: coordinate, second: until, ramp: rampAt(timed, body, coordinate, until) }],
+    );
     if (!over.success) return over;
     entry = over.value;
   }

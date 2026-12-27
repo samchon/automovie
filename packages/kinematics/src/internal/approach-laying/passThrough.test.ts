@@ -51,7 +51,7 @@ test.each([32, 64])("%i spline equations need only a band even when a pivot move
   assert.ok(typeof result !== "number");
   for (const [i, row] of rows.entries())
     for (const [c, value] of [i, 1 - i].entries()) {
-      const computed = row.reduce((sum, factor, j) => sum + factor * result[j]![c]!, 0);
+      const computed = row.reduce<number>((sum, factor, j) => sum + factor * result[j]![c]!, 0);
       assert.ok(Math.abs(computed - value) < 1e-10);
     }
 });

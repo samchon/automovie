@@ -18,31 +18,20 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { coordinateLimits } from "./coordinateLimits";
 
 /**
- * Let a base go on from where the way between two targets has led a freedom.
+ * Let a base resume where independent ways have led the joints or root of one body.
  *
  * What is left between both runs out over the ramp of the base, in value and in rate.
  * Without a ramp it runs out until the next bend of the base, because a played motion has no
  * jump. A joint with a limit of acceleration takes the time behind that bend which its limit asks
  * for. A difference above the tolerance is told only when a new base begins.
  *
- * @param pieces The curves of the body, with a break of the freedom at `second`.
- * @param ramp Seconds stated for a new base, or null when returning to the same base.
+ * @param pieces The curves of the body, with a break where each way ends.
+ * @param ways The returns to fold into the base together.
  */
-export function takeOver(props: {
-  readonly timed: Pick<ITimed, "passes" | "staging" | "demand">;
-  readonly pieces: IAutoMovieResolvedPieces;
-  readonly freedom: "root" | number;
-  readonly second: number;
-  readonly ramp: number | null;
-}): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
-  return takeOvers(props.timed, props.pieces, [props]);
-}
-
-/** Independent ways that leave their joints or the root of one body to the base. */
-export function takeOvers(
+export function takeOver(
   timed: Pick<ITimed, "passes" | "staging" | "demand">,
   pieces: IAutoMovieResolvedPieces,
-  ways: readonly Pick<Parameters<typeof takeOver>[0], "freedom" | "second" | "ramp">[],
+  ways: readonly IReturn[],
 ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
   const { body, holder } = pieces;
   const groups = new Map<string, {
@@ -101,11 +90,19 @@ export function takeOvers(
   };
 }
 
+/** Where a way leaves one freedom to its base. */
+interface IReturn {
+  readonly freedom: "root" | number;
+  readonly second: number;
+  /** Seconds stated for a new base, or null when returning to the same base. */
+  readonly ramp: number | null;
+}
+
 /** The difference left by one way, before any curve of the body is folded. */
 function returnToBase(
   { passes, staging }: Pick<ITimed, "passes" | "staging">,
   pieces: IAutoMovieResolvedPieces,
-  { freedom, second, ramp }: Pick<Parameters<typeof takeOver>[0], "freedom" | "second" | "ramp">,
+  { freedom, second, ramp }: IReturn,
 ): { until: number; faded: readonly IAutoMovieStagedCurve[] } | null {
   const { tolerance } = staging.staging;
   const { id, rig } = staging.bodies[pieces.body]!;

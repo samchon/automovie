@@ -89,5 +89,10 @@ test("one missing intermediate bearer puts the whole approach in the world", () 
   const broken = lay({ bodies: turned.bodies.map((one) =>
     (one.body === 0 ? { ...one, values: new Float64Array(0) } : one)) });
   assert.equal(broken.success, false);
-  if (!broken.success) assert.ok(broken.errors.length > 0);
+  if (!broken.success) {
+    assert.ok(broken.errors.length > 0);
+    assert.equal(broken.errors[0]!.kind, "missing");
+    assert.deepEqual(broken.errors[0]!.segments, ["bodies", 0]);
+    assert.equal(broken.errors[0]!.value, 0);
+  }
 });

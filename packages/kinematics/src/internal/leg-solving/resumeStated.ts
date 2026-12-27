@@ -62,13 +62,11 @@ export function resumeStated(
     at: number,
     isNew: boolean,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> =>
-    takeOver({
-      timed,
-      pieces,
+    takeOver(timed, pieces, [{
       freedom,
       second: at,
       ramp: isNew ? rampAt(timed, body, freedom, at) : null,
-    });
+    }]);
 
   let entry: IAutoMovieResolvedPieces = followPieces(
     front,

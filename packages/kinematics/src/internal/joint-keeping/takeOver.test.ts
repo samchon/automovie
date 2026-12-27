@@ -14,7 +14,7 @@ import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { placeBody } from "../test/trial/placeBody";
 import { withTimed } from "../test/trial/withTimed";
-import { takeOver, takeOvers } from "./takeOver";
+import { takeOver } from "./takeOver";
 
 /** The second at which the way of a hinge ends, and the next bend of the base that stands at 0 degrees behind it. */
 const [LEAVES, BENDS] = [1, 1.5];
@@ -34,16 +34,16 @@ test.each([-1, 1])("a return on a later pass ends at its next bend with sign %i"
     const ends: number[] = [];
     for (const curve of [repeated, unrollCurve(repeated)]) {
       const pieces = { ...base, coordinates: [curve] };
-      const returned = acceptStaged(takeOver({
-        timed: {
+      const returned = acceptStaged(takeOver(
+        {
           ...timed,
           passes: { ...timed.passes, foldMotion(props) {
             ends.push(props.corrections[0]!.interval.end);
             return timed.passes.foldMotion(props);
           } },
         },
-        pieces, freedom: 0, second: 2.5, ramp: null,
-      })).coordinates[0];
+        pieces, [{ freedom: 0, second: 2.5, ramp: null }],
+      )).coordinates[0];
       near(evaluateStagedCurve(returned, 2.5, 1)[0]!, 4 * sign, 1e-9, "incoming rate");
       // The falling line is at 3.5. Halfway the extra rate of 6 adds 6 × 0.5 / 8.
       near(evaluateStagedCurve(returned, 2.75)[0]!, 3.875 * sign, 1e-9, "halfway");
@@ -91,9 +91,9 @@ test("different ends share one fold without changing the curves or the joint at 
     const pieces = { ...base, coordinates: [comeTo(10, -5), comeTo(-20, 3), comeTo(0, 0)] };
     const ways = [0.5, 1, 1].map((ramp, freedom) => ({ second: LEAVES, freedom, ramp }));
     let expected: IAutoMovieResolvedPieces = pieces;
-    for (const way of ways) expected = acceptStaged(takeOver({ timed, pieces: expected, ...way }));
+    for (const way of ways) expected = acceptStaged(takeOver(timed, expected, [way]));
     const folds: number[] = [];
-    const actual = acceptStaged(takeOvers({
+    const actual = acceptStaged(takeOver({
       ...timed, passes: {
         ...timed.passes,
         foldMotion(props) {
@@ -105,7 +105,7 @@ test("different ends share one fold without changing the curves or the joint at 
     assert.deepEqual(actual, expected);
     assert.equal(actual.coordinates[2], pieces.coordinates[2]);
     assert.deepEqual(folds, [2]);
-    assert.equal(acceptStaged(takeOvers(timed, pieces, [])), pieces);
+    assert.equal(acceptStaged(takeOver(timed, pieces, [])), pieces);
   });
 });
 
@@ -134,7 +134,7 @@ test.each([
   }, (timed): void => {
     const { pieces } = acceptStaged(layBase(timed));
     const own: IAutoMovieResolvedPieces = { ...pieces.find(({ body }) => body === 0)!, coordinates: [comeTo(value, rate)] };
-    const curve: IAutoMovieStagedCurve = acceptStaged(takeOver({ timed, pieces: own, freedom: 0, second: LEAVES, ramp })).coordinates[0]!;
+    const curve: IAutoMovieStagedCurve = acceptStaged(takeOver(timed, own, [{ freedom: 0, second: LEAVES, ramp }])).coordinates[0]!;
     near(evaluateStagedCurve(curve, LEAVES)[0]!, value, 1e-9, "value where it leaves");
     near(evaluateStagedCurve(curve, LEAVES, 1)[0]!, rate, 1e-9, "rate where it leaves");
     // Halfway a cubic between two states has half of the value and an eighth of the way that the rate would make.
