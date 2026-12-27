@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { ILoftAddedJoin } from "../../internal/loft-net/ILoftAddedJoin";
+import type { ILoftCarryTrace } from "../../internal/loft-net/ILoftCarryTrace";
 import type { ILoftSkinNet } from "../../internal/loft-net/ILoftSkinNet";
 import { carryLoftSkinNet } from "../../internal/loft-net/carryLoftSkinNet";
 import { findAddedLoftJoins } from "../../internal/loft-net/findAddedLoftJoins";
@@ -73,6 +74,9 @@ export namespace AutoMovieGeometryLoftAssembly {
 
   /** Evidence for a possible join, with lengths in the coordinates of the sketches. */
   export type IAddedJoin = ILoftAddedJoin;
+
+  /** Compare original and carried patches and observe the first landing. */
+  export type ICarryTrace = ILoftCarryTrace;
 
   /** A changed layout has no correspondence. Otherwise report findings at the carried vertices. */
   export type ICarry = { readonly incompatible: readonly string[] } | {
@@ -161,7 +165,7 @@ export namespace AutoMovieGeometryLoftAssembly {
    * @param tree The parts of the net in the same order. Its sketches state `places`
    *   wherever the number of sketches differs.
    */
-  export function carry(net: INet, tree: INode, mirror?: IPlane): ICarry {
+  export function carry(net: INet, tree: INode, mirror?: IPlane, trace?: ICarryTrace): ICarry {
     const view: ILoftFrame | null = mirror ? faceLoftPlane(mirror) : null;
     const layout = loftNetLayout(tree);
     const incompatible: string[] = [];
@@ -176,8 +180,10 @@ export namespace AutoMovieGeometryLoftAssembly {
       if (reversed !== net.directions[i]) incompatible.push(`The winding of part ${i} changed.`);
     });
     if (incompatible.length) return { incompatible };
-    const { positions, normals, charts, residual, lost } = carryLoftSkinNet(net, body);
-    const joins = findAddedLoftJoins(net, body, positions, loftNetSource(tree, view));
+    if (trace?.cut && trace.cut.length !== 3 * net.owners.length)
+      throw new RangeError("Expected one original position per net vertex.");
+    const { positions, normals, charts, residual, lost } = carryLoftSkinNet(net, body, trace);
+    const joins = findAddedLoftJoins(net, body, positions, loftNetSource(tree, view), trace?.cut, view);
     turnBack(view, positions, normals);
     return {
       incompatible: null, positions, normals, charts, residual, ...joins,

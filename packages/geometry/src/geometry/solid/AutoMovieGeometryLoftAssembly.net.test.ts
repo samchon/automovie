@@ -31,9 +31,18 @@ const twins = (depth: number, radius: number, count: number): Assembly.INode => 
 };
 
 test("a net is carried to parts of another size with another number of sketches, across a plane anywhere", () => {
-  const { net } = Assembly.prepareNet(twins(6, 10, 7), LEVEL);
+  const { net, mesh } = Assembly.prepareNet(twins(6, 10, 7), LEVEL);
   const [depth, radius] = [7, 12];
-  const carried = Assembly.carry(net, twins(depth, radius, 11), LEVEL);
+  let visits = 0;
+  const carried = Assembly.carry(net, twins(depth, radius, 11), LEVEL, {
+    cut: mesh.positions,
+    land(id, foot, normal, along, round, height, from, point) {
+      assert.equal(id, visits++);
+      if (!along && !round) assert.deepEqual(from, foot.map((v, j) => v + height * normal[j]!));
+      assert.ok(point[0] > 0);
+    },
+  });
+  assert.equal(visits, net.count);
   assert.equal(carried.incompatible, null);
   const { positions: p, normals: n, lost } = carried;
   assert.deepEqual(lost, []);
@@ -68,9 +77,9 @@ test("the parts that no longer meet are named", () => {
 });
 
 test("a new join is reported even when both parts already lay within the search band", () => {
-  const { net } = Assembly.prepareNet(twins(12, 10, 7));
+  const { net, mesh } = Assembly.prepareNet(twins(12, 10, 7));
   const apart = Assembly.carry(net, twins(22, 10, 7));
-  const met = Assembly.carry(net, twins(6, 10, 7));
+  const met = Assembly.carry(net, twins(6, 10, 7), undefined, { cut: mesh.positions });
   assert.equal(apart.incompatible, null);
   assert.equal(met.incompatible, null);
   assert.deepEqual(apart.added, []);
@@ -85,6 +94,7 @@ test("a new join is reported even when both parts already lay within the search 
   assert.equal(hit.joined, false);
   assert.equal(hit.unchanged, false);
   assert.equal(hit.originalReach, null);
+  assert.equal(hit.original, undefined);
   assert.equal(hit.width, 1);
   assert.equal(hit.gap, Math.sqrt(3) * 1.5);
   assert.ok(hit.radius > 0 && hit.radius <= hit.span);
@@ -131,6 +141,18 @@ test("a changed tree, frame or winding is refused before reading saved vertices"
     assert.ok(changed.incompatible?.length);
     assert.equal("positions" in changed, false);
   }
+});
+
+test("a named turn requires the same landmark, column and chart address", () => {
+  const part = (count: number, row: number, column: number, landmark?: string): Assembly.IPart => ({
+    type: "part", name: "one",
+    sketch: { ...ball([0, 0, 0], 6, count), turns: [{ row, points: [column], ...(landmark ? { landmark } : {}) }] },
+  });
+  const { net } = Assembly.prepareNet(part(7, 3, 4, "bend"));
+  assert.equal(Assembly.carry(net, part(9, 4, 4, "bend")).incompatible, null);
+  for (const changed of [
+    part(9, 4, 4), part(9, 4, 4, "joint"), part(9, 4, 5, "bend"), part(9, 3, 4, "bend"),
+  ]) assert.ok(Assembly.carry(net, changed).incompatible?.length);
 });
 
 test("a resized ball keeps outward faces and publishes the landed chart", () => {

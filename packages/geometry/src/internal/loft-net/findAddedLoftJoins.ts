@@ -1,4 +1,5 @@
 import type { ILoftComposition } from "../loft-solid/ILoftComposition";
+import type { ILoftFrame } from "../loft-solid/ILoftFrame";
 import { LOFT_ROOM } from "../loft-solid/LOFT_ROOM";
 import { enterLoftFrame } from "../loft-solid/enterLoftFrame";
 import { exactLoftWitness } from "../loft-solid/exactLoftWitness";
@@ -20,7 +21,7 @@ import { measureLoftJoins } from "./measureLoftJoins";
  */
 export function findAddedLoftJoins(
   net: ILoftSkinNet & { readonly source?: Float64Array }, tree: ILoftComposition, positions: Float64Array,
-  source?: Iterable<number>,
+  source?: Iterable<number>, cut?: Float64Array, view: ILoftFrame | null = null,
 ) {
   const added: string[][] = [];
   const addedWitnesses: ILoftAddedJoin[] = [];
@@ -126,6 +127,7 @@ export function findAddedLoftJoins(
           vertex: id, owner: one, other, triangle, radius, span, width, gap, rise, reach, distance,
           near: !unchanged && !crossed && knowsPart(near, starts, id, other), joined: crossed, unchanged,
           originalReach: unchanged ? loftNeighbourReach(width, cell) + rise : null,
+          ...(unchanged && cut ? { original: measureCut(net, cut, view, part, id, allowance) } : {}),
         };
         // The nearest triangle to the same centre wins for either radius.
         // Compare its exact distance to the open bound without a second search.
@@ -143,6 +145,22 @@ export function findAddedLoftJoins(
     });
   });
   return result;
+}
+
+/** Only the reported patches need the unbounded search. The nearest face can change during transfer. */
+function measureCut(
+  net: ILoftSkinNet, cut: Float64Array, view: ILoftFrame | null, part: ILoftComposition.IPart,
+  id: number, allowance: number,
+): NonNullable<ILoftAddedJoin["original"]> {
+  const i = 3 * id;
+  const point = enterLoftFrame(part.frame, ...enterLoftFrame(view, cut[i]!, cut[i + 1]!, cut[i + 2]!));
+  const triangle = nearestLoftTriangle(part, ...point, Infinity, new Float64Array(3));
+  if (triangle < 0) throw new Error("The unchanged part has no triangle for the original patch.");
+  const radius = cornerRadius(net, cut, id);
+  return {
+    triangle, radius, reach: radius + allowance + part.solid.rise,
+    distance: projectLoftTriangleExact(part.solid, triangle, ...point, undefined, true),
+  };
 }
 
 function knowsPart(near: Int32Array, starts: Uint32Array, id: number, other: number): boolean {

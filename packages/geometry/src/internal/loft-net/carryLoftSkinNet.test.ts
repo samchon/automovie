@@ -319,7 +319,14 @@ test("an opposite edge alone cannot reach a tool but a later corner of the same 
   assert.ok(first.distance < first.span + first.gap + first.rise);
   assert.ok(first.distance > first.reach);
   for (const id of ends) positions[3 * id + 1] = 6;
-  const closer = findAddedLoftJoins(net, tree, positions);
+  const source = Float64Array.of(25);
+  const closer = findAddedLoftJoins({ ...net, source }, tree, positions, source.slice(), mesh.positions);
+  for (const hit of [...closer.addedWitnesses, ...closer.outsideWitnesses]) {
+    assert.ok(hit.original);
+    assert.ok(hit.original.distance > hit.original.reach);
+    assert.ok(hit.original.radius < hit.radius);
+    assert.equal(hit.original.reach, hit.original.radius + (hit.width + hit.gap) + hit.rise);
+  }
   assert.equal(closer.outsideWitnesses[0]!.vertex, 0);
   assert.deepEqual(closer.added, [["outer", "tool"]]);
   assert.equal(closer.addedWitnesses.length, 1);
@@ -339,7 +346,7 @@ test("a patch can leave its saved neighbourhood on an unchanged pair that alread
   const vertex = net.owners.findIndex((owner, i) => owner === 0 && net.starts[i + 1]! - net.starts[i]! === 1);
   assert.ok(vertex >= 0);
   positions.set([0, 2, 0], 3 * vertex);
-  const moved = findAddedLoftJoins({ ...net, source }, tree, positions, source.slice());
+  const moved = findAddedLoftJoins({ ...net, source }, tree, positions, source.slice(), mesh.positions);
   assert.deepEqual(moved.added, [["outer", "tool"]]);
   assert.equal(moved.addedWitnesses.length, 1);
   const hit = moved.addedWitnesses[0]!;
@@ -347,5 +354,7 @@ test("a patch can leave its saved neighbourhood on an unchanged pair that alread
   assert.deepEqual([hit.vertex, hit.owner, hit.other], [vertex, 0, 1]);
   assert.equal(hit.distance, 0);
   assert.equal(hit.originalReach, 4 * DETAIL + tool.solid.rise);
+  assert.ok(hit.original && hit.original.distance >= hit.originalReach);
+  assert.ok(hit.original.triangle >= 0 && hit.original.triangle < tool.solid.triangles.length / 3);
   assert.ok(hit.triangle >= 0 && hit.triangle < tool.solid.triangles.length / 3);
 });

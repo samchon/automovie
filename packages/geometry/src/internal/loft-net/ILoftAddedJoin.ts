@@ -23,4 +23,11 @@ export interface ILoftAddedJoin {
   readonly unchanged: boolean;
   /** Lower bound on the original distance outside the saved neighbourhood for unchanged inputs. */
   readonly originalReach: number | null;
+  /** Measured with the original vertex and its original edges when cut positions were supplied on an unchanged input. */
+  readonly original?: {
+    readonly triangle: number;
+    readonly distance: number;
+    readonly radius: number;
+    readonly reach: number;
+  };
 }

@@ -1,5 +1,6 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftComposition } from "../loft-solid/ILoftComposition";
+import type { ILoftCarryTrace } from "./ILoftCarryTrace";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
@@ -57,7 +58,7 @@ const inner = ([a, b, c]: Readonly<Vector>, [x, y, z]: Readonly<Vector>): number
  *
  * @returns The vertices, and the crossings at which the skins no longer meet.
  */
-export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
+export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition, trace?: ILoftCarryTrace): {
   readonly positions: Float64Array;
   readonly normals: Float64Array;
   readonly charts: Float64Array;
@@ -373,6 +374,7 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
     return { point: last, normal, accept };
   };
   for (let id: number = 0; id < count; ++id) {
+    const foot = feet[id]!;
     const k: number = 4 * starts[id]!;
     const [length, round]: [number, number] = [shifts[2 * id]!, shifts[2 * id + 1]!];
     if (length || round) feet[id] = slides[owners[id]!]!.slide(places[k]!, places[k + 1]!, length, round / girths[id]!);
@@ -381,6 +383,7 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
     const from: Vector = [at[0] + height * out[0], at[1] + height * out[1], at[2] + height * out[2]];
     const { point, normal, accept } = land(id, from);
     accept();
+    trace?.land?.(id, foot.at, foot.normal, length, round, height, from, point, normal);
     positions.set(point, 3 * id);
     normals.set(normal, 3 * id);
   }

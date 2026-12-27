@@ -18,7 +18,12 @@ export interface ILoftSolidSketch {
    * round them whose line does so. The lines through the other points stay smooth, and the
    * skin between passes from one to the other.
    */
-  readonly turns?: readonly { readonly row: number; readonly points: readonly number[] }[];
+  readonly turns?: readonly {
+    readonly row: number;
+    readonly points: readonly number[];
+    /** Stable name distinguishing different features at the same chart address. */
+    readonly landmark?: string;
+  }[];
   readonly start?: AutoMovieVector3Tuple;
   readonly end?: AutoMovieVector3Tuple;
   /** Edge length of the finest mesh cells this part asks for. */

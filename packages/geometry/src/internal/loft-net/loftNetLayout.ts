@@ -15,7 +15,10 @@ export function loftNetLayout(tree: ILoftNode): readonly string[] {
     ));
     layout.push(JSON.stringify([
       node.name, sides?.length ? sides : [1], Boolean(start && end), rows[0]?.length, places ? "places" : rows.length,
-      corners ?? [], turns?.map(({ row, points }) => [places?.[row] ?? row, points]) ?? [],
+      corners ?? [], turns?.map(({ row, points, landmark }) => {
+        const address = places?.[row] ?? row;
+        return landmark === undefined ? [address, points] : [address, points, landmark];
+      }) ?? [],
     ]));
   };
   visit(tree);
