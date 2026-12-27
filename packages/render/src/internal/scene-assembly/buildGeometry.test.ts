@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
-import type {
-  IAutoMovieMesh,
-  IAutoMovieTessellation,
-} from "@automovie/interface";
+import type { IAutoMovieMesh } from "@automovie/interface";
 import * as THREE from "three";
 
 import { evaluateSparseMorphNormal } from "../skeletal-pose/evaluateSparseMorphNormal";
@@ -44,13 +40,18 @@ describe("buildGeometry", (): void => {
     assert.deepEqual(array(geometry.getAttribute("uv2")), [1, 1, 0, 1, 1, 0]);
   });
 
-  test("uploads a primitive's engine tessellation", (): void => {
-    const shape = { type: "sphere", radius: 1 } as const;
-    const expected: IAutoMovieTessellation = AutoMovieGeometryPrimitiveMeshingOperations.tessellate(shape);
-    const geometry: THREE.BufferGeometry = build({ type: "primitive", shape });
-    assert.deepEqual(array(geometry.getAttribute("position")), Array.from(Float32Array.from(expected.positions)));
-    assert.deepEqual(array(geometry.getAttribute("normal")), Array.from(Float32Array.from(expected.normals)));
-    assert.deepEqual(array(geometry.getIndex() ?? undefined), expected.indices);
+  test("uploads the triangles of a primitive", (): void => {
+    const geometry: THREE.BufferGeometry = build({ type: "primitive", shape: { type: "plane", width: 2, depth: 4 } });
+    const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = geometry.getAttribute("position");
+    const corners: THREE.Vector3[] = array(geometry.getIndex()!).map((at: number): THREE.Vector3 => new THREE.Vector3().fromBufferAttribute(position, at));
+    assert.deepEqual([...new Set(corners.map(({ x, y, z }: THREE.Vector3): string => [x, Math.abs(y), z].join()))].sort((a, b) => a.localeCompare(b)),
+      ["-1,0,-2", "-1,0,2", "1,0,-2", "1,0,2"].sort((a, b) => a.localeCompare(b)));
+    // Two triangles of 4 square metres each, both up.
+    const [a, b, c, d, e, f] = corners as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
+    assert.equal(corners.length, 6);
+    assert.equal(b.clone().sub(a).cross(c.clone().sub(a)).y, 8);
+    assert.equal(e.clone().sub(d).cross(f.clone().sub(d)).y, 8);
+    assert.ok(array(geometry.getAttribute("normal")).every((value: number, i: number): boolean => value === (i % 3 === 1 ? 1 : 0)));
     geometry.dispose();
   });
 

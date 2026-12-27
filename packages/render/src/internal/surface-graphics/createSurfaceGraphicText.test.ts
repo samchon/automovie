@@ -1,8 +1,7 @@
-import { AutoMovieGeometryTypography } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieFont, IAutoMovieFontSegment, IAutoMovieSurfaceGraphicLayerText, IAutoMovieTessellation } from "@automovie/interface";
+import type { IAutoMovieFont, IAutoMovieFontSegment, IAutoMovieSurfaceGraphicLayerText } from "@automovie/interface";
 import * as THREE from "three";
 
 import { createSurfaceGraphicText } from "./createSurfaceGraphicText";
@@ -43,21 +42,19 @@ const layer: IAutoMovieSurfaceGraphicLayerText = {
 };
 
 describe("createSurfaceGraphicText", (): void => {
-  test("lands each laid-out glyph point at X = left + x and Z = bottom - y on the face", (): void => {
+  test("sets the first line under the top left corner of its place on the face", (): void => {
     const prepared: ReturnType<typeof createSurfaceGraphicText> =
       createSurfaceGraphicText(2, 1, layer, font, "$input.layer");
     assert.ok(prepared.success);
     const geometry: THREE.BufferGeometry = prepared.value;
-    const text: ReturnType<typeof AutoMovieGeometryTypography.prepareTextGeometry> =
-      AutoMovieGeometryTypography.prepareTextGeometry({ font, text: "I", size: 0.25, box: { width: 1, height: 0.5 }, tolerance: 0.00005 });
-    assert.ok(text.success);
-    const laid: IAutoMovieTessellation = text.value;
-    // left (0.25 - 0.5)·2 = -0.5; bottom (0.25 + 0.5 - 0.5)·1 = 0.25.
-    const expected: number[] = [];
-    for (let i: number = 0; i < laid.positions.length; i += 3) expected.push(-0.5 + laid.positions[i], 0, 0.25 - laid.positions[i + 1]);
-    assert.ok(expected.length > 0);
-    assert.deepEqual(Array.from(geometry.getAttribute("position").array), Array.from(new Float32Array(expected)));
-    assert.deepEqual(Array.from(geometry.getIndex()?.array ?? []), Array.from(laid.indices));
+    // The place begins at x = (0.25 - 0.5) 2 = -0.5 and z = (0.25 - 0.5) 1 = -0.25. An em is
+    // 0.25 m, so the baseline lies 0.8 em = 0.2 m below its top, and the letter is 0.125 m wide
+    // and 0.175 m high.
+    const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = geometry.getAttribute("position");
+    const corners: Set<string> = new Set(Array.from({ length: position.count }, (_: unknown, at: number): string =>
+      [position.getX(at).toFixed(6), Math.abs(position.getY(at)), position.getZ(at).toFixed(6)].join(" ")));
+    assert.deepEqual(corners, new Set(["-0.500000 0 -0.050000", "-0.375000 0 -0.050000", "-0.500000 0 -0.225000", "-0.375000 0 -0.225000"]));
+    assert.equal(geometry.getIndex()!.count, 6);
     const normals: number[] = Array.from(geometry.getAttribute("normal").array);
     assert.ok(normals.every((value: number, k: number): boolean => value === (k % 3 === 1 ? 1 : 0)));
   });

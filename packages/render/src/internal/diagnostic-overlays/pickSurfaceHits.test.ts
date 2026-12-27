@@ -1,36 +1,15 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieDetailedMeshRayCaster, IAutoMovieMeshRayHit } from "@automovie/interface";
+import type { IAutoMovieDetailedMeshRayCaster } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
-import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
 import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
-import type { IInspectionFrameRay } from "./IInspectionFrameRay";
 import { frameInspectionRay } from "./frameInspectionRay";
 import { pickInspection } from "./pickInspection";
 import { pickSurfaceHits } from "./pickSurfaceHits";
 
-/** The original per-mesh picker repeated nearest until every hit was excluded. */
-function reference(surface: IInspectionSurface, ray: IInspectionFrameRay): number[] {
-  const excludedTriangles = new Set<number>();
-  const result: number[] = [];
-  let previous: number | null = null;
-  for (;;) {
-    const hit: IAutoMovieMeshRayHit | null = surface.caster.nearestHit(
-      ray.origin, ray.direction, ray.travel, 0, { excludedTriangles },
-    );
-    if (hit === null) return result;
-    excludedTriangles.add(hit.triangle);
-    if (!isInspectionTriangleDrawn(surface, hit.triangle, ray.direction)) continue;
-    if (previous !== null && hit.distance - previous <= 32 * Number.EPSILON * Math.max(1, hit.distance))
-      continue;
-    previous = hit.distance;
-    result.push(hit.triangle);
-  }
-}
-
-test("enumerates each admitted mesh once and agrees with the exclusion picker", (): void => {
+test("lists the drawn triangles of each admitted mesh in one search, one of two that lie together", (): void => {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(
     [-2, -2, -3, -4, -4].flatMap((z: number): number[] => [-5, -3, z, 5, -3, z, 0, 6, z]), 3,
@@ -63,7 +42,6 @@ test("enumerates each admitted mesh once and agrees with the exclusion picker", 
     const ray = frameInspectionRay(camera, 0.25, 0.125);
     assert.ok(ray);
     for (const surface of snapshot.value.surfaces) {
-      const expected = reference(surface, ray);
       let traversals: number = 0;
       const caster: IAutoMovieDetailedMeshRayCaster = {
         ...surface.caster,
@@ -76,8 +54,8 @@ test("enumerates each admitted mesh once and agrees with the exclusion picker", 
       };
       const hits = pickSurfaceHits({ ...surface, caster }, ray);
       assert.equal(traversals, 1);
-      assert.deepEqual(hits.map((hit) => hit.triangle), expected);
-      assert.deepEqual(expected, [1, 2, 3]);
+      // The mirrored back side of triangle 0 is not drawn, and 4 lies in 3.
+      assert.deepEqual(hits.map((hit) => hit.triangle), [1, 2, 3]);
     }
     const pick = pickInspection({ scene, camera, point: { u: 0.625, v: 0.4375 } });
     assert.deepEqual(pick.hits.map((hit) => hit.path), ["a", "z", "a", "z", "a", "z"]);
@@ -103,36 +81,3 @@ test("a rejected rigid box never samples triangle vertices", (): void => {
   });
   assert.deepEqual(pick.hits, []);
 });
-
-/**
- * Whether a triangle the ray along `direction` hits is drawn from that side.
- *
- * Three culls by the side a triangle shows: a `FrontSide` material draws a
- * triangle whose corners wind counter-clockwise on screen, a `BackSide` one
- * the others, and a `DoubleSide` one both. A world matrix that mirrors swaps
- * the two, as three swaps its front face for it. The screen winding is the
- * sign of the world normal against the ray, for perspective and orthographic
- * cameras alike.
- */
-function isInspectionTriangleDrawn(
-  surface: IInspectionSurface,
-  triangle: number,
-  direction: readonly number[],
-): boolean {
-  const side: THREE.Side = surface.materials[triangle]!.side;
-  if (side === THREE.DoubleSide) return true;
-  const p: readonly number[] = surface.positions;
-  const at: number = triangle * 9;
-  const ux: number = p[at + 3]! - p[at]!;
-  const uy: number = p[at + 4]! - p[at + 1]!;
-  const uz: number = p[at + 5]! - p[at + 2]!;
-  const vx: number = p[at + 6]! - p[at]!;
-  const vy: number = p[at + 7]! - p[at + 1]!;
-  const vz: number = p[at + 8]! - p[at + 2]!;
-  const facing: number =
-    (uy * vz - uz * vy) * direction[0]! +
-    (uz * vx - ux * vz) * direction[1]! +
-    (ux * vy - uy * vx) * direction[2]!;
-  const front: boolean = facing < 0 !== surface.mirrored;
-  return side === THREE.FrontSide ? front : !front;
-}
