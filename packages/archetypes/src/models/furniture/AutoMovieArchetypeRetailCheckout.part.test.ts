@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { readPart } from "../../internal/test/archetypes/readPart";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
+import { AutoMovieArchetypeRetailCheckout as RetailCheckout } from "./AutoMovieArchetypeRetailCheckout";
+
+test("presses the trigger of a barcode scanner back toward its grip", (): void =>
+  readPart(RetailCheckout.part({ kind: "barcodeScanner" }), (scanner) => {
+    assert.ok(Math.abs(scanner.weigh().mass - 0.16) <= 1e-9);
+    assert.deepEqual(scanner.sites(), ["grip", "mount", "scanWindow", "triggerPush"]);
+    scanner.stands("mount", [0, 0, -0.02], [0, -1, 0]);
+    scanner.stands("grip", [0, 0.07, -0.01], [0, 0, -1]);
+    scanner.stands("scanWindow", [0, 0.15, 0.052], [0, 0, 1]);
+    scanner.stands("triggerPush", [0, 0.11, 0.033], [0, 0, 1]);
+    scanner.shifts("triggerPush", { trigger: 0.004 }, [0, 0, -0.004]);
+    scanner.shifts("scanWindow", { trigger: 0.004 }, [0, 0, 0]);
+    scanner.refuses({ trigger: 0.0041 }, { trigger: -0.0001 });
+  }));
+
+test("lays the belt, the glass and the packing area along a checkout counter", (): void =>
+  readPart(RetailCheckout.part(), (counter) => {
+    // The ledge stands 25 cm before the body, and the bagging hook 22 cm past its end.
+    counter.spans([-1.2, 0, -0.45], [1.425, 0.95, 0.7]);
+    assert.ok(Math.abs(counter.weigh().mass - 85) <= 1e-9);
+    assert.deepEqual(
+      counter.sites().filter((site) => !site.startsWith("slat")),
+      ["baggingHook", "belt", "customerEdge", "scannerTop"],
+    );
+    counter.stands("belt", [-0.4, 0.95, 0], [0, 1, 0]);
+    counter.stands("scannerTop", [0.325, 0.95, 0], [0, 1, 0]);
+    counter.stands("customerEdge", [0, 0.907, 0.575], [0, 1, 0]);
+    counter.stands("baggingHook", [1.28, 0.847, 0], [0, 1, 0]);
+  }));
+
+test("runs goods along the belt of a checkout counter", (): void =>
+  readPart(RetailCheckout.part({ slats: 11 }), (counter) => {
+    counter.stands("slat0", [-0.9, 0.95, 0], [0, 1, 0]);
+    counter.stands("slat10", [0.1, 0.95, 0]);
+    // The first place comes where the last one was.
+    counter.shifts("slat0", { run: 1 }, [1, 0, 0]);
+    counter.shifts("belt", { run: 1 }, [0, 0, 0]);
+    counter.refuses({ run: 1.11 }, { run: -0.01 });
+  }));
+
+test("refuses a checkout counter without a length of belt", (): void =>
+  refusePart(RetailCheckout.part({ beltLength: 0 }), /positive/));

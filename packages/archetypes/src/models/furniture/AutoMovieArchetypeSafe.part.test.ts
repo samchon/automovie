@@ -65,5 +65,5 @@ test("stands a hollow safe with its shelves", (): void => {
   refusePart(Safe.part({ wall: 22 * INCH }), /positive/);
 });
 
-// Open until the part-model compile keeps a coupling that holds a range by another control.
+// Open until a staging tells that its keys pull a joint out of a catch that has not let go.
 test.todo("holds the shut door of a safe until its lever has drawn the bolts");

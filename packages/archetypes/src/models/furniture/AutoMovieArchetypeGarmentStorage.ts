@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -14,6 +16,7 @@ import { GARMENT_STORAGE_COLORS } from "../../internal/garment-storage/GARMENT_S
 import { GARMENT_STORAGE_REFERENCE } from "../../internal/garment-storage/GARMENT_STORAGE_REFERENCE";
 import { GARMENT_STORAGE_UNITS } from "../../internal/garment-storage/GARMENT_STORAGE_UNITS";
 import { createGarmentStorageArchetype } from "../../internal/garment-storage/createGarmentStorageArchetype";
+import { declareGarmentStoragePart } from "../../internal/part-templates/furniture/declareGarmentStoragePart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a clothes hanger or a freestanding garment rack. */
@@ -234,4 +237,31 @@ export namespace AutoMovieArchetypeGarmentStorage {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** What a garment storage part is made to: any size over that of its kind in {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Default `clothesHanger`. */
+    readonly kind?: Kind;
+
+    /** Its mass, kilograms. */
+    readonly mass?: number;
+
+    /** What of a hanger's arms differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<Pick<IHangerBuild, "arm">>>;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a clothes hanger or a garment rack as a part whose ports and sites carry the names
+   * of {@link Affordance}. The `base` port of a rack is on the floor under its middle, and that
+   * of a hanger under its trouser bar.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareGarmentStoragePart(params);
+  }
 }

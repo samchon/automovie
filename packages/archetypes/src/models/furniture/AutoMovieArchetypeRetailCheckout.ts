@@ -3,11 +3,14 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../internal/fixture-detail/FIXTURE_DETAILS";
+import { declareRetailCheckoutPart } from "../../internal/part-templates/furniture/declareRetailCheckoutPart";
 import { RETAIL_CHECKOUT_BANDS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_BANDS";
 import { RETAIL_CHECKOUT_COLORS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_COLORS";
 import { RETAIL_CHECKOUT_REFERENCE } from "../../internal/retail-checkout/RETAIL_CHECKOUT_REFERENCE";
@@ -222,4 +225,36 @@ export namespace AutoMovieArchetypeRetailCheckout {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** What a checkout part is made to: any size over that of its kind in {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          Exclude<Dimension, "mass" | "headBackWidth" | "headChamfer">,
+          IAutoMovieModelDeclaration.IBind<number, string>
+        >
+      >
+    > {
+    /** Default `checkoutCounter`. */
+    readonly kind?: Kind;
+
+    /** Places `slat0` and on along a counter's belt, evenly spaced over its length. Default 11. */
+    readonly slats?: number;
+
+    /** Its mass, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a barcode scanner or a checkout counter as a part whose controls, ports and sites
+   * carry the names of {@link Affordance}. Its `base` port is under its middle, and the control
+   * `run` of a counter goes from 0 to the length of the belt, metres.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareRetailCheckoutPart(params);
+  }
 }

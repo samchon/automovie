@@ -1,7 +1,12 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
 
 import type { IBedInputs } from "../../internal/bed-geometry/IBedInputs";
 import { createMattressArchetype } from "../../internal/bed-geometry/createMattressArchetype";
+import { declareMattressPart } from "../../internal/part-templates/furniture/declareMattressPart";
 
 /** Constructs a loose mattress with a UK catalogue footprint. */
 export namespace AutoMovieArchetypeMattress {
@@ -79,4 +84,34 @@ export namespace AutoMovieArchetypeMattress {
 
   /** Reference measurements in metres and kilograms. */
   export const REFERENCE = { mass: 20, thickness: 0.2 } as const;
+
+  /** What a mattress part is made to: a UK catalogue size and any size over it. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** The catalogue size, which gives the width and the length. Default `single`. */
+    readonly size?: IBedInputs.Mattress;
+
+    /**
+     * How far a hand can lift the foot edge, metres. The control `footLift` then turns the
+     * section at the foot up about its upper crease, in degrees from 0 to that height. Absent,
+     * the mattress is stiff.
+     */
+    readonly footLift?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Its mass, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a mattress as a part whose ports and sites carry the names of {@link Affordance}.
+   * Its `base` port is on the floor under its middle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareMattressPart(params);
+  }
 }

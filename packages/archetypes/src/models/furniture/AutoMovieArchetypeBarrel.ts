@@ -4,8 +4,11 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import type { MATERIAL_DENSITIES } from "../../internal/authored-measures/MATERIAL_DENSITIES";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../internal/fixture-detail/FIXTURE_DETAILS";
@@ -14,6 +17,7 @@ import { BARREL_DRUMS } from "../../internal/furniture-geometry/BARREL_DRUMS";
 import { BARREL_UNITS } from "../../internal/furniture-geometry/BARREL_UNITS";
 import { BARREL_WALLS } from "../../internal/furniture-geometry/BARREL_WALLS";
 import { createBarrelArchetype } from "../../internal/furniture-geometry/createBarrelArchetype";
+import { declareBarrelPart } from "../../internal/part-templates/furniture/declareBarrelPart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Constructs an upright steel drum or beer keg, empty or filled, with two rim grips. */
@@ -154,4 +158,45 @@ export namespace AutoMovieArchetypeBarrel {
     steelDrum: {},
     keg: { mass: 12 },
   } as const;
+
+  /** What a barrel part is made to: a listed barrel and any size over its published one. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<"diameter" | "height" | "wall", IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Default `steelDrum`. */
+    readonly kind?: Kind;
+
+    /** The listed drum, which gives a steel drum its height and mass. Default `DWG20459`. */
+    readonly model?: Drum;
+
+    /** Mass of the empty barrel, kilograms. */
+    readonly mass?: number;
+
+    /** What stands in it, fixed to it; empty when absent. */
+    readonly contents?: IPartContents;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /** What stands in a barrel part. */
+  export interface IPartContents {
+    /** Its mass, kilograms, beside that of the barrel. */
+    readonly mass: number;
+
+    /** How high it stands over the lower head, metres; the whole inside when absent. */
+    readonly depth?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** What it is made of. Default `polyethylene`. */
+    readonly material?: keyof typeof MATERIAL_DENSITIES;
+  }
+
+  /**
+   * Declare a barrel as a part whose ports and sites carry the names of {@link Affordance}.
+   * Its `base` port is on the floor under its middle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBarrelPart(params);
+  }
 }

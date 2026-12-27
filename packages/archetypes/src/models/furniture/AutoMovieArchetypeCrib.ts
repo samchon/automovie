@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
@@ -11,6 +13,7 @@ import { BED_COLORS } from "../../internal/bed-geometry/BED_COLORS";
 import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
 import type { IBedInputs } from "../../internal/bed-geometry/IBedInputs";
 import { createCribArchetype } from "../../internal/bed-geometry/createCribArchetype";
+import { declareCribPart } from "../../internal/part-templates/furniture/declareCribPart";
 
 /** Constructs an enclosed crib with a mattress surface and graspable side rails. */
 export namespace AutoMovieArchetypeCrib {
@@ -111,4 +114,33 @@ export namespace AutoMovieArchetypeCrib {
 
   /** Reference empty mass in kilograms. */
   export const REFERENCE = { mass: 25 } as const;
+
+  /** What a crib part is made to: any size over the middle of its band in {@link BANDS}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Slats of each long side, evenly spaced over the length. Default 17. */
+    readonly sideSlats?: number;
+
+    /** Slats of each end, evenly spaced over the width. Default 9. */
+    readonly endSlats?: number;
+
+    /** Mass of the crib with its mattress, kilograms. */
+    readonly mass?: number;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<Omit<IBuild, "slatGap" | "mattressDensity">>>;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a crib as a part whose ports and sites carry the names of {@link Affordance}.
+   * Its `base` port is on the floor under its middle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCribPart(params);
+  }
 }
