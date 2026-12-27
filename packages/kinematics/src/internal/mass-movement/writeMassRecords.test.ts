@@ -22,6 +22,15 @@ test("a sixth-degree applied moment survives four zero samples and an independen
   const force = curve(1, [0, 96, -240, 144]);
   const interval = { start: 0, end: 1 };
   const source = { phase: 0, interval, mass: 1, contacts: [], applied: [{ statement: 0, at, force, moment: null }], inner: null };
+  const missed: number[] = [];
+  const limited = writeMassRecords(Int32Array.of(0), [{
+    begin: 0, end: 1, joins: [], pushes: [], holders: [], law: "borne", source,
+  }], { seconds: [0, 1], read: () => ({ place: zero, rate: zero }) }, {
+    frame: prepareLevelFrame(up), gravity: { ...zero, y: -10 }, near: 0.125, tolerance: 1e-100,
+    unresolvedMoment: (_from, _to, count) => missed.push(count),
+  }, () => ({ force: zero, moment: zero }));
+  assert.ok(limited[0]!.centre.times.length <= 5);
+  assert.ok(missed.length === 1 && missed[0]! > Number.MAX_SAFE_INTEGER);
   for (const seconds of [[0, 1], [0, 0.5, 1]]) {
     const [record] = writeMassRecords(Int32Array.of(0), [{
       begin: 0, end: 1, joins: [], pushes: [], holders: [], law: "borne", source,

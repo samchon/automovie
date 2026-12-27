@@ -35,7 +35,8 @@ export function writeMassRecords(
   bodies: Int32Array,
   stretches: readonly IMassStretch[],
   { seconds, read }: Pick<IMassLaid, "seconds" | "read">,
-  { frame: { leave }, gravity, near, tolerance }: Pick<IMassWorld, "frame" | "gravity" | "near" | "tolerance">,
+  { frame: { leave }, gravity, near, tolerance, unresolvedMoment }:
+    Pick<IMassWorld, "frame" | "gravity" | "near" | "tolerance" | "unresolvedMoment">,
   burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => IWrench,
   at: (second: number, side: AutoMovieCompilerSide) => number = (second) => second,
 ): readonly IAutoMovieResolvedMass[] {
@@ -88,12 +89,25 @@ export function writeMassRecords(
         const { moment } = appliedTerms(applied, centre, { begin: from, end: to });
         const bound = V.length(moment[4]!) + 5 * V.length(moment[5]!) + 15 * V.length(moment[6]!);
         const budget = mass * (V.length(gravity) || 1) * tolerance;
-        const parts = Math.ceil(Math.sqrt(Math.sqrt(bound / (64 * budget))));
-        if (Number.isFinite(parts))
-          for (let j = 1; j < parts; ++j) {
-            const cut = from + (to - from) * (j / parts);
-            if (cut > cuts.at(-1)! + near && cut < to - near) cuts.push(cut);
-          }
+        // As in fitCurve, permit at most sixteen halvings per source piece.
+        // Reserve room for both thirds and bound the actual rounded spans.
+        const length = to - from;
+        const requested = Math.ceil(Math.sqrt(Math.sqrt(bound / (64 * budget))));
+        const digit = Number.EPSILON * Math.max(Math.abs(from), Math.abs(to));
+        const room = Math.max(1, Math.floor(length / Math.max(2 * near, 64 * digit)));
+        const parts = Math.max(1, Math.min(65536, room, requested));
+        let widest = 0;
+        for (let j = 1; j < parts; ++j) {
+          const cut = from + length * (j / parts);
+          if (cut <= cuts.at(-1)! + near || cut >= to - near) continue;
+          widest = Math.max(widest, cut - cuts.at(-1)!);
+          cuts.push(cut);
+        }
+        widest = Math.max(widest, to - cuts.at(-1)!);
+        const ratio = widest / length;
+        const square = ratio * ratio;
+        if (bound > 0 && (length < 64 * digit || bound * square * square > 64 * budget))
+          unresolvedMoment?.(from, to, requested);
         cuts.push(to);
       } else if (load) writeLoad(piece, first!.place, last!.place, load);
     }

@@ -32,6 +32,8 @@ test("a large clock keeps distinct neighbouring samples and cuts at the actual s
   const knots = listSwingKnots(0, 1, 1 / 64, { near: 1 / 16, unresolvedSwing: () => ++reported });
   assert.equal(reported, 1);
   assert.ok(knots.length > 0 && knots.every((t, i) => t - (knots[i - 1] ?? 0) > 1 / 16 && t < 1));
+  const limited = listSwingKnots(0, 1, 1e-20, { near: 0, unresolvedSwing: () => ++reported });
+  assert.ok(limited.length < 65536 && reported === 2);
 });
 
 test("free acceleration integrates a cubic twice with the same impulse after subdivision", () => {

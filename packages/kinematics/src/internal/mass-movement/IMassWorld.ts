@@ -8,6 +8,9 @@ export interface IMassWorld {
   /** Report a swing whose knots cannot be distinguished on this clock. */
   readonly unresolvedSwing?: (begin: number, end: number, interval: number) => void;
 
+  /** Report an applied moment that cannot be recorded to the requested precision. */
+  readonly unresolvedMoment?: (begin: number, end: number, parts: number) => void;
+
   /** Directional programs shared by the outlines in this movement. */
   readonly search?: IBoundedSupportSolver["search"];
 

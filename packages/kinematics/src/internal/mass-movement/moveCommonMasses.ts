@@ -93,6 +93,11 @@ export function moveCommonMasses(
     return {
       ...shared,
       fine: fall > 0 ? Math.max(near, size * Math.sqrt((12 * Number.EPSILON) / (tolerance * fall))) : near,
+      unresolvedMoment: (from, to, parts) => {
+        findings.push(tellMass("undecided", from, "An applied moment within the distance budget",
+          `Group ${group} needs ${parts} subintervals from ${from} to ${to} s to bound its moment. The available samples cannot certify it.`,
+          "Split the motion or move its times closer to zero."));
+      },
       unresolvedSwing: (from, to, interval) => {
         if (reported.has(from)) return;
         reported.add(from);

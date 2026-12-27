@@ -12,10 +12,11 @@ export function listSwingKnots(
   // precision of the acceleration. Skip whole periods of the sampling
   // grid when calculating their indices, before allocating any spans.
   const resolution = Math.max(fine, near, Number.EPSILON * Math.max(Math.abs(begin), Math.abs(end)));
-  const step = part > resolution ? part : part * (Math.floor(resolution / part) + 1);
+  const spacing = Math.max(resolution, (end - begin) / 65536);
+  const step = part > spacing ? part : part * (Math.floor(spacing / part) + 1);
   const count = Math.ceil((end - begin) / step);
-  if (!(part > resolution) || !(count <= 0xffffffff)) unresolvedSwing?.(begin, end, part);
-  if (!(count <= 0xffffffff)) return [];
+  if (!(part > spacing) || !(count <= 65536)) unresolvedSwing?.(begin, end, part);
+  if (!(count <= 65536)) return [];
   const knots: number[] = [];
   for (let index = 1; index < count; ++index) {
     const second = begin + index * step;
