@@ -4,15 +4,20 @@ import type { IUnitStep } from "./IUnitStep";
 import { lastStepIn } from "./lastStepIn.ts";
 
 /** Read backwards only as far as the watched file's last complete step, even while other files append. */
-export function readLastStep(
-  path: string,
-  file: string,
-): IUnitStep | undefined {
-  if (!fs.existsSync(path)) return undefined;
+export function readLastStep(path: string, file: string): IUnitStep | undefined {
+  return lastStepIn(file, readBlocks(path));
+}
+
+/** Newest first. Leaving the loop also closes the file after an early match. */
+readLastStep.all = (path: string, file: string): Generator<IUnitStep> =>
+  lastStepIn.all(file, readBlocks(path));
+
+function* readBlocks(path: string): Generator<Buffer> {
+  if (!fs.existsSync(path)) return;
   const fd: number = fs.openSync(path, "r");
   try {
     const { size, blksize } = fs.fstatSync(fd);
-    return lastStepIn(file, blocks(size, blksize || size));
+    yield* blocks(size, blksize || size);
   } finally {
     fs.closeSync(fd);
   }

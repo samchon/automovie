@@ -31,7 +31,7 @@ export function createLimitedWorker(
   let errors: unknown[] = [];
   let timer: NodeJS.Timeout | undefined;
   let replacement: Promise<void> | undefined;
-  const stopped: Set<string> = new Set();
+  const stopped = new Map<string, Set<string>>();
   // A cancelled run ends with the file in hand.
   const offCancel: () => void = options.project.vitest.onCancel((): void => {
     cancelled = true;
@@ -77,12 +77,11 @@ export function createLimitedWorker(
     spent: boolean,
   ): Promise<void> {
     detach();
-    const replayed: boolean = !cancelled &&
-      !spent &&
-      step?.id !== undefined &&
-      !stopped.has(step.id);
+    const prior = stopped.get(file.filepath);
+    const replayed: boolean = !cancelled && !spent && step?.id !== undefined && !prior?.has(step.id);
     if (replayed) {
-      stopped.add(step!.id!);
+      if (prior) prior.add(step!.id!);
+      else stopped.set(file.filepath, new Set([step!.id!]));
       left.unshift(file);
     } else
       errors.push(
@@ -167,6 +166,7 @@ export function createLimitedWorker(
     send(message: WorkerRequest): void {
       if (message.type === "run") {
         run = message;
+        stopped.clear();
         cancelled = false;
         left = [...message.context.files];
         errors = [];

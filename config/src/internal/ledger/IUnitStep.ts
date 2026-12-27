@@ -11,4 +11,12 @@ export interface IUnitStep {
 
   /** When the step began, in milliseconds since the epoch. */
   at: number;
+
+  /** Only the return from a finished test can carry its verdict into the next hooks. */
+  finished?: {
+    id: string;
+    name: string;
+    /** Vitest's result and metadata, including the individual attempts and their errors. */
+    data: string;
+  };
 }
