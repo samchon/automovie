@@ -107,8 +107,10 @@ export function halveSpan(
     const bend: number | null = nearestBend(bends, gap, violation.worst);
     const beside: boolean = around === null;
     const asked: number = beside || tolerance === undefined ? 1 : countPieces(violation, gap, tolerance);
+    const preferred: number = Math.min(end - room, Math.max(start + room, violation.worst));
+    // A quarter can round back to the endpoint even when the middle is still representable.
     const second: number = bend ??
-      (asked > 1 ? (start + end) / 2 : Math.min(end - room, Math.max(start + room, violation.worst)));
+      (asked > 1 ? (start + end) / 2 : preferred <= start || preferred >= end ? start + (end - start) / 2 : preferred);
     if ((bend === null && divided >= HALVINGS) || second <= start || second >= end) {
       ended.push({
         work: "refinement",
@@ -137,7 +139,8 @@ export function halveSpan(
         ? corners
         : bend !== null || pieces === 2
           ? [second]
-          : Array.from({ length: pieces - 1 }, (_, index) => start + ((index + 1) * (end - start)) / pieces);
+          : Array.from({ length: pieces - 1 }, (_, index) => start + ((index + 1) * (end - start)) / pieces)
+              .filter((at, i, list) => start < at && at < end && at !== list[i - 1]);
     // Of misses that ask for as many seconds the first one counts.
     if (
       existing !== undefined && (!existing.beside || beside) &&

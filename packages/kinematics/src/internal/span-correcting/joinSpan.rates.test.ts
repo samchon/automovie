@@ -19,41 +19,54 @@ import { halveSpan } from "./halveSpan";
 import { joinSpan } from "./joinSpan";
 
 /** Ten degrees each second. Stopping each time needs at least 40 degrees/s², from a triangular speed profile. */
-function turn(fixed: boolean, cut?: number) {
+function turn(fixed: boolean, cut?: number, heldRate?: number, paired: boolean = false) {
+  const joint = { length: 1, freedom: { speed: 20, acceleration: 36 } };
   const timed = timeStaging({
     ...TRIAL_SETTING, id: "hinge", end: atMoment("end"),
-    bodies: [placeBody("bar", drawChain("bar", [{ length: 1, freedom: { speed: 20, acceleration: 36 } }]), {}, true)],
+    bodies: [placeBody("bar", drawChain("bar", paired ? [joint, joint] : [joint]), {}, true)],
     statements: [momentAt("start", 0), momentAt("end", 4)],
   });
   const interval = { start: 0, end: 4 };
-  const unknowns = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+  const unknowns = [{ body: 0, root: false, coordinates: paired ? Int32Array.of(0, 1) : Int32Array.of(0) }];
   const span: IAutoMovieResolvedSpan = {
     interval, violated: interval, worst: 0, violations: new Int32Array(0), statements: new Int32Array(0),
     seconds: Float64Array.of(0, 1, 2, 3, 4), unknowns,
   };
   const below: IAutoMovieResolvedPieces = {
-    body: 0, interval, holder: -1, still: new Float64Array(1), coordinates: [null],
+    body: 0, interval, holder: -1, still: new Float64Array(paired ? 2 : 1), coordinates: paired ? [null, null] : [null],
     place: standCurve("place", [0, 0, 0], interval), attitude: standCurve("attitude", [0, 0, 0, 1], interval),
   };
   const knots = Array.from(span.seconds, (second): ISolvedKnot => {
+    const locked = heldRate !== undefined && second === 2;
     const pose: IAutoMovieResolvedPose = {
-      bodies: [{ body: 0, root: TRIAL_ORIGIN, velocity: null, values: Float64Array.of(10 * second), rates: Float64Array.of(0) }],
+      bodies: [{
+        body: 0, root: TRIAL_ORIGIN, velocity: null,
+        values: paired ? Float64Array.of(10 * second, -10 * second) : Float64Array.of(10 * second),
+        rates: paired ? new Float64Array(2) : Float64Array.of(locked ? heldRate : 0),
+      }],
     };
     return {
       second, pose, ...(second === cut ? { before: pose } : {}),
       asked: [{ unknowns, statements: new Int32Array(0), after: new Int32Array(0) }],
       parts: [{
         pose, answers: [], limits: [], rounds: 1, stopped: "settled", eased: true,
-        ...(fixed ? {} : { freeRates: Int32Array.of(0) }),
+        ...(fixed || locked ? {} : paired ? { rateTies: [[[0, 1], [1, 1]]] as const } : { freeRates: Int32Array.of(0) }),
       }],
     };
   });
   const joined = joinSpan(timed, span, [below], knots);
   assert.deepEqual(joined.findings, []);
   const curve = joined.corrections[0]!.coordinates[0]!;
+  if (paired) {
+    const other = joined.corrections[0]!.coordinates[1]!;
+    // Equal and opposite rotations must keep the end's orientation and angular velocity throughout.
+    for (let i = 0; i <= 32; ++i)
+      for (const order of [0, 1] as const)
+        near(evaluateStagedCurve(curve, i / 8, order)[0]! + evaluateStagedCurve(other, i / 8, order)[0]!, 0, 1e-9, "sum");
+  }
   const { violations } = acceptStaged(timed.passes.checkBase("bar", {
     staging: timed.staging, schedule: timed.schedule, reads: timed.reads, interval, last: null,
-    pieces: [{ ...below, coordinates: [curve] }], masses: [], clearances: [], wanted: [],
+    pieces: [{ ...below, coordinates: joined.corrections[0]!.coordinates }], masses: [], clearances: [], wanted: [],
   }));
   const work = { span, ...joined, knots, between: [], halved: [], under: null };
   const divisions = halveSpan(work, violations, ["bar"]).work.between.length;
@@ -82,4 +95,18 @@ test("a rate with a separate incoming side divides the fit even if both sides ha
   assert.equal(cut.rates[2], 0);
   near(cut.rates[1]!, 15, 1e-10, "before the cut");
   near(cut.rates[3]!, 15, 1e-10, "after the cut");
+});
+
+test("a nonzero stated rate survives between two runs of free rates", () => {
+  const result = turn(false, undefined, 10);
+  near(result.rates[2]!, 10, 1e-10, "stated rate");
+  for (const i of [1, 3]) near(result.rates[i]!, 12.5, 1e-10, "clamped neighbour");
+});
+
+test("two joints can pass five poses together while the sum of their rates stays zero", () => {
+  const held = turn(true, undefined, undefined, true);
+  const tied = turn(false, undefined, undefined, true);
+  assert.deepEqual([held.divisions, tied.divisions], [4, 0]);
+  near(tied.peak, 240 / 7, 1e-8, "peak at the first end");
+  near(tied.rates[2]!, 60 / 7, 1e-8, "rate in the middle");
 });

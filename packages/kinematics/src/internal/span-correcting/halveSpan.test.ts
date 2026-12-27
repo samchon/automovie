@@ -17,6 +17,22 @@ const cubicMiss = (start: number, end: number): number => {
 };
 
 describe("Dividing the time between solved seconds", (): void => {
+  test("a rate miss at a solved end needs a representable second before another solve", (): void => {
+    const start = 1;
+    for (const steps of [1, 2]) {
+      const end = start + steps * Number.EPSILON;
+      const work = spanOf([start, end]);
+      const result = halveSpan(work, [rateOf("acceleration", start, end, start, 0)], IDS);
+      if (steps === 1) {
+        assert.equal(result.work, work);
+        assert.deepEqual(result.ended.map(({ interval }) => interval), [{ start, end }]);
+      } else {
+        assert.deepEqual(result.work.between, [start + Number.EPSILON]);
+        assert.deepEqual(result.ended, []);
+      }
+    }
+  });
+
   test("only a joint restriction changes the reference of later splits", (): void => {
     const work = spanOf([0, 1]);
     const miss = missOf(0, 1, 1);

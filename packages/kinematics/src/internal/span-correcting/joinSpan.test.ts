@@ -206,6 +206,53 @@ function assertRootAlone(
 
 describe("joinSpan carried-root replay gating and correctSpans closure replay", (): void => {
 
+  test.each([1, 32, 64])("each of %i handovers reads its incoming piece once and respects a rewritten root", (count): void => {
+    const { timed, movement, holdIndex } = makeCarryScene("end", "late");
+    const made = movement.made!;
+    const old = made.kept;
+    const section = old.sections.find((one) => one?.body === 1 && typeof one.by === "number");
+    assert.ok(section);
+    const source = movement.pieces.find((part) => part.body === 1 && part.holder === holdIndex)!;
+    const other = movement.pieces.find((part) => part.body === 2)!;
+    const pieces = Array.from({ length: count }, (_, i) => {
+      const interval = { start: 2 + i / count, end: 2 + (i + 1) / count };
+      return { ...source, interval, place: standCurve("place", [0, 0.25, 0], interval) };
+    });
+    const given = pieces.map((part) => ({ ...part, place: standCurve("place", [0, 0, 0], part.interval) }));
+    const knots = Array.from({ length: count + 1 }, (_, i) => makeKnot(2 + i / count, 0, 0, 1));
+    const span = {
+      interval: { start: 0, end: 3 }, violated: { start: 2, end: 3 },
+      unknowns: [{ body: 1, root: true, coordinates: new Int32Array(0) }],
+    };
+    for (const rewritten of [false, true]) {
+      let reads: number = 0;
+      const countReads = (list: IAutoMovieResolvedPieces[]) => new Proxy(list, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      // The second occurrence of a kept object must not win. A new object, even with the same
+      // curves, has already been rewritten and must never be put back to its old base.
+      const kept = {
+        pieces: countReads([...pieces, ...pieces]),
+        given: [...given, ...pieces],
+        sections: [...pieces, ...pieces].map((piece) => ({ ...section, interval: piece.interval })),
+      };
+      const present = pieces.map((part, i) => rewritten && i % 2 === 0 ? { ...part } : part);
+      const below = countReads(present.flatMap((part) => [{ ...other, interval: part.interval }, part]));
+      const joined = joinSpan(timed, span, below, knots, { ...movement, made: { ...made, kept } });
+      assert.ok(reads <= 4 * count, `${reads} base and incoming reads`);
+      const expected = present.map((part, i) => part === pieces[i] ? given[i]! : part);
+      const alone = joinSpan(timed, span, expected, knots);
+      assert.deepEqual(joined, alone);
+      assert.equal(joined.corrections.length, count);
+      assert.deepEqual(joined.findings, []);
+      for (const [i, part] of joined.corrections.entries())
+        near(part.place!.coefficients[4]!, rewritten && i % 2 === 0 ? -0.25 : 0, 1e-10, "incoming root");
+    }
+  });
+
   for (const bringing of [false, true])
     test(`a solved handover keeps the new holder's frame with a ${bringing ? "turning" : "stationary"} bearer`, (): void => {
       const { timed, movement }: ReturnType<typeof makeCarryScene> = makeCarryScene("end", "late");
