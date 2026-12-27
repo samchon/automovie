@@ -19,12 +19,14 @@ import type { IExportCatalog } from "../admission/IExportCatalog";
 import type { ISettledExport } from "../admission/ISettledExport";
 import { compareExportOutcomes } from "../admission/compareExportOutcomes";
 import { exportError } from "../admission/exportError";
+import type { IExternalAsset } from "./IExternalAsset";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfBatch } from "./IGltfBatch";
 import type { IGltfLayout } from "./IGltfLayout";
 import { decodeExternalAppearance } from "./decodeExternalAppearance";
 import { planGltfLayout } from "./planGltfLayout";
 import { prepareGltfBatch } from "./prepareGltfBatch";
+import { readExternalAsset } from "./readExternalAsset";
 import { writeGltf } from "./writeGltf";
 
 /**
@@ -135,7 +137,13 @@ export function createExportAdmission(
         resolvedBytes.set(resource.id, owned);
         return owned;
       }
-      // Decode external glTF/GLB appearances from their bytes before planning.
+      // Decode external glTF/GLB appearances from their bytes before planning. Models that show
+      // one file share its reading, unless a companion file of a later one has arrived since.
+      const assets: Map<string, {
+        readonly uris: readonly string[];
+        asset: IExternalAsset | string | null;
+        companions: number;
+      }> = new Map();
       for (const [model, appearance] of catalog.appearances) {
         if (typeof appearance.externalAsset !== "string") continue;
         if (interrupted()) return failure(errors);
@@ -147,6 +155,9 @@ export function createExportAdmission(
           await readResource(primary);
         if (interrupted()) return failure(errors);
         if (bytes === null) continue;
+        const kept = assets.get(appearance.externalAsset) ??
+          { uris: referencedGltfUris(bytes), asset: null, companions: 0 };
+        assets.set(appearance.externalAsset, kept);
         // Pre-resolve only declared imported assets and relative URIs referenced by the glTF buffers/images.
         const companionIds: Set<string> = new Set();
         for (const member of model.imported?.assets ?? [])
@@ -158,7 +169,7 @@ export function createExportAdmission(
               appearance.externalAsset.lastIndexOf("/") + 1,
             )
           : "";
-        for (const uri of referencedGltfUris(bytes)) {
+        for (const uri of kept.uris) {
           const direct: string = uri;
           const nested: string = baseDir + uri;
           if (
@@ -180,14 +191,20 @@ export function createExportAdmission(
           await readResource(companion);
           if (interrupted()) return failure(errors);
         }
+        if (kept.asset === null || kept.companions !== resolvedBytes.size) {
+          kept.companions = resolvedBytes.size;
+          kept.asset = readExternalAsset(
+            bytes,
+            (uri: string): Uint8Array<ArrayBuffer> | null =>
+              (baseDir ? resolvedBytes.get(baseDir + uri) : undefined) ??
+              resolvedBytes.get(uri) ??
+              null,
+          );
+        }
         const decoded = decodeExternalAppearance(
           model,
           appearance.externalAsset,
-          bytes,
-          (uri: string): Uint8Array<ArrayBuffer> | null =>
-            (baseDir ? resolvedBytes.get(baseDir + uri) : undefined) ??
-            resolvedBytes.get(uri) ??
-            null,
+          kept.asset,
           errors,
           JSON.stringify(["model", model.id]),
         );
