@@ -72,7 +72,7 @@ test("the one solver of sheets brings a sleeve to rest on a finger that has bent
   // How far it folds away from the inner side of a bend is its own to choose.
   assert.ok(along > AutoMovieGeometryMath.cos(10 * Math.PI / 180), detail);
   assert.ok(after < before, detail);
-  // 3.84e9 operations. Steps that turn with equations from before many contacts changed take 4.65e9, and those that also
-  // settle every contact, or begin again in a shorter time that shortens nothing, 9.65e9.
-  assert.ok(work < 4e9, detail);
+  // 4.56e9 operations. Steps that leave contacts unsettled take 3.70e9, but let a sheet through itself. Those that begin
+  // again in a shorter time that shortens nothing, and turn with equations from before many contacts changed, take 9.65e9.
+  assert.ok(work < 5e9, detail);
 });

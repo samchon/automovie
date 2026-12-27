@@ -238,8 +238,6 @@ export function solveSheetRest(
   let [seconds, took]: [number, number] = [falls, falls];
   /** Whether the last step gained what it promised, so its speeds go on, and whether it also went its whole way. */
   let [keeps, solved]: [boolean, boolean] = [false, false];
-  /** Whether a step goes on until its contacts are settled, and whether those of the last one were. Only such a step tells a rest. */
-  let [exact, settled]: [boolean, boolean] = [false, false];
   /** Seconds that a step lasts at least whose way tells a rest. Without weight nothing says where the slack of a sheet lies. */
   const watched: number = weighs ? lasts : STEP;
   /** Metres per second with which the fastest place went in the last step, and before it one that falls freely in the first. */
@@ -266,10 +264,8 @@ export function solveSheetRest(
     looked.set(places);
     spread();
     // A shorter step goes a short way without any rest, and so does one in which the ties hardly gain on what holds them open.
-    if (solved && took >= watched && way <= limit && shut()) {
-      if (settled) return { places: now, moves: null };
-      exact = true;
-    }
+    if (solved && took >= watched && way <= limit && shut())
+      return { places: now, moves: null };
     if (fallsOn && leans.length === 0 && fallsOn(places, speeds, boxes, roam))
       return { places: now, moves: fastest };
     // What of the sheet is near itself and the solids. Each goes on with the push that it had.
@@ -294,9 +290,7 @@ export function solveSheetRest(
       const found: ISheetRelaxing.IDescent = relaxing.descend(places, {
         levels,
         gaps: [...bearing, ...listTies(), ...listPairs()],
-        exact,
       });
-      settled = found.settled;
       budget.left -= found.turns * meshSweepCost(corners, 0, points, 0);
       gain = found.gain;
       // A rejected step leaves no new places to project. Try a shorter time without carrying its speed.

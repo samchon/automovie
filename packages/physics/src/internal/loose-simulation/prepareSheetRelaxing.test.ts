@@ -52,6 +52,12 @@ describe("prepareSheetRelaxing", (): void => {
   const lay = (long: number): Float64Array =>
     Float64Array.from({ length: 6 * (ROWS + 1) }, (_, k) => k % 3 === 0 ? Math.floor(k / 3) % 2 : k % 3 === 1 ? long * Math.floor(k / 6) : 0);
 
+  /** A floor for each corner of a strip that falls. They lie by one to seven twentieths of a metre below the corners, mixed. */
+  const floors = (): ISheetRelaxing.IGap[] => Array.from({ length: 2 * (ROWS + 1) }, (_, point) => {
+    const row: number = Math.floor(point / 2);
+    return { nodes: [point], shares: [1], up: [0, 1, 0], need: row - (((5 * row) % 7) + 1) / 20, even: false, push: 0 };
+  });
+
   test("each look reads a resisting fold once across three step lengths and a free fold never", (): void => {
     for (const bend of [1, 0]) {
       let reads: number = 0;
@@ -133,32 +139,18 @@ describe("prepareSheetRelaxing", (): void => {
     assert.ok(below[0]! + below[1]! <= 9 / relaxing.tight + 1e-9, String(below));
   });
 
-  test("a descent that ends before its contacts are settled says so, does less, and still leads to the same rest", (): void => {
-    // Each corner of the falling strip meets a floor of its own, and the lower ones lie deeper than the upper ones.
-    const gaps = (): ISheetRelaxing.IGap[] => Array.from({ length: 2 * (ROWS + 1) }, (_, point) => {
-      const row: number = Math.floor(point / 2);
-      return { nodes: [point], shares: [1], up: [0, 1, 0], need: row - (((5 * row) % 7) + 1) / 20, even: false, push: 0 };
-    });
-    const masses: Float64Array = new Float64Array(2 * (ROWS + 1)).fill(1 / 2);
-    const [whole, early] = [true, false].map((exact) => {
-      const relaxing: ISheetRelaxing = strip(masses, 1);
-      const places: Float64Array = lay(1);
-      const bounds: ISheetRelaxing.IBounds = { ...none(), gaps: gaps() };
-      relaxing.look(places, places);
-      relaxing.pace(new Float64Array(places.length), 4);
-      const first: ISheetRelaxing.IDescent = relaxing.descend(places, { ...bounds, exact });
-      relaxing.press(places);
-      return { first, rest: relax(relaxing, places, { ...bounds, exact }) };
-    });
-    assert.ok(whole!.first.settled && !early!.first.settled);
-    assert.ok(early!.first.accepted && early!.first.turns < whole!.first.turns, `${early!.first.turns} beside ${whole!.first.turns}`);
-    for (const [k, value] of whole!.rest.entries()) assert.ok(Math.abs(value - early!.rest[k]!) < 1e-6, `${k}: ${value - early!.rest[k]!}`);
-    // Absent, a descent goes on until they are.
+  test("a descent takes no place farther into a floor than what the strip weighs presses it", (): void => {
+    const relaxing: ISheetRelaxing = strip(new Float64Array(2 * (ROWS + 1)).fill(1 / 2), 1);
     const places: Float64Array = lay(1);
-    const relaxing: ISheetRelaxing = strip(masses, 1);
+    const gaps: readonly ISheetRelaxing.IGap[] = floors();
     relaxing.look(places, places);
     relaxing.pace(new Float64Array(places.length), 4);
-    assert.deepEqual(relaxing.descend(places, { ...none(), gaps: gaps() }), whole!.first);
+    assert.ok(relaxing.descend(places, { ...none(), gaps }).accepted);
+    // No row pulls another one down by more than all of them weigh together, which is nine newtons.
+    for (const [point, { need }] of gaps.entries()) {
+      const deep: number = need - places[3 * point + 1]!;
+      assert.ok(deep <= 9 / relaxing.tight, `${point}: ${deep} metres`);
+    }
   });
 
   test("a sheet stays where it was when no share of its way gains", (): void => {

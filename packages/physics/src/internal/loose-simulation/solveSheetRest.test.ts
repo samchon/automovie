@@ -11,6 +11,7 @@ import { requestGarment } from "../garment-wear/requestGarment";
 import { createState } from "./createState";
 import { divideMesh } from "./divideMesh";
 import { layStart } from "./layStart";
+import { listPierced } from "./listPierced";
 import { measurePair } from "./measurePair";
 import { prepareEnds } from "./prepareEnds";
 import { prepareLoose } from "./prepareLoose";
@@ -333,6 +334,27 @@ describe("solveSheetRest", (): void => {
     for (let axis: number = 0; axis < 3; ++axis) {
       assert.equal(value[3 + axis], both.rest[3 + axis]! + 0);
       assert.equal(value[24 + axis], value[3 + axis]);
+    }
+  });
+
+  test("a strip that is wound around a bar and tied over its own begin rests on itself, and not through itself", (): void => {
+    const [radius, thickness, rows, wound, laps]: [number, number, number, number, number] = [0.05, 0.0005, 2, 12, 3];
+    const cell: number = (2 * Math.PI * radius) / wound;
+    // It is laid wide of the bar, each turn above the one before, and is too short for that way, so it is drawn onto the bar.
+    for (const [wide, long] of [[1.3, 0.85], [1.2, 0.8]] as const) {
+      const cloth: IAutoMovieRigLooseSheet = grid(wound + laps, rows, [long * cell, cell], thickness, 0.2, (column, row): Place => {
+        const turn: number = (2 * Math.PI * column) / wound;
+        const reach: number = wide * radius + (0.002 * column) / wound;
+        return [(row - rows / 2) * cell, reach * Math3.cos(turn), reach * Math3.sin(turn)];
+      });
+      const tied: number = (wound + laps + 1) * (rows / 2) + 1;
+      const one = prepareLoose(createFindingReport("wound"), requestGarment(
+        cloth, thickness, raiseObstacles([bar(radius, 24, 0.4, thickness)], thickness), [], [[tied, tied + wound]], NONE));
+      const { crosses } = prepareSpan(one, 0, 1 / 60, createState(one, layStart(one, 0), 0, one.rest.slice())).meshes!;
+      const { rests, state: { places } } = settleLoose(one, { left: one.props.most }, true);
+      assert.equal(rests, true);
+      // How many of its edges go through one of its triangles. Steps that leave contacts unsettled end with 11 and 14.
+      assert.deepEqual([one.rest, places].map((all) => listPierced(one, crosses, all).length), [0, 0]);
     }
   });
 
