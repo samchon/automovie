@@ -32,10 +32,18 @@ export interface IAutoMoviePartLeaf {
 }
 
 export namespace IAutoMoviePartLeaf {
-  /** Supported primitive solid shapes for a leaf part. */
+  /**
+   * Solid shapes of a leaf part. A `from`, `to` or point of a shape is a place in the
+   * leaf's own frame, `{ part: null }`, and never names another part.
+   */
   export type Shape = Extract<
     IAutoMovieModelElement["shape"],
-    { readonly type: "box" | "sphere" | "ring" | "tube" }
+    {
+      readonly type:
+        | "bar" | "box" | "capsule" | "cone" | "convex" | "cylinder" | "dome" | "ellipsoid"
+        | "extrusion" | "loft" | "oval" | "path" | "plate" | "ring" | "sphere" | "stone"
+        | "strut" | "torus" | "tube";
+    }
   >;
 
   /** Measured mass in kilograms. */
@@ -62,16 +70,18 @@ export namespace IAutoMoviePartLeaf {
     readonly kgPerM3: number;
   }
 
-  /** Relative weight share within an enclosing assembly's explicit total mass budget. */
+  /** Part of what an enclosing assembly's `totalKg` leaves, by a stated share or by volume. */
   export interface IAllocatedWeight {
     readonly type: "allocated";
 
     /**
-     * Positive relative share of the enclosing assembly's unassigned mass residual.
+     * Relative share of the mass that is left. Absent, the volume decides: the parts of the
+     * assembly without a share have one density and count as one share of 1 together. A part
+     * whose wall is too thin for a volume states its share.
      *
      * @exclusiveMinimum 0
      */
-    readonly share: number;
+    readonly share?: number;
   }
 
   /** Drawn-only leaf contributing neither mass nor collision solid. */
@@ -90,6 +100,31 @@ export namespace IAutoMoviePartLeaf {
   export interface IElement {
     readonly shape: Shape;
     readonly material?: string;
+
+    /**
+     * Flat sRGB swatch; that of its `material` when absent. When that states none, the part
+     * is a grey that a warning names.
+     *
+     * @pattern ^#[0-9A-Fa-f]{6}$
+     */
+    readonly color?: IAutoMovieModelElement["color"];
+
+    /**
+     * Opacity; opaque when absent. Zero keeps the part's mass and collider without drawing it.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly opacity?: IAutoMovieModelElement["opacity"];
+
+    /**
+     * Microfacet roughness of the surface; that of its `material` when absent. When that
+     * states none, a warning names the part and the value that it is drawn with.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly roughness?: IAutoMovieModelElement["roughness"];
     readonly weight: Weight;
 
     /**
