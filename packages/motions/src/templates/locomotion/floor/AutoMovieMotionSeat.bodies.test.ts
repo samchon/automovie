@@ -1,20 +1,96 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieKinematicsMassSupport } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { onPart } from "../../../internal/statement/onPart";
 import { GROUND } from "../../../internal/test/staging/GROUND";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { initialFrames } from "../../../internal/test/staging/initialFrames";
+import { minimumAcceleration } from "../../../internal/test/staging/minimumAcceleration";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { readSupports } from "../../../internal/test/staging/readSupports";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionSeat } from "./AutoMovieMotionSeat";
 
-useStageCompiler();
+let poses = 0;
+useStageCompiler({
+  observe({ type, name }) {
+    if (type === "execute" && name === "stagingCompilation.pose") ++poses;
+  },
+});
 
 describe("Sitting down and rising from a seat", (): void => {
+  test("the downward seat normal keeps the forward tangent of a standing person", (): void => {
+    for (const size of ["f-small", "f-average", "m-large"] as const) {
+      const { rotation } = initialFrames(placeAthlete("a", size, "floor"))("seat");
+      assert.equal(AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }).y, -1);
+      assert.equal(AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }).z, 1);
+    }
+  });
+
+  test("the same feet at an interrupted sit can bear the static pose and miss its accelerating one", () => {
+    const body = placeAthlete("a", "f-average", "floor");
+    const { rig } = body;
+    assert.ok(rig.type === "rig");
+    const trunk = rig.links.find(({ id }) => id === "trunk")?.mass;
+    assert.ok(trunk && trunk.mass > 0);
+    assert.ok(rig.links.every(({ id, mass }) => id === "trunk" || !mass?.mass));
+
+    const stopped = AutoMovieMotionSeat.sit({
+      id: "sits", body: "a", from: STAGE_START, on: onPart("stool", "top"),
+      seconds: 1.4, until: { ...STAGE_START, offset: 0.6 },
+    });
+    const footing = stopped.statements.find(({ id }) => id === "footing");
+    assert.ok(footing?.type === "group");
+    const sites = readSupports(footing, "a").sites("contact");
+    assert.deepEqual(sites, ["leftHeel", "leftToePads", "rightHeel", "rightToePads"]);
+    const frame = initialFrames(body);
+    const contacts = sites.map((name, relation): AutoMovieKinematicsMassSupport.IContact => {
+      const site = rig.sites?.find(({ id }) => id === name);
+      assert.ok(site?.surface.type === "patch");
+      const { position, rotation } = frame(name);
+      assertNear(position.y, 0, name, 1e-10);
+      const corners = site.surface.outline.map(({ x, z }) => {
+        const offset = AutoMovieGeometryQuaternion.rotateVector(rotation, { x, y: 0, z });
+        return { x: position.x + offset.x, y: 0, z: position.z + offset.z };
+      });
+      const friction = rig.materials?.find(({ id }) => id === site.material)?.friction;
+      assert.ok(typeof friction === "number");
+      return {
+        relation, corners, normal: { ...ORIGIN, y: 1 }, friction,
+        habit: null, most: null, pull: 0, share: null, force: null,
+      };
+    });
+
+    // Root at the 0.6 s cut of 8953b14. Keep the upright trunk, flat patches
+    // and height fixed to isolate acceleration from any change in the contacts.
+    const centre = { x: 0.01419943653, y: 0.71728529288 + trunk.centre.y, z: -0.05354832228 };
+    const rear = Math.min(...contacts.flatMap(({ corners }) => corners.map(({ z }) => z)));
+    const margin = centre.z - rear;
+    assert.ok(margin > 0.004 && margin < 0.005);
+    // With zero turning the ground intersection is z - height * acceleration / gravity.
+    const limit = margin * STAGE_GRAVITY / centre.y;
+    const before = poses;
+    for (const factor of [0, 2, -2]) {
+      const support = AutoMovieKinematicsMassSupport.measure({
+        mass: trunk.mass, gravity: { ...ORIGIN, y: -STAGE_GRAVITY }, centre,
+        acceleration: { ...ORIGIN, z: factor * limit }, turning: ORIGIN, force: ORIGIN, moment: ORIGIN,
+        contacts, tolerance: 0.001, loads: false,
+      });
+      assert.ok(support.success);
+      assertNear(support.value.reserve, (1 - factor) * margin, "signed reserve", 0.001);
+      assert.equal(support.value.reserve < 0, factor === 2);
+    }
+    assert.equal(poses, before);
+  });
+
   test.each([0.42, 0.5])("a person sits down on a seat of %d m, leaning ahead, and rises from it", (seatHeight): void => {
     const body = placeAthlete("a", "f-average", "floor");
     const stool = placeBox({ id: "stool", half: { x: 0.25, y: seatHeight / 2, z: 0.25 }, mass: null, at: { x: 0, y: seatHeight / 2, z: -0.3 } });
@@ -39,30 +115,92 @@ describe("Sitting down and rising from a seat", (): void => {
   test("a person who is stopped on the way to a seat does not rest on it", (): void => {
     const body = placeAthlete("a", "f-average", "floor");
     const stool = placeBox({ id: "stool", half: { x: 0.25, y: 0.22, z: 0.25 }, mass: null, at: { x: 0, y: 0.22, z: -0.3 } });
+    const previous = poses;
     const played = playActs({
       seconds: 1.6, bodies: [GROUND, body, stool],
       statements: [AutoMovieMotionSeat.sit({ id: "sits", from: STAGE_START, until: { ...STAGE_START, offset: 0.6 }, body: "a", on: onPart("stool", "top"), seconds: 1.4 })],
+    }, ({ motion, reader }) => {
+      // Keep the two sides of the cut separate from the first interval after it.
+      // The first violated limit need not name all of the held feet.
+      const index = motion.bodies.findIndex(({ id }) => id === "a");
+      const mover = motion.bodies[index];
+      if (!mover) return "Missing sitter at cancellation";
+      const read = (second: number, side: "left" | "right") => {
+        const sample = reader.read({ second, side, rates: true }).bodies[index];
+        return sample?.type === "present" ? sample : null;
+      };
+      const left = read(0.6, "left");
+      const right = read(0.6, "right");
+      const feet = mover.rig.coordinates.flatMap(({ of, axis }, i) => {
+        if (axis !== "flexion" || !/^(left|right)(Foot|Toes)$/u.test(of)) return [];
+        const second = motion.curves[mover.coordinates[i]!]?.times.find(time => time > 0.6);
+        if (second === undefined) return [];
+        const end = read(second, "left");
+        const required = right?.rates && end?.rates
+          ? minimumAcceleration(second - 0.6, right.values[i]!, end.values[i]!, right.rates[i]!, end.rates[i]!)
+          : null;
+        return [{
+          of, second, required,
+          values: [left?.values[i], right?.values[i], end?.values[i]],
+          rates: [left?.rates?.[i], right?.rates?.[i], end?.rates?.[i]],
+        }];
+      });
+      return JSON.stringify({ cancellation: 0.6, feet });
     });
+    const solved = poses;
+    assert.ok(solved > previous, "the stop required a pose solve");
     const index = played.motion.bodies.findIndex(({ id }) => id === "a");
-    const cut = (side: "left" | "right") => {
-      const sample = played.reader.read({ second: 0.6, side, rates: true }).bodies[index];
+    const read = (second: number, side: "left" | "right") => {
+      const reading = played.reader.read({ second, side, rates: true });
+      const sample = reading.bodies[index];
       assert.ok(sample?.type === "present" && sample.velocities && sample.rates);
-      return { speeds: [...sample.velocities, ...sample.rates], root: sample.frames.subarray(0, 3) };
+      return {
+        speeds: [...sample.velocities, ...sample.rates], root: sample.frames.subarray(0, 3),
+        values: sample.values, rates: sample.rates, frame: played.pose("a", reading),
+      };
     };
-    const before = cut("left");
-    const after = cut("right");
+    const before = read(0.6, "left");
+    const after = read(0.6, "right");
     assert.ok(before.speeds.some((v) => Math.abs(v) > 1e-8), "sitting down had already begun");
     before.root.forEach((value, i) => assertNear(after.root[i]!, value, `root position ${i} at cancellation`, 1e-8));
     before.speeds.forEach((value, i) => assertNear(after.speeds[i]!, value, `speed ${i} at cancellation`, 1e-8));
     const height = played.frame("a", "seat", 1.4).position.y;
     assert.ok(height > 0.44 + 0.05, `cancelled sit stops before resting on stool, seat at ${height} m`);
-    for (const site of ["leftHeel", "leftToePads", "rightHeel", "rightToePads"]) {
-      const initial = played.frame("a", site, 0).position;
-      for (const [second, side] of [[0.6, "left"], [0.6, "right"], [1, "right"], [1.4, "left"]] as const) {
-        const held = played.frame("a", site, second, side).position;
+    const initial = played.pose("a", 0);
+    const sites = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((site) =>
+      ({ site, start: initial(site).position }));
+    for (const [second, side, frame] of [
+      [0.6, "left", before.frame], [0.6, "right", after.frame],
+      [1, "right", played.pose("a", 1)], [1.4, "left", played.pose("a", 1.4, "left")],
+    ] as const) {
+      for (const { site, start } of sites) {
+        const held = frame(site).position;
         for (const axis of ["x", "y", "z"] as const)
-          assertNear(held[axis], initial[axis], `${site} ${axis} at ${second} s from the ${side}`, 0.001);
+          assertNear(held[axis], start[axis], `${site} ${axis} at ${second} s from the ${side}`, 0.001);
       }
+      assert.equal(poses, solved, "reading the held feet must not solve another pose");
     }
+
+    // Continuity at the cut alone misses a jump just inside the first recovery piece.
+    // Read all four joints at the earliest of their next knots, before any change of rate.
+    const mover = played.motion.bodies[index]!;
+    const feet = ["leftFoot", "leftToes", "rightFoot", "rightToes"].map((of) => {
+      const i = mover.rig.coordinates.findIndex((one) => one.of === of && one.axis === "flexion");
+      assert.ok(i >= 0, of);
+      const joint = mover.rig.rig.joints?.find(({ id }) => id === of);
+      assert.ok(joint?.motion.type === "axes");
+      const limit = joint.motion.axes.find(({ id }) => id === "flexion")?.acceleration;
+      assert.ok(limit !== undefined);
+      const curve = played.motion.curves[mover.coordinates[i]!];
+      return { of, i, limit, next: curve?.times.find((time) => time > 0.6) ?? 1 };
+    });
+    const second = Math.min(1, ...feet.map(({ next }) => next));
+    const end = read(second, "left");
+    for (const { of, i, limit } of feet) {
+      assertNear(after.values[i]!, before.values[i]!, `${of} angle at cancellation`, 1e-8);
+      const required = minimumAcceleration(second - 0.6, after.values[i]!, end.values[i]!, after.rates[i]!, end.rates[i]!);
+      assert.ok(required.fixed <= limit, `${of} 0.6 to ${second} s needs ${required.fixed} deg/s², limit ${limit}`);
+    }
+    assert.equal(poses, solved);
   });
 });

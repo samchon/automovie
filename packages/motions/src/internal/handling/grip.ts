@@ -5,6 +5,7 @@ import type {
   IAutoMovieFrameOffset,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
+  IAutoMovieRig,
   IAutoMovieStagingRotation,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -166,6 +167,8 @@ export namespace grip {
   /** Which digits close on what. */
   export interface ICloses extends IHand {
     readonly on: string;
+    /** Known joints of this hand, when its rig is available at declaration time. */
+    readonly rig?: Pick<IAutoMovieRig, "joints">;
     readonly digits?: readonly (typeof DIGITS)[number][];
     /** A whole-hand pose. Without one, only the digits that close open into a cup. */
     readonly open?: Shape;
@@ -181,7 +184,7 @@ export namespace grip {
 
   /** Digits that close on a body until each segment touches it or has the angles of a shape, and open again when the hold ends. */
   export function closes(
-    { body, side, on, digits = DIGITS, open, closed, later = {}, depth = 0.002, spread = 0.015, begins = 0.15, solid = 0.05 }: ICloses,
+    { body, side, on, rig, digits = DIGITS, open, closed, later = {}, depth = 0.002, spread = 0.015, begins = 0.15, solid = 0.05 }: ICloses,
   ): AutoMovieMotionClosing.IGrasp {
     const selected = (fingers: IFingers): IFingers =>
       Object.fromEntries(
@@ -224,11 +227,15 @@ export namespace grip {
       const tip: AutoMovieMotionClosing.IClose.IMember["by"] = digit === "Thumb"
         ? [bend("Distal")]
         : [bend(middle), bend("Distal")];
-      // A spread that the opening names can turn toward the object as the
-      // member closes. Leave every other lateral axis alone.
-      const first: AutoMovieMotionClosing.IClose.IMember["by"] = posture[digit]?.[3] === undefined
-        ? [bend(base), bend(middle)]
-        : [bend(base), bend(middle), bodyOf.joint(body, `${side}${digit}${base}`, "abduction")];
+      // An unposed thumb can oppose the fingers when its base can swing
+      // across the palm. An authored opening decides its own lateral axes.
+      const lateral = bodyOf.joint(body, `${side}${digit}${base}`, "abduction");
+      const opposes = digit === "Thumb" && open === undefined &&
+        rig?.joints?.some(({ id, motion }) => id === lateral.of && motion.type === "axes" &&
+          motion.axes.some(({ id }) => id === lateral.axis));
+      const first: AutoMovieMotionClosing.IClose.IMember["by"] = posture[digit]?.[3] !== undefined || opposes
+        ? [bend(base), bend(middle), lateral]
+        : [bend(base), bend(middle)];
       return [member(middle, first), member("Distal", tip)];
     });
     return { ...grasp, members };

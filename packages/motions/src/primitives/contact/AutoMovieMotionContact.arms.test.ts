@@ -54,9 +54,21 @@ describe("Palms on the ends of jointed arms", (): void => {
         receiver: { a: receiver, b: onPart("thing", "bottom"), hold: { turnX: kept, turnY: kept, turnZ: kept } },
         place: { frame: onPart("thing", "middle"), target: worldAt(place) },
       })],
-    }, (read) => JSON.stringify(traceContact(read, [0, arrives / 2, arrives, arrives + 0.1, parts], {
-      a: ["rightPalm"], b: ["rightPalm"], thing: ["top", "bottom"],
-    })));
+    }, (read) => {
+      const times = [0, arrives / 2, arrives, arrives + 0.1, parts];
+      const gaps = times.flatMap((second) => (["left", "right"] as const).map((side) => {
+        const load = read.pose("thing", second, side);
+        return {
+          second, side,
+          giver: distanceOf(read.frame("a", "rightPalm", second, side).position, load("top").position),
+          receiver: distanceOf(read.frame("b", "rightPalm", second, side).position, load("bottom").position),
+          target: distanceOf(load("middle").position, place),
+        };
+      }));
+      return JSON.stringify({ gaps, poses: traceContact(read, times, {
+        a: ["rightPalm"], b: ["rightPalm"], thing: ["top", "bottom"],
+      }) });
+    });
     assertNear(played.second("gives/contact"), arrives, "contact");
     assertNear(played.second("gives/parts"), parts, "parts");
     assertNear(distanceOf(played.frame("thing", "middle", arrives).position, place), 0, "place", MET);

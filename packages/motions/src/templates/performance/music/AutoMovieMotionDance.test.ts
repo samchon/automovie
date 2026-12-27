@@ -87,3 +87,47 @@ test("who sways stands on both feet but for the parts that are free", (): void =
   assert.deepEqual(standing(), FEET);
   assert.deepEqual(standing(["leftToePads"]), FEET.filter((part) => part !== "leftToePads"));
 });
+
+test("the last rise keeps the stated trail until the return to standing", () => {
+  for (const passes of [0, 2])
+    for (const ends of [undefined, "far"] as const) {
+      const dance = AutoMovieMotionDance.sway({
+        id: "sway", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, passes,
+        ...(ends ? { ends } : {}), closes: 0.4, aside: 0.05, trails: 0.2, sinks: 0.02,
+      });
+      const share = (index: number) => {
+        const root = findStatement(dance, "way", "closes", "way", `rootAt${index}`);
+        assert.ok(root.type === "goal" && root.aim.type === "frame" && root.aim.in.type === "offset");
+        const x = root.aim.in.shift?.x;
+        assert.ok(typeof x === "object" && x !== null && x.type === "length");
+        return x.share;
+      };
+      const rise = ends === "far" ? 2 : 0;
+      assert.deepEqual(share(rise), {
+        type: "sum", terms: [{ value: 0.05, factor: ends === "far" ? [0.2, -1] : 0.2 }],
+      });
+      assert.equal(share(rise + 1), 0);
+    }
+});
+
+test("a step transfers weight to the part bearing the next departure", () => {
+  for (const ball of [false, true]) {
+    const dance = AutoMovieMotionDance.steps({
+      id: "dances", from: STAGE_START, body: "a", by: "scene", lift: 0.06, air: 0.3, closes: null,
+      steps: [
+        { name: "one", at: 0.8, side: "left", foot: { x: 0.25 }, ball },
+        { name: "two", at: 1.5, side: "right", foot: { x: 0.25 } },
+        { name: "three", at: 2.2, side: "left", foot: {} },
+      ],
+    });
+    const support = (index: number) => {
+      const goal = findStatement(dance, "way", `named0At${index}`);
+      assert.ok(goal.type === "goal" && goal.aim.type === "frame" && goal.aim.frame.type === "mass");
+      const site = goal.aim.in;
+      assert.ok(site.type === "offset" && site.from.type === "body");
+      return site.from.frame;
+    };
+    const held = ball ? "leftToePads" : "leftSole";
+    assert.deepEqual([0, 2, 3, 5, 6].map(support), ["rightSole", held, held, "rightSole", "rightSole"]);
+  }
+});

@@ -104,6 +104,9 @@ describe("Members that close and members that stand between others", (): void =>
     assert.deepEqual(solid!.law, { type: "solid", depth: 0.001, moves: "a" });
     assert.deepEqual(apart!.law, { type: "solid", depth: 0.001 });
     assert.deepEqual(solid!.during.to, apart!.during.from);
+    const entry = findStatement(group, "way/enters0", "goal");
+    assert.ok(entry.when.type === "moment");
+    assert.deepEqual(entry.approach?.from, entry.when.at);
     // The joints of a member close it, and the thing does not come to it.
     for (const path of ["way/enters0", "way/closes0"]) {
       const { by, roots } = findStatement(group, path, "goal");

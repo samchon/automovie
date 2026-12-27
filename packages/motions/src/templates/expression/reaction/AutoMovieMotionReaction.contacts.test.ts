@@ -15,6 +15,7 @@ import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { initialFrames } from "../../../internal/test/staging/initialFrames";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
+import { reactionDetails } from "../../../internal/test/staging/reactionDetails";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -28,21 +29,23 @@ const DISTANCE = 0.001;
 const ANGLE = 0.5;
 
 /** Read the actual supports, including their simultaneous presence at the beat in question. */
-function support(act: IAutoMovieStagingGroup, beat: string, site: string): IAutoMovieStagingRelation {
+function supportsOf(act: IAutoMovieStagingGroup) {
   const { way, sites } = readSupports(act, "a");
-  assert.ok(sites(beat).includes(site));
-  const matches = way.statements.filter((one): one is IAutoMovieStagingRelation =>
-    one.type === "relation" && one.b.type === "offset" && one.b.from.type === "body" && one.b.from.frame === site);
-  assert.equal(matches.length, 1);
-  const match = matches[0]!;
-  assert.equal(match.meet, "frames");
-  for (const axis of ["x", "y", "z"] as const) {
-    const direction = match.hold?.[axis] ?? ZERO;
-    if (axis !== "y" && (site === "seat" || site.endsWith("Back")))
-      assert.equal(direction.type, "kept");
-    else assert.deepEqual(direction, ZERO);
-  }
-  return match;
+  return (beat: string, site: string): IAutoMovieStagingRelation => {
+    assert.ok(sites(beat).includes(site));
+    const matches = way.statements.filter((one): one is IAutoMovieStagingRelation =>
+      one.type === "relation" && one.b.type === "offset" && one.b.from.type === "body" && one.b.from.frame === site);
+    assert.equal(matches.length, 1);
+    const match = matches[0]!;
+    assert.equal(match.meet, "frames");
+    for (const axis of ["x", "y", "z"] as const) {
+      const direction = match.hold?.[axis] ?? ZERO;
+      if (axis !== "y" && (site === "seat" || site.endsWith("Back")))
+        assert.equal(direction.type, "kept");
+      else assert.deepEqual(direction, ZERO);
+    }
+    return match;
+  };
 }
 
 /** One symmetric pose, checked against the actual hinges before the tree is swept. */
@@ -85,8 +88,9 @@ function roundedSeat() {
   const fall = AutoMovieMotionReaction.fall({
     ...START, id: "fallsBack", onto: "back", seated: 0.5, rolls: 0.4, supine: 0.4, rollLean: -45,
   });
-  const seat = support(fall, "rolls", "seat");
-  const back = support(fall, "rolls", "lowerBack");
+  const support = supportsOf(fall);
+  const seat = support("rolls", "seat");
+  const back = support("rolls", "lowerBack");
   assert.deepEqual(seat.a, START.ground);
   assert.deepEqual(back.a, START.ground);
   assert.deepEqual(initialFrames(GROUND)("top").position, ORIGIN);
@@ -147,14 +151,14 @@ function roundedSeat() {
   const lean = -M.degrees(M.acos(rise / (chest - waist)));
   const lying = pose(rounded, position, pitch, { ...legs, waist: lean - pitch, chest: -90 - lean });
   for (const part of ["seat", "lowerBack", "upperBack", "headBack"])
-    onFloor(lying(part), support(fall, "supine", part));
+    onFloor(lying(part), support("supine", part));
   for (const side of SIDES) for (const part of ["Heel", "ToePads"]) {
     const site = side + part;
-    support(fall, "supine", site);
+    support("supine", site);
     for (const at of [rolled, lying])
       assert.ok(distanceOf(at(site).position, stood(site).position) <= DISTANCE, site);
   }
-  return { body: rounded, fall };
+  return { body: rounded, fall, support };
 }
 
 test("a knee target counts from the ground origin while the toe pads stay where the body stood", () => {
@@ -172,8 +176,9 @@ function shiftedFeet() {
   const span = (from: string, to: string) => distanceOf(rest(from).position, rest(to).position);
   const reach = span("leftKnee", "leftFoot");
   const minimum = reach - span("leftFoot", "leftToes") - span("leftToes", "leftToePads");
+  const support = supportsOf(fall);
   const target = (side: string) => {
-    const { a } = support(fall, "kneels", side + "Knee");
+    const { a } = support("kneels", side + "Knee");
     assert.ok(a.type === "offset");
     assert.deepEqual(a.from, START.ground);
     const length = (key: "x" | "z") => {
@@ -184,7 +189,7 @@ function shiftedFeet() {
     return { x: length("x"), y: 0, z: length("z") };
   };
   for (const side of SIDES) {
-    const toe = support(fall, "kneels", side + "ToePads");
+    const toe = support("kneels", side + "ToePads");
     assert.ok(toe.a.type === "offset" && toe.a.from.type === "held");
     assert.deepEqual(toe.a.from.frame, onPart("a", side + "ToePads"));
     assert.equal(toe.a.shift, undefined);
@@ -218,20 +223,20 @@ function shiftedFeet() {
     assert.ok(distanceOf(down(pad).position, moved(pad).position) <= DISTANCE);
     const joint = down(side + "Knee");
     assert.ok(distanceOf(joint.position, target(side)) <= DISTANCE);
-    onFloor(joint, support(fall, "kneels", side + "Knee"));
+    onFloor(joint, support("kneels", side + "Knee"));
   }
-  return { body: shifted, fall };
+  return { body: shifted, fall, support };
 }
 
 test("the rounded seat control plays through the roll and the final supports", () => {
-  const { body, fall } = roundedSeat();
-  const played = playActs({ bodies: [GROUND, body], statements: [fall] });
+  const { body, fall, support } = roundedSeat();
+  const played = playActs({ bodies: [GROUND, body], statements: [fall] }, reactionDetails);
   for (const [beat, second] of [["still", 0.2], ["seated", 0.7], ["rolls", 1.1], ["supine", 1.5], ["end", 1.5]] as const)
     assertNear(played.second(`fallsBack/${beat}`), second, beat);
   for (const site of ["seat", "lowerBack", "upperBack", "headBack"]) {
     if (site === "seat" || site === "lowerBack")
-      onFloor(played.frame("a", site, 1.1), support(fall, "rolls", site));
-    onFloor(played.frame("a", site, 1.5), support(fall, "supine", site));
+      onFloor(played.frame("a", site, 1.1), support("rolls", site));
+    onFloor(played.frame("a", site, 1.5), support("supine", site));
   }
   for (const side of SIDES) for (const suffix of ["Heel", "ToePads"]) {
     const site = side + suffix;
@@ -243,15 +248,15 @@ test("the rounded seat control plays through the roll and the final supports", (
 });
 
 test("the shifted stance control plays through the brace and prone landing", () => {
-  const { body, fall } = shiftedFeet();
-  const played = playActs({ bodies: [GROUND, body], statements: [fall] });
+  const { body, fall, support } = shiftedFeet();
+  const played = playActs({ bodies: [GROUND, body], statements: [fall] }, reactionDetails);
   for (const [beat, second] of [["still", 0.2], ["kneels", 0.7], ["braced", 1.1], ["prone", 1.6], ["end", 1.6]] as const)
     assertNear(played.second(`fallsFront/${beat}`), second, beat);
   for (const side of SIDES) {
     const pad = side + "ToePads";
     const knee = side + "Knee";
     assert.ok(distanceOf(played.frame("a", pad, 0).position, played.frame("a", pad, 0.7).position) <= DISTANCE);
-    onFloor(played.frame("a", knee, 0.7), support(fall, "kneels", knee));
+    onFloor(played.frame("a", knee, 0.7), support("kneels", knee));
     assert.ok(Math.abs(played.frame("a", side + "Palm", 1.1).position.y) <= DISTANCE);
   }
   assert.ok(played.frame("a", "chest", 1.6).position.y < played.frame("a", "chest", 0).position.y - 0.8);

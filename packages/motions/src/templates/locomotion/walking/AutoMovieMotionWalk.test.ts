@@ -200,7 +200,26 @@ test("a long even walk states no more than a short one, and ends one step after 
 });
 
 /** A walker with two legs and soles of 0.12 m that goes so many even steps of 0.16 m, one each half second. */
-const evenSteps = (count: number) => playActs(stepsEvenly(count));
+const evenSteps = (count: number) => playActs(stepsEvenly(count), ({ motion, report, reader, pose }) => {
+  // A missed relation can peak between the landing and the nearest
+  // correction knot. Keep both active sets and the actual sole positions.
+  const first = report.statements.flatMap(({ statement, answers }) =>
+    answers.flatMap((answer) => answer.outcome.type !== "met" && answer.worst !== null
+      ? [{ statement, answer }] : []))
+    .sort((a, b) => a.answer.interval.start - b.answer.interval.start)[0];
+  if (!first) return JSON.stringify({ steps: count });
+  const { interval, worst } = first.answer;
+  const sample = (second: number) => (["left", "right"] as const).map((side) => {
+    const at = reader.read({ second, side, rates: true });
+    const frame = pose("walker", at);
+    return {
+      second, side, trunk: frame(null).position,
+      feet: ["foot0", "foot1"].map((name) => frame(name).position),
+      holds: Array.from(at.relations, (index) => motion.relations[index]!.statement.path),
+    };
+  });
+  return JSON.stringify({ first, samples: [...new Set([interval.start, worst!, interval.end])].flatMap(sample) });
+});
 const stepsEvenly = (count: number): Parameters<typeof playActs>[0] => ({
   // Who sets out from both feet first presses behind the middle of them, which a point does not reach.
   bodies: [GROUND, placeWalker({ id: "walker", legs: 2, height: 0.52, speed: 0, sole: { x: 0.03, z: 0.06 } })],
@@ -216,6 +235,12 @@ const stepsEvenly = (count: number): Parameters<typeof playActs>[0] => ({
 test("both feet stand before the first even step and after the last one", (): void => {
   const { frame, second, motion, report } = evenSteps(2);
   const end: number = second("walks/end");
+  const landing = motion.relations.filter(({ statement }) => statement.path.includes("pass"))
+    .sort((a, b) => a.interval.start - b.interval.start)[0]!;
+  const stood = frame("walker", "foot0", 0).position;
+  for (const side of ["left", "right"] as const)
+    assertNear(distanceOf(frame("walker", "foot0", landing.interval.start, side).position, stood),
+      0, `the planted sole stays put at the other foot's first landing on the ${side}`);
   const stands = () => motion.relations.map(({ statement, interval }) => ({
     at: statement.path.join("/"), interval, told: report.statements.filter((one) => one.statement.path.join("/") === statement.path.join("/")).map(({ answers }) => answers),
   }));

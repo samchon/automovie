@@ -41,6 +41,26 @@ function metresOf({ terms, by = [] }: Pick<IAutoMovieNumberSum, "terms" | "by">)
 }
 
 describe("Signs by their names", (): void => {
+  test.each(["left", "right"] as const)("a pointing thumb shows the %s hand at chest height without fixing its reach", (side) => {
+    const group = AutoMovieMotionSign.point({
+      ...START, side, id: "points", with: "thumb", toward: { type: "body", body: "target" },
+      arrives: 0.5, lasts: 0.5, back: 0.5, within: { aim: 3 },
+    });
+    const { aim, when } = findStatement(group, "way/places0x0/way/arrives", "goal");
+    assert.equal(when.type, "interval");
+    assert.ok(aim.type === "frame");
+    assert.deepEqual(aim.frame, onPart("a", `${side}Palm`));
+    assert.deepEqual(aim.in, onPart("a", "chest"));
+    assert.deepEqual(aim.hold, {
+      x: { type: "open" }, z: { type: "open" },
+      turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" },
+    });
+    const held = findStatement(group, "way/aims0/way/points", "goal");
+    assert.ok(held.aim.type === "measure" && held.aim.measure.type === "angle");
+    assert.ok(held.aim.measure.b.type === "aimed");
+    assert.deepEqual(held.aim.measure.b.toward, { type: "body", body: "target" });
+  });
+
   test("pointing with an open palm aims world-up via an aligned palm frame", (): void => {
     const group = AutoMovieMotionSign.point({
       ...START, id: "points", with: "palm", toward: { type: "body", body: "target" }, arrives: 0.5, lasts: 0.5, back: 0.5, within: { aim: 3, palmUp: 45 },

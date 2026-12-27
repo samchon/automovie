@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -11,13 +12,41 @@ import { AutoMovieMotionDance } from "./AutoMovieMotionDance";
 
 useStageCompiler();
 
+/** Compare the declared changes of support with both sides of the played beat. */
+function atBeats(...names: string[]): (played: Required<IPlayedActs>) => string {
+  return (played) => {
+    const { motion, report, reader } = played;
+    const index: number = motion.bodies.findIndex(({ id }) => id === "a");
+    const beats = names.map((name) => {
+      const second: number = played.second(name);
+      const sides = (["left", "right"] as const).map((side) => {
+        const sample = reader.read({ second, side, rates: true });
+        const body = sample.bodies[index];
+        if (body?.type !== "present") return { side, absent: true };
+        const frame = played.pose("a", sample);
+        const contacts = Array.from(sample.relations, (i) => motion.relations[i]!.statement.path.join("/"));
+        return {
+          side, contacts, hips: frame(null).position, velocity: body.velocities?.slice(0, 3),
+          rightHeel: frame("rightHeel").position, leftToePads: frame("leftToePads").position,
+        };
+      });
+      const limits = report.limits.flatMap(({ limit, answer }) =>
+        answer.interval.start <= second && second <= answer.interval.end && answer.outcome.type !== "met"
+          ? [{ part: limit.part, field: limit.field, worst: answer.worst, interval: answer.interval }]
+          : []);
+      return { name, second, sides, limits };
+    });
+    return JSON.stringify(beats);
+  };
+}
+
 describe("Dancing of a person", (): void => {
   test("a lowered sway meets every statement and brings the hips to each side on its beat", (): void => {
     const body = placeAthlete("a", "f-average", "feet");
     const played = playActs({
       bodies: [body],
       statements: [AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, passes: 1, ends: "far", closes: 0.4, aside: 0.04, trails: 0.2, sinks: 0.02 })],
-    });
+    }, atBeats("dances/beat2", "dances/beat4", "dances/up4"));
     const missed = played.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
     assert.deepEqual(missed, []);
     assertNear(played.second("dances/beat1"), 0.6, "beat1");
@@ -39,9 +68,14 @@ describe("Dancing of a person", (): void => {
           { name: "two", at: 1.5, side: "right", foot: { x: 0.25, z: 0.25 }, rises: 0.02, air: 0.4 },
         ],
       })],
-    });
+    }, atBeats("dances/mid one", "dances/one", "dances/off two"));
     for (const [name, second] of [["off one", 0.5], ["mid one", 0.65], ["one", 0.8], ["off two", 1.1], ["mid two", 1.3], ["two", 1.5], ["end", 1.5]] as const) {
       assertNear(played.second(`dances/${name}`), second, name);
+    }
+    for (const site of ["rightHeel", "rightToePads"]) {
+      const planted = played.frame("a", site, 0).position;
+      const leaving = played.frame("a", site, played.second("dances/off two"), "left").position;
+      assertNear(leaving.x, planted.x, `${site} stays planted through the transfer`, 0.001);
     }
     assert.ok(played.frame("a", "leftSole", 0.65).position.y > 0.03, "swing foot clears lift at mid one");
     assert.ok(played.frame("a", "leftToePads", 0.8).position.x > 0.2, "ball step places toes at scene x");
@@ -56,7 +90,7 @@ describe("Dancing of a person", (): void => {
       statements: [AutoMovieMotionDance.sway({
         id: "sways", from: STAGE_START, body: "a", opens: 0.8, seconds: 0.5, passes: 1, ends: "far", closes: 0.4, aside: 0.05, trails: 0.2, sinks: 0.04, free: ["leftToePads"],
       })],
-    });
+    }, atBeats("sways/beat1", "sways/beat4", "sways/up4"));
     assertNear(played.second("sways/still"), 0.4, "opens/2 sets still");
     assertNear(played.second("sways/beat1"), 0.8, "opens sets beat1");
     const restY: number = played.frame("a", null, 0).position.y;

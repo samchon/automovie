@@ -20,7 +20,14 @@ describe("Standing, stepping into stance, single step, and foot tap of a person"
         AutoMovieMotionStance.still({ id: "first", from: STAGE_START, body: "a", lasts: { ...STAGE_START, offset: 0.8 }, balanced: false }),
         AutoMovieMotionStance.still({ id: "rest", from: { type: "instant", id: "first/end" }, stood: { type: "instant", id: "first/end" }, body: "a", lasts: null }),
       ],
-    });
+    }, ({ frame, second, motion }) => JSON.stringify({
+      holds: motion.relations.map(({ statement, interval }) => [statement.path, interval]),
+      feet: ["leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((site) => ({
+        site, start: frame("a", site, 0).position,
+        incoming: frame("a", site, second("first/end"), "left").position,
+        outgoing: frame("a", site, second("first/end"), "right").position,
+      })),
+    }));
     assertNear(played.second("first/end"), 0.8, "instant lasts ends first still");
     for (const second of [0.4, 0.8, 1.6]) {
       assertNear(distanceOf(played.frame("a", "leftSole", second).position, played.frame("a", "leftSole", 0).position), 0, `left sole stays at ${second}`, 0.005);

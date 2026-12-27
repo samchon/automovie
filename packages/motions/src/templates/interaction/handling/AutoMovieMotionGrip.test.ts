@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import { graspOf } from "../../../executable/cases/staged/graspOf";
 import { grip } from "../../../internal/handling/grip";
+import { placeGesturer } from "../../../internal/test/staging/placeGesturer";
 
 const FINGERS = ["Index", "Middle", "Ring", "Little"] as const;
 
@@ -17,6 +18,24 @@ const joints = (side: "left" | "right"): ReadonlyMap<string, readonly string[]> 
 ]);
 
 describe("A hand that closes on a thing in its palm", (): void => {
+  test.each(["left", "right"] as const)("only a free %s thumb with a lateral axis opposes the fingers", (side) => {
+    const { rig } = placeGesturer("a");
+    assert.ok(rig.type === "rig");
+    const hand = { body: "a", side, on: "ball" };
+    const base = side + "ThumbMetacarpal";
+    const partial = { joints: rig.joints!.map((joint) => joint.id !== base || joint.motion.type !== "axes"
+      ? joint : { ...joint, motion: { ...joint.motion, axes: joint.motion.axes.filter(({ id }) => id !== "abduction") } }) };
+    const plain = grip.closes(hand);
+    const known = graspOf({ person: hand.body, side, on: hand.on, rig });
+    assert.deepEqual(known.opens, plain.opens);
+    assert.deepEqual(known.members.slice(1), plain.members.slice(1));
+    assert.deepEqual(known.members[0]!.by, [...plain.members[0]!.by, { body: "a", of: base, axis: "abduction" }]);
+    assert.deepEqual(grip.closes({ ...hand, rig: partial }), plain);
+    for (const open of ["cupped", "flat", "gripped"] as const)
+      assert.deepEqual(grip.closes({ ...hand, open, rig }), grip.closes({ ...hand, open }));
+    assert.deepEqual(grip.closes({ ...hand, closed: "fist", rig }), grip.closes({ ...hand, closed: "fist" }));
+  });
+
   test.each(["left", "right"] as const)("every digit of the %s hand comes to it by the joints between its bones", (side): void => {
     const { on, members } = grip.closes({ body: "a", side, on: "ball" });
     assert.deepEqual(on, { bodies: ["ball"] });

@@ -10,8 +10,6 @@ import { useStageCompiler } from "../test/staging/useStageCompiler";
 import { FINGERS as SHAPES } from "../whole-body/FINGERS";
 import { grip } from "./grip";
 
-useStageCompiler();
-
 const FINGERS = ["Index", "Middle", "Ring", "Little"] as const;
 
 /** The least distance of the thumb from the two fingers beside it. */
@@ -111,12 +109,25 @@ function distancesOf(
 }
 
 describe("A bar in a hand", (): void => {
+  const products = new Map<string, number>();
+  useStageCompiler({
+    observe(event) {
+      if (event.type === "execute" && ["human.rigPlacement", "human.parameterRig", "human.jaw", "human.rig"].includes(event.name))
+        products.set(event.name, (products.get(event.name) ?? 0) + 1);
+    },
+  });
   const readers = new Map<string, ReturnType<typeof distancesOf>>();
   const people = ["f-average", "m-average", "f-small", "m-tall"] as const;
   const completed: string[] = [];
   beforeAll(() => {
-    for (const person of people)
+    for (const person of people) {
+      const before = new Map(products);
       readers.set(person, distancesOf(person, (step) => completed.push(person + " " + step)));
+      const work = [...products].map(([name, total]) => ({ name, count: total - (before.get(name) ?? 0) }));
+      const detail = JSON.stringify({ person, completed, work });
+      assert.equal(work.find(({ name }) => name === "human.rig")?.count, 1, detail);
+      assert.ok(work.every(({ count }) => count <= 1), detail);
+    }
   });
   // If preparation stops, distinguish the last admitted rig from the last swept hand.
   afterAll(() => {

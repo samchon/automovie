@@ -14,24 +14,36 @@ import { AutoMovieMotionPistol } from "./AutoMovieMotionPistol";
 
 useStageCompiler();
 
-test("the primary grasp needs the grip and the hand to coincide from the start", () => {
+test.each([true, false])("the primary grasp needs the grip and the hand to coincide from the start, tool first %s", (firstTool) => {
   const raises = AutoMovieMotionPistol.carry({ ...START, id: "raises", side: "right", how: "aim" });
   const hold = findStatement(raises, "way/held/way/holds", "relation");
   assert.equal(hold.lead, 0);
   // Keep the actual translation and turn bounds. Remove the rest of the arm,
   // the second hand and the sights so only the two starting frames can differ.
   const half = { x: 0.02, y: 0.02, z: 0.02 };
-  const grasp = (y: number) => drawActs({
+  const tool = (y: number) => placeBox({ id: "tool", half, mass: 1, at: { x: 0, y, z: 0 } });
+  const grasp = (y: number | null) => drawActs({
     gravity: 0, seconds: 1,
     bodies: [
       placeBox({ id: "hand", half, mass: null, at: { x: 0, y: 0.6, z: 0 } }),
-      placeBox({ id: "tool", half, mass: 1, at: { x: 0, y, z: 0 } }),
+      y === null ? { id: "tool", rig: tool(0).rig } : tool(y),
     ],
-    statements: [{ ...hold, during: during(STAGE_START, null), a: onPart("tool", "middle"), b: onPart("hand", "middle") }],
+    statements: [{
+      ...hold, during: during(STAGE_START, null),
+      a: onPart(firstTool ? "tool" : "hand", "middle"),
+      b: onPart(firstTool ? "hand" : "tool", "middle"),
+      lead: firstTool ? 0 : 1,
+    }],
   });
   const aligned = grasp(0.6);
   assert.deepEqual(aligned.errors, []);
   assertNear(aligned.played.frame("tool", "middle", 0).position.y, 0.6, "grip in the hand");
+  const carried = grasp(null);
+  assert.deepEqual(carried.errors, []);
+  for (const side of ["left", "right"] as const) {
+    assertNear(carried.played.frame("tool", "middle", 0, side).position.y, 0.6, "placed by the hand", 0.005);
+    assertNear(carried.played.frame("hand", "middle", 0, side).position.y, 0.6, "hand stays put");
+  }
   const { errors, played } = grasp(0);
   const first = played.report.statements.find(({ statement }) => statement.path.at(-1) === hold.id)
     ?.answers.find(({ part, interval }) => part === "y" && interval.start === 0);

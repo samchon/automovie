@@ -48,13 +48,16 @@ describe("Bowing and curtsying of a person", (): void => {
     for (const [name, second] of [["still", 0.2], ["placed", 0.6], ["low", 1.1], ["left", 1.4], ["risen", 1.9], ["home", 2.3], ["settled", 2.6], ["end", 2.6]] as const) {
       assertNear(played.second(`curtsies/${name}`), second, name);
     }
-    const startHipsY: number = played.frame("a", null, 0).position.y;
-    const lowHipsY: number = played.frame("a", null, 1.1).position.y;
+    const start = played.pose("a", 0);
+    const low = played.pose("a", 1.1);
+    const settled = played.pose("a", 2.6);
+    const startHipsY: number = start(null).position.y;
+    const lowHipsY: number = low(null).position.y;
     assert.ok(lowHipsY < startHipsY - 0.08, "hips sink during curtsy");
-    assertNear(played.frame("a", null, 2.6).position.y, startHipsY, "hips return at settled", 0.02);
-    const startToes = played.frame("a", "rightToePads", 0).position;
-    const placedToes = played.frame("a", "rightToePads", 1.1).position;
+    assertNear(settled(null).position.y, startHipsY, "hips return at settled", 0.02);
+    const startToes = start("rightToePads").position;
+    const placedToes = low("rightToePads").position;
     assert.ok(placedToes.z < startToes.z - 0.15, "behind foot steps back");
-    assertNear(distanceOf(played.frame("a", "rightToePads", 2.6).position, startToes), 0, "behind foot returns home", 0.02);
+    assertNear(distanceOf(settled("rightToePads").position, startToes), 0, "behind foot returns home", 0.02);
   });
 });
