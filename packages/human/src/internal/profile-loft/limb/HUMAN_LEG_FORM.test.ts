@@ -2,31 +2,11 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
+import { HUMAN_TEST_LEGS as PEOPLE } from "../../test/skin-rig/HUMAN_TEST_LEGS";
+import { standHumanTestLeg as legOf } from "../../test/skin-rig/standHumanTestLeg";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
-import { leadHumanShin } from "./leadHumanShin";
-import { padHumanStation } from "./padHumanStation";
-import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
-type IBody = Parameters<typeof prepareHumanLimbTube>[3];
-const PEOPLE = {
-  woman: {
-    stature: 1629, thighCircumference: 580, lowerThighCircumference: 377, kneeCircumference: 365, calfCircumference: 352, ankleCircumference: 205,
-    kneeBreadth: 92.5, bimalleolarBreadth: 64.4, sex: "female" as const, bodyFatPercentage: 28,
-  },
-  man: {
-    stature: 1756, thighCircumference: 597, lowerThighCircumference: 392, kneeCircumference: 384, calfCircumference: 377, ankleCircumference: 221.7,
-    kneeBreadth: 100, bimalleolarBreadth: 72, sex: "male" as const, bodyFatPercentage: 20,
-  },
-};
-/** Leg on upright bones, without the hip over it. */
-function legOf(name: keyof typeof PEOPLE): IHumanLimbTube {
-  const body = PEOPLE[name];
-  const joints: AutoMovieVector3Tuple[] = [0.537, 0.286, 0.037].map((share) => [85, share * body.stature, 0]);
-  const stations = leadHumanShin(HUMAN_LEG_FORM.stations.map((station) => padHumanStation(station, body)), HUMAN_LEG_FORM.swellings.tibialTuberosity!.place, body);
-  return prepareHumanLimbTube({ ...HUMAN_LEG_FORM, stations }, joints, [0, 0, 1], body as Partial<IBody> as IBody);
-}
 /** How far the farthest skin of a section stands out from the straight line between two others. */
 function bowOf(leg: IHumanLimbTube, middle: number, [from, to]: readonly [number, number], reach: (point: AutoMovieVector3Tuple) => number): number {
   const outAt = (place: number): number => Math.max(...Array.from({ length: 120 }, (_, i) => reach(leg.at(place, 3 * i))));

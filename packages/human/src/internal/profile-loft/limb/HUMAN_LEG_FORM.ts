@@ -26,7 +26,8 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     // The usual girths are the means of women and men of `HUMAN_MEASURE_TABLE` against their stature.
     // 100 mm over the kneecap the thigh has 85 mm more of girth than there, and 32 at 50 (Medicina 2024, 60:1860). The bellies of the muscles
     // end on this way, so without these two girths the thigh was hollow. ESTIMATE: the front runs down straight but for 2 mm.
-    { place: 0.713, girth: { thighCircumference: 0.42, lowerThighCircumference: 0.58 }, usual: 0.278, ratio: 1.1, square: 0.02, side: -0.014, front: -0.02 },
+    // Move the centre about half a millimetre forward to carry the hamstrings into the hollow without a second bulge.
+    { place: 0.713, girth: { thighCircumference: 0.42, lowerThighCircumference: 0.58 }, usual: 0.278, ratio: 1.1, square: 0.02, side: -0.014, front: -0.012 },
     { place: 0.835, girth: { thighCircumference: 0.162, lowerThighCircumference: 0.845 }, usual: 0.2488, ratio: 1.08, square: 0.04, side: -0.05, front: -0.03 },
     // The tape lies at the upper border of the kneecap, 22 mm over its middle.
     // ESTIMATE, all four shares: no survey states the breadth or the depth there, so they are nearly those of the knee.

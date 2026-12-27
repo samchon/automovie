@@ -24,7 +24,7 @@ describe.each(PEOPLE)("the leg of %s", (_, params): void => {
   let drawn: readonly [IHumanTestBody, IHumanTestLeg] | undefined;
   const drawOnce = (): readonly [IHumanTestBody, IHumanTestLeg] => {
     if (drawn) return drawn;
-    const body: IHumanTestBody = drawHumanTestBody(params);
+    const body: IHumanTestBody = drawHumanTestBody(params, undefined, "leg");
     return (drawn = [body, readHumanTestLeg(body)]);
   };
 
