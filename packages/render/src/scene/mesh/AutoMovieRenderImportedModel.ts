@@ -22,10 +22,10 @@ export namespace AutoMovieRenderImportedModel {
 
   /**
    * Map loaded glTF/VRM nodes onto the joints that a rig asks for.
-   * The exact name of any joint works; common DCC and Mixamo
-   * names for major body chains use the supported aliases. The first loaded
-   * node wins for each slot so separate clothing skins cannot replace the body
-   * rig accidentally. Pass `inspected` to bind by file node instead.
+   * Exact normalized joint names match directly; pass `jointOf` to supply
+   * convention-specific aliases from the importer, or `inspected` to bind by
+   * file node index without reading names. The first loaded node wins for each
+   * slot so separate clothing skins cannot replace the body rig accidentally.
    */
   export function mapBones(
     props: IMapBonesProps,
@@ -39,6 +39,11 @@ export namespace AutoMovieRenderImportedModel {
     object: THREE.Object3D;
     /** Ids of the joints that the consumer needs. */
     slots: readonly string[];
+    /**
+     * Optional convention-specific alias resolver mapping a loaded node name to
+     * a requested slot id when exact name matching does not find one.
+     */
+    jointOf?: (name: string) => string | undefined;
     /**
      * Slots an inspection of the same file found. They replace names entirely, so
      * the drawn skeleton is the inspected one.

@@ -15,6 +15,7 @@ import type { IDrawBeautyLayer } from "../internal/film-compositing/IDrawBeautyL
 import type { IDrawBeautyPlateProps } from "../internal/film-compositing/IDrawBeautyPlateProps";
 import type { IDrawBeautyProps } from "../internal/film-compositing/IDrawBeautyProps";
 import { accumulateFilmSamples } from "../internal/film-compositing/accumulateFilmSamples";
+import { admitSampleDrawCamera } from "../internal/film-compositing/admitSampleDrawCamera";
 import type { AutoMovieRenderTransitionDisplays } from "../scene/animation/AutoMovieRenderTransitionDisplays";
 import type { AutoMovieRenderFilmAlpha } from "../scene/lighting/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
@@ -93,6 +94,20 @@ export class AutoMovieRenderDrawFilm<
     props: IAutoMovieRenderAccumulateFilmSamplesProps,
   ): Promise<IAutoMoviePlanFilmSamples.ISample[]> {
     return accumulateFilmSamples(props);
+  }
+
+  /**
+   * Admit a camera for multi-sample shutter/lens accumulation.
+   *
+   * Clears any prior `panorama-one-sample` fault on `camera`, records the
+   * warning fault and returns `false` when `sampled` is true and `camera` is a
+   * panorama camera, and returns `true` otherwise.
+   */
+  public static admitSampleCamera(
+    camera: THREE.Camera,
+    sampled: boolean = true,
+  ): boolean {
+    return admitSampleDrawCamera(camera, sampled);
   }
 
   /** Whether the picture composites a transition's layers. */

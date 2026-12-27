@@ -10,6 +10,7 @@ import { createInspectionMarkCoverageKey } from "../../internal/diagnostic-overl
 import { mergeInspectionLegends } from "../../internal/diagnostic-overlays/mergeInspectionLegends";
 import { reduceInspectionEpisodes } from "../../internal/diagnostic-overlays/reduceInspectionEpisodes";
 import { selectInspectionDiagnostics } from "../../internal/diagnostic-overlays/selectInspectionDiagnostics";
+import { sameInspectionShotClock } from "../../internal/inspection-identity/sameInspectionShotClock";
 
 /** Public operations for Auto Movie Render Inspection Marks. */
 export namespace AutoMovieRenderInspectionMarks {
@@ -164,5 +165,17 @@ export namespace AutoMovieRenderInspectionMarks {
     expectedOutputFrames?: number,
   ): IAutoMovieInspectionDiagnostics.IAudit {
     return reduceInspectionEpisodes(packets, expectedOutputFrames);
+  }
+
+  /**
+   * Compare two inspection timestamps to determine whether they belong to the
+   * same continuous source shot occurrence (matching shot path and shot-local
+   * origin on the film clock).
+   */
+  export function sameShotClock(
+    left: IAutoMovieInspectionDiagnostics.ITime,
+    right: IAutoMovieInspectionDiagnostics.ITime,
+  ): boolean {
+    return sameInspectionShotClock(left, right);
   }
 }
