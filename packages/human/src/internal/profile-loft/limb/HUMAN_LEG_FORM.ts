@@ -60,7 +60,7 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     // the kneecap, at its border and at its middle). With its middle at 0.7 the inner line stepped in there. ESTIMATE: fullest 45 mm over the kneecap.
     vastusMedialis: { place: 0.85, direction: 26.6, tissue: "muscle", height: 0.15, above: 0.33, below: 0.14, width: 34 },
     // Their bellies are thickest near half the femur and run down to the hollow of the knee. A short mark at 0.615 turned the back of the thigh in at a corner.
-    hamstrings: { place: 0.52, direction: 264.1, tissue: "muscle", height: 0.128, above: 0.25, below: 0.33, width: 67.2 },
+    hamstrings: { place: 0.52, direction: 264.1, tissue: "muscle", height: 0.115, above: 0.25, below: 0.33, width: 67.2 },
     // The tendon of the quadriceps leaves the kneecap over some 75 mm. Below, the bone ends 22 mm under its middle. With 0.103 the
     // section under it had to go in by a third as far as the tuberosity, and the line of the front carried that slope up over the kneecap.
     // A shorter end than this turns the front by more than an edge has.

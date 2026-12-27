@@ -66,6 +66,15 @@ test.each(["woman", "man"] as const)("the back of the thigh of a %s runs in to t
   assert.ok(bows.every((bow) => bow < EVEN / 2 && bow > -EVEN), bows.map((bow) => bow.toFixed(1)).join(" "));
 });
 
+test.each(["woman", "man"] as const)("behind the knee of a %s lies one hollow between the thigh and the calf", (name): void => {
+  const leg: IHumanLimbTube = legOf(name);
+  const back: readonly number[] = Array.from({ length: 51 }, (_, i) => Math.max(...Array.from({ length: 120 }, (__, k) => -leg.at(0.8 + i / 100, 3 * k)[2])));
+  // A ridge stands out from the lowest skin before it and after it. One of 2 mm at the joint showed as a level line above it and one below.
+  const ridges: number[] = back.map((one, i) => one - Math.max(Math.min(...back.slice(0, i + 1)), Math.min(...back.slice(i))));
+  const most: number = Math.max(...ridges);
+  assert.ok(most < 0.5, `${most.toFixed(1)} at ${(0.8 + ridges.indexOf(most) / 100).toFixed(2)}: ${back.filter((_, i) => i % 5 === 0).map((one) => one.toFixed(1)).join(" ")}`);
+});
+
 test.each(["woman", "man"] as const)("the inner line of a %s runs from the thigh into the knee without a step", (name): void => {
   const leg: IHumanLimbTube = legOf(name);
   // The inner vastus fills this side down to the upper part of the kneecap. The picture showed 12 mm within 40 of height.
