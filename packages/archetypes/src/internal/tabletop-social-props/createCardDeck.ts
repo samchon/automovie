@@ -1,6 +1,5 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -8,11 +7,11 @@ import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/h
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { geared } from "../rig-ties/geared";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
-import { declareStackedCards } from "./declareStackedCards";
+import { declareCard } from "./declareCard";
+import { fannedCards } from "./fannedCards";
 
 /**
  * A deck lying flat, card on card, its long edges along `+Z` and its backs up.
@@ -35,36 +34,31 @@ export function createCardDeck(
   const fanAngle = { dimension: "fanAngle" } as const;
   const mass = { dimension: "mass" } as const;
   const lower: number = Math.floor(cards / 2);
-  const order: readonly number[] = Array.from({ length: cards }, (_, i) => i);
-  const { parts, connections } = declareStackedCards(cards, params.colors);
-  const fan = order.slice(1).map(
-    (i): Node<IAutoMovieModelJoint<Affordance>> => ({
-      id: i === cards - 1 ? "fanPivot" : `card${i}`,
-      kind: "hinge",
-      at: {
-        part: null,
-        offset: {
-          x: difference(scaled(0.5, cardWidth), fanInset),
-          y: scaled(i, card),
-          z: difference(fanInset, scaled(0.5, cardLength)),
-        },
-      },
-      ...(i === cards - 1 ? { travel: fanAngle } : {}),
-      carries: [`card${i}`, `back${i}`],
-      rides: i < lower ? null : "cut",
-    }),
-  );
+  const top: number = cards - 1;
+  const pivot = {
+    x: difference(scaled(0.5, cardWidth), fanInset),
+    z: difference(fanInset, scaled(0.5, cardLength)),
+  };
+  // The lower half lies still while the upper one rides the cut, under the top card.
+  const halves = [
+    { card: "card", back: "back", first: 0, count: lower, rides: null },
+    { card: "upperCard", back: "upperBack", first: lower, count: top - lower, rides: "cut" },
+  ].filter(({ count }) => count > 0);
+  const stacked = [
+    ...halves.map(({ card: id, back }) => declareCard(id, back, params.colors)),
+    declareCard("topCard", "topBack", params.colors, scaled(top, card)),
+  ];
   const packet = (
     name: "leftHalf" | "rightHalf",
-    from: number,
-    count: number,
+    from: string,
+    middle: number,
     rides: "cut" | null,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id: name,
     symmetry: "half",
     at: {
-      part: `card${from}`,
-      offset: { y: scaled(0.5 * (count - 1), card) },
+      part: from,
+      offset: { y: scaled(middle, card) },
       axes: "model",
       facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
     },
@@ -110,8 +104,15 @@ export function createCardDeck(
         },
       ],
     },
-    parts,
-    connections,
+    parts: stacked.flatMap(({ parts }) => parts),
+    connections: stacked.flatMap(({ connections }) => connections),
+    repeats: halves.map((half) =>
+      fannedCards({
+        ...half,
+        pivot,
+        leader: "fanPivot",
+        share: { type: "/", left: { type: "+", left: "copy", right: half.first }, right: top },
+      })),
     joints: [
       {
         id: "cut",
@@ -125,19 +126,23 @@ export function createCardDeck(
         // Each upper card rides it through its own turn of the fan.
         carries: [],
       },
-      ...fan,
+      {
+        id: "fanPivot",
+        kind: "hinge",
+        at: { part: null, offset: { ...pivot, y: scaled(top, card) } },
+        travel: fanAngle,
+        carries: ["topCard", "topBack"],
+        rides: "cut",
+      },
     ],
-    rig: {
-      couplings: order.slice(1, -1).map((i) => geared<Dimension>(`card${i}`, "fanPivot", i / (cards - 1))),
-    },
     sites: touching([
-      packet("leftHalf", 0, lower, null),
-      packet("rightHalf", lower, cards - lower, "cut"),
+      packet("leftHalf", "card0", 0.5 * (lower - 1), null),
+      packet("rightHalf", "topCard", -0.5 * (top - lower), "cut"),
       {
         id: "topCard",
         symmetry: "none",
         at: {
-          part: `card${cards - 1}`,
+          part: "topCard",
           offset: { y: scaled(0.5, card) },
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

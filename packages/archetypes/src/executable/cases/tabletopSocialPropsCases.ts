@@ -171,7 +171,7 @@ export const tabletopSocialPropsCases: Readonly<
           read: {
             type: "distance",
             from: { site: "pinch" },
-            to: { parts: [`card${cardHand.cards - 1}`] },
+            to: { parts: ["topCard"] },
             along: "x",
           },
           times: -1,
@@ -198,8 +198,8 @@ export const tabletopSocialPropsCases: Readonly<
         name: "every upper card slides with it",
         read: {
           type: "distance",
-          from: { parts: [`card${LOWER}`], align: { x: "min" } },
-          to: { parts: [`card${TOP}`], align: { x: "min" } },
+          from: { parts: [`upperCard${LOWER}`], align: { x: "min" } },
+          to: { parts: ["topCard"], align: { x: "min" } },
           along: "x",
         },
         equals: 0,

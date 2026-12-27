@@ -7,7 +7,7 @@ import { touching } from "../contact-surfaces/touching";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
-import { declareStackedCards } from "./declareStackedCards";
+import { declareCard } from "./declareCard";
 
 /**
  * One card of a deck of single cards, lying flat with its back up and its long
@@ -64,7 +64,7 @@ export function createSingleCard(
         },
       ],
     },
-    ...declareStackedCards(1, params.colors),
+    ...declareCard("card0", "back0", params.colors),
     sites: touching([
       { id: "rest", at: { part: null } },
       { id: "top", at: { part: null, offset: { y: card } } },

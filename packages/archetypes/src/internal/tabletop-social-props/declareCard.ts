@@ -7,18 +7,23 @@ import type {
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { TABLETOP_SOCIAL_PROPS_COLORS } from "./TABLETOP_SOCIAL_PROPS_COLORS";
 
 /**
- * Cards lying flat one on another from the floor up, their long edges along
- * `+Z` and their backs up: `card0` is the lowest and `back0` its back.
+ * A card lying flat with its underside at a height, its long edges along `+Z` and
+ * its printed back up.
  *
- * @param cards How many cards lie in the stack.
+ * @param card The id of the card.
+ * @param back The id of its back.
  * @param colors The colors of a card's face and of its back.
+ * @param height How high it lies, on the floor when absent.
  */
-export function declareStackedCards(
-  cards: number,
+export function declareCard(
+  card: string,
+  back: string,
   colors: AutoMovieArchetypeTabletopSocialProps.IColored["colors"],
+  height: Value = 0,
 ): {
   parts: readonly Node<IAutoMovieModelElement>[];
   connections: readonly Node<IAutoMovieModelConnection>[];
@@ -26,9 +31,8 @@ export function declareStackedCards(
   const painted = { ...TABLETOP_SOCIAL_PROPS_COLORS, ...colors };
   const cardWidth = { dimension: "cardWidth" } as const;
   const cardLength = { dimension: "cardLength" } as const;
-  const card = { dimension: "cardThickness" } as const;
+  const thickness = { dimension: "cardThickness" } as const;
   const corner = { dimension: "corner" } as const;
-  const order: readonly number[] = Array.from({ length: cards }, (_, i) => i);
 
   /** The card's outline, inset from every edge, its corners cut off. */
   const outline = (inset: Value): readonly Corner[] => {
@@ -48,37 +52,37 @@ export function declareStackedCards(
     ];
   };
   return {
-    parts: order.flatMap((i): Node<IAutoMovieModelElement>[] => [
+    parts: [
       {
-        id: `card${i}`,
-        shape: { type: "extrusion", outer: outline(0), depth: card },
+        id: card,
+        shape: { type: "extrusion", outer: outline(0), depth: thickness },
         color: painted.face,
       },
       {
-        id: `back${i}`,
+        id: back,
         shape: { type: "sheet", outline: outline({ dimension: "margin" }) },
         color: painted.back,
       },
-    ]),
-    connections: order.flatMap((i): Node<IAutoMovieModelConnection>[] => [
+    ],
+    connections: [
       {
         parent: {
           part: null,
-          offset: { y: scaled(i, card) },
+          offset: { y: height },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         // Laid flat, its own +Z points down.
-        child: { part: `card${i}`, align: { z: "max" } },
+        child: { part: card, align: { z: "max" } },
       },
       {
         parent: {
           part: null,
-          offset: { y: scaled(i + 1, card) },
+          offset: { y: sum(height, thickness) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: -1, y: 0, z: 0 } },
         },
-        child: { part: `back${i}` },
+        child: { part: back },
       },
-    ]),
+    ],
   };
 }
 type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
