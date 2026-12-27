@@ -183,7 +183,17 @@ export function narrowPose(props: IProps): INarrowed {
       },
       part: { ...part, statements: part.statements.map(statementIn), after: new Int32Array(0) },
       near: poseIn(props.near),
+      ...(props.reach === null ? {} : {
+        reach: {
+          ...props.reach,
+          from: poseIn(props.reach.from),
+          ...(props.reach.other === undefined ? {} : {
+            other: { ...props.reach.other, from: poseIn(props.reach.other.from) },
+          }),
+        },
+      }),
       guess: props.guess === null ? null : poseIn(props.guess),
+      ...(props.former === undefined ? {} : { former: poseIn(props.former) }),
       kept: props.kept.flatMap(({ moment, pose }) => (momentIndex.has(moment) ? [{ moment: momentIn(moment), pose: poseIn(pose) }] : [])),
       ways: props.ways.map((way) => ({ ...way, statement: statementIn(way.statement) })),
       rolled: (props.rolled ?? []).map((one) => ({

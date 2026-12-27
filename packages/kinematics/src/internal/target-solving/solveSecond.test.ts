@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieRig, IAutoMovieStagingAimMeasure, IAutoMovieStagingGoal } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
@@ -461,4 +461,186 @@ test("solving independent hinges cannot move an offset grip a second time", (): 
       outcomes.every((outcome) => outcome === "met") && order.every(({ after }) => after.length === 0) &&
       visits[0]! <= 2 && visits[1]! <= 1 && placed.every(({ error }) => error <= TRIAL_SETTING.tolerance.distance))),
   JSON.stringify(results));
+});
+
+
+test("clearance approaches read a solved prefix once and keep the first pose at a shared second", () => {
+  for (const count of [8, 16]) {
+    const half = { x: 0.05, y: 0.05, z: 0.05 };
+    const arm = createReachRig("finger", ["y"], 1, 0);
+    const pad: IAutoMovieRig = {
+      ...arm, links: [arm.links[0]!, {
+        ...arm.links[1]!, solids: [{
+          kind: "sphere", material: "steel", id: "tip", radius: 0.05,
+          transform: { ...TRIAL_ORIGIN, position: { x: 0, y: 0, z: 1 } },
+        }],
+      }],
+    };
+    const times = Array.from({ length: count }, (_, i) => i);
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "close", end: atMoment("end"),
+      bodies: [
+        placeBody("finger", pad, {}, true),
+        placeBody("stop", createBlockRig({ id: "stop", half, mass: null, sites: [] }),
+          { place: { ...TRIAL_ORIGIN, position: { x: 0.1, y: 0, z: 1 } } }, true),
+      ],
+      statements: [
+        ...times.map((i) => momentAt("open" + i, i)), momentAt("end", count),
+        ...times.map((i): IAutoMovieStagingGoal => ({
+          type: "goal", id: "touch" + i, when: { type: "moment", at: atMoment("end") },
+          approach: { from: atMoment("open" + i) }, by: [{ body: "finger", of: "h0" }], roots: [],
+          aim: { type: "measure", measure: { type: "clearance", a: { bodies: ["finger"] }, b: { bodies: ["stop"] } }, within: { most: 0 } },
+        })),
+      ],
+    });
+    const { pieces } = acceptStaged(layBase(timed));
+    let visits = 0;
+    const solved = times.slice().reverse().flatMap((second) => [second, -100].map((angle) => ({
+      get second() { ++visits; return second; },
+      asked: [], parts: [], pose: { bodies: [
+        { body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(angle), velocity: null, rates: null },
+        { body: 1, root: { ...TRIAL_ORIGIN, position: { x: 0.1, y: 0, z: 1 } }, values: new Float64Array(), velocity: null, rates: null },
+      ] },
+    })));
+    const openings: number[] = [];
+    const knot = acceptStaged(solveSecond({
+      ...timed, passes: {
+        ...timed.passes,
+        solvePose: (unit, request) => {
+          for (const { pose } of request.kept) openings.push(pose.bodies[0]!.values[0]!);
+          return timed.passes.solvePose(unit, request);
+        },
+      },
+    }, {
+      unit: "close", second: count, pieces, solved, stated: () => false,
+      open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+    }));
+    assert.deepEqual(openings, times);
+    assert.ok(visits > 0 && visits <= 2 * count, JSON.stringify({ count, visits }));
+    const results = knot.parts.flatMap(({ answers }) => answers.map(({ outcome }) => outcome.type));
+    assert.deepEqual(results, times.map(() => "met"));
+  }
+});
+
+
+test.each([4, 8])("a carried payload probes only the paired links of %i obstacles before ordering", (count) => {
+  const block = (id: string, mass: number | null) => createBlockRig({
+    id, half: { x: 0.05, y: 0.05, z: 0.05 }, mass, sites: [],
+  });
+  const carrier = block("carrier", 1);
+  const root = (x: number) => ({ ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } });
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "probes", clearance: { margin: 0.01 }, end: atMoment("end"),
+    bodies: [
+      placeBody("carrier", { ...carrier, links: [{ ...carrier.links[0]!, solids: [] }] }),
+      placeBody("load", block("load", 1)),
+      ...Array.from({ length: count }, (_, i) => {
+        const id = "post" + i;
+        return placeBody(id, block(id, null), { place: root(2 + i) }, true);
+      }),
+    ],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      { type: "relation", id: "holds", during: spanOf(atMoment("begin")), meet: "frames", a: onBody("carrier"), b: onBody("load"), lead: 1 },
+      goalOnPlace("target", atMoment("end"), onBody("carrier"), TRIAL_ORIGIN.position),
+    ],
+  });
+  const held = timed.staging.statements.findIndex(({ statement }) => statement.id === "holds");
+  const { pieces } = acceptStaged(layBase(timed));
+  const pose = (x: number) => ({ bodies: timed.staging.bodies.map((_, body) => ({
+    body, root: root(body < 2 ? x : body), values: new Float64Array(), velocity: null, rates: null,
+  })) });
+  for (const [start, guess] of [[0, 0], [0, 1.9], [1.9, 0]] as const) {
+    const sweeps: number[] = [];
+    const ordered: number[][] = [];
+    const result = acceptStaged(solveSecond({
+      ...timed, passes: {
+        ...timed.passes,
+        sweepTree: (props) => {
+          if (ordered.length === 0 && props.pose.body > 0) {
+            sweeps.push(props.pose.body);
+            assert.deepEqual(props.want.links, Int32Array.of(0));
+          }
+          return timed.passes.sweepTree(props);
+        },
+        orderSolve: (props) => {
+          ordered.push(Array.from(props.rows ?? []));
+          return timed.passes.orderSolve(props);
+        },
+      },
+    }, {
+      unit: "probe", second: 1, pieces, solved: [], stated: () => false,
+      open: [{ body: 0, root: true, coordinates: new Int32Array() }],
+      near: pose(start), guess: pose(guess),
+    }));
+    assert.deepEqual(ordered, [start === 0 && guess === 0 ? [] : [held]]);
+    const probes = start === 0 ? 2 : 1;
+    assert.equal(sweeps.length, probes * (count + 1));
+    for (let body = 1; body <= count + 1; ++body) assert.equal(sweeps.filter((item) => item === body).length, probes);
+    const load = result.pose.bodies.find(({ body }) => body === 1)!;
+    near(load.root.position.x, 0, TRIAL_SETTING.tolerance.distance, "the carrier brought its load");
+  }
+});
+
+test.each([5, 32, 39])("the first pose clears its own hanging link turned in by %i degrees", (angle) => {
+  const rig: IAutoMovieRig = {
+    type: "rig", id: "hinge", materials: [{ id: "steel" }],
+    links: [
+      { id: "post", mass: null, solids: [{
+        kind: "capsule", id: "stand", material: "steel", radius: 0.15, halfLength: 0.3,
+        transform: { ...TRIAL_ORIGIN, position: { x: 0, y: -0.2, z: 0 } },
+      }] },
+      { id: "arm", mass: null, solids: [{
+        kind: "capsule", id: "sleeve", material: "steel", radius: 0.04, halfLength: 0.15,
+        transform: { ...TRIAL_ORIGIN, position: { x: 0, y: -0.15, z: 0 } },
+      }] },
+    ],
+    joints: [{
+      id: "pivot", parent: "post", child: "arm",
+      frame: { ...TRIAL_ORIGIN, position: { x: 0.23, y: 0, z: 0 } },
+      motion: { type: "axes", axes: [{
+        id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 },
+        range: { least: -80, most: 120 }, rest: -angle,
+      }] },
+    }],
+  };
+  // At 39 degrees the lower cap starts 169 mm inside its clearance.
+  const room = (degrees: number) => 0.23 + 0.3 * AutoMovieGeometryMath.sin(degrees * Math.PI / 180) - 0.15 - 0.04 - 0.02;
+  assert.ok(room(-angle) < -0.005);
+  for (const apart of [false, true]) {
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "hung", end: atMoment("end"),
+      tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+      bodies: [placeBody("stand", {
+        ...rig, relations: apart ? [{ type: "apart", id: "free", a: ["post"], b: ["arm"], gap: 0.02, tolerance: 0.001 }] : [],
+      }, {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1),
+        goalOnValue({ id: "room", at: atMoment("begin"), body: "stand", of: "pivot", axis: "turn", value: 0, spread: 80 }),
+      ],
+    });
+    const { pieces } = acceptStaged(layBase(timed));
+    const pose = { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(-angle), velocity: null, rates: null }] };
+    const pairs: number[] = [];
+    const answer = acceptStaged(solveSecond({
+      ...timed, passes: {
+        ...timed.passes,
+        solvePose: (unit, request) => {
+          pairs.push(request.solids?.pairs.length ?? 0);
+          return timed.passes.solvePose(unit, request);
+        },
+      },
+    }, {
+      unit: "hung", second: 0, pieces, solved: [], stated: () => false,
+      open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }], near: pose, guess: pose,
+    }));
+    const value = answer.pose.bodies[0]!.values[0]!;
+    if (!apart) {
+      assert.equal(value, -angle);
+      assert.ok(pairs.every((count) => count === 0));
+      continue;
+    }
+    assert.ok(pairs.length > 0 && pairs.every((count) => count === 1), JSON.stringify(pairs));
+    assert.ok(room(value) >= -0.001 && room(value) <= 0.005, JSON.stringify({ angle, value, room: room(value) }));
+  }
 });

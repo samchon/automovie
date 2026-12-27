@@ -93,13 +93,19 @@ export function solveMoment(
     solved: AutoMovieKinematicsPoseSolve.ISolved,
   ): void => {
     const { bodies: found } = solved.pose;
-    pose = {
-      bodies: pose.bodies.map(
-        (one) => found.find((other) => other.body === one.body) ?? one,
-      ),
-    };
-    moved?.push(...part.unknowns);
+    if (found.length === 1) {
+      const only = found[0]!;
+      pose = { bodies: pose.bodies.map((one) => one.body === only.body ? only : one) };
+    } else if (found.length > 1) {
+      const replacements = new Map<number, IAutoMovieResolvedPose.IBody>();
+      for (const one of found) if (!replacements.has(one.body)) replacements.set(one.body, one);
+      pose = { bodies: pose.bodies.map((one) => replacements.get(one.body) ?? one) };
+    }
+    if (moved !== null) for (const unknown of part.unknowns) moved.push(unknown);
   };
+  // Only a fresh position question can take a declared base as its answer.
+  const independent: readonly number[] = props.guess === null && props.former === undefined &&
+    props.rates === undefined && order.carried.length === 0 && !props.hung?.length ? props.bases : [];
   for (const part of order.parts) {
     const bodies: readonly number[] = part.unknowns.map(
       (unknown) => unknown.body,
@@ -125,8 +131,11 @@ export function solveMoment(
           new Set(part.statements),
           { staging, reads, unknowns: part.unknowns, ...(index && { index }) },
         );
-    const known: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length === 0 && solids === null
-      ? settleJoint({ staging, part, second: props.second, side: props.side, seconds: props.seconds, near: pose, ...weights })
+    const known: AutoMovieKinematicsPoseSolve.ISolved | null = props.reach === undefined && masses.length === 0 && solids === null
+      ? settleJoint(
+          { staging, part, second: props.second, side: props.side, seconds: props.seconds, near: pose, ...weights },
+          independent,
+        )
       : null;
     if (known !== null) {
       parts.push(known);
@@ -138,7 +147,7 @@ export function solveMoment(
     pose = props.hung === undefined || masses.length > 0
       ? before.value
       : goAlong(staging, passes.sweepTree, before.value, part.unknowns, props.hung);
-    const again: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length > 0 || props.rates !== undefined || props.repeats === undefined
+    const again: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length > 0 || props.rates !== undefined || props.reach !== undefined || props.repeats === undefined
       ? null
       : props.repeats(part, pose, solids === null ? null : { solids, first: props.solids!.first });
     if (again !== null) {
@@ -155,6 +164,7 @@ export function solveMoment(
       near: pose,
       ...weights,
       guess: props.guess,
+      ...(props.former === undefined ? {} : { former: props.former }),
       kept,
       ways: props.ways.filter((way) => part.statements.includes(way.statement)),
       rolled: props.rolled.filter(({ statement }) =>
@@ -169,7 +179,7 @@ export function solveMoment(
       solids,
       bases: null,
       masses,
-      reach: null,
+      reach: props.reach ?? null,
       rates: props.rates === undefined
         ? null
         : boundRates(part.unknowns, props.rates),
@@ -234,6 +244,10 @@ interface IMomentRequest {
   /** Every body, from which the answer departs as little as it can. */
   readonly near: IAutoMovieResolvedPose;
   readonly guess: IAutoMovieResolvedPose | null;
+  /** The answer that the same statements had here before, from which each part goes on. Absent for a new question. */
+  readonly former?: IAutoMovieResolvedPose;
+  /** Neighbouring poses that bound the travel of the joints. */
+  readonly reach?: AutoMovieKinematicsPoseSolve.IReach;
   /** What hangs on a link that this moment moves, and goes along with it before it is searched. Absent, each starts at `near`. */
   readonly hung?: readonly IHung[];
   readonly kept: readonly AutoMovieKinematicsPoseSolve.IKept[];
