@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { findLinkedSiblings } from "./findLinkedSiblings";
 
@@ -42,6 +42,17 @@ test("finds siblings by manifest name for every local protocol, whatever their f
         ["automovie", "link:../sdk/cli"], ["shared", "file:../packages/shared"],
       ],
     );
+    const reads = vi.spyOn(fs, "readFileSync");
+    try {
+      const found = findLinkedSiblings(film, ["link:../sdk/cli", "file:../sdk/compiler"]);
+      assert.equal(found.get("@automovie/compiler"), "link:../sdk/compiler");
+      const manifests = reads.mock.calls.map(([file]) => String(file))
+        .filter((file) => file.startsWith(root) && file.endsWith("package.json"));
+      assert.equal(manifests.length, 4);
+      assert.equal(new Set(manifests).size, 4);
+    } finally {
+      reads.mockRestore();
+    }
     // Ranges, archives and folders without a package point to no siblings.
     assert.equal(
       findLinkedSiblings(film, [

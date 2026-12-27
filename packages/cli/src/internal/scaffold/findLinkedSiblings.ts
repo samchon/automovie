@@ -28,11 +28,13 @@ export function findLinkedSiblings(
     if (protocol === undefined || target === undefined) continue;
     const linked: string = path.resolve(directory, target);
     const parent: string = path.dirname(linked);
-    if (listed.has(parent) || readPackageName(linked) === null) continue;
+    if (listed.has(parent)) continue;
+    const first: string | null = readPackageName(linked);
+    if (first === null) continue;
     listed.add(parent);
     for (const entry of fs.readdirSync(parent)) {
       const folder: string = path.join(parent, entry);
-      const name: string | null = readPackageName(folder);
+      const name: string | null = folder === linked ? first : readPackageName(folder);
       if (name !== null && !siblings.has(name))
         siblings.set(
           name,
