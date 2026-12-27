@@ -33,16 +33,19 @@ function basis(rows: readonly IAutoMovieQuadraticRow[], primal: ArrayLike<number
     if (Math.abs(dot(row, primal) - row.upper!) <= 1e-9) active.push(i);
   }
   if (active.length !== count) return null;
+  // Eliminate transfers before the shared peak. Pivoting on the dense
+  // strength column first can turn exact differences into rounded ratios.
   const matrix = active.map((index) => {
     const row = rows[index]!;
     const dense = new Array<number>(count).fill(0);
-    for (const [i, column] of row.indices.entries()) dense[column]! += row.weights[i]!;
+    for (const [i, column] of row.indices.entries())
+      dense[column === 0 ? count - 1 : column - 1]! += row.weights[i]!;
     return dense;
   });
   const factor = AutoMovieGeometryMath.prepareLinearSystemPair(matrix);
   if (!factor) return null;
   const cost = new Array<number>(count).fill(0);
-  cost[0] = -1;
+  cost[count - 1] = -1;
   const dual = factor.solveTransposed(cost);
   if (!dual.every((weight) => weight > 0)) return null;
   for (let i = 0; i < count; ++i)
@@ -57,7 +60,8 @@ function basis(rows: readonly IAutoMovieQuadraticRow[], primal: ArrayLike<number
       }
     const right = active.map((i) => next[i]!.upper!);
     const solution = factor.solve(right);
-    const peak = solution[0]!;
+    const peak = solution.pop()!;
+    solution.unshift(peak);
     const lower = -dual.reduce((sum, weight, i) => sum + weight * right[i]!, 0);
     if (!(0 < peak && peak < Infinity && peak === lower)) return null;
     let at = 0;

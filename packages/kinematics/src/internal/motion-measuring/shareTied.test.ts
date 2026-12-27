@@ -71,6 +71,29 @@ test("one transfer basis takes a new direction and refuses a changed row or an i
   ], [1, 0]), null);
 });
 
+test("one transfer basis keeps an exact peak through different load positions", () => {
+  for (const n of [3, 5]) {
+    const transfers = prepareTransfers();
+    const strengths = Array.from({ length: n }, (_, i) => gives(i, i === 1 ? 9 - n : 1));
+    const ties = Array.from({ length: n - 1 }, (_, i) => ({ coordinates: [i, i + 1], factors: [1, -1] }));
+    let builds = 0;
+    for (let i = 0; i < n; ++i) {
+      const loads = new Float64Array(n);
+      loads[i] = 1;
+      // Transfers sum to zero. All strengths together give eight, so a
+      // unit load anywhere needs one eighth of each strength.
+      assert.equal(shareTied(loads, strengths, ties, {
+        read: transfers.read,
+        remember: (rows, primal) => {
+          ++builds;
+          return transfers.remember(rows, primal);
+        },
+      }), 0.125);
+    }
+    assert.equal(builds, 1);
+  }
+});
+
 test("a tied group visits each reachable row once and stops at a held coordinate", () => {
   for (const n of [8, 16]) {
     let visits = 0;
