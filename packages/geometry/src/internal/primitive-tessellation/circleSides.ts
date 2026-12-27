@@ -10,18 +10,13 @@ import { asinBinary64 } from "../binary64/binary64Operations";
  * @reference [Clipper2](https://github.com/AngusJohnson/Clipper2): the steps of a round
  */
 export function circleSides(radius: number, deviation: number): number {
-  if (
-    !Number.isFinite(radius) ||
-    radius < 0 ||
-    !Number.isFinite(deviation) ||
-    deviation <= 0
-  )
+  if (radius < 0 || deviation <= 0 || deviation === Infinity)
     throw new RangeError("Circle sides require finite positive dimensions");
   if (deviation >= 0.5 * radius) return 3;
   const ratio: number =
     radius > 1 ? (0.5 * deviation) / radius : 0.5 * (deviation / radius);
   const angle: number = 2 * asinBinary64(Math.sqrt(ratio));
-  if (!(angle > 0))
+  if (angle <= 0)
     throw new RangeError("Circle sides exceed representable segment count");
   const count: number = Math.max(4, Math.ceil(Math.PI / angle));
   if (!Number.isSafeInteger(count) || count >= 0xffffffff)

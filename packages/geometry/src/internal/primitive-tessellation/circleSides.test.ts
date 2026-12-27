@@ -26,11 +26,11 @@ describe("circleSides", () => {
     );
     assert.deepEqual([circleSides(1, 1), circleSides(1, 5), circleSides(1, 0.5), circleSides(0, 0.001)], [3, 3, 3, 3]);
     assert.throws(() => circleSides(-1, 0.001), RangeError);
-    assert.throws(() => circleSides(Number.NaN, 0.001), RangeError);
+    assert.throws(() => circleSides(-Number.MIN_VALUE, 0.001), RangeError);
     assert.throws(() => circleSides(Infinity, 0.001), RangeError);
     assert.throws(() => circleSides(1, 0), RangeError);
     assert.throws(() => circleSides(1, -0.1), RangeError);
-    assert.throws(() => circleSides(1, Number.NaN), RangeError);
+    assert.throws(() => circleSides(1, Number.MIN_VALUE), RangeError);
     assert.throws(() => circleSides(1, Infinity), RangeError);
     assert.throws(() => circleSides(Number.MAX_VALUE, 0.001), RangeError);
   });

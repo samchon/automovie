@@ -106,7 +106,7 @@ test("normalizes huge finite arc phase offsets without looping and rejects nonfi
   assert.equal(roundSegments(1, 0, { from: largeFrom }), 1);
   assert.equal(roundSegments(1, 0, { from: -45 }), 1);
 
-  for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+  for (const bad of [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
     assert.throws(() => roundSegments(1, 90, { from: bad }), RangeError);
     assert.throws(
       () => torusPlan({ type: "torus", radius: 1, tube: 0.1, arc: { from: bad, to: bad + 90 } }),

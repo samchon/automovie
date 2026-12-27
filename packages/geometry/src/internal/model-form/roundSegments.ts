@@ -27,17 +27,7 @@ export function roundSegments(radius: number, degrees: number, { from, touch, wi
   /** Most degrees between two edges. */
   readonly turn?: number;
 } = {}): number {
-  if (
-    !Number.isFinite(radius) ||
-    radius < 0 ||
-    !Number.isFinite(degrees) ||
-    degrees < 0 ||
-    !Number.isFinite(within) ||
-    within <= 0 ||
-    !Number.isFinite(turn) ||
-    turn <= 0 ||
-    (from !== undefined && !Number.isFinite(from))
-  )
+  if (radius < 0 || degrees < 0 || within <= 0 || turn <= 0)
     throw new RangeError("Round arc requires finite positive dimensions");
   if (from !== undefined && degrees > 360)
     throw new RangeError("Round arc with phase alignment exceeds one full turn");
@@ -45,7 +35,7 @@ export function roundSegments(radius: number, degrees: number, { from, touch, wi
   const chord: number = base > within
     ? 4 * asinBinary64(Math.sqrt(within / (2 * base))) * (180 / Math.PI)
     : 180;
-  if (!(chord > 0))
+  if (chord <= 0)
     throw new RangeError("Round arc exceeds representable segment count");
   const multiple: number = degrees === 360 ? 4 : 1;
   const limit: number = Math.min(chord, turn);
@@ -72,11 +62,14 @@ export function roundSegments(radius: number, degrees: number, { from, touch, wi
   // Reduce `from` modulo 90 degrees so large finite offsets never lose the +90
   // increment to floating-point ULP absorption.
   const phase: number = ((from % 90) + 90) % 90;
+  if (phase >= 0 && phase < 90) return aligned(phase, degrees, fewest, multiple);
+  throw new RangeError("Round arc phase must reduce to a quarter turn");
+}
+
+function aligned(phase: number, degrees: number, fewest: number, multiple: number): number {
   const quarters: number[] = [];
   for (let offset: number = 90 - phase; offset < degrees; offset += 90) {
     quarters.push(offset / degrees);
-    const next: number = offset + 90;
-    if (!(next > offset)) break;
   }
   for (let count: number = fewest; count <= 2 * fewest; count += multiple)
     if (

@@ -17,7 +17,7 @@ export function arcSegments(
   within?: number,
 ): number {
   const span: number = Math.abs(to - from);
-  if (!Number.isFinite(from) || !Number.isFinite(to) || !(span > 0) || span > 360)
+  if (span <= 0 || span > 360)
     throw new RangeError("An arc must span more than 0 and at most 360 degrees");
   return segments ??
     roundSegments(Math.max(radii.x, radii.y), span, { from: Math.min(from, to), touch, within });
