@@ -24,7 +24,8 @@ export function bindPoses(
         ? previous.answer
         : solvePose(unit, props);
       if (goal && answer.success && !answer.warnings?.length && answer.value.stopped === "settled" &&
-        answer.value.answers.every(({ outcome }) => outcome.type === "met") && !answer.value.limits.length)
+        answer.value.answers.length === 1 && answer.value.answers[0]!.statement === 0 &&
+        answer.value.answers[0]!.outcome.type === "met" && !answer.value.limits.length)
         preceding.set(goal.name, { pass: goal.pass, question: goal.question, answer });
       return answer.value === null ? answer : { ...answer, value: widen(answer.value) };
     },
