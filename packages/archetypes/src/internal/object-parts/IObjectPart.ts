@@ -36,6 +36,9 @@ export interface IObjectPart {
   /** Ports beside `base`, which is the origin. */
   readonly ports?: Readonly<Record<string, IObjectPart.IPort>>;
 
+  /** Round surfaces that can roll, such as the tread of a wheel. */
+  readonly bands?: Readonly<Record<string, IObjectPart.IBand>>;
+
   /** Couplings and channels over the names of `moves`. Each channel is a control too. */
   readonly rig?: IAutoMovieModelRig;
 
@@ -116,6 +119,9 @@ export namespace IObjectPart {
 
     /** Its ports that the object shows, by their public name. */
     readonly ports?: Readonly<Record<string, string>>;
+
+    /** Its rolling surfaces that the object shows, by their public name. */
+    readonly bands?: Readonly<Record<string, string>>;
   }
 
   /** A place of contact or passage, `+Y` out of the object. */
@@ -132,4 +138,19 @@ export namespace IObjectPart {
 
   /** A place where another part is mounted, `+Y` out of the object. */
   export type IPort = IPlaced;
+
+  /** A round surface about the axis of the hinge that turns it. */
+  export interface IBand {
+    /** The name of that hinge among `moves`. */
+    readonly on: string;
+
+    /** Rolling radius, metres. */
+    readonly radius: Measure;
+
+    /** Its two ends along `+Y` of the hinge from the hinge's origin, metres, the lower one first. */
+    readonly interval: readonly [Measure, Measure];
+
+    /** What touches the ground there. */
+    readonly matter: Matter;
+  }
 }

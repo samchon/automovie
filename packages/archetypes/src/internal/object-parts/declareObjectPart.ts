@@ -32,6 +32,7 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
     base: AutoMovieArchetypePart.ref(OBJECT, "base"),
   };
   const sites: Record<string, IAutoMoviePartRef> = {};
+  const bands: Record<string, NonNullable<IAutoMoviePartAssembly["bands"]>[string]> = {};
   const frames: Record<string, IFrame> = {
     [OBJECT]: { ports: { base: portOf({}) }, sites: {} },
   };
@@ -76,7 +77,20 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
       controls[key] = AutoMovieArchetypePart.ref(name, own);
     for (const [key, own] of Object.entries(component.ports ?? {}))
       ports[key] = AutoMovieArchetypePart.ref(name, own);
+    for (const [key, own] of Object.entries(component.bands ?? {}))
+      bands[key] = AutoMovieArchetypePart.ref(name, own);
   }
+  // The frame of a hinge has the hinge's own axis, so the two axes never part.
+  for (const [name, band] of Object.entries(input.bands ?? {}))
+    bands[name] = {
+      at: AutoMovieArchetypePart.ref(frameOf(band.on), "base"),
+      axis: { joint: band.on },
+      coaxialGap: 0,
+      coaxialAngle: 0,
+      radius: band.radius,
+      interval: band.interval,
+      material: band.matter,
+    };
   for (const [name, port] of Object.entries(input.ports ?? {}))
     ports[name] = carry(name, port);
   for (const [name, site] of Object.entries(input.sites ?? {})) {
@@ -97,6 +111,7 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
     ports,
     controls,
     sites,
+    ...(Object.keys(bands).length > 0 ? { bands } : {}),
     ...(input.kg !== undefined ? { totalKg: input.kg } : {}),
     ...(input.rig !== undefined ? { rig: input.rig } : {}),
     ...(input.outputs !== undefined ? { outputs: input.outputs } : {}),
