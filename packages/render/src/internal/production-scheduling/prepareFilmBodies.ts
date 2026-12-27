@@ -32,12 +32,14 @@ export function prepareFilmBodies(
   bodiesOf: (
     entryId: string,
   ) => Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = (): Readonly<Record<string, never>> => ({}),
+  layout: IAutoMovieProductionReader["layout"] = production.layout,
 ): IFilmBodies | undefined {
-  const staged: ReadonlySet<string> = new Set(listStagedPlays(production));
+  const staged: ReadonlySet<string> = new Set(listStagedPlays(production, layout));
   if (!staged.size) return undefined;
   const playAt: ReturnType<typeof preparePlacedPlay> = preparePlacedPlay(
-    production,
+    production, layout,
   );
+  const indices: Map<string, Map<string, number>> = new Map();
   const plays: Map<string, Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>>> = new Map();
   const touches: Map<string, readonly IStagedContact[]> = new Map();
   let shown: string | null = null;
@@ -91,6 +93,13 @@ export function prepareFilmBodies(
         // The picture is given with what it lacks.
         category, blocks: false, confidence: "confirmed", message, witness: {},
       });
+    let numbers: Map<string, number> | undefined = indices.get(entryId);
+    if (!numbers) {
+      numbers = new Map();
+      for (const [i, { id }] of motion.bodies.entries())
+        if (!numbers.has(id)) numbers.set(id, i);
+      indices.set(entryId, numbers);
+    }
     for (const [i, { id }] of motion.bodies.entries()) {
       const state: IAutoMovieStagedSampleBody = sample.bodies[i]!;
       const model: IAutoMovieRenderFilmProduction.IStagedBody | undefined = Object.hasOwn(
@@ -118,10 +127,7 @@ export function prepareFilmBodies(
         if (names?.length)
           tell(id, code, "warning", `Of the body "${id}" these ${what}: ${names.join(", ")}.`);
     }
-    for (const id of Object.keys(models)) if (
-      !motion.bodies.some((
-      body,
-    ): boolean => body.id === id)
+    for (const id of Object.keys(models)) if (!numbers.has(id)): boolean => body.id === id)
     )
       tell(id, "body-unknown", "error", `The staging "${motion.staging}" has no body "${id}" for the drawn model of that name.`);
     diagnostics = {
@@ -162,8 +168,9 @@ export function prepareFilmBodies(
     },
     voices: (speakers): readonly (number | null)[] => {
       const held: IAutoMovieFilmView.IStaged | null = staging;
+      const numbers = shown === null ? undefined : indices.get(shown);
       return speakers.map(({ actor, sound = OPEN_SOUND }): number | null => {
-        const at: number = held?.motion.bodies.findIndex(({ id }): boolean => id === actor) ?? -1;
+        const at: number = numbers?.get(actor) ?? -1;
         const state: IAutoMovieStagedSampleBody | undefined = held?.sample.bodies[at];
         return held && state?.type === "present"
           ? AutoMovieFilmSound.soundOpening(held.motion.bodies[at]!.rig, state.values, sound)

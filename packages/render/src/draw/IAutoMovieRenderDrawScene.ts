@@ -271,7 +271,7 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    * Allow samples in the shot handles, clamped beyond the source bounds. Transitions require this path and place
    * the shown shot last.
    */
-  seekShot?(shot: string, time: number, seconds: number): Promise<void>;
+  seekShot?(shot: string, time: number, seconds: number, entryId?: string): Promise<void>;
 
   /**
    * Match an awaited `seek` without asynchronous work.

@@ -83,3 +83,24 @@ describe("prepareFilmBodies", (): void => {
     assert.equal(prepareFilmBodies(createTestProduction([GAP], 4), () => ({})), undefined);
   });
 });
+
+test("a mount reads one layout and respects the named play of a repeated shot", () => {
+  const reader = stageTestProduction(createTestProduction([
+    { shot: "same", duration: 1 }, { shot: "same", duration: 1, start: 1 },
+  ]), { "play-0": { bodies: ["cart"] }, "play-1": { bodies: ["cart"] } });
+  const layout = reader.layout;
+  let reads: number = 0;
+  Object.defineProperty(reader, "layout", { get() { ++reads; return layout; } });
+  for (const mount of [1, 2]) {
+    const asked: string[] = [];
+    const bodies = prepareFilmBodies(reader, (id) => {
+      asked.push(id);
+      return { cart: model() };
+    })!;
+    bodies.place(1, { shot: "same", time: 1, entryId: "play-1" });
+    bodies.place(1, { shot: "same", time: 1 });
+    bodies.place(1);
+    assert.deepEqual(asked, ["play-1", "play-0"]);
+    assert.equal(reads, mount);
+  }
+});

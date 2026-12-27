@@ -82,12 +82,14 @@ export function selectFilmSubject(
       let events: readonly IAutoMovieRenderDrawScene.IEvent[] | undefined =
         production.events;
       let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
+      let layout: IAutoMovieProductionReader["layout"] | undefined;
       let timeline: ReturnType<typeof productionTimeline> | undefined;
       let bodies: IFilmBodies | undefined;
       if (reader !== undefined) {
         try {
-          timeline = productionTimeline(reader.layout);
-          bodies = prepareFilmBodies(reader, playback?.bodies);
+          layout = reader.layout;
+          timeline = productionTimeline(layout);
+          bodies = prepareFilmBodies(reader, playback?.bodies, layout);
           const cues: ReturnType<IAutoMovieCompilerFilm["events"]> = readEvents(statelessFilm(), reader);
           if (cues.value) {
             events = [...(events ?? []), ...cues.value.map(describeFilmEvent)];
@@ -130,7 +132,7 @@ export function selectFilmSubject(
         reader === undefined
           ? undefined
           : (filmTime, window, exact): ReturnType<IReadDiagnostics> =>
-              (missed ??= prepareStagingReports(reader, diagnosticFrame))(filmTime, window, exact);
+              (missed ??= prepareStagingReports(reader, diagnosticFrame, layout))(filmTime, window, exact);
       function clamp(seconds: number): number {
         return clampProductionSeconds(seconds, film.durationSeconds);
       }
@@ -277,10 +279,11 @@ export function selectFilmSubject(
                 shot: string,
                 time: number,
                 seconds: number,
+                entryId?: string,
               ): Promise<void> => {
                 await production.ready?.(clamp(seconds));
                 seekShot(shot, time, clamp(seconds));
-                bodies?.place(clamp(seconds), { shot, time });
+                bodies?.place(clamp(seconds), { shot, time, ...(entryId === undefined ? {} : { entryId }) });
               },
             }),
         dispose: (): void => production.dispose(),

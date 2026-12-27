@@ -92,7 +92,7 @@ export function bindDrawnSources(
             open();
             await seekShot(shot, time, seconds);
             open();
-            update(seconds, { shot, time });
+            update(seconds, { shot, time, ...(entryId === undefined ? {} : { entryId }) });
           },
         }),
     dispose: restoreSceneRenderModeOnce((): void => {

@@ -23,9 +23,10 @@ const CHECK: string = "staging-report";
 export function prepareStagingReports(
   production: IAutoMovieProductionReader,
   frameAt: (second: number) => number,
+  layout: IAutoMovieProductionReader["layout"] = production.layout,
 ): IReadDiagnostics {
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
-  for (const entryId of listStagedPlays(production)) {
+  for (const entryId of listStagedPlays(production, layout)) {
     const { value: compiled }: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(entryId);
     if (!compiled) continue;
     const secondOf = (second: number): number | null => projectPlaySecond(production, entryId, compiled.motion.interval, second);

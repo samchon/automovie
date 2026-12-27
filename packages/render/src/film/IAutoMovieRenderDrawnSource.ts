@@ -62,5 +62,7 @@ export namespace IAutoMovieRenderDrawnSource {
   export interface IShot {
     readonly shot: string;
     readonly time: number;
+    /** The selected occurrence when the same shot plays more than once. */
+    readonly entryId?: string;
   }
 }

@@ -58,7 +58,7 @@ export async function precheckFilmCamera(
       }),
     };
     const bodies: IFilmBodies | undefined = reader &&
-      prepareFilmBodies(reader, production.playback?.bodies?.bind(production.playback));
+      prepareFilmBodies(reader, production.playback?.bodies?.bind(production.playback), layout);
     let targetsAt: ReturnType<typeof prepareFilmCameraTargets> | undefined;
     const entries: readonly IAutoMoviePlaybackEntry[] = cut?.entries ?? [
       { entry: 0, shot: name, start: 0, played: film.durationSeconds, offset: 0 },
@@ -76,7 +76,7 @@ export async function precheckFilmCamera(
           await placeDrawLayer(name, placement, reader ? entry : null, filmTime);
           const entryId: string | null = layout ? layout.entries[entry.entry]!.entryId : null;
           const local: number = reader && entryId !== null ? readLayerTime(reader, entryId, filmTime) : filmTime;
-          bodies?.place(filmTime, { shot: entry.shot, time: local });
+          bodies?.place(filmTime, { shot: entry.shot, time: local, ...(entryId === null ? {} : { entryId }) });
           // A focus reader may inspect world matrices or supply world bounds.
           // Settle them before that reader, as the capture host does.
           updateInspectionTransforms(placement);
