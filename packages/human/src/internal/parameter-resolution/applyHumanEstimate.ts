@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import type { IAutoMovieHumanPartFactories } from "../../model";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { estimateHumanHeadProfile } from "../head/head-anatomy/estimateHumanHeadProfile";
 import { completeHumanMeasures } from "../model/completeHumanMeasures";
 import { admitHumanParameters } from "./admitHumanParameters";
 import { humanMeasuredLimbs } from "./humanMeasuredLimbs";
@@ -17,6 +18,7 @@ export function applyHumanEstimate(
   author: AutoMovieHumanParameters.IAdmission,
   estimate: AutoMovieHumanParameters.IBodyEstimate,
   findings: IAutoMovieHumanError[],
+  observations: IAutoMovieHumanError[],
   factories?: IAutoMovieHumanPartFactories,
 ): AutoMovieHumanParameters.IResolution {
   const anatomy: IAutoMovieHumanBodyAnatomy = { ...estimate.observed };
@@ -30,18 +32,23 @@ export function applyHumanEstimate(
     // The survey already admitted the appearance with the selected factories.
     // Only dimensions go through completion and projection a second time.
     const { appearance, ...shape } = parameters;
-    result = resolveHumanDesign(complete(shape, estimate.observed), findings, false, factories);
+    result = resolveHumanDesign(complete(shape, estimate.observed, observations), findings, false, factories);
     const effective: IAutoMovieHumanParameters = drawingParameters(result.parameters);
     result = {
       ...result,
       parameters: appearance ? Object.freeze({ ...effective, appearance }) : effective,
     };
   }
+  const measures = Object.freeze(humanBodyAnatomyResolve(result.parameters));
+  // Completion already read these observations when the design needs a
+  // base or targets. Otherwise only the author's measurements are known.
+  if (!parameters.design?.base?.length && !parameters.design?.targets?.length)
+    estimateHumanHeadProfile(parameters.head ?? {}, parameters.body.ageYears, measures.sex === "female" ? 0 : 1, observations);
   return Object.freeze({
     author,
     ...result,
     estimate,
-    measures: Object.freeze(humanBodyAnatomyResolve(result.parameters)),
+    measures,
   });
 }
 
@@ -65,6 +72,7 @@ function drawingParameters(source: IAutoMovieHumanParameters): IAutoMovieHumanPa
 function complete(
   source: IAutoMovieHumanParameters,
   observed: IAutoMovieHumanBodyAnatomy,
+  observations: IAutoMovieHumanError[],
 ): IAutoMovieHumanParameters {
   if (!source.design?.base?.length && !source.design?.targets?.length) return source;
   const anatomy = { ...source.body.anatomy };
@@ -75,6 +83,6 @@ function complete(
   // dimensions need reading again.
   const { design, ...neutral } = source;
   const input = { ...neutral, body: { ...source.body, anatomy } };
-  const complete = admitHumanParameters({ ...input, ...completeHumanMeasures(input) });
+  const complete = admitHumanParameters({ ...input, ...completeHumanMeasures(input, observations) });
   return complete.value ? Object.freeze({ ...complete.value.parameters, design }) : source;
 }

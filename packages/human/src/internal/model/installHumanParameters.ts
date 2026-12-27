@@ -73,9 +73,10 @@ export function installHumanParameters(
         ...bodyInput,
         anatomy: humanSkinMeasurements(withoutEstimatedLimbs(anatomy, extremities)),
       };
+      const observations: IAutoMovieHumanError[] = [];
       const stated: IParameters = {
         body: known,
-        ...completeHumanMeasures({ body: known, head, extremities }),
+        ...completeHumanMeasures({ body: known, head, extremities }, observations),
         ...(design && { design }),
       };
       const sexless: readonly IAutoMovieHumanError[] = known.anatomy.sex !== undefined ? [] : [
@@ -97,13 +98,15 @@ export function installHumanParameters(
           ? read
           : admitHumanParameters(measures, false, undefined, factories);
       if (admitted.value === null)
-        return humanResult("human.skinPreparation", { success: false, value: null, errors: admitted.success ? [] : admitted.errors });
+        return humanResult("human.skinPreparation", {
+          success: false, value: null, errors: admitted.success ? [] : admitted.errors, warnings: observations,
+        });
       const issues: IAutoMovieHumanError[] = [];
       const neutral = admitted.value.parameters;
       const parameters: IAutoMovieHumanParameters = neutral.design ? resolveHumanDesign(neutral, issues, fixed, factories).parameters : neutral;
       return humanResult("human.skinPreparation", {
         success: true, value: parameters,
-        warnings: [...sexless, ...unread, ...findings, ...noteHumanMassOfFat(neutral), ...(admitted.success ? [] : admitted.errors), ...issues]
+        warnings: [...sexless, ...unread, ...findings, ...noteHumanMassOfFat(neutral), ...(admitted.success ? [] : admitted.errors), ...issues, ...observations]
           .map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
       });
     },

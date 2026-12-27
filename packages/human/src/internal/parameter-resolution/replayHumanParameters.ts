@@ -40,10 +40,12 @@ export function replayHumanParameters(
       )],
     };
   const findings: IAutoMovieHumanError[] = [];
-  const value: ReturnType<typeof applyHumanEstimate> = applyHumanEstimate(author.value, estimate.value, findings, factories);
+  const observations: IAutoMovieHumanError[] = [];
+  const value: ReturnType<typeof applyHumanEstimate> = applyHumanEstimate(author.value, estimate.value, findings, observations, factories);
   const warnings: IAutoMovieHumanError[] = [
     ...(estimate.warnings ?? []),
     ...findings.map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
+    ...observations,
   ];
   return { success: true, value, ...(warnings.length && { warnings }) };
 }

@@ -1,6 +1,7 @@
 import type {
   AutoMovieBodySide,
   IAutoMovieHumanExtremityDimensions,
+  IAutoMovieHumanError,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
@@ -18,6 +19,7 @@ import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyRe
  */
 export function completeHumanMeasures(
   { body, head, extremities }: Pick<IAutoMovieHumanInput.IParameters, "body" | "head" | "extremities">,
+  findings?: IAutoMovieHumanError[],
 ): Required<Pick<IAutoMovieHumanParameters, "head" | "extremities">> {
   // The laws of the body and the head read each measure as one that may be absent.
   const stated: IAutoMovieHumanParameters = { body, head: head ?? {}, extremities: extremities ?? {} } as IAutoMovieHumanParameters;
@@ -30,7 +32,7 @@ export function completeHumanMeasures(
     const { length, breadth, ankle }: IHumanFootFrame.IDimensions = definition.foot(side);
     return { footLength: length, footBreadth: breadth, ankleHeight: ankle };
   };
-  const resolvedHead: IAutoMovieHumanParameters["head"] = humanHeadAnatomyResolve(stated, definition.measures);
+  const resolvedHead: IAutoMovieHumanParameters["head"] = humanHeadAnatomyResolve(stated, definition.measures, findings);
   if (stated.head.mandibularProtrusion === undefined) delete resolvedHead.mandibularProtrusion;
   return {
     head: fill(stated.head, resolvedHead),
