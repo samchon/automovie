@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -46,6 +47,22 @@ describe("openings of a closed skin", (): void => {
     assert.deepEqual(tail, paint(block));
   });
 
+  test("two equally long runs at a pole keep the one with the least vertex in either winding", (): void => {
+    // Two circles between two poles. The two patches span both circles and
+    // leave two unlabelled vertices between them at either end.
+    for (const backwards of [false, true]) {
+      const triangles: number[] = [];
+      const labels: Int32Array = new Int32Array(22);
+      for (let v = 0; v < 10; ++v) {
+        const next: number = (v + 1) % 10;
+        triangles.push(20, v, next, next, v, v + 10, next, v + 10, next + 10, 21, next + 10, v + 10);
+        if (v % 5 < 3) labels[v] = labels[v + 10] = v < 5 ? 1 : 2;
+      }
+      trimHumanOpeningRims(backwards ? triangles.reverse() : triangles, labels);
+      assert.deepEqual([...labels.keys()].filter((v) => labels[v]), [0, 1, 2, 10, 11, 12]);
+    }
+  });
+
   test("a skin channel one vertex wide leaves one rim on both sides", (): void => {
     const labels: Int32Array = paint((row, column) => block(row, column) && !(row < 10 && column === 9));
     trimHumanOpeningRims(indices, labels);
@@ -60,7 +77,7 @@ describe("openings of a closed skin", (): void => {
   test("ragged borders settle to one loop on both sides and never lose their core", (): void => {
     for (let seed = 1; seed <= 8; ++seed) {
       const labels: Int32Array = paint((row, column) =>
-        Math.hypot(row - 11, column - 11) + 2 * Math.sin(13 * seed * row + 7 * column) < 7);
+        AutoMovieGeometryMath.hypot(row - 11, column - 11) + 2 * AutoMovieGeometryMath.sin(13 * seed * row + 7 * column) < 7);
       const settled: Float64Array = settleHumanOpenings(
         { positions, indices, coordinates: rows(labels), owners: ["trunk", "mouth.sac"] }, [["mouth.sac"]],
       );

@@ -67,6 +67,7 @@ export function prepareHumanFaceSkin(
   input: IHumanFaceSkinInput,
   { lap, onSubStage: emitSubStage }: IHumanSkinStageObserver,
   shape: ReturnType<typeof prepareHumanTargetShape>,
+  restPositions: Float32Array = Float32Array.from(input.mesh.positions),
 ): IHumanFaceSkin {
   const {
     accuracy, mesh, normals, rig, helpers, correctives, eyeMeshes,
@@ -435,7 +436,7 @@ export function prepareHumanFaceSkin(
       ),
       jaw,
       positions,
-      restPositions: Float32Array.from(positions),
+      restPositions,
       indices,
       jawWeights,
       redistributeJaw,
@@ -534,6 +535,7 @@ export function prepareHumanFaceSkin(
     ? []
     : prepareHumanMixTargets({
         accuracy,
+        restPositions,
         mesh: { ...boundMesh, targets },
         rig: skinPoser,
         channels: jaw.channels.map(

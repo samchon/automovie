@@ -24,6 +24,7 @@ function correct(
   combined: readonly IAutoMovieMeshMorphTarget[] = [],
   work?: { indices: number; weights: number; placed: [number, number][] },
   channels = Object.keys(presses),
+  reflection?: { partners?: Int32Array; held: Uint8Array },
 ): {
   targets: IAutoMovieMeshMorphTarget[];
   correctives: IAutoMovieMeshMorphTarget[];
@@ -59,8 +60,11 @@ function correct(
     },
     root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   });
+  const positions = reflection
+    ? SHEET.positions.map((x, i) => i % 3 === 2 ? x - 0.005 : x)
+    : SHEET.positions;
   const mesh: IAutoMovieMesh = {
-    positions: SHEET.positions, normals: SHEET.normals, indices: SHEET.indices, uvs: null, targets,
+    positions, normals: SHEET.normals, indices: SHEET.indices, uvs: null, targets,
     skin: { joints: ["head"], method: "linear", boneIndices, weights },
   };
   const correctives: IAutoMovieMeshMorphTarget[] = prepareHumanMixTargets({
@@ -76,8 +80,9 @@ function correct(
     channels: [],
     vertices: SHEET.indices,
     seen: new Uint8Array(COUNT).fill(1),
-    held: new Uint8Array(COUNT),
-    shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(SHEET),
+    held: reflection?.held ?? new Uint8Array(COUNT),
+    ...(reflection?.partners && { partners: reflection.partners }),
+    shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ ...SHEET, positions }),
   });
   return { targets, correctives, mesh, rig };
 }
@@ -191,6 +196,32 @@ describe("prepareHumanMixTargets", (): void => {
     assert.ok(Math.min(...gaps(...targets, ...correctives)) > 0);
   });
 
+  test.each(["Left", "Right"])("a %s-only combination cannot borrow the opposite opening", (side) => {
+    const presses = {
+      browDownLeft: [1, 0.2], browDownRight: [1, 0.2],
+      noseSneerLeft: [-1, 0.2], noseSneerRight: [-1, 0.2],
+    } as const;
+    const names = [`browDown${side}`, `noseSneer${side}`];
+    const push = {
+      name: names.join("_"), ...SHEET.press(1, 0.9),
+      weight: { factors: names.map(weighHumanExpression) },
+    };
+    const partners = Int32Array.from({ length: COUNT }, (_, v) => 31 * (10 - Math.floor(v / 31)) + v % 31);
+    const held = new Uint8Array(COUNT);
+    const solve = (pair: boolean) => correct(presses, [push], undefined, Object.keys(presses), {
+      held, ...(pair && { partners }),
+    });
+    const { targets, correctives } = solve(true);
+    const paired = correctives.filter((t) => drivers(t).length === 2);
+    assert.deepEqual(paired.map(drivers), [names]);
+    const active = targets.filter(({ name }) => names.includes(name) || name === push.name);
+    assert.ok(gaps(...active).every((gap) => gap < -0.29));
+    assert.ok(gaps(...active, ...paired).every((gap) => gap > 0));
+    assert.deepEqual(correctives, solve(false).correctives);
+    held[15] = 1;
+    assert.deepEqual(solve(true).correctives, solve(false).correctives);
+  });
+
   test("takes both halves of an expression as one where only the two together fold", (): void => {
     const { targets, correctives } = correct({
       mouthPressLeft: [1, 0.35], mouthPressRight: [1, 0.35], mouthRollLower: [-1, 0.5],
@@ -241,8 +272,20 @@ describe("prepareHumanMixTargets", (): void => {
     };
     const alone: ReturnType<typeof solve> = solve();
     const paired: ReturnType<typeof solve> = solve(partners);
+    // With no partner even at the first vertex, each of the four singles
+    // and two whole expressions fails its reflection exactly once.
+    let looked: number = 0;
+    const missing = new Proxy(new Int32Array(COUNT).fill(-1), {
+      get(rows, key): unknown {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++looked;
+        return Reflect.get(rows, key, rows);
+      },
+    });
+    assert.deepEqual(solve(missing), alone);
+    assert.equal(looked, 6);
     assert.ok(alone.correctives.length > 1 && paired.posed < alone.posed, `${paired.posed} of ${alone.posed} poses`);
     assert.deepEqual(paired.correctives.map(drivers), alone.correctives.map(drivers));
+    assert.deepEqual(paired.correctives, alone.correctives);
     // The faces of the sheet are cut one way, so the two sides open by a little more or less.
     for (const corrective of paired.correctives.filter((mixture): boolean => drivers(mixture).length === 2)) {
       const pressed: IAutoMovieMeshMorphTarget[] = targets.filter(({ name }): boolean => drivers(corrective).includes(name));
