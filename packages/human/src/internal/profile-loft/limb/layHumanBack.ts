@@ -38,8 +38,15 @@ const RISE: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = {
 };
 
 /**
+ * Share of the excess lumbar hollow above the surveyed mean carried onto longer tapes.
+ * ESTIMATE (0 <= EXCESS <= 1, holds across adult and minor builds, both sexes):
+ * retains the surveyed mean `HOLLOW[sex]` on normal backs instead of inflating lumbar
+ * lordosis linearly, while allowing moderate lumbar depth growth on strongly curved backs.
+ */
+const EXCESS: number = 0.35;
+/**
  * Ratio of the lumbar hollow to the projection behind cervicale on the same mean traces.
- * ESTIMATE. When a tape is longer, let both depths grow together in that proportion.
+ * ESTIMATE. When a tape is longer, carry a moderated share (`EXCESS`) of the surplus depth above `HOLLOW[sex]`.
  * On a shorter tape keep the measured hollow while the projection may disappear.
  */
 const RELATIVE: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = {
@@ -83,10 +90,14 @@ export function layHumanBack(
   // to the two of a single parabola.
   const upright = Math.max(0, Math.min(1, 2 * rise / RISE[body.sex] - 1));
   const relative = RELATIVE[body.sex] * 2 / (1 + upright);
+  // Short backs open into a single parabola with half the lumbar curvature, so they need more
+  // lumbar share to keep the shorter thoracic arc within 10 deg / 35 mm; adult backs (`upright = 1`)
+  // carry only `EXCESS` (0.35) of the surplus above `HOLLOW[sex]`.
+  const excess: number = 1 - (1 - EXCESS) * upright;
   /** @param deep How far behind the nape the back stands. */
   const arc = (deep: number) => {
-    // Keep the ratio of peak lumbar and thoracic bends on longer tapes.
-    const depth: number = Math.max(hollow, relative * deep);
+    // Keep the surveyed hollow on normal backs and moderate surplus lumbar depth on longer tapes.
+    const depth: number = hollow + excess * Math.max(0, relative * deep - hollow);
     return (share: number): AutoMovieVector3Tuple => {
       const down: number = Math.max(0, 1 - share / high);
       const up: number = Math.max(0, (share - high) / (1 - high));

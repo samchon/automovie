@@ -27,15 +27,15 @@ import { tapeHumanPoints } from "./tapeHumanPoints";
  * @param form Trunk before `layHumanNeckBase` has laid its neck.
  * @param way Points between which the places of the trunk are counted, in millimetres.
  * @param laid The same trunk with its neck laid, and its skin.
- * @param earlier The bust as it was read at another place. The skin that is fitted anew changes the tape by up to twice as much as the
- *   moved one, so from the second reading on both of them tell how far to go.
+ * @param before The bust as it was read at other places, in order. The skin that is fitted anew changes the tape by up to twice as much
+ *   as the moved one, so from the second reading on they tell how far to go.
  * @returns `undefined` for a trunk or a person without such a tape.
  */
 export function layHumanBust(
   form: IHumanLimbForm, way: readonly AutoMovieVector3Tuple[], laid: { readonly form: IHumanLimbForm; readonly tube: IHumanLimbTube },
   { sex, sideNeckToBustPoint: asked, bustPointWidth, sideNeckPointHeight }: Pick<IAutoMovieHumanBodyMeasures, "sex" | "sideNeckPointHeight">
     & Partial<Pick<IAutoMovieHumanBodyMeasures, "sideNeckToBustPoint" | "bustPointWidth">>,
-  earlier?: Pick<IBust, "place" | "drawn">, missing?: HumanGirthMiss["missing"],
+  before: readonly Pick<IBust, "place" | "drawn">[] = [], missing?: HumanGirthMiss["missing"],
 ): IBust | undefined {
   const { stations, breast } = form;
   const [waist, chest, notch]: (number | undefined)[] = [
@@ -157,7 +157,17 @@ export function layHumanBust(
       ? null
       : carryHumanForm(form, [0, waist, from, notch], [0, waist, bust, notch]),
   });
-  // The higher the bust, the shorter its tape.
+  // The higher the bust, the shorter its tape. Between the nearest place whose tape is too long and the nearest one whose tape
+  // is too short the person's own lies, and a step past either of them would lose it.
+  const readings: readonly Pick<IBust, "place" | "drawn">[] = [...before, { place: from, drawn }];
+  const long = readings.filter((one) => one.drawn > asked).sort((a, b) => b.place - a.place)[0];
+  const short = readings.filter((one) => one.drawn < asked).sort((a, b) => a.place - b.place)[0];
+  if (long && short && long.place < short.place) {
+    // An end that stays while the other one creeps would stop the search, so each step leaves a tenth of the way on both sides.
+    const share: number = Math.max(0.1, Math.min(0.9, (long.drawn - asked) / (long.drawn - short.drawn)));
+    return move(Math.max(lowest, Math.min(highest, long.place + share * (short.place - long.place))));
+  }
+  const earlier: Pick<IBust, "place" | "drawn"> | undefined = before.at(-1);
   if (earlier && (drawn - earlier.drawn) * (from - earlier.place) < 0)
     return move(Math.max(lowest, Math.min(highest, from + (asked - drawn) * (from - earlier.place) / (drawn - earlier.drawn))));
   const height: number = frame(from).origin[1];

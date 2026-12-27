@@ -30,3 +30,20 @@ test("an impossible bust width reports the missing tape before looking for the n
   assert.equal(missing.length, 1);
   assert.match(missing[0]!, /sideNeckToBustPoint 163 .*200/u);
 });
+
+test("the next bust stays between the nearest place with a longer tape and the nearest one with a shorter tape", (): void => {
+  const form = HUMAN_TRUNK_FORM;
+  const way: AutoMovieVector3Tuple[] = [[0, 0, 0], [0, 100, 0]];
+  const tube = prepareHumanLimbTube({
+    reach: { root: 0, from: 0, tip: 5, to: 6, depth: 0 },
+    stations: [[0, 1], [3, 1], [4, 0.4], [6, 0.4]].map(([place, share]) => ({ place: place!, girth: { chestCircumference: share! }, ratio: 1, square: 0, side: 0, front: 0 })),
+    swellings: {},
+  }, way, [0, 0, 1], { chestCircumference: 900 } as Parameters<typeof prepareHumanLimbTube>[3]);
+  const lay = (asked: number, before?: Parameters<typeof layHumanBust>[4]) => layHumanBust(form, way, { form, tube }, {
+    sex: "female", bustPointWidth: 180, sideNeckPointHeight: 450, sideNeckToBustPoint: asked,
+  }, before);
+  const { place, drawn } = lay(1)!;
+  // The latest reading alone says that a tape hardly changes with its place, and would send the bust far past the shorter tape.
+  const next = lay(drawn - 5, [{ place: place + 0.05, drawn: drawn - 6 }, { place: place - 0.4, drawn: drawn + 0.5 }])!.next!;
+  assert.ok(next.breast!.place > place && next.breast!.place < place + 0.05, `${next.breast!.place} from ${place}`);
+});

@@ -5,12 +5,18 @@ import {
 
 import type { IHumanBreastBase } from "./IHumanBreastBase";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
-import { moundHumanBreast } from "./moundHumanBreast";
+import { raiseHumanBust } from "./raiseHumanBust";
 
 /** The points of the breasts stand no farther to the side than this direction, in degrees. */
 const SIDE: number = 18;
-/** ESTIMATE: the bust point lies no farther beside the middle of its breast than this share of the half width of the base. There it is nearly as steep as anywhere. */
-const FARTHEST: number = 0.5;
+/**
+ * ESTIMATE: up to this share of the half width of the base beside its middle the breast grows clearly steeper, and it is steepest at 0.56.
+ * Ribs that fall back faster need a middle still farther out than any breast answers. The steepness then goes on as it grew up to here,
+ * so the middle moves on evenly with the ribs and does not jump at the steepest place, and the skin tells what slope is left.
+ */
+const FARTHEST: number = 0.45;
+/** ESTIMATE: beyond this share the point would lie on the edge of its breast. */
+const LAST: number = 0.7;
 /** Degrees to both sides over which a slope is read. */
 const NEAR: number = 0.25;
 /** The point stands as far out as it was asked for to this length, in millimetres, and its skin is level to this many of them on a degree. */
@@ -35,8 +41,9 @@ const DEGREE: number = Math.PI / 180;
 export function aimHumanBreast(
   ribs: IHumanLimbSkin, { place, half, fold, upper }: IHumanBreastBase & { readonly place: number }, width: number, height: number,
 ): { readonly direction: number; readonly ahead: number; readonly slant: number } {
-  const base: IHumanBreastBase = { half, fold, upper };
-  const lift = (off: number): number => height * moundHumanBreast(base, off, 0);
+  /** What both breasts add at a direction, with the middle of the left one at another. */
+  const lift = (at: number, middle: number): number => raiseHumanBust(
+    0, { place, half, fold, upper, height, direction: middle }, at, 0);
   const steep = (read: (at: number) => number, at: number): number => (read(at + NEAR) -
     read(at - NEAR)) /
     (2 *
@@ -50,28 +57,34 @@ export function aimHumanBreast(
       AutoMovieGeometryMath.sin(direction * DEGREE);
     const rise: number = steep((at) => ribs.radius(place, at), direction) +
       radius * turn;
-    // The drawing adds both projections. With closely spaced points the
-    // other base can still be rising here. Its centre is the reflection
-    // of (direction - off) in the median, fixed while the slope is read.
-    const other = (off: number): number => 2 * direction - 180 - off;
+    // The drawing adds both projections. With closely spaced points the other base can still be rising here.
+    // The middle of the breast, and with it the reach of both bases, is fixed while the slope is read.
     const ahead = (off: number): number => {
-      const own: number = rise + steep(lift, off) + lift(off) * turn;
-      const across: number = other(off);
-      return across <= -half - NEAR ? own : own + steep(lift, across) + lift(across) * turn;
+      const middle: number = direction - off;
+      return rise + steep((at) => lift(at, middle), direction) + lift(direction, middle) * turn;
     };
-    const most: number = FARTHEST * half;
+    const usual: number = FARTHEST * half;
+    const most: number = LAST * half;
     // A centre on the other half would exchange the two breasts.
-    const least: number = Math.max(-most, direction - 90);
+    const least: number = Math.max(-usual, direction - 90);
     let last: number | undefined;
     let slant: number = 0;
+    let edge: { readonly slant: number; readonly fall: number } | undefined;
     const read = (off: number): number => {
-      last = off;
-      slant = ahead(off);
-      return slant;
+      if (off <= usual) {
+        last = off;
+        slant = ahead(off);
+        return slant;
+      }
+      if (!edge) {
+        const at: number = ahead(usual);
+        edge = { slant: at, fall: Math.min(0, (at - ahead(usual - NEAR)) / NEAR) };
+      }
+      return edge.slant + edge.fall * (off - usual);
     };
     const off: number = AutoMovieGeometryIllinois.root(read, least, most, EXACT, ROUNDS) ??
       (ahead(0) > 0 ? most : least);
-    return { radius: radius + lift(off) + lift(other(off)), off, slant: Object.is(last, off) ? slant : ahead(off) };
+    return { radius: radius + lift(direction, direction - off), off, slant: Object.is(last, off) ? slant : ahead(off) };
   };
   // Keep the direction's complete reading when the solver accepts it.
   let last: { direction: number; value: ReturnType<typeof stand> } | undefined;

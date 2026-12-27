@@ -124,7 +124,7 @@ export function guideHumanTrunk(
   const front = guide(
     1,
     notch,
-    bust && breast ? [breast.place] : [waist, chest],
+    bust && breast ? [waist, breast.place] : [waist, chest],
   );
   const back = guide(
     -1,
@@ -137,6 +137,7 @@ export function guideHumanTrunk(
     ? carryHumanSternum(skin, breast, stations)
     : undefined;
   return {
+    ...(skin.ribs && { ribs: skin.ribs }),
     middle: hip && from <= hip.seat ? seatOf(skin, hip, frame) : skin.middle,
     radius: (place, turn) => skin.radius(place, turn) + front(place, turn) + back(place, turn) - (sternum?.(place, turn) ?? 0),
   };
