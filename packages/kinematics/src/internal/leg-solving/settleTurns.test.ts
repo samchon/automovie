@@ -96,12 +96,24 @@ describe("A site that fits at several turns", (): void => {
   });
 
   test("is measured at one place where it fits as it is drawn, and else at all of them", (): void => {
-    for (const [degrees, places] of [[0, 1], [160, 4]] as const) {
-      const staging: IAutoMovieStaging = drive(degrees, 4, [stands("stands", "half", "end")]);
+    for (const [degrees, places, count, cart] of [
+      [0, 1, 4, 1], [160, 4, 4, 1], [0, 1, 65536, 65536], [90, 8, 4, 2],
+    ] as const) {
+      const staging: IAutoMovieStaging = drive(degrees, count, [stands("stands", "half", "end")]);
       // The cart has driven half of its way by then, and the crate stands where it meets its top.
       const at = { position: { x: 0, y: 0.2, z: 2 }, rotation: turnBy("y", degrees) };
       withTimed({
-        ...staging, bodies: staging.bodies.map((one) => (one.id === "crate" ? { ...one, start: { ...one.start!, place: at } } : one)),
+        ...staging, bodies: staging.bodies.map((one) => {
+          if (one.id === "crate") return { ...one, start: { ...one.start!, place: at } };
+          if (one.id !== "cart" || cart === 1 || !("links" in one.rig)) return one;
+          return {
+            ...one,
+            rig: {
+              ...one.rig,
+              sites: one.rig.sites!.map((site) => ({ ...site, turns: { about: { x: 0, y: 1, z: 0 }, count: cart } })),
+            },
+          };
+        }),
       }, (timed) => {
         const { pieces } = valueOf(layBase(timed));
         let requests = 0;
@@ -124,6 +136,12 @@ describe("A site that fits at several turns", (): void => {
         const settled = valueOf(settleTurns(counted, pieces, [FIRST]));
         assert.equal(requests, places, `${degrees} degrees`);
         assert.equal(settled === counted, places === 1);
+        if (cart === 2) {
+          // [0,3] and [1,1] both undo the mismatch. The former comes first.
+          const frames = settled.staging.statements[FIRST]!.frames;
+          assert.equal(frames[0], counted.staging.statements[FIRST]!.frames[0]);
+          assert.notEqual(frames[1], counted.staging.statements[FIRST]!.frames[1]);
+        }
       });
     }
   });
