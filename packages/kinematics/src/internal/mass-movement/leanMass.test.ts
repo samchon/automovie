@@ -146,6 +146,33 @@ test.each([
   assert.ok(loads.every((load) => load > -half - world.tolerance && load < place + half + world.tolerance), JSON.stringify(loads));
 });
 
+test("as a mass sinks and rises each change of lift acts on the loads that steer it", (): void => {
+  const course: IMassCourse = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
+  });
+  const world: IMassWorld = makeWorld();
+  const [lean] = leanMass({
+    ...course,
+    end: null,
+    wants: [{ second: 0.5, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place: 0.06 }] }],
+  }, world, () => [], {
+    seconds: [0, 0.5, 1],
+    read: (second) => {
+      // An eighth of a metre in half a second. The acceleration ranges from -3 to 3 m/s².
+      const t: number = Math.min(second, 1 - second);
+      return {
+        place: { ...ZERO, y: 1 - 1.5 * t * t + 2 * t * t * t },
+        rate: { ...ZERO, y: (6 * t * t - 3 * t) * (second < 0.5 ? 1 : -1) },
+      };
+    },
+  });
+  assert.ok(lean);
+  const start: IMassPoint = lean.read(0, "right");
+  const middle: IMassPoint = lean.read(0.5, "left");
+  assert.ok(Math.abs(start.rate.z) < world.tolerance, `begins with ${start.rate.z} m/s`);
+  assert.ok(Math.abs(middle.place.z - 0.06) < world.tolerance, `reaches ${middle.place.z} m`);
+});
+
 test("a mass gets to each place where it is wanted, though its way slows down there", (): void => {
   const course: IMassCourse = makeCourse({
     kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
