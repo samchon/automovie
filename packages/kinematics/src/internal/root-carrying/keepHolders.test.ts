@@ -17,7 +17,7 @@ import { withTimed } from "../test/trial/withTimed";
 import { keepHolders } from "./keepHolders";
 import { layBase } from "./layBase";
 
-test.each([true, false])("a grip at birth respects a stated start and places only an unstated root, tool first %s", (first) => {
+test.each([true, false])("a partial grip at birth respects a stated start while a complete carrying relation places the body, tool first %s", (first) => {
   const half = { x: 0.02, y: 0.02, z: 0.02 };
   const tool = createBlockRig({ id: "tool", half, mass: 1, sites: [] });
   const hand = createBlockRig({ id: "hand", half, mass: null, sites: [] });
@@ -48,7 +48,7 @@ test.each([true, false])("a grip at birth respects a stated start and places onl
       }, (timed) => {
         const base = layBase(timed);
         assert.ok(base.success, JSON.stringify(base));
-        if (start === "absent") {
+        if (start === "absent" || !partial) {
           const initial = frameMotion(timed, base.value.pieces, [linkFrame(0, 0)], 0, "right");
           assert.ok(initial.success);
           assert.equal(initial.value[0]!.at.position.y, 1);
@@ -61,7 +61,7 @@ test.each([true, false])("a grip at birth respects a stated start and places onl
         });
         const kept = keepHolders(timed, pieces, []);
         assert.ok(kept.success, JSON.stringify(kept));
-        const wanted = start === "absent" ? 1 : start === "relative" ? 0.5 : 0.25;
+        const wanted = !partial || start === "absent" ? 1 : start === "relative" ? 0.5 : 0.25;
         for (const side of ["left", "right"] as const) {
           const pose: ReturnType<typeof frameMotion> = frameMotion(
             timed, kept.value.pieces, [linkFrame(0, 0), linkFrame(1, 0)], 0, side,

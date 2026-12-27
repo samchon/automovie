@@ -322,16 +322,17 @@ export function keepHolders(
       (one) => one.body === body && one.interval.end === second && one.interval.start < second,
     );
     if (section === null) return same;
-    // At birth a stated root is the arrival, even for a grip that
-    // leaves some turns free. Without one the grip places the body.
+    // At birth a stated root is the arrival for a partial grip. A complete
+    // carrying relation places the body itself, and without a start a partial
+    // grip places it too.
     let initial: IMoving | undefined;
     if (!earlier) {
       const source = staging.bodies[body]!;
       if (
         source.start === null ||
         seconds[source.from] !== second ||
-        (typeof section.by !== "number" &&
-          !(section.by === "rest" && entry.holder !== -1))
+        section.by !== "rest" ||
+        entry.holder === -1
       )
         return same;
       if (bornAt !== second) {
