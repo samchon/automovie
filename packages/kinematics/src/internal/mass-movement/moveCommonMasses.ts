@@ -19,6 +19,7 @@ import { layMassCourse } from "./layMassCourse";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 import { prepareMassBearers } from "./prepareMassBearers";
+import { readInstants } from "./readInstants";
 import { readMassCourses } from "./readMassCourses";
 import { readVectorCurve } from "./readVectorCurve";
 import { settleMassHolds } from "./settleMassHolds";
@@ -141,20 +142,15 @@ export function moveCommonMasses(
         laid[one]![named].filter((second) => begin < second && second < end),
       ),
     );
+    const all: readonly number[] = [...own.seconds, ...carried("seconds")];
+    const seconds: readonly number[] = joinSeconds([...own.stated, ...carried("stated")], all, world.near, world.fine);
     written[group] = writeMassRecords(
       groups[group]!.bodies,
       stretches,
-      {
-        read: own.read,
-        seconds: joinSeconds(
-          [...own.stated, ...carried("stated")],
-          [...own.seconds, ...carried("seconds")],
-          world.near,
-          world.fine,
-        ),
-      },
+      { read: own.read, seconds },
       world,
       (second, side, centre) => press(group, second, side, centre),
+      readInstants(seconds, all, world.fine),
     );
   }
 

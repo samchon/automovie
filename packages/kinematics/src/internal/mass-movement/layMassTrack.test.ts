@@ -242,6 +242,30 @@ test("a mass that is wanted near the edge of its sole after a flight lands where
   }
 });
 
+test("two calculated seconds of one bend make no piece of their own, and what sets in there still does", (): void => {
+  // The limbs of one side bend 0.4 ns before those of the other, and together they ask for 12 N m from then on.
+  const [bend, gap, twist]: readonly [number, number, number] = [0.5, 4e-10, 12];
+  const inner: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, bend, bend + gap, 1),
+    coefficients: Float64Array.from({ length: 36 }, (_, index) => (index === 13 ? twist / 2 : index === 24 ? (twist / 2) * gap : index === 25 ? twist : 0)),
+  };
+  const { value } = Movement.move({
+    gravity: { x: 0, y: -9.81, z: 0 }, tolerance: 1e-3, holds: [],
+    groups: [{
+      bodies: Int32Array.of(0), end: null, start: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
+      phases: [{ phase: 0, mass: 60, applied: [], inner, interval: { start: 0, end: 1 }, contacts: [SOLE] }], wishes: [],
+    }],
+  });
+  const { load } = value.groups[0]!.masses[0]!;
+  const { times, coefficients } = load!.moment;
+  assert.ok(times.every((time, index) => index === 0 || time - times[index - 1]! > 1e-7), times.join());
+  const piece: number = times.findIndex((time) => Math.abs(time - bend) < 1e-6);
+  assert.ok(piece > 0);
+  // The whole moment stands from the begin of the piece behind the bend, and none of it before.
+  assert.ok(Math.abs(coefficients[12 * piece]! - twist) < 1e-9, `${coefficients[12 * piece]} N m`);
+  assert.ok(Math.abs(coefficients[12 * (piece - 1)]!) < 1e-9 && Math.abs(coefficients[12 * (piece - 1) + 1]!) < 1e-6);
+});
+
 test("an untargeted release integrates only the departing trajectory", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
   const up = { x: 0, y: 1, z: 0 };

@@ -26,6 +26,7 @@ import { sumAppliedForces } from "./sumAppliedForces";
  * applied and what others lay on the mass.
  *
  * @param burdens Force and moment about a centre that other groups lay on this one, in the world.
+ * @param at At which second what acts on the mass is read for one side of a knot. Absent, at the knot.
  */
 export function writeMassRecords(
   bodies: Int32Array,
@@ -33,6 +34,7 @@ export function writeMassRecords(
   { seconds, read }: Pick<IMassLaid, "seconds" | "read">,
   { frame: { leave }, gravity, near, tolerance }: Pick<IMassWorld, "frame" | "gravity" | "near" | "tolerance">,
   burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => IWrench,
+  at: (second: number, side: AutoMovieCompilerSide) => number = (second) => second,
 ): readonly IAutoMovieResolvedMass[] {
   return stretches.map(({ begin, end, law, source }): IAutoMovieResolvedMass => {
     const { phase, mass, applied, inner } = source;
@@ -98,19 +100,20 @@ export function writeMassRecords(
       piece: number,
       place: Vector,
     ): IWrench {
-      const at: number = side === "left" ? times[piece + 1]! - times[piece]! : 0;
+      const since: number = side === "left" ? times[piece + 1]! - times[piece]! : 0;
       const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) =>
-        Cubic.cubicAcceleration(centre.coefficients, 4 * (3 * piece + axis), at),
+        Cubic.cubicAcceleration(centre.coefficients, 4 * (3 * piece + axis), since),
       );
-      const given: IWrench = sumAppliedForces(applied, second, side, place);
-      const laid: IWrench = burdens(second, side, place);
+      const then: number = at(second, side);
+      const given: IWrench = sumAppliedForces(applied, then, side, place);
+      const laid: IWrench = burdens(then, side, place);
       return {
         force: V.subtract(
           V.scale(V.subtract({ x: x!, y: y!, z: z! }, gravity), mass),
           V.add(given.force, laid.force),
         ),
         moment: V.subtract(
-          readInnerRate(inner, second, side),
+          readInnerRate(inner, then, side),
           V.add(given.moment, laid.moment),
         ),
       };

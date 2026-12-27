@@ -14,7 +14,6 @@ import type { IMassTrack } from "./IMassTrack";
 import type { IMassWorld } from "./IMassWorld";
 import { easeLoads } from "./easeLoads";
 import { followMassLeads } from "./followMassLeads";
-import { joinSeconds } from "./joinSeconds";
 import { layMassTrack } from "./layMassTrack";
 import { leanBase } from "./leanBase";
 import { leanMass } from "./leanMass";
@@ -73,8 +72,12 @@ export function layMassCourse(
   const stated: readonly number[] = sortSeconds([from, to, ...[
     ...stretches.map(({ end }) => end),
     ...course.wants.map(({ second }) => second),
-    ...(base ? listCurveKnots(base) : []),
     ...heldBy("stated"),
+  ].filter(isInside)], world.near);
+  // The curves were fitted to a movement that was solved, so their knots are calculated as well.
+  const found: readonly number[] = [
+    ...leans.flatMap((lean) => lean?.seconds ?? []), ...eased.seconds, ...heldBy("seconds"),
+    ...(base ? listCurveKnots(base) : []),
     ...stretches.flatMap(({ begin, end, source: { contacts, applied, inner, rise, leads: led } }) =>
       [
         inner,
@@ -86,13 +89,10 @@ export function layMassCourse(
         .flatMap((curve) => (curve ? listCurveKnots(curve) : []))
         .filter((second) => begin < second && second < end),
     ),
-  ].filter(isInside)], world.near);
-  const found: readonly number[] = [
-    ...leans.flatMap((lean) => lean?.seconds ?? []), ...eased.seconds, ...heldBy("seconds"),
   ];
   return {
     stated,
-    seconds: joinSeconds(stated, found.filter(isInside), world.near, world.fine),
+    seconds: sortSeconds([...stated, ...found.filter(isInside)], world.near),
     read: eased.read,
   };
 
