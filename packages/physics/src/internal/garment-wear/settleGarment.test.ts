@@ -275,6 +275,38 @@ test("a cloth over a bar is drawn alike whether or not a tie joins two of its po
   assert.ok(Math.abs(free! - tied!) <= 0.005, `${free} without a tie against ${tied}`);
 });
 
+test("a rest is sought once, whether it is found or the cloth runs off", (): void => {
+  const limp: IAutoMovieGarmentFabric = { ...knit, warp: 400, weft: 220, shear: 40, bending: 0.00002 };
+  const [rows, cell, radius]: [number, number, number] = [24, 0.02, 0.04 + knit.thickness];
+  const { flat, indices }: IPiece = strip("cloth", 0.025, rows * cell, rows, [0, 0, 0]);
+  const pattern: IAutoMovieGarmentPattern = { panels: [{ id: "cloth", grain: { x: 0, y: 1 }, edges: [] }] };
+  const cloth: IAutoMovieGarmentTopology = {
+    flat, indices, panels: flat.map((): string => "cloth"), particles: flat.map((_: IAutoMovieVector2, i: number): number => i),
+    masses: flat.map((): number => (knit.density * 0.025 * rows * cell) / flat.length), seams: [], rims: [],
+  };
+  const quarter: number = (Math.PI * radius) / 2;
+  // A strip stays while its sides pull no more unlike than e to half of pi, its friction of a half around half a bar. That
+  // is 4.8. The second one hangs down by 0.02 m on one side and by 0.34 m on the other.
+  const [stays, runs] = [rows / 2, 4].map((crest: number) => {
+    const start: Float64Array = Float64Array.from(flat.flatMap(({ x, y }: IAutoMovieVector2): number[] => {
+      const along: number = y - crest * cell;
+      const over: number = Math.abs(along) - quarter;
+      const turn: number = along / radius;
+      return over > 0 ? [x, -over, Math.sign(along) * radius] : [x, radius * Math3.cos(turn), radius * Math3.sin(turn)];
+    }));
+    let asked: number = 0;
+    const solids = raiseObstacles([bar(0.04, 16, 0.2)], knit.thickness).map((solid) => ({
+      ...solid, get clearance(): number | undefined { ++asked; return solid.clearance; },
+    }));
+    const { rests } = settleGarment(
+      { name: "cloth", pattern }, cloth, limp, start, solids, [], [], { x: 0, y: -9.81, z: 0 }, undefined, 1 / 2,
+    );
+    return { rests, asked };
+  });
+  assert.deepEqual([stays!.rests, runs!.rests], [true, false]);
+  assert.equal(runs!.asked, stays!.asked);
+});
+
 test("a strip settles the same alone and beside one of another size", (): void => {
   /** Two halves between levels that are a fifth of a half too far apart for them. */
   function pair(id: string, half: number, rows: number, x: number): readonly IPiece[] {
