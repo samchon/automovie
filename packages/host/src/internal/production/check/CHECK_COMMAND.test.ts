@@ -9,6 +9,7 @@ test("hands every token after a leading --preflight to the doctor", async (): Pr
       root: "film",
       args: ["--preflight", "--budget-ms", "1", "--budget-ms", "2"],
       executable: "bin",
+      signal: new AbortController().signal,
     }),
     { message: "doctor takes at most one --budget-ms." },
   );

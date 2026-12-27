@@ -15,13 +15,13 @@ export const MOTION_TAKE_COMMAND: IHostCommand = {
   summary: "Save, open or branch a motion take bound to its source.",
   forms: MOTION_TAKE_FORMS,
   options: [],
-  async run({ root, args }: IHostCommandContext): Promise<number> {
+  async run({ root, args, signal }: IHostCommandContext): Promise<number> {
     const { runMotionTakeCommand } = await import("./runMotionTakeCommand");
     const result: IAutoMovieResult<
       string,
       IAutoMovieConstraintError | IAutoMovieCompilerFinding,
       AutoMovieHostMotionTake.IOpenFallback | null
-    > = await runMotionTakeCommand({ root, args });
+    > = await runMotionTakeCommand({ root, args, signal });
     for (const warning of result.warnings ?? [])
       console.warn(JSON.stringify(warning));
     if (!result.success) {

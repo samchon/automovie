@@ -124,6 +124,42 @@ describe("recordReviewPlayback", () => {
     });
   });
 
+  test("an interruption closes the browser under the running playback and keeps the former video", async () => {
+    await withOutput(async (out: string): Promise<void> => {
+      await fs.writeFile(path.join(out, "playback.webm"), "previous-webm");
+      const controller: AbortController = new AbortController();
+      const browser = recordingBrowser({
+        playback: {
+          ...playback([]),
+          play: (): Promise<void> => {
+            controller.abort(new Error("Interrupted by SIGINT."));
+            return new Promise<void>(() => {});
+          },
+        },
+        failOn: null,
+        error: null,
+      });
+      await assert.rejects(
+        AutoMovieHostReview.recordPlayback({
+          chromium: browser.chromium,
+          url: URL,
+          seconds: 0,
+          timeout: 5_000,
+          out,
+          env: {},
+          signal: controller.signal,
+        }),
+        /browser has been closed/u,
+      );
+      assert.equal(browser.closed(), 1);
+      assert.deepEqual(await fs.readdir(out), ["playback.webm"]);
+      assert.equal(
+        await fs.readFile(path.join(out, "playback.webm"), "utf8"),
+        "previous-webm",
+      );
+    });
+  });
+
   test("refuses negative seconds and waits outside the timer range before launch", async () => {
     await withOutput(async (out: string): Promise<void> => {
       let launched: number = 0;
@@ -204,7 +240,8 @@ function playback(seconds: readonly number[]): IAutoMoviePlayback {
 
 /**
  * An in-memory Chromium whose page declares nothing but a playback, and which
- * emits one script error on navigation or on play.
+ * emits one script error on navigation or on play. Closing it rejects the page
+ * evaluation that still runs, as Playwright does.
  */
 function recordingBrowser(props: {
   playback: IAutoMoviePlayback | null;
@@ -215,6 +252,11 @@ function recordingBrowser(props: {
   let closed: number = 0;
   const recorded: unknown[] = [];
   const listeners: ((error: Error) => void)[] = [];
+  let leave!: (error: Error) => void;
+  const left: Promise<never> = new Promise<never>((_resolve, reject): void => {
+    leave = reject;
+  });
+  left.catch((): undefined => undefined);
   const host: IAutoMoviePlayback.IHost = globalThis as IAutoMoviePlayback.IHost;
   const page = {
     on: (_event: "pageerror", listener: (error: Error) => void): void => {
@@ -227,7 +269,8 @@ function recordingBrowser(props: {
     },
     waitForFunction: (run: () => boolean): Promise<void> =>
       run() ? Promise.resolve() : new Promise<never>(() => {}),
-    evaluate: async (run: (input: unknown) => unknown, input: unknown): Promise<unknown> => run(input),
+    evaluate: async (run: (input: unknown) => unknown, input: unknown): Promise<unknown> =>
+      Promise.race([run(input), left]),
     setViewportSize: async (): Promise<void> => {},
     screencast: {
       start: async (options: { path: string; size: unknown }): Promise<void> => {
@@ -245,6 +288,7 @@ function recordingBrowser(props: {
       newPage: async () => page,
       close: async (): Promise<void> => {
         closed++;
+        leave(new Error("Target page, context or browser has been closed"));
         delete host.__automoviePlayback;
         if (props.closeError !== undefined) throw props.closeError;
       },

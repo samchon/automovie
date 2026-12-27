@@ -10,7 +10,7 @@ export const BUILD_COMMAND: IHostCommand = {
   notes: [
     "The bundle follows the production's vite.config.ts and adds the SDK's bundling options. Install vite in the production.",
   ],
-  async run({ root, args }: IHostCommandContext): Promise<number> {
+  async run({ root, args, signal }: IHostCommandContext): Promise<number> {
     if (args.length !== 0)
       throw new Error(
         `automovie build takes no arguments; received ${args.map((token: string): string => JSON.stringify(token)).join(" ")}. Set build options in vite.config.ts.`,
@@ -22,6 +22,7 @@ export const BUILD_COMMAND: IHostCommand = {
     await AutoMovieHostBuild.build({
       root,
       vite: loadProductionDependency(root, "vite"),
+      signal,
     });
     return 0;
   },

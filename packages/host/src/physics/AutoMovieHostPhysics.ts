@@ -39,6 +39,9 @@ export namespace AutoMovieHostPhysics {
     file: string;
     destination: string;
     maximumBytes?: number;
+
+    /** Stops the work before the archive takes its place, and keeps the former one. */
+    signal?: AbortSignal;
   }
 
   /**

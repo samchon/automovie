@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { channel, type Channel } from "node:diagnostics_channel";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -19,6 +20,7 @@ import { describe, test } from "vitest";
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import { takeSequence } from "../test/takeSequence";
 import { takeStaging } from "../test/takeStaging";
+import { openMotionTake } from "./openMotionTake";
 import { prepareMotionTake } from "./prepareMotionTake";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";
 import { writeMotionTakeArtifact } from "./writeMotionTakeArtifact";
@@ -116,6 +118,41 @@ describe("prepareMotionTake", () => {
 
       const reopened: IPreparedMotionTake = await prepare(props);
       assert.deepEqual(reopened.take, saved.take);
+    });
+  });
+
+  test("an interruption while the source is built saves no take", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      const building: Channel = channel("automovie.test.take.building");
+      const controller: AbortController = new AbortController();
+      const reason: Error = new Error("Interrupted by SIGINT.");
+      const cancel = (): void => controller.abort(reason);
+      await fs.writeFile(
+        path.join(root, "src", "slow.mjs"),
+        [
+          'import { channel } from "node:diagnostics_channel";',
+          takeSource("take-1").replace(
+            "{ return",
+            '{ channel("automovie.test.take.building").publish(null); return',
+          ),
+        ].join("\n"),
+      );
+      building.subscribe(cancel);
+      try {
+        await assert.rejects(
+          openMotionTake({
+            root,
+            source: "src/slow.mjs",
+            artifact: "takes/take.json",
+            create: { mode: "save", outputSeconds: 3 },
+            signal: controller.signal,
+          }),
+          (error: unknown): boolean => error === reason,
+        );
+      } finally {
+        building.unsubscribe(cancel);
+      }
+      assert.deepEqual(await fs.readdir(path.join(root, "takes")), []);
     });
   });
 

@@ -13,8 +13,10 @@ import * as path from "node:path";
 
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
+import { checkInterruption } from "../command/checkInterruption";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import { stopFfmpegOnAbort } from "../ffmpeg/stopFfmpegOnAbort";
 import type { InstalledFileHash } from "../file/InstalledFileHash";
 import { createInstalledFileHash } from "../file/createInstalledFileHash";
 import { hashFile } from "../file/hashFile";
@@ -126,12 +128,13 @@ export async function reviewPublishedFile(
           ? options.requested.from
           : timestampSeconds(observed.start),
       out: path.join(out, "pick"),
-      capture: props.capture ?? captureReviewPick(root, props.env),
+      capture: props.capture ?? captureReviewPick(root, props.env, props.signal),
     });
     if ("reason" in picks) undrawn = picks.reason;
     else mark.picks = picks;
   }
   readReviewObservation(mark);
+  await checkInterruption(props.signal);
   await fs.mkdir(out, { recursive: true });
   const receipt: string = path.join(out, "review.json");
   const handle: fs.FileHandle = await fs.open(receipt, "wx");
@@ -625,7 +628,7 @@ async function replay(props: IReplayProps): Promise<void> {
         frames,
         directory,
       });
-    await runFfmpeg(ffmpeg, plan.arguments);
+    await stopFfmpegOnAbort(runFfmpeg, props.signal)(ffmpeg, plan.arguments);
     if ((await hashPresent(hash, file)) !== sha256)
       throw new Error("The reviewed file changed during capture");
     const stills: readonly (readonly [number, string])[] = [
@@ -754,6 +757,7 @@ interface IReplayProps {
   /** Reads the file again only when it has changed. */
   hash: InstalledFileHash;
   mark: IAutoMovieHostReviewObservation;
+  signal?: AbortSignal;
 }
 
 interface IOriginalAddressReplacement {

@@ -3,6 +3,7 @@ import * as path from "node:path";
 
 import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
+import { awaitProductionLoad } from "../production/imports/awaitProductionLoad";
 import { createPositionBundlePlugin } from "../source-position/createPositionBundlePlugin";
 import { createPositionPagePlugin } from "../source-position/createPositionPagePlugin";
 import { createSourcePositions } from "../source-position/createSourcePositions";
@@ -18,6 +19,7 @@ import { createFrameTransport } from "./createFrameTransport";
 import { createMotionTrackPlugin } from "./createMotionTrackPlugin";
 import { createPageArchiveMemory } from "./createPageArchiveMemory";
 import { createPageArchivePlugin } from "./createPageArchivePlugin";
+import { createViteServer } from "./createViteServer";
 import { findAvailableLoopbackPort } from "./findAvailableLoopbackPort";
 import { findProductionViteConfig } from "./findProductionViteConfig";
 import { isProductionLinked } from "./isProductionLinked";
@@ -111,22 +113,24 @@ export async function serveProductionDrawPage(
     const port: number = await findAvailableLoopbackPort();
     const frames: IFrameTransport = createFrameTransport(port, slot);
     transport = frames;
-    archivePlugin = createPageArchivePlugin(props.root, port, {
+    const archiver: IPageArchivePlugin = createPageArchivePlugin(props.root, port, {
       modulePath: path.resolve(props.root, props.module),
       ...(props.sdkIdentity === undefined ? {} : { sdkIdentity: props.sdkIdentity }),
       ...(archives === undefined ? {} : { archives }),
     });
+    archivePlugin = archiver;
     const config: AutoMovieHostProductionPage.IViteConfig =
       planProductionPageViteConfig(page);
-    server = await vite.createServer({
+    const program: ILinkedDrawProgram | undefined = linked;
+    const options: object = {
       ...config,
-      ...(linked === undefined
+      ...(program === undefined
         ? {}
         : {
-            cacheDir: linked.cacheDir,
+            cacheDir: program.cacheDir,
             optimizeDeps: {
               ...config.optimizeDeps,
-              include: [linked.name],
+              include: [program.name],
               esbuildOptions: {
                 plugins: [
                   createPositionBundlePlugin(createSourcePositions(props.root)),
@@ -138,7 +142,7 @@ export async function serveProductionDrawPage(
             },
           }),
       plugins: [
-        archivePlugin,
+        archiver,
         createMotionTrackPlugin(props.root, port, props.sdkIdentity),
         createPositionPagePlugin(props.root),
         {
@@ -159,7 +163,11 @@ export async function serveProductionDrawPage(
         hmr: false,
         watch: null,
       },
-    });
+    };
+    server = await createViteServer(
+      (): Promise<IViteDevServer> => vite.createServer(options),
+      props.signal,
+    );
     const client: IViteDevServerEnvironments["client"] | undefined =
       server.environments?.client;
     if (client === undefined)
@@ -167,7 +175,11 @@ export async function serveProductionDrawPage(
         `The Vite server in ${props.root} has no client environment. Install the Vite version required by automovie's peer dependencies.`,
       );
     await server.listen();
-    await settleProductionPageDependencies(client, `/${page.entryScript}`);
+    const entry: string = `/${page.entryScript}`;
+    await awaitProductionLoad(
+      props.signal,
+      (): Promise<void> => settleProductionPageDependencies(client, entry),
+    );
     // Vite tells nothing where it took the bundle of an earlier run.
     if (bundled !== undefined) linked?.keep(bundled);
     served?.();

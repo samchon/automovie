@@ -8,4 +8,13 @@ export interface IAutoMovieHostChromiumLaunchOptions {
 
   /** Executable path when the backend selects an explicit Chromium binary. */
   executablePath?: string;
+
+  /**
+   * False when the caller closes the browser on SIGINT, which Playwright
+   * otherwise kills it on and ends the process.
+   */
+  handleSIGINT?: false;
+
+  /** False when the caller closes the browser on SIGTERM. */
+  handleSIGTERM?: false;
 }

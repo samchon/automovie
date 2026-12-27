@@ -98,6 +98,40 @@ describe("AutoMovieHostBuild.build", () => {
     }
   });
 
+  test("an interruption during the Vite build keeps the published build and leaves nothing else", async () => {
+    const root: string = await fs.mkdtemp(
+      path.join(os.tmpdir(), "automovie-host-build-interrupted-"),
+    );
+    try {
+      await fs.mkdir(path.join(root, "dist"));
+      await fs.writeFile(path.join(root, "dist", "index.html"), "published");
+      const controller: AbortController = new AbortController();
+      const reason: Error = new Error("Interrupted by SIGINT.");
+      await assert.rejects(
+        AutoMovieHostBuild.build({
+          root,
+          signal: controller.signal,
+          vite: {
+            loadConfigFromFile: async () => null,
+            build: async (config: { build: { outDir: string } }): Promise<void> => {
+              await fs.mkdir(config.build.outDir, { recursive: true });
+              await fs.writeFile(path.join(config.build.outDir, "index.html"), "staged");
+              controller.abort(reason);
+            },
+          },
+        }),
+        (error: unknown): boolean => error === reason,
+      );
+      assert.equal(
+        await fs.readFile(path.join(root, "dist", "index.html"), "utf8"),
+        "published",
+      );
+      assert.deepEqual(await fs.readdir(root), ["dist"]);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
   test("refuses a linked build parent and a destination replaced during staging", async () => {
     const root: string = await fs.mkdtemp(
       path.join(os.tmpdir(), "automovie-host-build-guard-"),

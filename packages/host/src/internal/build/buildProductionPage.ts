@@ -2,6 +2,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import type { AutoMovieHostBuild } from "../../build/AutoMovieHostBuild";
+import { checkInterruption } from "../command/checkInterruption";
 import { readErrorCode } from "../file/readErrorCode";
 import { planPageBuildOptions } from "../page/planPageBuildOptions";
 import { planPageResolveOptions } from "../page/planPageResolveOptions";
@@ -69,6 +70,7 @@ export async function buildProductionPage(
         return false;
       });
     if (produced) {
+      await checkInterruption(props.signal);
       await verifyPublicationGuard(publicationGuard);
       const keptPrevious: boolean = await fs
         .rename(destination, previous)

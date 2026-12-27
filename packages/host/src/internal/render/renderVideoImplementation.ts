@@ -21,6 +21,8 @@ import * as path from "node:path";
 
 import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
+import { checkInterruption } from "../command/checkInterruption";
+import { describeInterruption } from "../command/describeInterruption";
 import { DELIVERY_THRESHOLDS } from "../delivery/DELIVERY_THRESHOLDS";
 import type { DeliveryLoudnessMeter } from "../delivery/DeliveryLoudnessMeter";
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
@@ -41,6 +43,7 @@ import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
 import { findFfmpegLog } from "../ffmpeg/findFfmpegLog";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import { stopFfmpegOnAbort } from "../ffmpeg/stopFfmpegOnAbort";
 import { hashBytes } from "../file/hashBytes";
 import { hashFile } from "../file/hashFile";
 import { readErrorCode } from "../file/readErrorCode";
@@ -82,8 +85,10 @@ import { writeRenderReportJson } from "./writeRenderReportJson";
  * field that differs. An audit that cannot finish is a finding too.
  *
  * An attempt that encodes no film keeps the former one, and its report has the
- * frames and scene inspection already drawn. If publication fails, the host
- * restores the prior delivery or reports where its originals remain.
+ * frames and scene inspection already drawn. An attempt that is aborted before
+ * its publication ends the same way, and its report names the interruption. If
+ * publication fails, the host restores the prior delivery or reports where its
+ * originals remain.
  *
  * With `passes`, every frame is also drawn in those guide passes and written
  * under `<out>/controls/` with `record.json`, with the forward optical flow
@@ -103,7 +108,7 @@ import { writeRenderReportJson } from "./writeRenderReportJson";
  */
 export async function renderVideoImplementation(
   props: AutoMovieHostRender.IRenderVideoInput,
-  run: AutoMovieHostFfmpeg.IRun = runFfmpeg,
+  execute: AutoMovieHostFfmpeg.IRun = runFfmpeg,
   slot?: IFrameBufferSlot,
 ): Promise<
   IAutoMovieResult<
@@ -113,6 +118,10 @@ export async function renderVideoImplementation(
   >
 > {
   const started: number = performance.now();
+  const run: AutoMovieHostFfmpeg.IRun = stopFfmpegOnAbort(
+    execute,
+    props.signal,
+  );
   const delivery: AutoMovieHostRender.IDeliveryProfile =
     props.delivery ??
     (props.background === "transparent"
@@ -578,6 +587,8 @@ export async function renderVideoImplementation(
         },
         streamEncode,
       });
+      // Its findings would tell only of the browser and encoder that it lost.
+      props.signal?.throwIfAborted();
 
       const redrawn: readonly IAutoMovieVideoEncodingError[] = (
         checkpoint?.receipt.redrawn ?? []
@@ -867,6 +878,7 @@ export async function renderVideoImplementation(
           flow: result.flow ?? null,
           channels: result.controls ?? [],
         });
+      await checkInterruption(props.signal);
       await publishRenderAttempt({
         candidate,
         video,
@@ -896,8 +908,9 @@ export async function renderVideoImplementation(
           backend: session.backend,
         },
       };
-    } catch (cause) {
-      if (recordingRefusal) throw cause;
+    } catch (failure) {
+      if (recordingRefusal) throw failure;
+      const cause: unknown = describeInterruption(failure, props.signal);
       const finding: IAutoMovieVideoEncodingError = renderDeliveryFailure(
         phase,
         cause,

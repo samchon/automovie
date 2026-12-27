@@ -184,10 +184,13 @@ const camera: IAutoMovieDrawnFilmCameras.ISource = {
   },
 };
 
-async function render() {
+async function render(
+  watch: Pick<AutoMovieHostRender.IRenderVideoInput, "signal" | "observe"> = {},
+) {
   const host = createRenderDeliveryHost(root);
   const input: AutoMovieHostRender.IRenderVideoInput = {
     ...host.input,
+    ...watch,
     passes: ["depth"],
     host: {
       ...host.input.host,
@@ -195,8 +198,11 @@ async function render() {
         const session = await host.input.host.session(props);
         return {
           ...session,
-          frame: async (_seconds, passes) =>
-            passes.map((pass: string) => ({
+          frame: async (_seconds, passes) => {
+            // The interruption closes the browser under the page that draws.
+            if (watch.signal?.aborted === true)
+              throw new Error("Target page, context or browser has been closed");
+            return passes.map((pass: string) => ({
               pass,
               ...(pass === "beauty"
                 ? { filmCameras: { shown: camera, layers: [{ ...camera, weight: 1 }] } }
@@ -206,7 +212,8 @@ async function render() {
                 height: 2,
                 pixels: new Uint8ClampedArray(16).fill(255),
               },
-            })),
+            }));
+          },
         };
       },
     },
@@ -272,6 +279,29 @@ for (const stranded of ["film", "controls", "both"]) {
       JSON.parse(files.get(report)!.toString()).source.sha256);
   });
 }
+
+for (const [stage, phase] of [["draw-frame", "draw"], ["publish", "publish"]] as const)
+  test(`an interruption at ${stage} keeps the former delivery and is named in a report of its own`, async () => {
+    const controller: AbortController = new AbortController();
+    const failure = await render({
+      signal: controller.signal,
+      observe(activity): void {
+        if (activity.type === "requested" && activity.stage === stage && !controller.signal.aborted)
+          controller.abort(new Error("Interrupted by SIGINT."));
+      },
+    });
+    assert.ok(!failure.success);
+    assert.equal(failure.errors[0]!.reason, "Interrupted by SIGINT.");
+    assert.equal(failure.value?.report, failed);
+    const written = JSON.parse(files.get(failed)!.toString());
+    assert.equal(written.status, "failed");
+    assert.equal(written.failure.phase, phase);
+    assert.equal(written.failure.message, "Interrupted by SIGINT.");
+    assert.equal(files.get(film)?.toString(), "former film");
+    assert.equal(files.get(report)?.toString(), "former report");
+    assert.equal(files.get(record)?.toString(), "former controls");
+    assert.deepEqual(entries(staging), []);
+  });
 
 test("protects an earlier report when installing and restoring the film both fail", async () => {
   refuse(candidate, film, "Install refused");

@@ -46,6 +46,38 @@ describe("AutoMovieHostCandidate.run", () => {
     }
   });
 
+  test("an interruption before the commit writes no record and leaves neither staging nor lease", async () => {
+    const root: string = await fs.mkdtemp(
+      path.join(os.tmpdir(), "automovie-candidate-interrupted-"),
+    );
+    try {
+      const reason: Error = new Error("Interrupted by SIGINT.");
+      await assert.rejects(
+        AutoMovieHostCandidate.run({
+          root,
+          signal: AbortSignal.abort(reason),
+          operation: {
+            type: "change",
+            output: "scene-one",
+            change: {
+              type: "open",
+              commission: "direct-film",
+              production: "independent",
+              at: "2026-03-01T09:00:00Z",
+            },
+          },
+        }),
+        (error: unknown): boolean => error === reason,
+      );
+      assert.deepEqual(
+        await fs.readdir(path.join(root, "docs", "acceptance")),
+        [],
+      );
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
   test("writes atomically under a process lease and refuses concurrent modification by a live owner", async () => {
     const root: string = await fs.mkdtemp(
       path.join(os.tmpdir(), "automovie-candidate-lease-"),

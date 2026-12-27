@@ -6,6 +6,7 @@ import type { IPageArchivePlugin } from "../page/IPageArchivePlugin";
 import type { IViteConfigLoader } from "../page/IViteConfigLoader";
 import { createMotionTrackPlugin } from "../page/createMotionTrackPlugin";
 import { createPageArchivePlugin } from "../page/createPageArchivePlugin";
+import { createViteServer } from "../page/createViteServer";
 import { findAvailableLoopbackPort } from "../page/findAvailableLoopbackPort";
 import { findProductionViteConfig } from "../page/findProductionViteConfig";
 import { formatPageFileBase } from "../page/formatPageFileBase";
@@ -54,22 +55,27 @@ export async function serveInspectorPage(
   try {
     const port: number = props.port ?? (await findAvailableLoopbackPort());
     const sdkIdentity = createProductionSdkReader(props.root, "process");
-    archivePlugin = createPageArchivePlugin(props.root, port, {
+    const archives: IPageArchivePlugin = createPageArchivePlugin(props.root, port, {
       sdkIdentity,
       modulePath: path.resolve(props.root, props.module),
     });
-    server = await vite.createServer({
-      ...planProductionPageViteConfig(page),
-      plugins: [
-        // The inspector is a long-lived dev server where out-of-band disk
-        // deletions, truncations or external rebuilds must take effect
-        // immediately; keep disk authoritative instead of caching in RAM.
-        archivePlugin,
-        createMotionTrackPlugin(props.root, port, sdkIdentity),
-        createPositionPagePlugin(props.root),
-      ],
-      server: { host: "127.0.0.1", port, strictPort: true, open: false },
-    });
+    archivePlugin = archives;
+    server = await createViteServer(
+      (): Promise<IViteCreateServerResult> =>
+        vite.createServer({
+          ...planProductionPageViteConfig(page),
+          plugins: [
+            // The inspector is a long-lived dev server where out-of-band disk
+            // deletions, truncations or external rebuilds must take effect
+            // immediately; keep disk authoritative instead of caching in RAM.
+            archives,
+            createMotionTrackPlugin(props.root, port, sdkIdentity),
+            createPositionPagePlugin(props.root),
+          ],
+          server: { host: "127.0.0.1", port, strictPort: true, open: false },
+        }),
+      props.signal,
+    );
     await server.listen();
     return {
       url: `http://127.0.0.1:${port}/${page.entry}`,

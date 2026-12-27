@@ -1,6 +1,7 @@
 import type { IAutoMovieProductionCheckMeasurement } from "@automovie/interface";
 
 import type { AutoMovieHostProduction } from "../../../../production/AutoMovieHostProduction";
+import { awaitProductionLoad } from "../../imports/awaitProductionLoad";
 
 /** Compares one measured number with inclusive bounds. */
 export const MEASURE_CHECK: AutoMovieHostProduction.ICheckKind<IAutoMovieProductionCheckMeasurement> =
@@ -25,7 +26,10 @@ export const MEASURE_CHECK: AutoMovieHostProduction.ICheckKind<IAutoMovieProduct
                 "Provide a unit and at least one bound, with the minimum not above the maximum.",
             },
           };
-        const value: number = await check.measure(context.root);
+        const value: number = await awaitProductionLoad(
+          context.signal,
+          async (): Promise<number> => check.measure(context.root),
+        );
         return {
           outcome: judge(check, value),
           // JSON keeps only finite numbers; the outcome tells of any other.

@@ -34,8 +34,12 @@ describe("serveProductionDrawPage", () => {
     middlewares: { use: (route: string, handler: unknown) => void };
   }
 
-  /** A recording Vite whose server starts unless told to fail. */
-  function recording(failure: Error | null = null, clientEnvironment = true) {
+  /** A recording Vite whose server starts unless told to fail, and which transforms at once unless told how. */
+  function recording(
+    failure: Error | null = null,
+    clientEnvironment = true,
+    transform?: () => Promise<void>,
+  ) {
     const calls: string[] = [];
     const configs: IServerConfig[] = [];
     const routes: string[] = [];
@@ -62,6 +66,7 @@ describe("serveProductionDrawPage", () => {
                   client: {
                     warmupRequest: async (url: string): Promise<void> => {
                       calls.push(`warm ${url}`);
+                      await transform?.();
                     },
                     moduleGraph: {
                       getModuleByUrl: async (url: string) => ({
@@ -219,6 +224,29 @@ describe("serveProductionDrawPage", () => {
         fs.existsSync(
           path.join(config!.root, config!.optimizeDeps.entries[0]!),
         ),
+        false,
+      );
+    });
+  });
+
+  test("an interruption while the page graph is transformed closes the server and removes the entry", async (): Promise<void> => {
+    await withRoot(async (root: string): Promise<void> => {
+      const controller: AbortController = new AbortController();
+      const reason: Error = new Error("Interrupted by SIGTERM.");
+      const { vite, calls, configs } = recording(null, true, async () => {
+        controller.abort(reason);
+        await new Promise((resolve) => setImmediate(resolve));
+      });
+      await assert.rejects(
+        serveProductionDrawPage({
+          root, module: path.join("src", "index.ts"), vite, signal: controller.signal,
+        }),
+        (error: unknown): boolean => error === reason,
+      );
+      assert.equal(calls.at(-1), "close");
+      const [config] = configs;
+      assert.equal(
+        fs.existsSync(path.join(config!.root, config!.optimizeDeps.entries[0]!)),
         false,
       );
     });

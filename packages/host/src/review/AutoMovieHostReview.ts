@@ -146,6 +146,9 @@ export namespace AutoMovieHostReview {
      * production draws the requested cell directly.
      */
     capture?: IPickCapture;
+
+    /** Stops the operation before it writes a receipt or shows a frame. */
+    signal?: AbortSignal;
   }
 
   /** A single pick requested by a mark. */
@@ -207,6 +210,12 @@ export namespace AutoMovieHostReview {
 
     /** The environment, read for `CHROME_PATH`. */
     env: Readonly<Record<string, string | undefined>>;
+
+    /**
+     * Closes the browser before the recorded video takes its place, and keeps
+     * the former one.
+     */
+    signal?: AbortSignal;
   }
 
   /** The recorded playback of a page: its video, its frames and its errors. */

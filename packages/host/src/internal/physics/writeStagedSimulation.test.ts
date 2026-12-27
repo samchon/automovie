@@ -93,6 +93,38 @@ describe("The archive of a staging", () => {
     );
   });
 
+  test("an interruption that waits behind the compilation keeps the prior archive and manifest", async () => {
+    await write({}, async (first, output) => {
+      assert.ok(first.success);
+      const archive: Buffer = await fs.readFile(output);
+      const controller: AbortController = new AbortController();
+      const reason: Error = new Error("Interrupted by SIGINT.");
+      await assert.rejects(
+        writeStagedSimulation({
+          input: {
+            declarations: [fly(2)],
+            // The compilation reads it and runs on; the signal gets its turn only after that.
+            get staging(): string {
+              setImmediate((): void => controller.abort(reason));
+              return "flight";
+            },
+          },
+          program: "one",
+          maximumBytes: 1e9,
+          output,
+          signal: controller.signal,
+        }),
+        (error: unknown): boolean => error === reason,
+      );
+      assert.deepEqual(await fs.readFile(output), archive);
+      assert.equal(await fs.readFile(`${output}.json`, "utf8"), first.value);
+      assert.deepEqual(
+        (await fs.readdir(path.dirname(output))).sort(),
+        ["ball.amphys", "ball.amphys.json"],
+      );
+    });
+  });
+
   test("restores the prior archive and cleans staging when publishing the manifest fails", async () => {
     const folder: string = await fs.realpath(
       await fs.mkdtemp(path.join(os.tmpdir(), "automovie-staged-physics-rollback-")),

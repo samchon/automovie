@@ -4,11 +4,11 @@ import type {
   IAutoMovieExportFile,
 } from "@automovie/interface";
 
+import { checkInterruption } from "../command/checkInterruption";
 import { describeCliError } from "../command/describeCliError";
 import { awaitProductionLoad } from "../production/imports/awaitProductionLoad";
 import type { IExportCommandOptions } from "./IExportCommandOptions";
 import type { IExportCommandOutput } from "./IExportCommandOutput";
-import { checkExportInterruption } from "./checkExportInterruption";
 import { loadExportWriter } from "./loadExportWriter";
 import { publishExport } from "./publishExport";
 import { readExportCommand } from "./readExportCommand";
@@ -19,18 +19,18 @@ import { useExportLease } from "./useExportLease";
 
 /**
  * Preview or publish without a browser. The report names under `findings` what the
- * delivery goes on without, and a strict one refuses there. The first interruption
- * requests cleanup. A repeated signal retains Node's normal termination semantics.
- * Only the caller prints the final outcome, after disposal.
+ * delivery goes on without, and a strict one refuses there. Only the caller prints
+ * the final outcome, after disposal.
+ *
+ * @param abortSignal Stops the export until its files are published. An aborted
+ *   export releases what it holds and tells so in its line.
  */
 export async function runExportCommand(
   root: string,
   args: readonly string[],
+  abortSignal?: AbortSignal,
 ): Promise<IExportCommandOutput> {
-  const controller: AbortController = new AbortController();
-  const signal: AbortSignal = controller.signal;
-  process.once("SIGINT", cancel);
-  process.once("SIGTERM", cancel);
+  const signal: AbortSignal = abortSignal ?? new AbortController().signal;
   try {
     const options: IExportCommandOptions = readExportCommand(args);
     if (options.out !== undefined) await resolveExportOutput(root, options.out);
@@ -61,7 +61,7 @@ export async function runExportCommand(
     const prepared: Awaited<ReturnType<AutoMovieExport.IWriterAdmission["prepare"]>> = await useExportLease(
       admission,
       async (): ReturnType<AutoMovieExport.IWriterAdmission["prepare"]> => {
-        await checkExportInterruption(signal);
+        await checkInterruption(signal);
         return admission.prepare(signal);
       },
     );
@@ -75,7 +75,7 @@ export async function runExportCommand(
     const result: IExportCommandOutput = await useExportLease(plan, async (): Promise<IExportCommandOutput> => {
       signal.throwIfAborted();
       if (options.out === undefined) return { exitCode: 0, line: describe() };
-      await checkExportInterruption(signal);
+      await checkInterruption(signal);
       audit();
       const written: ReturnType<AutoMovieExport.IWriterPrepared["write"]> = plan.write();
       if (!written.success)
@@ -83,7 +83,7 @@ export async function runExportCommand(
       findings.push(...(written.warnings ?? []));
       const sidecar: IAutoMovieExportFile | undefined = audit();
       const files: readonly IAutoMovieExportFile[] = written.value.files;
-      await checkExportInterruption(signal);
+      await checkInterruption(signal);
       await publishExport(root, options.out, sidecar ? [...files, sidecar] : files, signal);
       // The files are whole. Only the source could not be released after them.
       if (written.value.cleanupError)
@@ -114,7 +114,7 @@ export async function runExportCommand(
       }
     });
     // A successful rename commits the delivery, even if a signal arrives later.
-    if (options.out === undefined) await checkExportInterruption(signal);
+    if (options.out === undefined) await checkInterruption(signal);
     return result;
   } catch (cause) {
     return {
@@ -128,12 +128,5 @@ export async function runExportCommand(
         }],
       }),
     };
-  } finally {
-    process.off("SIGINT", cancel);
-    process.off("SIGTERM", cancel);
-  }
-
-  function cancel(): void {
-    controller.abort();
   }
 }

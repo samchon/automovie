@@ -21,9 +21,12 @@ import type { IOpenedCaptureHost } from "../capture/IOpenedCaptureHost";
 import { closeCaptureHost } from "../capture/closeCaptureHost";
 import { openCaptureHost } from "../capture/openCaptureHost";
 import { openCaptureSession } from "../capture/openCaptureSession";
+import { checkInterruption } from "../command/checkInterruption";
 import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
+import { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import { stopFfmpegOnAbort } from "../ffmpeg/stopFfmpegOnAbort";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import { createCaptureSdkReader } from "../production/imports/createCaptureSdkReader";
@@ -47,7 +50,7 @@ export async function runRenderDraft(
     null
   >
 > {
-  const { root, env, options, request }: IRunRenderDraftProps = props;
+  const { root, env, options, request, signal }: IRunRenderDraftProps = props;
   const sampling: typeof request.sampling = request.sampling;
   if (sampling.kind !== "even" || request.views.length !== 1)
     return {
@@ -79,6 +82,7 @@ export async function runRenderDraft(
       ...(options.supersample === undefined
         ? {}
         : { supersample: options.supersample }),
+      signal,
     }, slot);
   let stage: string | undefined;
   let reservation: string | undefined;
@@ -193,10 +197,12 @@ export async function runRenderDraft(
         begin: async (
           args: readonly string[],
         ): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
-          const encoder: IFfmpegPipe = openFfmpegPipe(props.ffmpeg, [
-            ...FFMPEG_LOG_OPTIONS,
-            ...args,
-          ]);
+          const encoder: IFfmpegPipe = openFfmpegPipe(
+            props.ffmpeg,
+            [...FFMPEG_LOG_OPTIONS, ...args],
+            undefined,
+            stopFfmpegOnAbort(runFfmpeg, signal),
+          );
           return {
             writeFrame: async ({
               rgba,
@@ -212,6 +218,8 @@ export async function runRenderDraft(
         },
       },
     });
+    // Its findings would tell only of the browser and encoder that it lost.
+    await checkInterruption(signal);
     if (!rendered.success) return rendered;
     await verifyPublicationGuard(publicationGuard);
     await fs.rename(outputPath, output);
@@ -236,4 +244,7 @@ interface IRunRenderDraftProps {
   data: unknown;
   ffmpeg: string;
   render: typeof AutoMovieRenderVideo.renderPreview;
+
+  /** Stops the draft until it takes its place, and keeps the former one. */
+  signal?: AbortSignal;
 }

@@ -4,9 +4,11 @@ import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 
 import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
+import { checkInterruption } from "../command/checkInterruption";
 import { describeCliError } from "../command/describeCliError";
 import { parseHostOptions } from "../command/parseHostOptions";
 import { parseJsonFile } from "../file/parseJsonFile";
+import { awaitProductionLoad } from "../production/imports/awaitProductionLoad";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { DOCTOR_OPTIONS } from "./DOCTOR_OPTIONS";
 import type { IDoctorModule } from "./IDoctorModule";
@@ -18,10 +20,16 @@ import { planDoctorTimes } from "./planDoctorTimes";
 import { readDoctorNumber } from "./readDoctorNumber";
 import { requestDoctorTimes } from "./requestDoctorTimes";
 
-/** Load Node-compatible subjects and report all selected mounts, including refusals. */
+/**
+ * Load Node-compatible subjects and report all selected mounts, including refusals.
+ *
+ * @param signal Stops the run before the next subject, and the wait for the
+ *   subject that is being prepared.
+ */
 export async function runDoctorCommand(
   root: string,
   args: readonly string[],
+  signal?: AbortSignal,
 ): Promise<number> {
   const options: ReadonlyMap<string, readonly string[]> = parseHostOptions(
     "doctor",
@@ -58,6 +66,7 @@ export async function runDoctorCommand(
     const entry: IDoctorModule = await AutoMovieHostProduction.importModule(
       root,
       path.resolve(root, module),
+      signal,
     );
     const offered: Readonly<
       Record<string, Render.IAutoMovieRenderDrawSubject>
@@ -68,6 +77,7 @@ export async function runDoctorCommand(
     for (const name of names) {
       if (!Object.hasOwn(offered, name))
         throw new Error(`Unknown subject ${name} in ${module}`);
+      await checkInterruption(signal);
       console.log(`subject ${name}`);
       const subjectReport: IPreparationReport = observeDoctorPreparation(
         console.log,
@@ -77,8 +87,13 @@ export async function runDoctorCommand(
       const start: number = performance.now();
       try {
         const scene: Render.IAutoMovieRenderDrawScene =
-          await offered[name]!.create();
+          await awaitProductionLoad(
+            signal,
+            async (): Promise<Render.IAutoMovieRenderDrawScene> =>
+              offered[name]!.create(),
+          );
         try {
+          await checkInterruption(signal);
           const times: IDoctorTimes =
             requestDoctorTimes(options, scene.durationSeconds) ??
             planDoctorTimes(
@@ -94,6 +109,7 @@ export async function runDoctorCommand(
           scene.dispose();
         }
       } catch (error) {
+        signal?.throwIfAborted();
         process.stderr.write(describeCliError(error));
         success = false;
       } finally {

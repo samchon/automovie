@@ -4,6 +4,8 @@ export namespace AutoMovieHostTest {
   export interface IOptions {
     select: (names: readonly string[]) => ReadonlySet<string>;
     observe?: (entry: IEntry) => void;
+    /** Ends the run after the present case, or stops waiting for it. */
+    signal?: AbortSignal;
   }
   export interface IEntry {
     name: string;

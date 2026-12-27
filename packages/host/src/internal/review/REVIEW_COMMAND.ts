@@ -18,8 +18,8 @@ export const REVIEW_COMMAND: IHostCommand = {
   notes: [
     "Install @automovie/render in the production. Recording also needs playwright-core and its ffmpeg (npx playwright-core install ffmpeg), reopening a mark needs FFmpeg, and a pick needs what a drawn capture needs.",
   ],
-  async run({ root, args }: IHostCommandContext): Promise<number> {
+  async run({ root, args, signal }: IHostCommandContext): Promise<number> {
     const { runReviewCommand } = await import("./runReviewCommand");
-    return runReviewCommand({ root, args, env: process.env });
+    return runReviewCommand({ root, args, env: process.env, signal });
   },
 };

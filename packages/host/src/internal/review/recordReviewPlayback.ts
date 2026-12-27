@@ -5,6 +5,8 @@ import * as path from "node:path";
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import { planCaptureChromiumLaunch } from "../capture/planCaptureChromiumLaunch";
+import { checkInterruption } from "../command/checkInterruption";
+import { closeOnAbort } from "../command/closeOnAbort";
 import { readErrorCode } from "../file/readErrorCode";
 import { PAGE_TIMEOUT_DEFAULT } from "../page/PAGE_TIMEOUT_DEFAULT";
 import { TIMER_LIMIT } from "../page/TIMER_LIMIT";
@@ -21,11 +23,13 @@ import { listPlaybackGaps } from "./listPlaybackGaps";
  * knows no control, text or layout of the page.
  *
  * @throws When the page declares no playback or an incomplete one, cannot draw
- *   its first frame, or is silent longer than the budget.
+ *   its first frame, or is silent longer than the budget, or when the recording
+ *   is aborted.
  */
 export async function recordReviewPlayback(
   props: AutoMovieHostReview.IPlaybackProps,
 ): Promise<AutoMovieHostReview.IPlaybackRecord> {
+  const { signal }: AutoMovieHostReview.IPlaybackProps = props;
   const timeout: number = props.timeout ?? PAGE_TIMEOUT_DEFAULT;
   const fits: boolean = timeout > 0 && timeout <= TIMER_LIMIT;
   if (!fits)
@@ -45,13 +49,13 @@ export async function recordReviewPlayback(
     planCaptureChromiumLaunch("gpu", props.env);
   await fs.mkdir(props.out, { recursive: true });
   const staging: string = await fs.mkdtemp(path.join(props.out, ".playback-"));
-  let browser: IRecordingBrowser | undefined;
+  let closeBrowser: (() => Promise<void>) | undefined;
   let recorded: AutoMovieHostReview.IPlaybackRecord | undefined;
   let primary: unknown;
   let hasPrimary: boolean = false;
   const cleanupErrors: unknown[] = [];
   try {
-    browser = await chromium.launch({
+    const browser: IRecordingBrowser = await chromium.launch({
       headless: true,
       args: [
         ...plan.args,
@@ -61,7 +65,12 @@ export async function recordReviewPlayback(
       ...(plan.executablePath === undefined
         ? {}
         : { executablePath: plan.executablePath }),
+      ...(signal === undefined
+        ? {}
+        : { handleSIGINT: false, handleSIGTERM: false }),
     });
+    closeBrowser = closeOnAbort((): Promise<void> => browser.close(), signal);
+    signal?.throwIfAborted();
     const page: IRecordingPage = await browser.newPage();
     const errors: string[] = [];
     await page.exposeFunction("__automovieMotionProgress", silence.hear);
@@ -138,6 +147,7 @@ export async function recordReviewPlayback(
         .catch((): void => undefined);
       throw recordError;
     }
+    await checkInterruption(signal);
     try {
       await fs.rename(stagedVideo, video);
     } catch (renameError) {
@@ -155,9 +165,9 @@ export async function recordReviewPlayback(
     primary = error;
     hasPrimary = true;
   } finally {
-    if (browser !== undefined) {
+    if (closeBrowser !== undefined) {
       try {
-        await browser.close();
+        await closeBrowser();
       } catch (closeError) {
         cleanupErrors.push(closeError);
       }
@@ -326,6 +336,8 @@ interface IRecordingChromiumLaunchOptions {
   headless: true;
   args: string[];
   executablePath?: string;
+  handleSIGINT?: false;
+  handleSIGTERM?: false;
 }
 
 /** A launched browser. */

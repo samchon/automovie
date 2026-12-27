@@ -6,6 +6,7 @@ export async function runCandidateCommand(props: {
   root: string;
   args: readonly string[];
   now?: string;
+  signal?: AbortSignal;
 }): Promise<string> {
   const operation: AutoMovieHostCandidate.IOperation = readCandidateCommand(
     props.args,
@@ -16,6 +17,7 @@ export async function runCandidateCommand(props: {
     | AutoMovieHostCandidate.IChangeReceipt = await AutoMovieHostCandidate.run({
       root: props.root,
       operation,
+      signal: props.signal,
     });
   return JSON.stringify(
     result,

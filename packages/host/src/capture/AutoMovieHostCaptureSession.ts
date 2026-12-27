@@ -176,6 +176,12 @@ export namespace AutoMovieHostCaptureSession {
 
     /** Receive capture activity. The observer must return normally. */
     observe?: Observer;
+
+    /**
+     * Closes the browser when it aborts, which fails the draws that wait on it.
+     * The caller still calls `close`.
+     */
+    signal?: AbortSignal;
   }
 
   /** The render package's operations a capture reads from its host. */

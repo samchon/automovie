@@ -69,7 +69,7 @@ async function prepare(
   const saved: IAutoMovieMotionTake | undefined = artifact?.take;
   const hash: InstalledFileHash = createInstalledFileHash();
   const { source, recipe, provenance, changes }: IMotionTakeSourceRecord =
-    await readMotionTakeSource(root, props.source, saved, hash);
+    await readMotionTakeSource(root, props.source, saved, hash, props.signal);
   const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerFinding)[] = [
     ...changes,
   ];
@@ -105,6 +105,7 @@ async function prepare(
       recipe.branch.source,
       original.take,
       hash,
+      props.signal,
     );
     parentChanges = originalInputs.changes;
     warnings.push(

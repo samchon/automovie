@@ -22,8 +22,8 @@ export const CAPTURE_COMMAND: IHostCommand = {
     "Install @automovie/render in the production, with vite and playwright-core to draw a subject and FFmpeg to read a video.",
     ...PAGE_NOTES,
   ],
-  async run({ root, args }: IHostCommandContext): Promise<number> {
+  async run({ root, args, signal }: IHostCommandContext): Promise<number> {
     const { runCaptureCommand } = await import("./runCaptureCommand");
-    return runCaptureCommand({ root, args, env: process.env });
+    return runCaptureCommand({ root, args, env: process.env, signal });
   },
 };

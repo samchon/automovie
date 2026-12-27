@@ -1,6 +1,7 @@
 import * as path from "node:path";
 
 import type { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
+import { checkInterruption } from "../../command/checkInterruption";
 import { hashText } from "../../file/hashText";
 import { readProductionLayout } from "../layout/readProductionLayout";
 import { digestProductionCheck } from "./digestProductionCheck";
@@ -14,7 +15,8 @@ import { writeProductionCheckReceipt } from "./writeProductionCheckReceipt";
  * receipt format and the kind's inputs. A run whose identity changes before it
  * ends keeps nothing.
  *
- * @throws When no kind has the check's name, or an input cannot be read.
+ * @throws When no kind has the check's name, an input cannot be read, or the
+ *   run is aborted.
  */
 export async function evaluateProductionCheck(
   props: IEvaluateProductionCheckProps,
@@ -56,6 +58,8 @@ export async function evaluateProductionCheck(
         },
       };
     }
+    // What an abort broke off says nothing about the check.
+    await checkInterruption(context.signal);
     if (run.retained === false) return run.outcome;
     if ((await sign()) !== signature)
       return {

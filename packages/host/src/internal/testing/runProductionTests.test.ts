@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { channel, type Channel } from "node:diagnostics_channel";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -76,6 +77,49 @@ describe("runTestCommand", () => {
         "FAIL test/features/test_broken.ts (import)\nPASS test_fine (t ms)\n1/2 passed in t ms\n",
       );
       assert.match(stderr, /^test\/features\/test_broken\.ts\nError: cannot load/u);
+    });
+  });
+
+  test("an interruption ends the run at the case that waits, without reporting it or the rest", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      const running: Channel = channel("automovie.test.testing.running");
+      const cases: unknown[] = [];
+      const written: string[] = [];
+      const controller: AbortController = new AbortController();
+      const reason: Error = new Error("Interrupted by SIGINT.");
+      function observe(name: unknown): void {
+        cases.push(name);
+        controller.abort(reason);
+      }
+      await write(
+        root,
+        "test_pending.ts",
+        [
+          'import { channel } from "node:diagnostics_channel";',
+          'const running = channel("automovie.test.testing.running");',
+          'const later = () => new Promise((resolve) => setImmediate(resolve));',
+          'export async function test_first() { running.publish("first"); await later(); }',
+          'export async function test_second() { running.publish("second"); await later(); }',
+          "",
+        ].join("\n"),
+      );
+      running.subscribe(observe);
+      try {
+        await assert.rejects(
+          runTestCommand(
+            root,
+            [],
+            (text: string): void => void written.push(text),
+            (text: string): void => void written.push(text),
+            controller.signal,
+          ),
+          (error: unknown): boolean => error === reason,
+        );
+      } finally {
+        running.unsubscribe(observe);
+      }
+      assert.deepEqual(cases, ["first"]);
+      assert.deepEqual(written, []);
     });
   });
 

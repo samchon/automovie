@@ -8,6 +8,7 @@ import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 
 import type { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
+import { checkInterruption } from "../command/checkInterruption";
 import { readErrorCode } from "../file/readErrorCode";
 import type { IPublicationGuard } from "../publication/IPublicationGuard";
 import { assertUnlinkedDirectory } from "../publication/assertUnlinkedDirectory";
@@ -23,6 +24,7 @@ import { reserveRenderOutput } from "../render/reserveRenderOutput";
  * manifest and in the answer. A motion that takes more bytes than it may is given back unwritten.
  *
  * @param props.program Identity of the program that compiles. The archive opens under it alone.
+ * @param props.signal Stops the work until the first file takes its place.
  */
 export async function writeStagedSimulation(props: {
   readonly input: AutoMovieHostPhysics.ISimulation;
@@ -31,8 +33,10 @@ export async function writeStagedSimulation(props: {
   readonly maximumBytes: number;
   readonly root?: string;
   readonly renameFile?: typeof rename;
+  readonly signal?: AbortSignal;
 }): Promise<AutoMovieHostPhysics.IResult> {
-  const { input, program, output, maximumBytes, root, renameFile = rename } = props;
+  const { input, program, output, maximumBytes, root, renameFile = rename, signal } = props;
+  await checkInterruption(signal);
   const errors: AutoMovieHostPhysics.IFinding[] = [];
   const warnings: AutoMovieHostPhysics.IFinding[] = [];
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
@@ -90,6 +94,7 @@ export async function writeStagedSimulation(props: {
     manifest,
     renameFile,
     root,
+    signal,
   );
   return errors.length === 0
     ? { success: true, value: manifest, warnings }
@@ -108,6 +113,7 @@ async function publishSimulationFiles(
   manifestText: string,
   renameFile: typeof rename,
   root?: string,
+  signal?: AbortSignal,
 ): Promise<void> {
   const folder: string = path.dirname(output);
   const base: string = path.basename(output);
@@ -132,6 +138,7 @@ async function publishSimulationFiles(
     });
     await writeFile(candidateArchive, archiveBytes);
     await writeFile(candidateManifest, manifestText, "utf8");
+    await checkInterruption(signal);
     await verifyPublicationGuard(publicationGuard);
     const keptArchive: boolean = await renameFile(output, previousArchive)
       .then((): true => true)

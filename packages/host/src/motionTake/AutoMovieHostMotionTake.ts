@@ -33,6 +33,8 @@ export namespace AutoMovieHostMotionTake {
           side?: IAutoMovieMotionTakeAnchor["side"];
         }
       | { mode: "branch" };
+    /** Stops the operation before the artifact is published. */
+    signal?: AbortSignal;
   }
 
   /** A retained production and the exact observation admitted for this take. */

@@ -40,6 +40,12 @@ export namespace AutoMovieHostPage {
     reuseArchives?: boolean;
     /** Read the resolved SDK fingerprint for this capture. */
     sdkIdentity?: () => Promise<string>;
+
+    /**
+     * Stops the start of the page. It also says that the caller closes the
+     * served page when this aborts, so Vite leaves SIGTERM to the caller.
+     */
+    signal?: AbortSignal;
   }
 
   /** Handle returned by the served subject draw page. */

@@ -18,6 +18,7 @@ import * as path from "node:path";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
 
 import { createRenderReport } from "../../test/render/createRenderReport";
+import { readProductionLayout } from "../layout/readProductionLayout";
 import { runProductionCheck } from "./runProductionCheck";
 
 /** What Git answers to each command. Where a case gives none, no checkout stands. No process starts. */
@@ -64,6 +65,7 @@ describe("runProductionCheck", () => {
     only?: readonly string[];
     require?: string | null;
     kinds?: readonly AutoMovieHostProduction.ICheckKind[];
+    signal?: AbortSignal;
   }
 
   /** A production folder holding `chair.json` and `motion.json` inputs. */
@@ -123,6 +125,7 @@ describe("runProductionCheck", () => {
         },
       ],
       kinds: props.kinds ?? [],
+      ...(props.signal === undefined ? {} : { signal: props.signal }),
       options: {
         subjects: [...(props.subjects ?? ["chair"])],
         only: [...(props.only ?? [])],
@@ -135,6 +138,33 @@ describe("runProductionCheck", () => {
   function states(report: IAutoMovieProductionCheck.IReport): string[][] {
     return report.items.map((item) => [item.target, item.id, item.state]);
   }
+
+  test("an interrupted check rejects the run, keeps no receipt and starts no later check", async (): Promise<void> => {
+    await withRoot(async (root: string, measured: string[]): Promise<void> => {
+      const controller: AbortController = new AbortController();
+      const reason: Error = new Error("Interrupted by SIGINT.");
+      const interrupted: IAutoMovieProductionCheckMeasurement = {
+        ...gap("chair", measured, 0),
+        measure: async (): Promise<number> => {
+          measured.push("interrupted");
+          controller.abort(reason);
+          return 1;
+        },
+      };
+      await assert.rejects(
+        check(root, measured, {
+          checks: [interrupted, { ...gap("chair", measured, 0), id: "later" }],
+          run: true,
+          signal: controller.signal,
+        }),
+        (error: unknown): boolean => error === reason,
+      );
+      assert.deepEqual(measured, ["interrupted"]);
+      await assert.rejects(fs.readdir(readProductionLayout(root).receipts), {
+        code: "ENOENT",
+      });
+    });
+  });
 
   /**
    * Preserve a refusal's findings and fallback in the check report.

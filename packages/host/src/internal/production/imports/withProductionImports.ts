@@ -67,7 +67,7 @@ export async function withProductionImports<T>(
     },
   });
   try {
-    return await (signal ? awaitProductionLoad(signal, load) : load());
+    return await awaitProductionLoad(signal, load);
   } finally {
     hooks.deregister();
   }

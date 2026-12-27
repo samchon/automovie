@@ -36,12 +36,14 @@ import { selectMotionTakeExport } from "./selectMotionTakeExport";
  * did it, so it still opens and keeps its form.
  *
  * @param hash Digests the installed files, which a branch and its original share.
+ * @param signal Stops waiting for the source module.
  */
 export async function readMotionTakeSource(
   root: string,
   module: string,
   saved?: Pick<IAutoMovieMotionTake, "source" | "provenance">,
   hash: InstalledFileHash = createInstalledFileHash(),
+  signal?: AbortSignal,
 ): Promise<IMotionTakeSourceRecord> {
   const graph: IMotionTakeGraph = await collectMotionTakeFiles(root, module);
   const measured: Map<string, string> = new Map(
@@ -121,6 +123,7 @@ export async function readMotionTakeSource(
         return { name, recipe: await create() };
       },
       graph.imports,
+      signal,
     );
   assertMotionTakeBindings(recipe);
 

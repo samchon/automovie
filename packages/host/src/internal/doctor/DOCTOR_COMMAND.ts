@@ -9,8 +9,8 @@ export const DOCTOR_COMMAND: IHostCommand = {
     "Compile subjects in Node and report preparation times, preparation errors and scene findings.",
   forms: ["doctor [options]"],
   options: DOCTOR_OPTIONS,
-  async run({ root, args }: IHostCommandContext): Promise<number> {
+  async run({ root, args, signal }: IHostCommandContext): Promise<number> {
     const { runDoctorCommand } = await import("./runDoctorCommand");
-    return runDoctorCommand(root, args);
+    return runDoctorCommand(root, args, signal);
   },
 };
