@@ -36,6 +36,9 @@ export namespace AutoMovieKinematicsMotionPlaying {
 
     /** Whether velocities and rates are computed too. Absent, not. */
     readonly rates?: boolean;
+
+    /** Read each body beginning now at its declared start, as for a held frame. */
+    readonly stated?: boolean;
   }
 
   /**

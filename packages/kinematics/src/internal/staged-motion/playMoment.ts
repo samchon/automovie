@@ -25,6 +25,7 @@ export function playMoment(
   facing: AutoMovieCompilerSide,
   rated: boolean,
   cursor?: Int32Array,
+  firstOf?: (body: number) => number,
 ): IPlayedMoment {
   const { motion, still, curves, begins, scratch } = playback;
   const { second, side } = momentWithin(motion.interval, asked, facing);
@@ -58,21 +59,24 @@ export function playMoment(
       const number: number = section.order[o]!;
       const body: IAutoMovieStagedBody = motion.bodies[number]!;
       const placement: IAutoMovieStagedPlacement = body.placements[section.placements[number]!]!;
+      // Only this reading of a held frame sees a declared start. A nested frame
+      // reads the original curves at its own second.
+      const start = body.start && firstOf?.(number) === second ? body.start : undefined;
       const slots: Int32Array = playback.coordinates[number]!;
       const coordCount: number = slots.length;
       const read: Float64Array = new Float64Array(coordCount);
       const readRates: Float64Array | null = rates ? new Float64Array(coordCount) : null;
       for (let i: number = 0; i < coordCount; ++i) {
         const s: number = slots[i]!;
-        read[i] = values[s]!;
-        if (readRates !== null) readRates[i] = rates![s]!;
+        read[i] = start ? start.values[i] ?? body.still[i]! : values[s]!;
+        if (!start && readRates !== null) readRates[i] = rates![s]!;
       }
       const whole: IPlayback["wholes"][number] = playback.wholes[number]!;
       const own: Float64Array = whole ? whole.values(read) : read;
       const ownRates: Float64Array | null = whole && readRates
         ? whole.rates(own, readRates)
         : readRates;
-      const root = placeRoot(
+      const root = start ? declaredRoot(start.root, rated) : placeRoot(
         values,
         rates,
         curves[placement.place]!,
@@ -115,4 +119,19 @@ export function playMoment(
   } finally {
     --scratch.depth;
   }
+}
+
+
+/** Apply the same normalization as for a constant placement curve. */
+function declaredRoot(
+  { position, rotation }: NonNullable<IAutoMovieStagedBody["start"]>["root"],
+  rated: boolean,
+): ReturnType<typeof placeRoot> {
+  return placeRoot(
+    Float64Array.of(position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w),
+    rated ? new Float64Array(7) : null,
+    0,
+    3,
+    null,
+  );
 }
