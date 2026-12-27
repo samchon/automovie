@@ -23,6 +23,23 @@ test("gives each band its level, the middle of two bands the mean of their decib
     assert.ok(Math.abs(decibels(answer, hz) - expected) < 0.05, `${hz} Hz: ${decibels(answer, hz)} dB`);
 });
 
+test("answers each sample of a long signal alike, wherever a part of it ends", (): void => {
+  const bands = [{ hz: 500, gain: 1 }, { hz: 4000, gain: 0.05 }];
+  const alone: Float64Array = filterBands(Float64Array.of(1), bands, RATE);
+  // The parts are 8192 samples long.
+  const pulses: readonly (readonly [at: number, height: number])[] = [[0, 1], [8191, -0.5], [8192, 0.25], [16_383, 2], [20_000, -1]];
+  const signal: Float64Array = new Float64Array(20_001);
+  for (const [at, height] of pulses) signal[at] = height;
+  const answer: Float64Array = filterBands(signal, bands, RATE);
+  assert.equal(answer.length, signal.length + 8192);
+  let worst: number = 0;
+  for (const [n, value] of answer.entries()) {
+    const expected: number = pulses.reduce((sum, [at, height]): number => sum + height * (alone[n - at] ?? 0), 0);
+    worst = Math.max(worst, Math.abs(value - expected));
+  }
+  assert.ok(worst < 1e-9, `${worst}`);
+});
+
 test("answers from the first sample and changes a flat loss into a gain alone", (): void => {
   const falling: Float64Array = filterBands(Float64Array.of(1), [{ hz: 500, gain: 1 }, { hz: 4000, gain: 0.05 }], RATE);
   const energy = (samples: Float64Array): number => samples.reduce((sum, value): number => sum + value * value, 0);
