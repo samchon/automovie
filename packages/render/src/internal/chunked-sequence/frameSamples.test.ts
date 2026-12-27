@@ -16,7 +16,8 @@ test("one traversal assigns weights in source order past a gap", () => {
       weights: Array.from({ length: count + 1 }, (_, i) => i / count) };
     const [sample] = frameSamples({ frames: [frame] } as unknown as Parameters<typeof frameSamples>[0],
       { folder: "", prefix: "f", suffix: ".png", first: 0, step: 1, count: 1, digits: 1 });
-    assert.deepEqual(sample!.layers!.map(({ weight }) => weight), sources.map(({ shotSecond }) => shotSecond / count));
+    assert.ok(sample && "layers" in sample && sample.layers);
+    assert.deepEqual(sample.layers.map(({ weight }) => weight), sources.map(({ shotSecond }) => shotSecond / count));
     assert.equal(reads, count + 1);
   }
 });

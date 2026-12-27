@@ -11,6 +11,22 @@ import {
 import { PerspectiveCamera, Scene } from "three";
 
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { prepareDrawPicture } from "./prepareDrawPicture";
+
+test("a prepared blend keeps distinct occurrences with identical shot clocks", async () => {
+  const placed: (string | undefined)[] = [];
+  const scene: Pick<IAutoMovieRenderDrawScene, "production" | "seek" | "seekShot"> = {
+    production: createStatedProduction({
+      duration: 3, shots: ["same", "same", "same"],
+      seconds: { 1: { live: 2, layers: [[1, 0.5, 0.75], [2, 0.5, 0.25]], shown: 1 } },
+    }),
+    seek: async () => { placed.push("live"); },
+    seekShot: async (_shot, _time, _seconds, entryId) => { placed.push(entryId); },
+  };
+  const { plan, place } = prepareDrawPicture("repeat", scene, 1);
+  for (const layer of plan.layers!) await place(layer, 1);
+  assert.deepEqual(placed, ["play-1", "live"]);
+});
 
 /** A hard cut at second 1 with a doubled playback rate on the first entry. */
 const CUT: IAutoMoviePlaybackTimeline = {
