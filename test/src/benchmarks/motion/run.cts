@@ -144,6 +144,11 @@ async function prepareInputs(
           },
           (error: Error, label?: string): void =>
             printError({ workload: workload.name, input, case: label }, error),
+          counts && workload.name === "sessions"
+            ? (phase: string, label?: string) => print("progress", {
+                workload: workload.name, input, phase, case: label, elapsedMs: performance.now() - before,
+              })
+            : undefined,
         );
         if (work) print("work-total", { workload: workload.name, input, work });
       } catch (error: unknown) {

@@ -13,6 +13,7 @@ export async function runInput<Source>(
   counts: readonly string[] | undefined,
   publish: (row: IMotionRow) => void,
   fault: (error: Error, label?: string) => void,
+  progress?: IMotionWorkload.ITrial["progress"],
 ): Promise<Readonly<Record<string, number>> | undefined> {
   const counter = counts && countWork();
   const reportedCases = new Set<string | undefined>();
@@ -23,6 +24,7 @@ export async function runInput<Source>(
     await workload.run(source, {
       input,
       seed,
+      ...(progress && { progress }),
       observe: counter?.observe,
       workSinceLast: counter?.workSinceLast,
       enter(label) {

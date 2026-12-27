@@ -9,6 +9,7 @@ import { digest } from "./digest.ts";
 import { keptBytes } from "./keptBytes.ts";
 import { loadCast } from "./loadCast.ts";
 import { measure } from "./measure.ts";
+import { sampleSession } from "./sampleSession.ts";
 import { sessionCounts } from "./sessionCounts.ts";
 import { sessionTrace } from "./sessionTrace.ts";
 
@@ -71,18 +72,24 @@ export const sessions: IMotionWorkload<ISource> = {
     };
   },
   required: () => ["outputHash", "timing"],
+  comparesRowsOnly: true,
   compare: compareSessions,
-  async run(source, { input: { scene }, observe, report, workSinceLast, enter }) {
+  async run(source, { input: { scene }, observe, report, workSinceLast, enter, progress }) {
     assert(scene && SCENES.some((one) => one === scene), "Unknown session scene");
     const counted = observe !== undefined;
+    progress?.("setup");
     if (isTrial(scene)) {
       enter?.("cold");
+      progress?.("fixture", "cold");
       const trace = counted ? sessionTrace() : undefined;
       const { stage, run } = source.sessionTrials(scene, trace?.record);
       const inputHash = digest(stage);
       const before = keptBytes();
       workSinceLast?.();
-      const { value: { value, timing }, calls } = await sessionCounts(counted, () => measure(run));
+      progress?.("request", "cold");
+      const { value: { value, timing }, calls } = await sessionCounts(counted, () =>
+        trace ? trace.during(() => measure(run)) : measure(run));
+      progress?.("answered", "cold");
       const outputHash = digest(value.answer);
       report({
         case: "cold", outcome: "measured", inputHash, outputHash, timing,
@@ -93,13 +100,15 @@ export const sessions: IMotionWorkload<ISource> = {
     }
     const before = keptBytes();
     const compiler = new source.compiler.AutoMovieCompiler(observe && { observe });
-    let checkReader: (() => string) | undefined;
+    type Trace = ReturnType<typeof sessionTrace>;
+    let checkReader: ((trace?: Trace, kind?: string) => string) | undefined;
     let original: string | undefined;
     let originalSample: string | undefined;
     let openBytes = 0;
     const rows: IMotionWorkload.IReport[] = [];
     let failure: { cause: unknown } | undefined;
     try {
+      progress?.("fixture");
       const first = scene.startsWith("person") || scene === "wait"
         ? createCast(compiler, source, "person", 1).staging
         : source.sessionStage(scene);
@@ -124,11 +133,16 @@ export const sessions: IMotionWorkload<ISource> = {
 
       async function issue(label: string, input: IAutoMovieStaging | (() => IAutoMovieStaging)): Promise<void> {
         enter?.(label);
+        progress?.("prepare", label);
         const staging = typeof input === "function" ? input() : input;
         const inputHash = digest(staging);
         workSinceLast?.();
+        const trace = counted ? sessionTrace() : undefined;
+        const play = () => measure(() => compiler.staging.motion({ staging }));
+        progress?.("request", label);
         const { value: { value: result, timing }, calls } = await sessionCounts(counted,
-          () => measure(() => compiler.staging.motion({ staging })));
+          () => trace ? trace.during(play) : play());
+        progress?.("answered", label);
         const work = workSinceLast?.();
         const outputHash = digest(result);
         if (label === "missing") assert(!result.success);
@@ -137,9 +151,9 @@ export const sessions: IMotionWorkload<ISource> = {
         if (result.value) {
           const { value: reader } = source.kinematics.AutoMovieKinematicsMotionPlaying.prepare({ motion: result.value });
           const { start, end } = result.value.interval;
-          const sample = () => digest([end, start, (end + start) / 2].flatMap((second) =>
-            (["left", "right"] as const).map((side) => reader.read({ second, side, rates: true }))));
-          readerHash = sample();
+          const sample = (capture?: Trace, kind?: string) =>
+            sampleSession(start, end, (props) => reader.read(props), capture, kind);
+          readerHash = sample(trace);
           if (label === "cold") {
             original = outputHash;
             originalSample = readerHash;
@@ -147,21 +161,29 @@ export const sessions: IMotionWorkload<ISource> = {
           }
         }
         if (["repeat", "undo", "return"].includes(label)) assert.equal(outputHash, original);
-        if (checkReader) assert.equal(checkReader(), originalSample);
+        if (checkReader) assert.equal(checkReader(trace, "retained"), originalSample);
         rows.push({ case: label, outcome: "measured", inputHash, outputHash, timing, calls, work, readerHash,
           findings: [...(result.success ? [] : result.errors), ...(result.warnings ?? [])],
+          ...(trace && { trace: trace.finish(result, outputHash, {}, work) }),
           rss: process.memoryUsage().rss });
+        progress?.("recorded", label);
       }
       enter?.(null);
     } catch (cause) {
       failure = { cause };
     } finally {
+      progress?.("teardown");
       closeSession(compiler, failure);
     }
-    if (checkReader) assert.equal(checkReader(), originalSample);
+    const closed = counted ? sessionTrace() : undefined;
+    if (checkReader) assert.equal(checkReader(closed, "closed"), originalSample);
+    progress?.("closed");
     checkReader = undefined;
     const closedBytes = keptBytes() - before;
-    for (const row of rows) report({ ...row, retainedReaderHash: originalSample, sessionHeapDelta: { openBytes, closedBytes } });
+    for (const row of rows) report({
+      ...row, retainedReaderHash: originalSample, sessionHeapDelta: { openBytes, closedBytes },
+      ...(closed && row.case === "return" && { closed: closed.finish({ originalSample }, digest({ originalSample }), {}) }),
+    });
   },
 };
 

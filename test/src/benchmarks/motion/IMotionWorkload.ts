@@ -29,6 +29,9 @@ export interface IMotionWorkload<Source = unknown> {
   /** Do the work of one combination and report a row for each of its cases. */
   run(source: Source, trial: IMotionWorkload.ITrial): Promise<void>;
 
+  /** The comparison reads only reported values and never opens a module. */
+  readonly comparesRowsOnly?: boolean;
+
   /** The fields a measured row must have. */
   required(row: IMotionRow): readonly string[];
 
@@ -70,6 +73,9 @@ export declare namespace IMotionWorkload {
 
     /** Mark a deferred request just before starting it, then null before teardown. */
     enter?(label: string | null): void;
+
+    /** Stream the boundaries of counted requests, including setup and teardown before deferred reporting. */
+    progress?(phase: string, label?: string): void;
 
     /** Hand over the row of one case. */
     report(row: IReport): void;

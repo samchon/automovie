@@ -75,6 +75,8 @@ interface ISummary {
 // `--overlay <folder/>` replaces that source subtree, including deletions.
 // Prefix either path with `<revision>:` to read it from a 7–40 digit commit hash,
 // optionally followed by `^` for its first parent.
+// `--session-differences` limits the console copy of counted session witnesses to sizes and signatures.
+// Judgement still receives the exact contents. `--overlay <revision>:@sessions` selects the movement comparison.
 // Isolate the loose site changes with `--workload loose --base b0bd230372 --head b0bd230372 --overlay 1624f00ae6:@loose`.
 // The head without some commits is a tree as well, taken back one commit after the other:
 //   git merge-tree --write-tree --merge-base=<commit> <tree> <commit>^
@@ -115,6 +117,7 @@ async function runTrial(
   workload: string,
   options: readonly string[],
   repeat: number,
+  brief?: (row: Readonly<Record<string, unknown>>) => object,
 ): Promise<ITrial> {
   const trial = {
     version: version.name,
@@ -162,7 +165,7 @@ async function runTrial(
       record({ type: "console", ...trial, line });
       continue;
     }
-    record({ type: "observation", ...trial, result: printed });
+    record({ type: "observation", ...trial, result: brief?.(printed) ?? printed });
     const { stage, ...fields } = printed;
     if (stage === "row") rows.push(fields as unknown as IMotionRow);
     if (stage === "error") errors.push(JSON.stringify(fields));
@@ -313,6 +316,7 @@ async function main(): Promise<void> {
       "owner-counts": { type: "boolean", default: false },
       "cast-counts": { type: "boolean", default: false },
       count: { type: "string", multiple: true, default: [] },
+      "session-differences": { type: "boolean", default: false },
       "summary-file": { type: "string" },
     },
   });
@@ -374,6 +378,13 @@ async function main(): Promise<void> {
     githubAttempt: process.env.GITHUB_RUN_ATTEMPT,
   });
   if (values["cast-counts"]) assert.deepEqual(chosen, ["cast"], "--cast-counts needs --workload cast");
+  const { comparisonReader } = await import("./internal/comparisonReader.ts");
+  const { describeWitness } = await import("./internal/describeWitness.ts");
+  const brief = values["session-differences"] ? describeWitness : undefined;
+  if (brief) {
+    assert.deepEqual(chosen, ["sessions"], "--session-differences needs --workload sessions");
+    assert(values["owner-counts"] && !values.profile, "--session-differences needs a counted trial");
+  }
   const inputs: string[] = [
     "--seed",
     values.seed,
@@ -399,21 +410,25 @@ async function main(): Promise<void> {
       for (let repeat: number = 1; repeat <= repeats; ++repeat)
         trials.push(...await Promise.all(
           (repeat % 2 === 1 ? versions : [...versions].reverse())
-            .map((version: IVersion): Promise<ITrial> => runTrial(version, name, options, repeat)),
+            .map((version: IVersion): Promise<ITrial> => runTrial(version, name, options, repeat, brief)),
         ));
       for (const trial of trials) note(name, trial);
       const workload = workloads.get(name)!;
-      if (workload.compare && !comparator)
-        comparator = (await loadSources({
+      const started = performance.now();
+      if (brief) record({ type: "comparison-start", workload: name });
+      const reader = await comparisonReader(workload, comparator, async () =>
+        (await loadSources({
           root: head, benchmarkRoot: head, target: nodeTarget(path.join(head, "test")),
           ...(values.head === undefined ? {} : { tree: versions[1].revision, overlay: await expandOverlay(values.overlay) }),
-        })).read;
+        })).read);
+      comparator ??= reader;
+      if (brief) record({ type: "comparison-ready", modules: !!reader, elapsedMs: performance.now() - started });
       for (const found of groupCases(name, planInputs(workload, values.input), trials, repeats, values.count)) {
         const verdict: compareRows.IVerdict = judge(
           workloads.get(name)!,
           found.base,
           found.head,
-          comparator ?? (() => assert.fail("No comparison module requested")),
+          reader ?? (() => assert.fail("No comparison module requested")),
         );
         const faults: string[] = [...verdict.faults, ...found.faults];
         const compared: ICompared = {
@@ -425,8 +440,11 @@ async function main(): Promise<void> {
           ratios: faults.length ? {} : ratiosOf(found),
         };
         summary.cases.push(compared);
-        record({ type: "comparison", ...compared });
+        record({ type: "comparison", ...compared, ...(brief && {
+          base: compared.base.map(brief), head: compared.head.map(brief),
+        }) });
       }
+      if (brief) record({ type: "comparison-end", elapsedMs: performance.now() - started });
       if (values.profile) {
         const trial: ITrial = await runTrial(
           versions[1],
