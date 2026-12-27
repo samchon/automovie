@@ -2,6 +2,7 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { resampleProductionAudio } from "./resampleProductionAudio";
+import { resampleProductionChannels } from "./resampleProductionChannels";
 
 test("keeps both doubled-rate phases symmetric about an isolated impulse", (): void => {
   const source: Float32Array = new Float32Array(100);
@@ -179,4 +180,73 @@ test("keeps the shared output bit-exact when one input is extended by zero", ():
   assert.equal(frac.length, Math.round((300 * 48_000) / 44_100));
   assert.ok(nclose(down[75]!, 0.5, 1e-4), `down interior DC=${down[75]}`);
   assert.ok(nclose(frac[160]!, 0.5, 1e-4), `frac interior DC=${frac[160]}`);
+});
+
+test("resampleProductionChannels matches single-channel output bit-identically and shares every polyphase row across channels", (): void => {
+  const channelCount: number = 6;
+  const makeChannels = (len: number): Float32Array[] =>
+    Array.from({ length: channelCount }, (_, ch): Float32Array =>
+      Float32Array.from({ length: len }, (__, i): number =>
+        Math.fround(0.4 * Math.sin((i + 1) * (0.17 * (ch + 1))) + (i % (ch + 2) === 0 ? -0.15 : 0.05)),
+      ),
+    );
+
+  // Parity across fractional up, fractional down, short single-use phases, and zero-length output.
+  for (const [len, from, to] of [
+    [256, 44_100, 48_000],
+    [256, 48_000, 32_000],
+    [40, 47_999, 48_000],
+    [1, 48_000, 16_000],
+  ] as const) {
+    const inputs: Float32Array[] = makeChannels(len);
+    const shared: Float32Array[] = resampleProductionChannels(inputs, from, to);
+    assert.equal(shared.length, channelCount);
+    for (let ch: number = 0; ch < channelCount; ++ch) {
+      const single: Float32Array = resampleProductionAudio(inputs[ch]!, from, to);
+      assert.equal(shared[ch]!.length, single.length);
+      for (let i: number = 0; i < single.length; ++i)
+        assert.ok(
+          Object.is(shared[ch]![i], single[i]),
+          `${from}->${to} ch=${ch} i=${i}: ${shared[ch]![i]} vs ${single[i]}`,
+        );
+    }
+  }
+
+  // Work-count guard: observing channel selection order via Proxy proves all 6 channels
+  // are convolved per shared phase (channel switches >= 6 * distinctPhases - 1), rather
+  // than resampling channel-by-channel (which switches only channelCount - 1 = 5 times).
+  const sourceChannels: Float32Array[] = makeChannels(256);
+  let lastChannel: number = -1;
+  let channelSwitches: number = 0;
+  const watched = new Proxy(sourceChannels, {
+    get(target: Float32Array[], prop: string | symbol, receiver: unknown): unknown {
+      if (typeof prop === "string" && /^\d+$/u.test(prop)) {
+        const ch: number = Number(prop);
+        if (lastChannel !== -1 && ch !== lastChannel) ++channelSwitches;
+        lastChannel = ch;
+      }
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+  // 44_100 -> 48_000 has 160 distinct polyphase rows; sharing each row across 6 channels
+  // visits all 6 channels per phase (~960 channel visits).
+  const out = resampleProductionChannels(watched, 44_100, 48_000);
+  assert.equal(out.length, channelCount);
+  assert.ok(channelSwitches >= 160 * (channelCount - 1), `switches=${channelSwitches}`);
+
+  // Positive control: a 1-channel input has zero cross-channel switches.
+  lastChannel = -1;
+  channelSwitches = 0;
+  const watchedOne = new Proxy([sourceChannels[0]!], {
+    get(target: Float32Array[], prop: string | symbol, receiver: unknown): unknown {
+      if (typeof prop === "string" && /^\d+$/u.test(prop)) {
+        const ch: number = Number(prop);
+        if (lastChannel !== -1 && ch !== lastChannel) ++channelSwitches;
+        lastChannel = ch;
+      }
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+  resampleProductionChannels(watchedOne, 44_100, 48_000);
+  assert.equal(channelSwitches, 0);
 });

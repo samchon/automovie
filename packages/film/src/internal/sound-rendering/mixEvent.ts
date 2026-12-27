@@ -24,6 +24,9 @@ import { renderEventSignal } from "./renderEventSignal";
  * @param stage The loudspeakers of the mix.
  * @param signal The sound of one source. Omitted: what the event sounds like
  *   without a recording.
+ * @param absorb Optional prepared absorption reader for sharing FFT twiddles
+ *   and band kernels within a render request, or pass-through for an already
+ *   absorbed signal.
  */
 export function mixEvent(
   pcm: Float32Array<ArrayBufferLike>,
@@ -32,6 +35,11 @@ export function mixEvent(
   sampleAtFrame: ISoundSampleClock["at"],
   stage: ISoundStage = STEREO_STAGE,
   signal?: Float64Array,
+  absorb: (
+    samples: Float64Array,
+    propagation: IAutoMovieProductionSoundEvent.IPropagation | undefined,
+    sampleRate: number,
+  ) => Float64Array = absorbSound,
 ): void {
   const propagation: IAutoMovieProductionSoundEvent.IPropagation | undefined = event.propagation;
   if (propagation?.boundary === "trimmed-at-segment") return;
@@ -47,7 +55,7 @@ export function mixEvent(
   );
   const distGain: number = propagation?.distanceGain ?? event.attenuation;
   const densityGain: number = event.densityGain;
-  const heard: Float64Array = absorbSound(
+  const heard: Float64Array = absorb(
     signal ?? renderEventSignal(event, sampleRate, room),
     propagation,
     sampleRate,

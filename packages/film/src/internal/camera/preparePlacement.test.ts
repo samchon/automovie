@@ -7,10 +7,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { ICameraSample } from "./ICameraSample";
+import { blendAround } from "./blendAround";
 import { frameInputs } from "./frameInputs";
 import { framesPerformer } from "./framesPerformer";
 import { picturePoint } from "./picturePoint";
 import { placeCamera } from "./placeCamera";
+import { prepareBlendAround } from "./prepareBlendAround";
 import { prepareKeyTrack } from "./prepareKeyTrack";
 import { preparePlacement } from "./preparePlacement";
 
@@ -357,4 +359,147 @@ test("prepareKeyTrack resolves left-side step limits via binary search without l
   assert.deepEqual(track(7, "left"), { from: 2, to: 2, share: 0 });
   assert.deepEqual(track(7), { from: 3, to: 3, share: 0 });
   assert.deepEqual(track(1, "left"), { from: 0, to: 0, share: 0 });
+});
+
+test("prepareBlendAround hoists share-independent geometry with zero per-sample endpoint reads and Object.is parity", (): void => {
+  const leftBase: IAutoMovieResolvedCamera = {
+    position: { x: 0, y: 1, z: 4 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+  const rightBase: IAutoMovieResolvedCamera = {
+    position: { x: 6, y: 2, z: 0 },
+    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+  };
+  const centreBase: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
+  let reads: number = 0;
+  const watchVec = (vec: IAutoMovieVector3): IAutoMovieVector3 => ({
+    get x(): number { ++reads; return vec.x; },
+    get y(): number { ++reads; return vec.y; },
+    get z(): number { ++reads; return vec.z; },
+  });
+  const watchQuat = (q: IAutoMovieResolvedCamera["rotation"]): IAutoMovieResolvedCamera["rotation"] => ({
+    get x(): number { ++reads; return q.x; },
+    get y(): number { ++reads; return q.y; },
+    get z(): number { ++reads; return q.z; },
+    get w(): number { ++reads; return q.w; },
+  });
+  const trackedLeft: IAutoMovieResolvedCamera = { position: watchVec(leftBase.position), rotation: watchQuat(leftBase.rotation) };
+  const trackedRight: IAutoMovieResolvedCamera = { position: watchVec(rightBase.position), rotation: watchQuat(rightBase.rotation) };
+  const trackedCentre: IAutoMovieVector3 = watchVec(centreBase);
+
+  const prepared = prepareBlendAround(trackedLeft, trackedRight, trackedCentre);
+  assert.ok(prepared);
+  const afterPrepare: number = reads;
+  assert.ok(afterPrepare > 0);
+
+  for (const share of [0, 0.75, 0.25, 1, 0.5, 0.125, 0.875]) {
+    const actual = prepared(share);
+    const expected = blendAround(leftBase, rightBase, centreBase, share);
+    assert.ok(actual && expected);
+    assert.ok(Object.is(actual.position.x, expected.position.x));
+    assert.ok(Object.is(actual.position.y, expected.position.y));
+    assert.ok(Object.is(actual.position.z, expected.position.z));
+    assert.ok(Object.is(actual.rotation.x, expected.rotation.x));
+    assert.ok(Object.is(actual.rotation.y, expected.rotation.y));
+    assert.ok(Object.is(actual.rotation.z, expected.rotation.z));
+    assert.ok(Object.is(actual.rotation.w, expected.rotation.w));
+  }
+  assert.equal(reads, afterPrepare);
+
+  // Null rejection gates are preserved identically.
+  assert.equal(prepareBlendAround({ ...leftBase, position: centreBase }, rightBase, centreBase), null);
+  assert.equal(prepareBlendAround(leftBase, { ...rightBase, position: centreBase }, centreBase), null);
+  assert.equal(prepareBlendAround(leftBase, { ...rightBase, position: { x: 0, y: 1, z: -4 } }, centreBase), null);
+  assert.equal(
+    prepareBlendAround(
+      { ...leftBase, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180) },
+      rightBase,
+      centreBase,
+    ),
+    null,
+  );
+  assert.equal(prepareBlendAround({ ...leftBase, position: { x: 1.5e308, y: 1.5e308, z: 1.5e308 } }, rightBase, centreBase), null);
+});
+
+test("preparePlacement reuses prepared around geometry on static orbits and rebuilds when centre moves by 1 ULP", (): void => {
+  const fixedA: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed",
+    frame: { position: { x: 0, y: 1, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const fixedB: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed",
+    frame: { position: { x: 6, y: 1, z: 0 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
+  };
+  const orbit: Move = { type: "move", start: 1, end: 3, from: fixedA, to: fixedB, around: "body" };
+  const plan = preparePlacement(orbit, inputs, gate, 10, [10, 14]);
+  assert.ok(plan.success);
+
+  function nextFloat64(value: number): number {
+    const f64: Float64Array = Float64Array.of(value);
+    const u64: BigUint64Array = new BigUint64Array(f64.buffer);
+    u64[0] = u64[0]! + 1n;
+    return f64[0]!;
+  }
+
+  let leftWReads: number = 0;
+  let callIndex: number = 0;
+  const countingPlace: typeof placeCamera = (key) => {
+    const resolved = placeCamera(key);
+    if (!resolved) return null;
+    const isLeft: boolean = callIndex++ % 2 === 0;
+    if (!isLeft) return resolved;
+    const wVal: number = resolved.rotation.w;
+    return {
+      position: resolved.position,
+      rotation: {
+        x: resolved.rotation.x,
+        y: resolved.rotation.y,
+        z: resolved.rotation.z,
+        get w(): number {
+          ++leftWReads;
+          return wVal;
+        },
+      },
+    };
+  };
+
+  // Frame 1 (cold miss): preparePlacement validates (1 read) + prepareBlendAround prepares (>= 2 reads).
+  leftWReads = 0;
+  const first = plan.value(sample(11.2, 0), NO_PARENT, countingPlace);
+  assert.ok(first);
+  assert.ok(leftWReads >= 2, `cold miss reads=${leftWReads}`);
+
+  // Frames 2..10 (static endpoints & centre): exact hit reads left.rotation.w once for validation only.
+  for (let i: number = 2; i <= 10; ++i) {
+    leftWReads = 0;
+    const t: number = 11 + (i * 0.15);
+    const cam = plan.value(sample(t, 0), NO_PARENT, countingPlace);
+    assert.ok(cam);
+    assert.equal(leftWReads, 1, `static hit frame ${i} reads=${leftWReads}`);
+    const ref = blendAround(fixedA.frame, fixedB.frame, { x: 0, y: 1, z: 0 }, (t - 11) / 2);
+    assert.ok(ref);
+    assert.ok(Object.is(cam.position.x, ref.position.x));
+    assert.ok(Object.is(cam.position.y, ref.position.y));
+    assert.ok(Object.is(cam.position.z, ref.position.z));
+    assert.ok(Object.is(cam.rotation.x, ref.rotation.x));
+    assert.ok(Object.is(cam.rotation.y, ref.rotation.y));
+    assert.ok(Object.is(cam.rotation.z, ref.rotation.z));
+    assert.ok(Object.is(cam.rotation.w, ref.rotation.w));
+  }
+
+  // Positive control 1: moving centre triggers rebuild.
+  leftWReads = 0;
+  const moved = plan.value(sample(12, 0.5), NO_PARENT, countingPlace);
+  assert.ok(moved);
+  assert.ok(leftWReads >= 2, `moving centre reads=${leftWReads}`);
+  const movedRef = blendAround(fixedA.frame, fixedB.frame, { x: 0.5, y: 1, z: 0 }, 0.5);
+  assert.ok(movedRef && Object.is(moved.position.x, movedRef.position.x));
+
+  // Positive control 2: 1-ULP shift in centre.x triggers rebuild.
+  leftWReads = 0;
+  const ulpX: number = nextFloat64(0.5);
+  const ulp = plan.value(sample(12.25, ulpX), NO_PARENT, countingPlace);
+  assert.ok(ulp);
+  assert.ok(leftWReads >= 2, `1-ULP centre reads=${leftWReads}`);
 });

@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import type { ISoundStage } from "./ISoundStage";
 import { prepareSoundStage } from "./prepareSoundStage";
+import { prepareSpeakerPanner } from "./prepareSpeakerPanner";
 import { speakerDirection } from "./speakerDirection";
 
 function speaker(label: string, azimuthDegrees: number, elevationDegrees: number = 0): IAutoMovieSoundLayout.ISpeaker {
@@ -86,5 +87,45 @@ describe("prepareSoundStage", (): void => {
   test("refuses a layout without a full-range loudspeaker or with a name used twice", (): void => {
     assert.throws((): unknown => prepareSoundStage({ speakers: [FIVE.speakers[3]!] }), /whole range/);
     assert.throws((): unknown => prepareSoundStage({ speakers: [speaker("a", 0), speaker("a", 90)] }), /own label/);
+  });
+
+  test("prepareSpeakerPanner reads each direction coordinate once regardless of speaker count and stays bit-stable", (): void => {
+    for (const layout of [FIVE, DOME]) {
+      const full = layout.speakers
+        .filter(({ lowFrequencyEffects }): boolean => !lowFrequencyEffects)
+        .map(speakerDirection);
+      const pan = prepareSpeakerPanner(full);
+      const dir: IAutoMovieVector3 = toward(37, 21);
+      let xReads: number = 0;
+      let yReads: number = 0;
+      let zReads: number = 0;
+      const tracked: IAutoMovieVector3 = {
+        get x(): number {
+          ++xReads;
+          return dir.x;
+        },
+        get y(): number {
+          ++yReads;
+          return dir.y;
+        },
+        get z(): number {
+          ++zReads;
+          return dir.z;
+        },
+      };
+      const first: readonly number[] = pan(tracked);
+      assert.equal(xReads, 1);
+      assert.equal(yReads, 1);
+      assert.equal(zReads, 1);
+      const second: readonly number[] = pan(dir);
+      assert.equal(first.length, second.length);
+      for (let i: number = 0; i < first.length; ++i)
+        assert.ok(Object.is(first[i], second[i]), `gain[${i}]`);
+      // Returned arrays are independent per call.
+      const other: readonly number[] = pan(toward(-120, -15));
+      for (let i: number = 0; i < first.length; ++i)
+        assert.ok(Object.is(first[i], second[i]), `independent[${i}]`);
+      assert.ok(other.some((g, i): boolean => g !== first[i]));
+    }
   });
 });

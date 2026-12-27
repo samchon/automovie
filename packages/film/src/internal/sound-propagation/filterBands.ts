@@ -1,3 +1,4 @@
+import type { IFourier } from "../sound-spectrum/IFourier";
 import { filterMinimumPhase } from "../sound-spectrum/filterMinimumPhase";
 import { bandDecibels } from "./bandDecibels";
 
@@ -11,6 +12,7 @@ export function filterBands(
   samples: Float64Array,
   bands: readonly { readonly hz: number; readonly gain: number }[],
   sampleRate: number,
+  fourier?: IFourier,
 ): Float64Array {
-  return filterMinimumPhase(samples, bandDecibels(bands), sampleRate);
+  return filterMinimumPhase(samples, bandDecibels(bands), sampleRate, fourier);
 }

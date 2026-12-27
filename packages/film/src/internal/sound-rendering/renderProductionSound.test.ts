@@ -4,6 +4,7 @@ import type {
   IAutoMovieLoudnessIntent,
   IAutoMovieLoudnessMeter,
   IAutoMovieProductionSoundCue,
+  IAutoMovieProductionSoundEvent,
   IAutoMovieProductionSoundPlan,
   IAutoMovieProductionViseme,
   IAutoMovieRenderedProductionSound,
@@ -1419,5 +1420,141 @@ describe("renderProductionSound", (): void => {
       "film clipping keeps ramp phase and even long virtual anchors stay admissible",
     );
 
+  });
+
+  test("same-room filters once, shares band kernels within a request, and rebuilds on 1-ULP change", (): void => {
+    const click: Float32Array = Float32Array.of(0.5, -0.25, 0.125, 0.0625);
+    const assets: ReadonlyMap<string, Float32Array> = new Map([["click.wav", click]]);
+    function nextFloat64(value: number): number {
+      const f64: Float64Array = Float64Array.of(value);
+      const u64: BigUint64Array = new BigUint64Array(f64.buffer);
+      u64[0] = u64[0]! + 1n;
+      return f64[0]!;
+    }
+    function trackedBands(
+      values: readonly (readonly [number, number])[],
+    ): {
+      readonly bands: { hz: number; gain: number }[];
+      readonly reads: () => number;
+    } {
+      let count: number = 0;
+      const bands: { hz: number; gain: number }[] = values.map(([hz, gain]) => ({
+        hz,
+        get gain(): number {
+          ++count;
+          return gain;
+        },
+      }));
+      return { bands, reads: (): number => count };
+    }
+    const baseEvent: IAutoMovieProductionSoundEvent = {
+      id: "e1",
+      shot: "s1",
+      event: "hit",
+      kind: "arrival",
+      frame: 0,
+      timeSeconds: 0,
+      emitter: { x: 0, y: 0, z: -2 },
+      listener: { x: 0, y: 0, z: 0 },
+      distanceMeters: 2,
+      memberCount: 1,
+      spreadRadiusMeters: 0,
+      densityGain: 1,
+      pan: 0,
+      attenuation: 1,
+      seed: 1,
+      sound: { source: { type: "recording", asset: "click.wav" } },
+    };
+    const sameRoomResponse: IAutoMovieProductionSoundEvent["acousticResponse"] =
+      createInteriorAcousticTestInputs().response("same-room", 0.25, 4, null);
+    const b1 = trackedBands([[500, 0.5], [4000, 0.25]]);
+    const b2 = trackedBands([[500, 0.5], [4000, 0.25]]);
+    const b3 = trackedBands([[500, nextFloat64(0.5)], [4000, 0.25]]);
+    const bTrimmed = trackedBands([[500, 0.5], [4000, 0.25]]);
+    const baseProp: IAutoMovieProductionSoundEvent.IPropagation = {
+      profile: "outdoors",
+      arrivalFrame: 0,
+      arrivalTimeSeconds: 0,
+      distanceGain: 0.5,
+      highFrequencyGain: null,
+      boundary: "carried-across-cut",
+    };
+    let sameRoomPropReads: number = 0;
+    const sameRoomProp: IAutoMovieProductionSoundEvent.IPropagation = {
+      ...baseProp,
+      arrivalFrame: 1,
+      get bandGains(): { hz: number; gain: number }[] {
+        ++sameRoomPropReads;
+        return b2.bands;
+      },
+    };
+    const plan: IAutoMovieProductionSoundPlan = {
+      ...createSoundPropagationTestInputs().eventPlan(),
+      fps: 24,
+      sampleRate: 48_000,
+      channels: 2,
+      totalFrames: 6,
+      cues: [],
+      dialogue: [],
+      events: [
+        {
+          ...baseEvent,
+          id: "first-direct",
+          frame: 0,
+          propagation: { ...baseProp, arrivalFrame: 0, bandGains: b1.bands },
+        },
+        {
+          ...baseEvent,
+          id: "same-room-reuse",
+          frame: 1,
+          propagation: sameRoomProp,
+          acousticResponse: sameRoomResponse,
+        },
+        {
+          ...baseEvent,
+          id: "ulp",
+          frame: 2,
+          propagation: { ...baseProp, arrivalFrame: 2, bandGains: b3.bands },
+        },
+        {
+          ...baseEvent,
+          id: "trimmed",
+          frame: 3,
+          propagation: { ...baseProp, arrivalFrame: 3, boundary: "trimmed-at-segment", bandGains: bTrimmed.bands },
+          acousticResponse: sameRoomResponse,
+        },
+      ],
+    };
+
+    const first = renderProductionSound({ plan, assets });
+    // same-room absorbs once (not twice for pcm + bus).
+    assert.equal(sameRoomPropReads, 1);
+    // b1 (first direct event, miss): 1 key read + 1 bandDecibels read per band = 4.
+    assert.equal(b1.reads(), 4);
+    // b2 (same-room event reuses b1's kernel during rooms.mix, hit): 1 key read per band only = 2.
+    assert.equal(b2.reads(), 2);
+    // b3 (1-ULP positive control): rebuilds kernel = 4.
+    assert.equal(b3.reads(), 4);
+    // trimmed-at-segment same-room event skips absorption completely = 0.
+    assert.equal(bTrimmed.reads(), 0);
+
+    // Stateless across requests: a second render rebuilds fresh with bit-identical output.
+    const bRepeat = trackedBands([[500, 0.5], [4000, 0.25]]);
+    const second = renderProductionSound({
+      plan: {
+        ...plan,
+        events: [
+          { ...plan.events[0]!, propagation: { ...baseProp, arrivalFrame: 0, bandGains: bRepeat.bands } },
+          plan.events[1]!,
+          plan.events[2]!,
+          plan.events[3]!,
+        ],
+      },
+      assets,
+    });
+    assert.equal(bRepeat.reads(), 4);
+    assert.equal(first.pcm.length, second.pcm.length);
+    for (let i: number = 0; i < first.pcm.length; ++i)
+      assert.ok(Object.is(first.pcm[i], second.pcm[i]), `pcm[${i}]`);
   });
 });

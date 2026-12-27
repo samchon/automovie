@@ -1,5 +1,6 @@
 import type { IAutoMovieProductionSoundEvent } from "@automovie/interface";
 
+import type { IFourier } from "../sound-spectrum/IFourier";
 import { filterBands } from "./filterBands";
 import { highFrequencyPole } from "./highFrequencyPole";
 
@@ -12,9 +13,10 @@ export function absorbSound(
   samples: Float64Array,
   propagation: IAutoMovieProductionSoundEvent.IPropagation | undefined,
   sampleRate: number,
+  fourier?: IFourier,
 ): Float64Array {
   if (propagation?.bandGains)
-    return filterBands(samples, propagation.bandGains, sampleRate);
+    return filterBands(samples, propagation.bandGains, sampleRate, fourier);
   const gain: number = propagation?.highFrequencyGain ?? 1;
   if (gain >= 1) return samples;
   const pass: number = 1 - highFrequencyPole(gain, sampleRate);

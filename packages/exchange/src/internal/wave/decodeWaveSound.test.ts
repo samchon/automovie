@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
+import { resampleProductionAudio } from "./resampleProductionAudio";
 
 /** One chunk with its pad byte. */
 function chunk(id: string, body: Buffer, size: number = body.length): Buffer {
@@ -239,5 +240,35 @@ describe("AutoMovieIngestAudio.decodeSound", (): void => {
     assert.throws(() => decode(wave({ tag: 1, bits: 16, channels: 0, data: [] })), /\[wave-channels\]/u);
     assert.throws(() => decode(bytes.slice(0, 36)), /\[missing-data\]/u);
     assert.throws(() => decode(new Uint8Array(12)), /\[riff-form\]/u);
+  });
+
+  test("resamples multi-channel WAVE files bit-identically to single-channel resampling and handles odd-offset buffers", (): void => {
+    const frames: number = 120;
+    const channels: number = 6;
+    const data: number[] = [];
+    for (let f: number = 0; f < frames; ++f)
+      for (let ch: number = 0; ch < channels; ++ch) {
+        const code: number = Math.round(16_000 * Math.sin((f + 1) * 0.2 * (ch + 1)));
+        data.push(...le(code, 2));
+      }
+    const raw: Uint8Array = wave({ tag: 1, bits: 16, channels, mask: 0x3f, data });
+    const native = decode(raw);
+    const resampled = decode(raw, { sampleRate: 12_000 });
+    assert.equal(resampled.channels.length, channels);
+    for (let ch: number = 0; ch < channels; ++ch) {
+      const expected: Float32Array = resampleProductionAudio(native.channels[ch]!, 8_000, 12_000);
+      assert.equal(resampled.channels[ch]!.length, expected.length);
+      for (let i: number = 0; i < expected.length; ++i)
+        assert.ok(Object.is(resampled.channels[ch]![i], expected[i]), `ch=${ch} i=${i}`);
+    }
+
+    // Odd-offset Uint8Array views decode bit-identically to aligned buffers.
+    const padded: ArrayBuffer = new ArrayBuffer(raw.byteLength + 3);
+    const oddView: Uint8Array = new Uint8Array(padded, 1, raw.byteLength);
+    oddView.set(raw);
+    const oddDecoded = decode(oddView, { sampleRate: 12_000 });
+    for (let ch: number = 0; ch < channels; ++ch)
+      for (let i: number = 0; i < resampled.channels[ch]!.length; ++i)
+        assert.ok(Object.is(oddDecoded.channels[ch]![i], resampled.channels[ch]![i]), `odd ch=${ch} i=${i}`);
   });
 });
