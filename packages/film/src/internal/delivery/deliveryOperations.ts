@@ -1,10 +1,7 @@
 import type {
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerLocated,
-  IAutoMovieCompilerRequest,
   IAutoMovieExportError,
-  IAutoMovieExportOptions,
-  IAutoMovieExportOutcome,
   IAutoMovieFilmDeliveryPlan,
   IAutoMovieFilmFrameClock,
 } from "@automovie/interface";
@@ -18,14 +15,11 @@ import { deliverySpans } from "./deliverySpans";
 import { holdDeliveryClip } from "./holdDeliveryClip";
 import { measureDelivery } from "./measureDelivery";
 import { measureDeliveryInfluences } from "./measureDeliveryInfluences";
-import { meshDelivery } from "./meshDelivery";
-import { modelMeshes } from "./modelMeshes";
 import { placeSurfaceSwitch } from "./placeSurfaceSwitch";
 import { shareSurfaceTolerance } from "./shareSurfaceTolerance";
 import { simplifySurfaceMotion } from "./simplifySurfaceMotion";
 
 export function deliveryOperations(
-  request: Pick<IAutoMovieCompilerRequest, "model">,
   clock: IAutoMovieFilmFrameClock,
 ): Pick<
   IAutoMovieCompilerFilm,
@@ -39,9 +33,9 @@ export function deliveryOperations(
   function planDelivery(
     input: IAutoMovieFilmDeliveryPlan.IRequest,
   ): ReturnType<IAutoMovieCompilerFilm["planDelivery"]> {
-    const options: Omit<IAutoMovieExportOptions, "revision"> = input.type === "generation"
-      ? input.request
-      : input;
+    if (input.type !== "generation")
+      return deliveryFailure("This subject requires a pinned generation with resolved destination bindings.");
+    const { generation, request: options, bindings, resources, influences: studies = [] } = input;
     const { limits } = options;
     const readable: number = limits.samples ?? Number.MAX_SAFE_INTEGER;
     if (
@@ -50,75 +44,25 @@ export function deliveryOperations(
     ): boolean => Number.isSafeInteger(n) && n > 0)
     )
       return deliveryFailure("Invalid output, sample or capture limits.", ["limits"], "capacity");
-    let resources: readonly IAutoMovieFilmDeliveryPlan.IResource[];
-    let bindings: readonly IAutoMovieFilmDeliveryPlan.IBinding[] = [];
-    let spans: readonly IDeliverySpan[];
-    let outcomes: readonly IAutoMovieExportOutcome[] = [];
+    if (generation.revision !== options.revision)
+      return deliveryFailure("The generation revision changed.", ["revision"], "revision", generation.revision);
+    const bytes: number = generation.captureBytes;
+    if (
+      !Number.isSafeInteger(bytes) ||
+      bytes < 0 ||
+      bytes > limits.captureBytes
+    )
+      return deliveryFailure("The acquired generation exceeds its capture reservation.", ["limits.captureBytes"], "capacity", bytes);
+    const spans: IDeliverySpan[] | null = deliverySpans(
+      options,
+      generation,
+      clock,
+    );
+    if (!spans)
+      return deliveryFailure("Missing or ambiguous source occurrence, interval or clip.", ["evaluation"], "interval");
+    const { outcomes } = generation;
     /** What is wrong in a subject that is delivered as far as it goes. */
     const lacks: IAutoMovieCompilerLocated<IAutoMovieExportError>[] = [];
-    function lack(...problem: Parameters<typeof deliveryFailure>): void {
-      lacks.push(...deliveryFailure(...problem).errors);
-    }
-    function named(id: string): string {
-      if (!id)
-        lack('The object has no name. It is written as "object".', [input.type], "identity");
-      return id || "object";
-    }
-    const studies = input.type === "generation" ? (input.influences ?? []) : [];
-    if (input.type === "generation") {
-      const { generation } = input;
-      if (generation.revision !== input.request.revision)
-        return deliveryFailure("The generation revision changed.", ["revision"], "revision", generation.revision);
-      const bytes: number = generation.captureBytes;
-      if (
-        !Number.isSafeInteger(bytes) ||
-        bytes < 0 ||
-        bytes > limits.captureBytes
-      )
-        return deliveryFailure("The acquired generation exceeds its capture reservation.", ["limits.captureBytes"], "capacity", bytes);
-      const resolved: IDeliverySpan[] | null = deliverySpans(
-        input.request,
-        generation,
-        clock,
-      );
-      if (!resolved)
-        return deliveryFailure("Missing or ambiguous source occurrence, interval or clip.", ["evaluation"], "interval");
-      spans = resolved;
-      bindings = input.bindings;
-      outcomes = generation.outcomes;
-      resources = input.resources;
-    } else if (
-      input.type === "meshes" ||
-      (input.type === "model" &&
-      input.evaluation.type === "rest")
-    ) {
-      let entryId: string;
-      let flat: ReturnType<typeof meshDelivery>;
-      if (input.type === "meshes") {
-        entryId = named(input.id);
-        flat = meshDelivery({ ...input, id: entryId });
-      } else {
-        const rest = request.model.product(input.model, { type: "scene" });
-        for (const cause of rest.success ? [] : rest.errors)
-          lack(cause.reason, ["model", ...cause.segments], "identity", input.model.key);
-        if (rest.value === null)
-          return { success: false, value: null, errors: lacks };
-        entryId = named(rest.value.id);
-        const meshes: ReturnType<typeof modelMeshes> = modelMeshes(rest.value);
-        for (const reason of meshes.lacks) lack(reason, ["model", "parts"]);
-        flat =
-          meshDelivery(meshes, { base: [entryId, "model", entryId], frame: "joint", mesh: "part" });
-      }
-      for (const reason of flat.lacks) lack(reason, [input.type]);
-      if (!flat.resources.length) return { success: false, value: null,
-        errors: lacks.length ? lacks : deliveryFailure("The subject holds no mesh.", [input.type]).errors };
-      for (const feature of options.required)
-        if (!flat.features.has(feature))
-          lack("The static delivery does not supply this required feature.", ["required"], "loss", feature);
-      resources = flat.resources;
-      spans =
-        [{ entryId, clip: null, localStart: 0, localEnd: 0, origin: 0, output: [0, 0], source: null }];
-    } else return deliveryFailure("This subject requires a pinned generation with resolved destination bindings.");
     const ids: Set<string> = new Set(
       spans.map((item: IDeliverySpan): string => item.entryId),
     );
@@ -165,8 +109,11 @@ export function deliveryOperations(
     const influences: ReturnType<typeof measureDeliveryInfluences> = studies.length
       ? measureDeliveryInfluences(studies, resources, captures)
       : [];
-    if (!influences) lack("Invalid palette, node hierarchy or packed influence. The skin is written and its reduction is not measured.",
-      ["influences"]);
+    if (!influences)
+      lacks.push(...deliveryFailure(
+        "Invalid palette, node hierarchy or packed influence. The skin is written and its reduction is not measured.",
+        ["influences"],
+      ).errors);
     return {
       success: true,
       value: {

@@ -1,44 +1,108 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest, IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieExportModel,
+  IAutoMovieExportOutcome,
+  IAutoMovieExportSource,
+  IAutoMovieFilmDeliveryGeneration,
+  IAutoMovieFilmDeliveryPlan,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieFilmFrameClock } from "../../operations/AutoMovieFilmFrameClock";
-import { filmFinding } from "../diagnostics/filmFinding";
 import { deliveryOperations } from "./deliveryOperations";
 
-const POSITIONS: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+const POSITIONS: Float32Array = Float32Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
 
-/** Plan the delivery of a model at rest whose service answers with two faults and this value. */
-function plan(value: object | null): ReturnType<IAutoMovieCompilerFilm["planDelivery"]> {
-  const errors = ["hinge", "lid"].map((name: string) =>
-    filmFinding("model.product", "service", ["parts", name], name, "A sound part", `The ${name} is bent.`, "Straighten it."));
-  const request = {
-    model: { product: (): object => ({ success: false, value, errors }) },
-  } as unknown as IAutoMovieCompilerRequest;
-  return deliveryOperations(request, new AutoMovieFilmFrameClock()).planDelivery({
-    type: "model", model: { key: "box" }, evaluation: { type: "rest" }, required: ["geometry"], budgets: [], allow: [],
-    limits: { captureBytes: 1000, outputBytes: 1000, samples: 1 },
-    target: { format: "glb", recipient: "reader", extensions: [], influences: 4 },
-  } as unknown as IAutoMovieFilmDeliveryPlan.IRequest);
+const RESOURCE: IAutoMovieFilmDeliveryPlan.IResource = {
+  type: "geometry", path: ["move", "body"], property: "attributes/POSITION", value: POSITIONS,
+};
+
+const BINDING: IAutoMovieFilmDeliveryPlan.IBinding = {
+  type: "node", node: 1, property: "translation", entryId: "move", path: ["move", "model", "rig", "translation"],
+};
+
+/** What the source told before the plan. */
+const PRIOR: IAutoMovieExportOutcome = {
+  source: ["model", "box"], feature: "material", status: "preserved", destination: null,
+  evidence: [{ type: "measured", metric: "linear-rgb", maximum: 0, bound: 0, witness: ["box"] }],
+};
+
+const CLIP: IAutoMovieExportSource.IClip = {
+  id: "move", duration: 1,
+  channels: [{ source: ["model", "rig"], path: "translation", times: [0, 1], interpolation: "LINEAR" }],
+  sample: (time: number): number[][] => [[time, 0, 0]],
+};
+
+const REQUEST: IAutoMovieExportModel = {
+  type: "model", model: "box", revision: "v",
+  evaluation: { type: "clips", clips: [{ id: "move", start: 0, end: 1 }] },
+  limits: { captureBytes: 1000, outputBytes: 1000, samples: 20 },
+  target: { format: "glb", recipient: "reader", extensions: [], influences: 4 },
+  required: [], budgets: [], allow: [],
+};
+
+/** Plan one box that slides by a metre in a second, with what differs from it. */
+function plan(
+  change: Partial<Omit<IAutoMovieFilmDeliveryGeneration, "type" | "generation" | "request">> & {
+    generation?: Partial<IAutoMovieExportSource.IGeneration>;
+    request?: Partial<IAutoMovieExportModel>;
+  } = {},
+): ReturnType<IAutoMovieCompilerFilm["planDelivery"]> {
+  const generation = {
+    basis: "right-handed-y-up", metersPerUnit: 1, revision: "v", captureBytes: 10,
+    scenes: [], models: [{ id: "box" }], resources: [], outcomes: [PRIOR], clips: [CLIP],
+    production: null, release(): void {},
+    ...change.generation,
+  } as unknown as IAutoMovieExportSource.IGeneration;
+  return deliveryOperations(new AutoMovieFilmFrameClock()).planDelivery({
+    type: "generation", bindings: [BINDING], resources: [RESOURCE],
+    ...change,
+    generation,
+    request: { ...REQUEST, ...change.request },
+  });
 }
 
-test("a model that is drawn with faults is delivered as it is drawn, and each fault is told", (): void => {
-  const planned: ReturnType<typeof plan> = plan({ id: "box", materials: [], parts: [{
-    id: "body", attachedBone: null, transform: null, material: null,
-    geometry: { type: "mesh", mesh: { positions: POSITIONS, indices: [0, 1, 2], normals: null, uvs: null, skin: null } },
-  }] });
-  assert.ok(planned.success);
-  assert.deepEqual(planned.value.expected.resources.map(({ property, value }) => [property, value]),
-    [["attributes/POSITION", POSITIONS], ["indices", [0, 1, 2]]]);
-  // The plan names the vertices of the model and copies none.
-  assert.equal(planned.value.expected.resources[0]!.value, POSITIONS);
-  assert.deepEqual(planned.warnings?.map(({ reason, segments }) => [reason, segments]),
-    [["The hinge is bent.", ["model", "parts", "hinge"]], ["The lid is bent.", ["model", "parts", "lid"]]]);
+test("a clip and its mesh are planned with what the source told, and no array is copied", (): void => {
+  const planned: ReturnType<typeof plan> = plan();
+  assert.ok(planned.success && !planned.warnings);
+  const { outcomes, influences, expected, segments } = planned.value;
+  assert.equal(outcomes[0], PRIOR);
+  assert.deepEqual(outcomes.slice(1).map(({ feature, status }) => [feature, status]),
+    [["geometry", "preserved"], ["timing", "preserved"], ["animation", "preserved"]]);
+  assert.deepEqual(influences, []);
+  assert.equal(expected.resources[0]!.value, POSITIONS);
+  assert.deepEqual(expected.channels, [{ ...BINDING, times: [0, 1], values: [[0, 0, 0], [1, 0, 0]], interpolation: "LINEAR" }]);
+  assert.deepEqual(segments.map(({ entryId, output, source, origin }) => [entryId, output, source, origin]),
+    [["move", [0, 1], null, 0]]);
 });
 
-test("a model of which nothing can be drawn has no delivery, and every fault is told", (): void => {
-  const planned: ReturnType<typeof plan> = plan(null);
-  assert.ok(!planned.success);
-  assert.equal(planned.value, null);
-  assert.deepEqual(planned.errors.map(({ reason }) => reason), ["The hinge is bent.", "The lid is bent."]);
+test("a request that does not fit its generation is refused by the part that does not fit", (): void => {
+  for (const [change, kind, segments, value] of [
+    [{ request: { limits: { ...REQUEST.limits, outputBytes: 0 } } }, "capacity", ["limits"], null],
+    [{ generation: { revision: "w" } }, "revision", ["revision"], "w"],
+    [{ generation: { captureBytes: 1001 } }, "capacity", ["limits.captureBytes"], 1001],
+    [{ generation: { clips: [] } }, "interval", ["evaluation"], null],
+    [{ resources: [RESOURCE, { ...RESOURCE, path: ["other", "body"] }] }, "binding", ["resources", 1], null],
+    [{ bindings: [BINDING, BINDING] }, "binding", ["delivery"], null],
+    [{ bindings: [], resources: [] }, "binding", ["delivery"], null],
+  ] as const) {
+    const refused: ReturnType<typeof plan> = plan(change);
+    assert.ok(!refused.success);
+    assert.equal(refused.value, null);
+    assert.deepEqual(refused.errors.map((error) => [error.kind, error.segments, error.value]), [[kind, segments, value]]);
+  }
+});
+
+test("a capture that runs out of samples or fails still ends in a finding", (): void => {
+  const short: ReturnType<typeof plan> = plan({ request: { limits: { ...REQUEST.limits, samples: 1 } } });
+  assert.ok(!short.success);
+  // What the source told before stays known.
+  assert.deepEqual(short.value, [PRIOR]);
+  assert.deepEqual(short.errors.map(({ kind, value }) => [kind, value]), [["capacity", 2]]);
+  const broken: ReturnType<typeof plan> = plan({ generation: { clips: [{ ...CLIP, sample(): never {
+    throw new Error("The rig is gone.");
+  } }] } });
+  assert.ok(!broken.success);
+  assert.deepEqual(broken.errors.map(({ reason }) => reason), ["The rig is gone."]);
 });
