@@ -1,5 +1,6 @@
 import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
 
+import type { ILooseFabric } from "./ILooseFabric";
 import type { ILooseFold } from "./ILooseFold";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseThread } from "./ILooseThread";
@@ -8,6 +9,9 @@ import type { ILooseThread } from "./ILooseThread";
 export interface ILooseSheet extends ILooseMatter {
   /** What the rig declares. */
   readonly sheet: IAutoMovieRigLooseSheet;
+
+  /** Material inherited by each triangle from its parent before cutting. */
+  readonly fabrics: readonly ILooseFabric[];
 
   /** Square metres of each triangle without strain. */
   readonly areas: Float64Array;

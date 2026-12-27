@@ -52,20 +52,7 @@ test("the ways of all places ask for just the newtons that they were read from",
     factor.lay(blocks.map((value) => hold * value), { ...ties, count: hold === 3 ? 0 : 2 });
     const ways: Float64Array = wants.slice();
     factor.solve(ways);
-    const asks: Float64Array = new Float64Array(3 * count);
-    const add = (a: number, b: number, values: Float64Array, at: number, turned: boolean): void => {
-      for (let i: number = 0; i < 3; ++i)
-        for (let j: number = 0; j < 3; ++j) asks[3 * a + i]! += values[at + (turned ? 3 * j + i : 3 * i + j)]! * ways[3 * b + j]!;
-    };
-    for (let node: number = 0; node < count; ++node)
-      for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) add(node, columns[slot]! / 3, blocks, 9 * slot, false);
-    if (hold === 3) asks.forEach((value, k) => asks[k] = 3 * value);
-    else for (let tie: number = 0; tie < ties.count; ++tie) {
-      const [a, b]: [number, number] = [ties.nodes[2 * tie]!, ties.nodes[2 * tie + 1]!];
-      add(a, b, ties.blocks, 9 * tie, false);
-      add(b, a, ties.blocks, 9 * tie, true);
-    }
-    for (let k: number = 0; k < asks.length; ++k) assert.ok(Math.abs(asks[k]! - wants[k]!) < 1e-10, `${hold}, ${k}: ${asks[k]! - wants[k]!}`);
+    checkForces(rows, columns, blocks, { ...ties, count: hold === 3 ? 0 : 2 }, ways, wants, hold);
   }
 });
 
@@ -84,11 +71,13 @@ test("changing stiffness keeps the elimination order until the ordered ends of a
     const stiffness = blocks.map((value) => value * (trial + 1));
     const fresh = prepareSheetFactor(rows, columns);
     const expected = Float64Array.from({ length: 3 * count }, (_, k) => (k % 7) - 3);
+    const wants = expected.slice();
     const actual = expected.slice();
     visits = 0;
     assert.equal(factor.lay(stiffness, ties), fresh.lay(stiffness, ties));
     assert.equal(factor.solve(actual), fresh.solve(expected));
     assert.deepEqual(actual, expected);
+    checkForces(rows, columns, stiffness, ties, actual, wants, 1);
     // One numeric visit on every call, one symbolic visit only when the endpoints change.
     assert.equal(visits, trial % 2 === 0 ? 2 : 1);
   }
@@ -102,3 +91,25 @@ test("a sheet that hardly anything holds still goes as far as a whole as its hol
   factor.solve(ways);
   for (let k: number = 0; k < ways.length; ++k) assert.ok(Math.abs(ways[k]! - (k % 3 === 1 ? 1 : 0)) < 1e-6);
 });
+
+/** Multiply the unfactored rows and both directions of each tie by the solved motion. */
+function checkForces(
+  rows: Int32Array, columns: Int32Array, blocks: Float64Array, ties: ISheetFactor.ITies,
+  ways: Float64Array, wants: Float64Array, scale: number,
+): void {
+  const count: number = rows.length - 1;
+  const asks: Float64Array = new Float64Array(3 * count);
+  const add = (a: number, b: number, values: Float64Array, at: number, turned: boolean): void => {
+    for (let i: number = 0; i < 3; ++i)
+      for (let j: number = 0; j < 3; ++j) asks[3 * a + i]! += values[at + (turned ? 3 * j + i : 3 * i + j)]! * ways[3 * b + j]!;
+  };
+  for (let node: number = 0; node < count; ++node)
+    for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) add(node, columns[slot]! / 3, blocks, 9 * slot, false);
+  if (scale !== 1) asks.forEach((value, k) => asks[k] = scale * value);
+  for (let tie: number = 0; tie < ties.count; ++tie) {
+    const [a, b]: [number, number] = [ties.nodes[2 * tie]!, ties.nodes[2 * tie + 1]!];
+    add(a, b, ties.blocks, 9 * tie, false);
+    add(b, a, ties.blocks, 9 * tie, true);
+  }
+  for (let k: number = 0; k < asks.length; ++k) assert.ok(Math.abs(asks[k]! - wants[k]!) < 1e-10, `${scale}, ${k}: ${asks[k]! - wants[k]!}`);
+}

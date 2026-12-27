@@ -7,9 +7,13 @@ import type { IFindingReport } from "../findings/IFindingReport";
 import { createFindingReport } from "../findings/createFindingReport";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseSheet } from "./ILooseSheet";
+import { checkFabrics } from "./checkFabrics";
 import { createMesh } from "./createMesh";
 import { divideMesh } from "./divideMesh";
+import { layOver } from "./layOver";
+import { liesOver } from "./liesOver";
 import { prepareSheet } from "./prepareSheet";
+import { readFirmness } from "./readFirmness";
 import { readFold } from "./readFold";
 import { readFoldOpening } from "./readFoldOpening";
 import { weighMatter } from "./weighMatter";
@@ -55,6 +59,63 @@ describe("A sheet without strain", (): void => {
     return curvatures.map((own) => own.reduce<[number, number, number]>(([xx, xy, yy], one) => [xx + one.xx * angles[one.fold], xy + one.xy * angles[one.fold], yy + one.yy * angles[one.fold]], [0, 0, 0]));
   }
   const even = (x: number, y: number): readonly [number, number, number] => [x, y, 0];
+
+  test("a panel is read once for all of its triangles and their corners", (): void => {
+    let reads: number = 0;
+    const sheet = prepare(grid((x, y) => [x, y, 0], {
+      panels: [{ from: 0, count: 2 * CELLS, get density() { ++reads; return 0.4; }, bend: 0.04 }],
+    }));
+    const weights = weighMatter(sheet);
+    const stiffness = readFirmness(sheet, new Float64Array(sheet.count).fill(1));
+    assert.equal(reads, 1);
+    for (const [k, weight] of weights.entries())
+      assert.ok(Math.abs(weight - (k < 2 * CELLS ? 0.4 : 0.2) * SIZE * SIZE / 2) < 1e-14);
+    for (const [k, value] of stiffness.entries())
+      assert.ok(Math.abs(value - (k < 2 * (CELLS + 1) ? 0.04 / 0.4 : 1e-5 / 0.2)) < 1e-14);
+  });
+
+  test("the first unlined triangle and each run report their own shear in declaration order", (): void => {
+    const sheet = grid((x, y) => [x, y, 0], {
+      shear: 5000,
+      panels: [{ from: 5, count: 1, shear: null }, { from: 0, count: 2, shear: 1 }, { from: 2, count: 1 }],
+    });
+    const report = createFindingReport("fabric");
+    checkFabrics(report, sheet, 2, 7);
+    assert.deepEqual(report.findings.map(({ kind, value }) => [kind, value]), [
+      ["conflict", [2, 7, 3, 5000]], ["conflict", [2, 7, 5]],
+      ["conflict", [2, 7, 0, 1]], ["conflict", [2, 7, 2, 5000]],
+    ]);
+  });
+
+  test("a lower sheet is prepared once for all those that rest on it in either order", (): void => {
+    function layer(id: string, half: number, z: number, over: string[]): ILooseMatter {
+      const sheet: IAutoMovieRigLooseSheet = {
+        type: "sheet", id, over, material: "linen", fixed: [], thickness: 0.002,
+        rest: Float64Array.of(-half, -half, z, half, -half, z, half, half, z, -half, half, z, 0, 0, z),
+        triangles: Uint32Array.of(0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4),
+        density: 0.2, stretch: 5000, shear: 2500, bend: 0,
+      };
+      return matterOf(sheet);
+    }
+    const shirt = layer("shirt", 1, 0, []);
+    const coat = layer("coat", 0.5, 0.0005, ["shirt"]);
+    const cape = layer("cape", 0.25, 0.001, ["coat"]);
+    for (const order of [[shirt, coat, cape], [cape, coat, shirt]]) {
+      let reads: number = 0;
+      const matters = order.map((part, i) => ({
+        ...part, first: 5 * i,
+        get mesh() { if (part === shirt) ++reads; return part.mesh; },
+      }));
+      const places = new Float64Array(45);
+      for (const part of matters) places.set(part.rest, 3 * part.first);
+      layOver({ matters, radii: new Float64Array(15).fill(0.001) }, places);
+      assert.equal(reads, 1);
+      for (const [i, part] of [shirt, coat, cape].entries())
+        assert.equal(places[15 * order.indexOf(part) + 14], i * 0.002);
+    }
+    const loop = layer("shirt", 1, 0, ["coat"]);
+    assert.deepEqual(liesOver([loop, coat, cape, { ...shirt, index: 1 }]), new Set([8, 9]));
+  });
 
   test("its slopes read the stretch along both threads, however it lies", (): void => {
     const plain = grid(even);
@@ -144,7 +205,11 @@ describe("A sheet without strain", (): void => {
     const sheet = prepareSheet(report, { ...matter, mesh, count: mesh.count, rest }, declared);
     assert.equal(report.findings.length, 0);
     const parts = new Float64Array(matter.mesh.parents.length);
-    for (const [cell, parent] of mesh.parents.entries()) parts[parent] += sheet.areas[cell];
+    const weights = weighMatter(sheet);
+    for (const [cell, parent] of mesh.parents.entries()) {
+      parts[parent] += sheet.areas[cell];
+      assert.equal(weights[cell], sheet.areas[cell] * declared.density);
+    }
     for (const part of parts) assert.ok(Math.abs(part - (SIZE * SIZE) / 2) < 1e-15);
   });
 

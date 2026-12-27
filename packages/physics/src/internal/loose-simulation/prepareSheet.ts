@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IFindingReport } from "../findings/IFindingReport";
+import type { ILooseFabric } from "./ILooseFabric";
 import type { ILooseFacet } from "./ILooseFacet";
 import type { ILooseMate } from "./ILooseMate";
 import type { ILooseMatter } from "./ILooseMatter";
@@ -37,6 +38,7 @@ export function prepareSheet(
   if (flat !== undefined && !lies)
     report.tell("range", [body, loose!, flat.length], `${2 * triangles.length} finite numbers`, `The flat shape of sheet "${id}" of body ${body} does not give x and y of three corners for each triangle. Its rest places count as its shape without strain.`, "State six numbers for each triangle.");
   const facets: readonly ILooseFacet[] = layFacets(sheet, matter);
+  // Detect overflow in the area calculated from a rest triangle.
   const empty: readonly number[] = facets.flatMap(
     ({ area }, facet) => (area > 0 && area < Infinity ? [] : [facet]),
   );
@@ -54,7 +56,10 @@ export function prepareSheet(
   const lost: number = fits && thread ? stated.findIndex((one, facet) => {
     const { normal, area } = facets[facet];
     const [x, y, z]: AutoMovieVector3Tuple = one!;
-    return area > 0 && !((y * normal[2] - z * normal[1]) ** 2 + (z * normal[0] - x * normal[2]) ** 2 + (x * normal[1] - y * normal[0]) ** 2 > 0);
+    const a = y * normal[2] - z * normal[1];
+    const b = z * normal[0] - x * normal[2];
+    const c = x * normal[1] - y * normal[0];
+    return area > 0 && a * a + b * b + c * c === 0;
   }) : -1;
   if (!fits || lost >= 0)
     report.tell("range", [body, loose!, fits ? parents[lost] : thread!.length], "a direction in the plane of each triangle", `The thread of sheet "${id}" of body ${body} ${fits ? `has no direction in the plane of triangle ${parents[lost]}. It goes on there from the triangles beside it` : "does not give three numbers for each triangle. It is laid along the rows of the mesh"}.`, "State a direction in each triangle.");
@@ -65,15 +70,31 @@ export function prepareSheet(
     stated,
     mates,
   );
-  const bends: boolean = parents.some(
-    (cell) => readFabric(sheet, cell).bend > 0,
-  );
+  const fabrics = listFabrics(sheet, parents);
+  const bends: boolean = fabrics.some(({ bend }) => bend > 0);
   return {
     ...matter,
     sheet,
+    fabrics,
     slopes: slopeFacets(facets, threads),
     areas: Float64Array.from(facets, ({ area }) => area),
     ...(bends ? foldFacets(facets, threads, mates, lies, readRestFolds(report, matter, sheet)) : { folds: [], curvatures: facets.map(() => []) }),
     ...listThreads(facets, threads),
   };
+}
+
+/** A cut changes the areas but each new triangle belongs to the run of its parent. */
+function listFabrics(sheet: IAutoMovieRigLooseSheet, parents: Uint32Array): readonly ILooseFabric[] {
+  const plain: ILooseFabric = readFabric(sheet, 0, null);
+  const panels = sheet.panels;
+  if (!panels?.length) return new Array<ILooseFabric>(parents.length).fill(plain);
+  const total: number = Math.ceil(sheet.triangles.length / 3);
+  const byParent: ILooseFabric[] = new Array<ILooseFabric>(total);
+  for (const run of panels) {
+    const { from, count } = run;
+    const last: number = Math.min(total, from + count);
+    const fabric: ILooseFabric = readFabric(sheet, from, run);
+    for (let cell: number = Math.max(0, Math.ceil(from)); cell < last; ++cell) byParent[cell] ??= fabric;
+  }
+  return Array.from(parents, (cell) => byParent[cell] ?? plain);
 }

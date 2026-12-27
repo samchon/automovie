@@ -155,6 +155,26 @@ describe("prepareSheetRelaxing", (): void => {
     assert.deepEqual(exhausted, { gain: 0, accepted: false, went: 0 });
   });
 
+  test("a rejected descent leaves the next short step identical to a fresh one", (): void => {
+    const masses = Float64Array.from({ length: 2 * (ROWS + 1) }, (_, point) => point >= 2 * ROWS ? 0 : 1 / 2);
+    const initial = Float64Array.from({ length: masses.length * 3 }, (_, k) => [Math.floor(k / 3) % 2, 0, Math.floor(k / 6)][k % 3]!);
+    const step = (solver: ISheetRelaxing, seconds: number) => {
+      const places = initial.slice();
+      solver.look(places, places);
+      solver.pace(new Float64Array(places.length), seconds);
+      const { accepted, gain } = solver.descend(places, none());
+      return { accepted, gain, places };
+    };
+    const shared = strip(masses, 1);
+    for (const seconds of [400, 4, 400, 4]) {
+      const result = step(shared, seconds);
+      assert.equal(result.accepted, seconds === 4);
+      if (seconds === 400) assert.deepEqual(result.places, initial);
+      else assert.ok(Math.abs(result.places[1]!) > 0.1);
+      assert.deepEqual(result, step(strip(masses, 1), seconds));
+    }
+  });
+
   test("a strip that rubs on a wall at its upper end hangs there up to the friction, and runs down beyond it", (): void => {
     const [holds, slides]: number[] = [8, 4].map((most) => {
       const places: Float64Array = lay(1);

@@ -9,11 +9,13 @@ import { raiseObstacles } from "../garment-wear/raiseObstacles";
 import { readGarmentNear } from "../garment-wear/readGarmentNear";
 import { requestGarment } from "../garment-wear/requestGarment";
 import { createState } from "./createState";
+import { divideMesh } from "./divideMesh";
 import { layStart } from "./layStart";
 import { measurePair } from "./measurePair";
 import { prepareEnds } from "./prepareEnds";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
+import { readYield } from "./readYield";
 import { settleLoose } from "./settleLoose";
 import { settleLooseRest } from "./settleLooseRest";
 import { solveSheetRest } from "./solveSheetRest";
@@ -143,6 +145,30 @@ describe("solveSheetRest", (): void => {
     assert.ok(10 * aside!.work < above!.work, JSON.stringify([above, aside]));
   });
 
+  test("the same two triangles determine the mass, thickness and fluid response at their common edge", (): void => {
+    const cloth = {
+      ...grid(1, 1, [1, 1], 0.02, 1, (x, y) => [2 * x, y, 0]), face: 2,
+      panels: [{ from: 1, count: 1, thickness: 0.03, density: 2 }],
+    };
+    const props = requestGarment(cloth, cloth.thickness, [], [], [], NONE);
+    const report = createFindingReport("panels");
+    const one = prepareLoose(report, props);
+    const { takes, faces } = readYield(one, 0);
+    assert.deepEqual(report.findings, []);
+    const fabric = one.meshes!.sheets[0]!.fabrics;
+    const thin = fabric[0]!.thickness;
+    const thick = fabric[1]!.thickness;
+    assert.ok(Math.abs(thick - thin - 0.01) < 1e-15);
+    // The two flat triangles each have half a square metre. In space each covers a square metre.
+    for (const [k, share] of [1, 3, 3, 2].entries()) {
+      assert.ok(Math.abs(one.masses[k]! - share / 6) < 1e-15);
+      assert.equal(one.radii[k], (k === 0 ? thin : thick) / 2);
+      assert.ok(Math.abs(one.meshes!.areas[k]! - (k === 0 || k === 3 ? 1 : 2) / 3) < 1e-15);
+      assert.ok(Math.abs(faces[k]! - [1, 2 / 3, 2 / 3, 1 / 2][k]!) < 1e-15);
+      assert.ok(Math.abs(takes[k]! - [thin, (thin + thick) / 3, (thin + thick) / 3, thick / 2][k]!) < 1e-15);
+    }
+  });
+
   test("an intact sheet supplies the same weighted end without reading neighbours until it needs axes", (): void => {
     const cloth = grid(1, 1, [1, 1], 0.001, 1, (x, y) => [x, y, 0]);
     const props = requestGarment(cloth, cloth.thickness, [], [], [], NONE);
@@ -156,7 +182,9 @@ describe("solveSheetRest", (): void => {
         return cloth.triangles;
       },
     };
-    const matter = { ...one.matters[0]!, first: 7, declared };
+    let names: number = 0;
+    const part = one.matters[0]!.part;
+    const matter = { ...one.matters[0]!, first: 7, declared, get part() { ++names; return part; } };
     const read = prepareEnds(report, props, { matters: [matter], carried: [] }, [], () => null);
     const end = {
       type: "points" as const, body: 0, part: 0,
@@ -170,6 +198,20 @@ describe("solveSheetRest", (): void => {
     assert.ok(reads > 0 && framed?.site);
     assert.deepEqual(framed.points, bare?.points);
     assert.deepEqual(framed.weights, bare?.weights);
+    const offset = read(0, {
+      ...end, at: { position: { x: 0, y: 0, z: 0.1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    }, false);
+    assert.deepEqual(offset?.site?.offset, { x: 0, y: 0, z: 0.1 });
+    assert.deepEqual(offset?.points, bare?.points);
+    assert.equal(names, 1);
+    const { mesh, made } = divideMesh(matter.mesh, cloth.rest, [], [{ cell: 0, place: [0.25, 0.25, 0] }]);
+    const cut = prepareLoose(report, props, [{ body: 0, loose: 0, mesh }]);
+    const after = prepareEnds(report, props, cut, [], () => null);
+    const at = { ...end, points: Uint32Array.of(0, 1, 2), weights: Float64Array.of(0.5, 0.25, 0.25) };
+    const carried = after(0, at, false);
+    assert.deepEqual(carried?.points, [made[0]]);
+    assert.deepEqual(carried?.weights, [1]);
+    assert.deepEqual(report.findings, []);
   });
 
   test("a tie with a stated length cannot rest with its two ends coincident", (): void => {

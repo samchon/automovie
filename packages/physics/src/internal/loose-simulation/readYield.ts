@@ -1,4 +1,6 @@
 import type { ILooseCase } from "./ILooseCase";
+import { isLooseSheet } from "./isLooseSheet";
+import { measureDoubleArea } from "./measureDoubleArea";
 import { readFabric } from "./readFabric";
 import { readFace } from "./readFace";
 import { weighMatter } from "./weighMatter";
@@ -44,18 +46,23 @@ function readBare(
     const { facets } = one.meshes!;
     let surface: number = 0;
     for (let at: number = 0; at < facets.length; at += 3)
-      if (one.owners[facets[at]] === number) surface += areaOf(one.rest, facets.subarray(at, at + 3));
+      if (one.owners[facets[at]] === number) surface += measureDoubleArea(one.rest, facets[at], facets[at + 1], facets[at + 2]) / 2;
     takes.fill(1 / declared.density);
     faces.fill((half * surface) / 4 / weights.reduce((sum, own) => sum + own, 0));
     return { takes, faces };
   }
   const sums: Float64Array = new Float64Array(count);
-  for (const [at, point] of cells.entries()) {
-    const cell: number = Math.floor(at / 3);
-    const { density, thickness } = readFabric(declared, parents[cell]);
-    sums[point] += weights[cell];
-    takes[point] += (weights[cell] * thickness) / density;
-    faces[point] += (weights[cell] * half * (1 - (declared.open ?? 0))) / density;
+  const fabrics = isLooseSheet(matter) ? matter.fabrics : null;
+  for (let cell: number = 0; cell < parents.length; ++cell) {
+    const { density, thickness } = fabrics?.[cell] ?? readFabric(declared, parents[cell]);
+    const take: number = (weights[cell] * thickness) / density;
+    const face: number = (weights[cell] * half * (1 - (declared.open ?? 0))) / density;
+    for (let at: number = 3 * cell; at < 3 * cell + 3; ++at) {
+      const point: number = cells[at];
+      sums[point] += weights[cell];
+      takes[point] += take;
+      faces[point] += face;
+    }
   }
   for (const [point, sum] of sums.entries()) {
     if (sum === 0) continue;
@@ -72,14 +79,4 @@ interface IYield {
 
   /** Newtons on that kilogram for a fluid of 1 kilogram per cubic metre that goes by at 1 metre per second. */
   readonly faces: Float64Array;
-}
-
-/** Read the area of a triangle. */
-function areaOf(places: Float64Array, [a, b, c]: Uint32Array): number {
-  const [u, v]: readonly (readonly number[])[] = [b, c].map((corner) =>
-    [0, 1, 2].map((axis) => places[3 * corner + axis] - places[3 * a + axis]),
-  );
-  return Math.sqrt(
-    (u[1] * v[2] - u[2] * v[1]) ** 2 + (u[2] * v[0] - u[0] * v[2]) ** 2 + (u[0] * v[1] - u[1] * v[0]) ** 2,
-  ) / 2;
 }

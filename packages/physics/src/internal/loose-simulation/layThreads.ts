@@ -31,7 +31,8 @@ export function layThreads(
         own[1] - off * normal[1],
         own[2] - off * normal[2],
       ];
-      const size: number = Math.sqrt(flat[0] ** 2 + flat[1] ** 2 + flat[2] ** 2);
+      const size: number = Math.sqrt(flat[0] * flat[0] + flat[1] * flat[1] + flat[2] * flat[2]);
+      // Detect overflow of the squared length of the projected thread.
       return size > 0 && size < Infinity
         ? [flat[0] / size, flat[1] / size, flat[2] / size]
         : null;

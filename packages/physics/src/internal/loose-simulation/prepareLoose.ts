@@ -20,11 +20,13 @@ import type { IPartMesh } from "./IPartMesh";
 import { bendCords } from "./bendCords";
 import { crossJoints } from "./crossJoints";
 import { findLooseMover } from "./findLooseMover";
+import { isLooseSheet } from "./isLooseSheet";
 import { joinsPoints } from "./joinsPoints";
 import { labelPieces } from "./labelPieces";
 import { listClamps } from "./listClamps";
 import { listGripped } from "./listGripped";
 import { listMatters } from "./listMatters";
+import { measurePair } from "./measurePair";
 import { loadPoints } from "./loadPoints";
 import { namesPart } from "./namesPart";
 import { prepareHolds } from "./prepareHolds";
@@ -33,7 +35,6 @@ import { prepareMeshes } from "./prepareMeshes";
 import { preparePoses } from "./preparePoses";
 import { prepareRigids } from "./prepareRigids";
 import { prepareSolids } from "./prepareSolids";
-import { readFabric } from "./readFabric";
 import { tellTwists } from "./tellTwists";
 import { tieMatters } from "./tieMatters";
 import { weighMatter } from "./weighMatter";
@@ -90,28 +91,28 @@ export function prepareLoose(
   const masses: Float64Array = new Float64Array(
     matters.reduce((sum, { count }) => sum + count, 0),
   );
-  const rest: Float64Array = Float64Array.from(
-    matters.flatMap((matter) => [...matter.rest]),
-  );
+  const rest: Float64Array = new Float64Array(3 * masses.length);
   const cords: ILooseCord[] = [];
   const pieces: number[] = [];
   const radii: Float64Array = new Float64Array(masses.length);
   const loads: Float64Array = new Float64Array(masses.length);
   for (const matter of matters) {
     const { declared, first, count, radius, mesh: { cells, parents } } = matter;
+    rest.set(matter.rest, 3 * first);
     const width: number = cells.length / parents.length;
     const weights: Float64Array = weighMatter(matter);
-    for (const [at, point] of cells.entries())
-      masses[first +
-      point] +=
-      weights[Math.floor(at / width)] / width;
-    if (declared.type === "sheet")
-      // Where plies of another thickness meet, the thickest one keeps things apart.
-      for (const [at, point] of cells.entries())
-        radii[first +
-        point] =
-        Math.max(radii[first + point], readFabric(declared, parents[Math.floor(at / width)]).thickness / 2);
-    else radii.fill(radius, first, first + count);
+    const fabrics = isLooseSheet(matter) ? matter.fabrics : null;
+    for (let cell: number = 0; cell < parents.length; ++cell) {
+      const share: number = weights[cell] / width;
+      const reach: number = fabrics ? fabrics[cell]!.thickness / 2 : radius;
+      for (let corner: number = 0; corner < width; ++corner) {
+        const point: number = first + cells[width * cell + corner];
+        masses[point] += share;
+        // Where plies meet, the thickest one keeps things apart.
+        if (fabrics) radii[point] = Math.max(radii[point], reach);
+      }
+    }
+    if (!fabrics) radii.fill(radius, first, first + count);
     const load = loadPoints(matter);
     for (let point: number = 0; point < count; ++point) {
       loads[first + point] = load.masses[point];
@@ -133,15 +134,7 @@ export function prepareLoose(
   }
   const lengths: Float64Array = Float64Array.from(
     { length: pieces.length / 2 },
-    (_, piece) => {
-      const [a, b]: [number, number] = [
-        3 * pieces[2 * piece],
-        3 * pieces[2 * piece + 1],
-      ];
-      return Math.sqrt(
-        (rest[b] - rest[a]) ** 2 + (rest[b + 1] - rest[a + 1]) ** 2 + (rest[b + 2] - rest[a + 2]) ** 2,
-      );
-    },
+    (_, piece) => measurePair(rest, pieces[2 * piece + 1], pieces[2 * piece]),
   );
 
   const tied = tieMatters(report, props, matters, movers, seatOf);
@@ -243,7 +236,7 @@ export function prepareLoose(
     props,
     matters,
     cords,
-    meshes: prepareMeshes(report, matters, pieces, holds.filter((hold) => joinsPoints(hold, props.interval)).map(
+    meshes: prepareMeshes(report, matters, rest, pieces, holds.filter((hold) => joinsPoints(hold, props.interval)).map(
       ({ a, b }) => [a.points[0]!, b.points[0]!],
     )),
     strung: cords.reduce((sum, { count }) => sum + count, 0),
@@ -294,8 +287,9 @@ function keepInterval(
   { interval }: AutoMoviePhysicsLooseSimulation.IProps,
 ): AutoMoviePhysicsLooseSimulation.IProps["interval"] {
   const { start, end } = interval;
+  // Detect overflow of the duration before it determines the frame count.
   if (end > start && end - start < Infinity) return interval;
-  const from: number = Number.isFinite(start) ? start : 0;
+  const from: number = start + FRAME_LENGTH > start ? start : 0;
   report.tell(
     "range",
     [start, end],
@@ -333,11 +327,10 @@ function isLine(
 ): boolean {
   return seconds.length > 1 &&
     path.length === 3 * seconds.length &&
-    [...path, ...seconds].every(Number.isFinite) &&
-    seconds.every((
-    second,
-    at,
-  ) => at === 0 || second > seconds[at - 1]);
+    // Detect overflow of the differences needed to interpolate each segment.
+    seconds.every((second, at) => at === 0 ||
+      (second > seconds[at - 1] && second - seconds[at - 1] < Infinity)) &&
+    path.every((value, at) => at < 3 || Math.abs(value - path[at - 3]) < Infinity);
 }
 
 /** Keep the changes that are made here, each with one part, and tell of the others. */
