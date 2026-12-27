@@ -17,6 +17,7 @@ import {
   inverse as inverseQuaternion,
   multiply as multiplyQuaternion,
   normalize as normalizeQuaternion,
+  prepareArc as prepareArcQuaternion,
   prepareAxisAngle as prepareAxisAngleQuaternion,
   prepareSlerp as prepareSlerpQuaternion,
   rotateVectorInto as rotateVectorIntoQuaternion,
@@ -204,6 +205,21 @@ export namespace AutoMovieGeometryQuaternion {
     b: IAutoMovieQuaternion,
   ): (ratio: number) => IAutoMovieQuaternion {
     return prepareSlerpQuaternion(a, b);
+  }
+
+  /**
+   * Prepare the shorter arc between two unit rotations, at one angular speed.
+   *
+   * {@link prepareSlerp} replaces the arc by a normalized chord where the ends
+   * are near. This stays on the arc, as a reader of a file that names spherical
+   * interpolation does. A ratio outside zero through one extrapolates. Ends of
+   * one orientation give the first of them.
+   */
+  export function prepareArc(
+    a: IAutoMovieQuaternion,
+    b: IAutoMovieQuaternion,
+  ): (ratio: number) => IAutoMovieQuaternion {
+    return prepareArcQuaternion(a, b);
   }
 
   /**

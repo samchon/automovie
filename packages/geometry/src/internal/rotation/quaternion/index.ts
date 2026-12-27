@@ -8,6 +8,7 @@ export { identity } from "./identity";
 export { inverse } from "./inverse";
 export { multiply } from "./multiply";
 export { normalize } from "./normalize";
+export { prepareArc } from "./prepareArc";
 export { prepareAxisAngle } from "./prepareAxisAngle";
 export { prepareSlerp } from "./prepareSlerp";
 export { rotateVector } from "./rotateVector";
