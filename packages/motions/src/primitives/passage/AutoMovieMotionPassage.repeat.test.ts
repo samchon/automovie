@@ -92,7 +92,7 @@ test("two pass numbers that spell the same alias keep two distinct moments", () 
   }
 });
 
-test.each([1, 32, 64])("a position looks up %i written axes without rescanning the preceding bends", (count) => {
+test.each([1, 32, 64])("every wish of a position sets out where the one before is left, and %i written axes are never compared", (count) => {
   let reads = 0;
   const bends = Array.from({ length: count }, (_, i) => ({
     coordinate: { body: "arm", get of() { ++reads; return `hinge${i}`; } }, value: 1,
@@ -110,7 +110,14 @@ test.each([1, 32, 64])("a position looks up %i written axes without rescanning t
     }],
   });
   const { statements } = findStatement(act, "way/pass", "cycle").members[0]!;
-  const starts = statements.flatMap((one) => one.type === "goal" && one.id.endsWith("second") && one.approach?.from ? [one.id] : []);
-  assert.deepEqual(starts, ["rootsecond"]);
-  assert.ok(reads > 0 && reads <= 12 * count, `${reads} reference reads`);
+  // The shared axes and the root of another frame alike: the overlap concerns the joints that both lead.
+  for (const [name, approach] of [
+    ["first", { from: { type: "instant", id: "@Passage/voiceLeft1", later: -1 } }],
+    ["second", { from: { type: "instant", id: "@Passage/voiceLeft0" }, overlap: 0.2 }],
+  ] as const) {
+    const goals = statements.flatMap((one) => one.type === "goal" && one.id.endsWith(name) ? [one] : []);
+    assert.equal(goals.length, count + 1);
+    for (const goal of goals) assert.deepEqual(goal.approach, approach, goal.id);
+  }
+  assert.equal(reads, 0, "references read");
 });

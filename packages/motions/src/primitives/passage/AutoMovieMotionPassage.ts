@@ -747,40 +747,28 @@ export namespace AutoMovieMotionPassage {
           value: number | IAutoMovieNumberSum,
         ): IAutoMovieInstantReference => shareIn(value, of);
         const when = until === undefined ? share(arrives) : during(share(arrives), share(until));
-        const before: IRepeat.IPosition | undefined = positions[index - 1];
-        const frames = before && named.length ? new Set(before.named.map((
-          { frame },
-        ) => reference(frame))) : undefined;
-        const tips = before && ends.length ? new Set(before.ends?.map((
-          { end },
-        ) => reference(end))) : undefined;
-        const jointsBefore = before && bends.length ? new Set(before.bends.map((
-          { coordinate },
-        ) => reference(coordinate))) : undefined;
-        // The first pass has none before it, and then this moment is the begin of the act.
-        const sets: IAutoMovieInstantReference = before === undefined ? { ...at(left(positions.length - 1)), later: -1 } : at(left(index - 1));
-        /** What the position before leads too passes on from there without a stop, so nothing says when it sets out. */
-        const from = (
-          isLed: boolean | undefined,
-        ): IAutoMovieInstantReference | undefined => (isLed === true ? undefined : sets);
+        // The first one sets out from the last one of the pass before, which in the first pass is the begin
+        // of the act. A joint that the position before leads too passes on from there without a stop.
+        const approach: IAutoMovieStagingApproach = index === 0
+          ? { from: { ...at(left(positions.length - 1)), later: -1 } }
+          : { from: at(left(index - 1)), overlap: OVERLAP };
         return [
           after(name, share(arrives), 0), after(left(index), share(until ?? arrives), 0),
-          ...(root === null ? [] : [settled(`root${name}`, when, root, from(!!before?.root && reference(before.root.frame) === reference(root.frame)))]),
+          ...(root === null ? [] : [{ ...settled(`root${name}`, when, root), approach }]),
           ...named.map((
             placing: IAutoMovieMotionPlacing,
             order: number,
-          ): StatementDraft => settled(`named${order}${name}`, when, placing, from(frames?.has(reference(placing.frame))))),
+          ): StatementDraft => ({ ...settled(`named${order}${name}`, when, placing), approach })),
           ...ends.map((
             target: AutoMovieMotionReach.ITarget,
             order: number,
-          ): StatementDraft => wished(`end${order}${name}`, when, target, from(tips?.has(reference(target.end))))),
+          ): StatementDraft => wished(`end${order}${name}`, when, {
+            ...target, approach: target.approach?.from === undefined ? { ...approach, ...target.approach } : target.approach,
+          })),
           ...bends.map((
             bend: IAutoMovieMotionBend,
             order: number,
-          ): StatementDraft => {
-            const begin = from(jointsBefore?.has(reference(bend.coordinate)));
-            return { ...valued(`bend${order}${name}`, when, bend), ...(begin === undefined ? {} : { approach: { from: begin } }) };
-          }),
+          ): StatementDraft => ({ ...valued(`bend${order}${name}`, when, bend), approach })),
         ];
       }),
       ...touchesOf(`${id}Touch`, contacts),
@@ -792,17 +780,11 @@ export namespace AutoMovieMotionPassage {
     ];
   }
 
-  /** Name the same written reference alike regardless of the order of its fields. */
-  function reference(value: object): string {
-    return JSON.stringify(value, (_, part: unknown) => {
-      if (!part || typeof part !== "object" || Array.isArray(part)) return part;
-      const fields = part as Record<string, unknown>;
-      const keys = Object.keys(fields).sort((a, b) =>
-        a < b ? -1 : a > b ? 1 : 0,
-      );
-      return Object.fromEntries(keys.map((key) => [key, fields[key]]));
-    });
-  }
+  /**
+   * The share of its time by which a position is approached before the one before it is reached: that of
+   * a wish that states no begin. Chosen, not measured.
+   */
+  const OVERLAP: number = 0.2;
 
   function standing(
     end: string,
