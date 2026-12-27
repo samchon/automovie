@@ -30,14 +30,18 @@ export function playGraceNotes(
   tell: (note: IScoreDraft, reason: string) => void,
 ): void {
   for (const voice of listScoreVoices(notes)) {
-    const written: Map<IScoreDraft, number> = new Map(
-      voice
-        .filter(({ grace }): boolean => grace === null)
-        .map((note): [IScoreDraft, number] => [note, note.onset]),
-    );
+    const end = (note: IScoreDraft): number => note.onset + note.duration;
+    const written: Map<IScoreDraft, number> = new Map();
+    /** The written notes by the tick where they start, and by the one where they end. */
+    const [starting, ending]: Map<number, IScoreDraft[]>[] = [new Map(), new Map()];
     const runs: Map<number, IScoreDraft[][]> = new Map();
     for (const note of voice) {
-      if (note.grace === null) continue;
+      if (note.grace === null) {
+        written.set(note, note.onset);
+        put(starting!, note.onset, note);
+        put(ending!, Math.round(end(note)), note);
+        continue;
+      }
       const steps: IScoreDraft[][] = runs.get(note.onset) ?? [];
       runs.set(note.onset, steps);
       if (note.chord && steps.length !== 0) steps.at(-1)!.push(note);
@@ -45,21 +49,20 @@ export function playGraceNotes(
     }
 
     for (const [onset, steps] of runs) {
-      const after: IScoreDraft[] = [];
-      const earlier: IScoreDraft[] = [];
-      for (const [note, start] of written)
-        if (start === onset) after.push(note);
-        else if (start < onset) earlier.push(note);
-      const end = (note: IScoreDraft): number => note.onset + note.duration;
+      const after: readonly IScoreDraft[] = starting!.get(onset) ?? [];
       // Written ends are whole ticks, so half a tick tells one from the next.
-      const before: IScoreDraft[] = earlier.filter(
-        (note): boolean => Math.abs(end(note) - onset) < 0.5,
+      const before: readonly IScoreDraft[] = (ending!.get(Math.round(onset)) ?? []).filter(
+        (note): boolean => written.get(note)! < onset && Math.abs(end(note) - onset) < 0.5,
       );
       const own: number = longest(after);
       const last: number = longest(before);
-      const free: number = before.length === 0
-        ? Math.max(0, onset - Math.max(0, ...earlier.map(end)))
-        : last;
+      let free: number = last;
+      if (before.length === 0) {
+        let sounding: number = 0;
+        for (const [note, start] of written)
+          if (start < onset) sounding = Math.max(sounding, end(note));
+        free = Math.max(0, onset - sounding);
+      }
       const early: boolean = free > 0;
       // Half of a sounding note stays with it. A rest can be filled whole.
       const room: number = early
@@ -159,6 +162,12 @@ function lay(
     cursor += share;
   }
   return whole;
+}
+
+function put(places: Map<number, IScoreDraft[]>, tick: number, note: IScoreDraft): void {
+  const notes: IScoreDraft[] | undefined = places.get(tick);
+  if (notes === undefined) places.set(tick, [note]);
+  else notes.push(note);
 }
 
 function longest(notes: readonly IScoreDraft[]): number {
