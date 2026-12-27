@@ -135,7 +135,7 @@ export function stretchPhases(
     if (birth === undefined || birth === Infinity) continue;
     const { rates } = start;
     for (let c: number = 0; c < rates.length; ++c) {
-      if (rates[c]! === 0) continue;
+      if (rates[c] === 0) continue;
       const entry: IFixedRate | null = fixedRateEntry(
         staging,
         names,
