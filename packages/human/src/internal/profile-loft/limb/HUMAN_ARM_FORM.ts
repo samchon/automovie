@@ -35,14 +35,16 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     // At the armpit the arm is far deeper than broad, for its folds run into the chest and the back. Source: 113.6 of depth at a girth of
     // 302.4 on 46 women (Young et al. 1983, FAA-AM-83-16) and 124.9 at 319.1 on 31 men (McConville et al. 1980, AFAMRL-TR-80-119).
     // Derived: these depths, 0.376 and 0.391 of the girth, with what both folds of the armpit still add here to the corners.
-    { place: 1.18, girth: { axillaryArmCircumference: 1 }, ratio: 1.735, sex: { female: 1, male: 1.176 }, square: -0.028, side: -0.32, front: 0.047 },
+    { place: 1.18, girth: { axillaryArmCircumference: 1 }, ratio: 1.735, sex: { female: 1, male: 1.176 }, square: -0.028, side: -0.32, front: -0.03 },
     // From the armpit to the elbow, and below it, the tapes lie square to the bone. Farther up the plane of a tape runs through the trunk.
-    // ESTIMATE: half way to the middle of the upper arm the section lies half way between both.
-    { place: 1.36, girth: { axillaryArmCircumference: 0.508, upperArmCircumference: 0.482 }, across: true, ratio: 1.23, sex: { female: 1, male: 1.146 }, square: -0.012, side: -0.06, front: 0 },
+    // ESTIMATE: half way to the middle of the upper arm the section lies half way between both. Derived: the ratios are the geometric means of
+    // both neighbours. A shallower section would draw a hollow in front of the arm and behind it.
+    { place: 1.36, girth: { axillaryArmCircumference: 0.508, upperArmCircumference: 0.482 }, across: true, ratio: 1.29, sex: { female: 1, male: 1.205 }, square: -0.012, side: -0.06, front: 0.03 },
     // A relaxed upper arm is deeper than broad, more so in men. Source: 92.6 of depth at a girth of 278 on 46 women (Young et al. 1983,
     // FAA-AM-83-16) and 108.3 at 301 on 31 men (McConville et al. 1980, AFAMRL-TR-80-119). Derived: the ratios draw these
-    // depths, 0.333 and 0.36 of the girth, on the average woman and man.
-    { place: 1.55, girth: { upperArmCircumference: 1 }, across: true, ratio: 0.965, sex: { female: 1, male: 1.235 }, square: -0.01, side: 0.105, front: -0.106 },
+    // depths, 0.333 and 0.36 of the girth, on the average woman and man. Own: with the marks of both muscles the middle of the section lies
+    // where the lines to the front, the back and both sides run on from the armpit to the elbow, each with one belly at most.
+    { place: 1.55, girth: { upperArmCircumference: 1 }, across: true, ratio: 0.965, sex: { female: 1, male: 1.235 }, square: -0.01, side: 0.02, front: -0.04 },
     // An elbow is deeper than broad. `broadenHumanElbow` gives the breadth, and the tape the depth.
     { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 1.11, square: 0.045, side: 0.03, front: -0.22, calipers: ["elbowSkinBreadth"] },
     // The middles of the sections below the elbow lie on the straight line between both joints to within 1 mm to the sides. Source:
@@ -68,7 +70,8 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     pectoralTendon: { place: 1.05, direction: 45, tissue: "muscle", height: 0.5, above: 0.3, below: 0.16, width: 26 },
     teresMajor: { place: 1.05, direction: 315, tissue: "muscle", height: 0.5, above: 0.3, below: 0.18, width: 26 },
     triceps: { place: 1.57, direction: 255.7, tissue: "muscle", height: 0.311, above: 0.356, below: 0.459, width: 68 },
-    biceps: { place: 1.72, direction: 86.7, tissue: "muscle", height: 0.45, above: 0.228, below: 0.172, width: 53.7 },
+    // Its belly fills the front of the arm from the armpit on, so it fades upwards over a third of the bone.
+    biceps: { place: 1.72, direction: 86.7, tissue: "muscle", height: 0.38, above: 0.35, below: 0.172, width: 53.7 },
     brachialis: { place: 1.876, direction: 125, tissue: "muscle", height: 0.181, above: 0.234, below: 0.094, width: 31.7 },
     olecranon: { place: 2.019, direction: 261.3, tissue: "bone", bone: "elbowBreadth", height: 0.178, above: 0.16, below: 0.18, width: 34 },
     elbowHollow: { place: 2.005, direction: 85.3, tissue: "fold", height: 0.42, above: 0.16, below: 0.16, width: 43.8 },

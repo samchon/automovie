@@ -27,8 +27,9 @@ test("a hollow before the bones alone leaves the sides, the front and the back",
   const [plain, hollow] = [shape(), shape({ squareAhead: -0.2 })];
   for (const direction of [0, 90, 180, 225, 270, 315])
     assert.ok(Math.abs(hollow.radius(1, direction) - plain.radius(1, direction)) < 1e-9, `${direction}`);
-  // Halfway between two axes the skin stands a fifth inside the ellipse.
-  for (const direction of [45, 135])
+  // Where the half breadth and a depth of 1.2 times it count alike, the skin stands a fifth inside the ellipse.
+  const alike: number = Math.atan(1.2) * 180 / Math.PI;
+  for (const direction of [alike, 180 - alike])
     assert.ok(Math.abs(hollow.radius(1, direction) - 0.8 * plain.radius(1, direction)) < 1e-9, `${direction}`);
 });
 
