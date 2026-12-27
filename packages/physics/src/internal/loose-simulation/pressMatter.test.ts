@@ -186,3 +186,41 @@ test("hoisted layer preparation reads rows once across N and 2N queries and re-r
   assert.ok(resB.force > 0);
   assert.equal(rowReads, 2);
 });
+
+test("layered contact with zero area beyond greatest depth returns finite zero force instead of NaN", (): void => {
+  const layers: readonly ILooseLayer[] = [
+    {
+      side: 1,
+      pressed: {
+        area: 0.01,
+        rows: [
+          { force: 1, depth: 0.001 },
+          { force: 3, depth: 0.002 },
+        ],
+        greatest: 0.01,
+      },
+    },
+  ];
+  const rule: ILooseRule = {
+    statement: -1,
+    kind: "meets",
+    friction: 0.5,
+    sliding: 0.5,
+    restitution: 0,
+    guesses: [],
+    stated: false,
+    ratio: 0,
+    give: null,
+    layers,
+    sides: null,
+    rolling: 0,
+    still: null,
+    resists: 0,
+    breaks: null,
+  };
+  const pressed = pressMatter(rule, 1e-7, { area: 0, part: 1 }, 0.02);
+  assert.equal(pressed.force, 0);
+  assert.equal(pressed.give, Infinity);
+  assert.equal(pressed.first, 0.01);
+  assert.equal(pressDepth(rule, 1e-7, 0, 0.02, 0, 1e-4, 1 / 480), 0);
+});

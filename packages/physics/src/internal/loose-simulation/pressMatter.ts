@@ -55,6 +55,8 @@ export function pressMatter(
       [from, low] = [end, low + own * (end - from)];
     }
   }
+  if (area <= 0)
+    return { force: 0, give: Infinity, first: depth / 2 };
   const own: number = (((give ?? 0) + firm) * area) / part;
   /** Metres that the first side gives beside its layer for each pascal. */
   const lean: number = ((sides?.[0].compliance ?? 0) * area) / part;
