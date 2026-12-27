@@ -150,6 +150,40 @@ describe("A projected translation and the local trust region", (): void => {
     assert.ok(slipped.every((value) => Math.abs(value) <= 1e-9));
   });
 
+  test("a rounding residue on a bounded axis does not keep the pins from stopping the others", () => {
+    const given = stateBodies({
+      bodies: [
+        { rig: station(0.1) },
+        { rig: createBlockRig({ id: "base", half, mass: null, sites: [] }), fixed: true },
+      ],
+      statements: [0, -0.1].map((y, i) => ({
+        type: "relation" as const, id: `pin${i}`, meet: "frames" as const,
+        a: offsetFrom(onBody("base"), { x: 0, y, z: 0 }), b: onBody("moving", i === 0 ? undefined : "corner"),
+        during: { type: "interval" as const, from: atMoment("start"), to: null }, hold: {},
+      })),
+    });
+    const zero = TRIAL_ORIGIN.position;
+    const problem = stateProblem(askPose(given, {
+      near: { bodies: given.pose.bodies.map((one) => ({
+        ...one, velocity: { linear: zero, angular: zero }, rates: new Float64Array(),
+      })) },
+    }));
+    const state = readState(problem, beginPose(problem));
+    const asked = rateRows(problem, state, holdPose(problem, state), []);
+    const still = 1e-9;
+    const hold = (rates: Float64Array, least: number, most: number): Float64Array =>
+      holdVelocity(problem, state, rates, still, () => asked.map((rank, i) => i === 0
+        ? rank.map((row, j) => j === 0 ? { ...row, least, most } : row) : rank));
+    for (const residue of [-1e-16, 1e-16])
+      for (const [least, most] of [[0, 0], [0, Infinity], [-Infinity, 0]] as const) {
+        const held = hold(Float64Array.of(residue, 0.00002, 0, 0, 0, 0.0002), least, most);
+        assert.ok(held.every((value) => Math.abs(value) <= still), JSON.stringify({ residue, least, most, held: [...held] }));
+      }
+    // An axis that really moves against its lock leaves no answer.
+    const moving = Float64Array.of(2 * still, 0.00002, 0, 0, 0, 0);
+    assert.equal(hold(moving, 0, 0), moving);
+  });
+
   test("an unmovable yaw miss in the same rank does not hide a solvable slide or blow up its rate", () => {
     for (const [most, expectedQ, expectedRate] of [[1, 0.7204, -0.472], [0.7, 0.7, 0]] as const) {
       const slider = drawChain("drive", [{

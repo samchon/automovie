@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
@@ -106,12 +108,13 @@ export function holdVelocity(
         for (let i = 0; i < targetErrors.length; ++i) right[i] = targetErrors[i]!;
         const step = projectPins(changes, state.ease.bends, free)(right);
         const candidate = rates.map((value, i) => value + step[i]!);
-        if (candidate.some((value) => !Number.isFinite(value))) return null;
+        if (candidate.some(AutoMovieGeometryMath.overflowsBinary64)) return null;
         let blocked = false;
         for (let i = 0; i < count; ++i) {
           if (!free[i]) continue;
+          // The solved rates stand at their bounds only to within `still`.
           const limit = asked[0]![i]!;
-          if (candidate[i]! < limit.least || candidate[i]! > limit.most) {
+          if (candidate[i]! < limit.least - still || candidate[i]! > limit.most + still) {
             free[i] = 0;
             blocked = true;
           }
@@ -127,22 +130,20 @@ export function holdVelocity(
         if (blocked) continue;
         const turn = freedoms.reduce((largest, { kind }, i) =>
           kind === "spin" || kind === "turn" ? Math.max(largest, Math.abs(step[i]!)) : largest, 0);
-        if (
-          candidate.some((value, i) => {
+        const holds: boolean =
+          candidate.every((value, i) => {
             const limit = asked[0]![i]!;
-            return value < limit.least || value > limit.most;
-          }) ||
-          targetPins.some(({ unit, tolerance }) => turn * turn * sharpnessOf(bodies, unit, tolerance) > 1) ||
-          targetPins.some((pin) =>
-            !(Math.abs(along(pin.change, candidate) - (pin.rate - pin.drift!)) * pin.tolerance <= still)) ||
-          equalities.some(({ change }) => !(Math.abs(along(change, candidate) - along(change, rates)) <= still)) ||
-          inequalities.some(({ change, least, most }) => {
+            return value >= limit.least - still && value <= limit.most + still;
+          }) &&
+          targetPins.every((pin) =>
+            turn * turn * sharpnessOf(bodies, pin.unit, pin.tolerance) <= 1 &&
+            Math.abs(along(pin.change, candidate) - (pin.rate - pin.drift!)) * pin.tolerance <= still) &&
+          equalities.every(({ change }) => Math.abs(along(change, candidate) - along(change, rates)) <= still) &&
+          inequalities.every(({ change, least, most }) => {
             const value = along(change, candidate);
-            return value < least - still || value > most + still;
-          })
-        )
-          return null;
-        return candidate;
+            return value >= least - still && value <= most + still;
+          });
+        return holds ? candidate : null;
       }
       return null;
     };

@@ -40,6 +40,19 @@ test("a height row with a minute independent turn gives way even where its Gram 
     null, null, Float64Array.of(1, 1), Uint8Array.of(1, 1),
   );
   assert.ok(flat && flat[0] === 0 && Math.abs(flat[1]! - 20) < 1e-9);
+  // Beside a peer of its own rank the same row is met together with it, with
+  // or without a stronger rank that holds another joint.
+  const weak = { change: Float64Array.of(-4e-14, 0), sharpness: 400 };
+  const peers = [first, weak];
+  const other = { change: Float64Array.of(0, 1000), sharpness: 0 };
+  for (const ranks of [[peers], [[other], peers]])
+    assert.equal(yieldRates(freedoms, ranks, null, null, Float64Array.of(1, 1), Uint8Array.of(1, 1)), null);
+  // Two weak peers in the same rank both soften once the first yields.
+  const bothWeak = yieldRates(
+    freedoms, [[weak, { change: Float64Array.of(-4e-14, 0), sharpness: 400 }]],
+    null, null, Float64Array.of(1, 1), Uint8Array.of(1, 1),
+  );
+  assert.ok(bothWeak && Math.abs(bothWeak[0]! - 20) < 1e-9 && Math.abs(bothWeak[1]! - 20) < 1e-9);
 });
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

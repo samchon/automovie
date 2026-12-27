@@ -64,6 +64,9 @@ export function yieldRates(
   let first: number = 0;
   for (const rows of ranks) {
     const last: number = first + rows.length;
+    let above: ReturnType<typeof prepareBalance> | null | undefined;
+    const stronger = (): ReturnType<typeof prepareBalance> | null =>
+      (above === undefined ? (above = first === 0 ? null : balanceOf(first)) : above);
     for (let weak: boolean = rows.some(
       ({ sharpness }) => sharpness > 0,
     ); weak;) {
@@ -81,6 +84,7 @@ export function yieldRates(
               last,
               place,
               now,
+              stronger,
               weights,
               free,
               freedoms,
@@ -124,12 +128,15 @@ export function yieldRates(
  * Project the pull of one row off the independent rows, without subtracting squared lengths.
  * If the remainder is d and its weighted square is e, the step for one tolerance is d/e
  * and its load is 1/e. The extra columns of softened rows have unit cost and zero initial pull.
+ *
+ * @param stronger The balance of the rows of the stronger ranks alone, or `null` without any.
  */
 function remainingSlope(
   changes: readonly Float64Array[],
   last: number,
   place: number,
   balance: ReturnType<typeof prepareBalance>,
+  stronger: () => ReturnType<typeof prepareBalance> | null,
   weights: Float64Array,
   free: Uint8Array,
   freedoms: IPoseProblem["freedoms"],
@@ -141,23 +148,34 @@ function remainingSlope(
     change.reduce((sum, share, u) => sum + share * pull[u]!, 0);
   const size = along(row);
   if (size === 0) return 0;
-  const held = balance.pull(
-    balance.load(
-      Float64Array.from({ length: last }, (_, i) => along(changes[i]!)),
-    ),
-  );
-  let square = 0;
-  let turn = 0;
-  for (let u = 0; u < held.length; ++u) {
-    const amount = (pull[u] ?? 0) - held[u]!;
-    square += amount * amount * (weights[u] ?? 1);
-    const kind = freedoms[u]?.kind;
-    if (kind === "turn" || kind === "spin")
-      turn = Math.max(turn, Math.abs(amount));
-  }
-  if (square <= RANKED_LIMITS.implied * RANKED_LIMITS.implied * size) {
-    // A row with negligible leverage even alone must still be softened so
-    // the ranked program cannot divide roundoff by a 1e-14 residual slope.
+  /** What is left of the pull behind the first rows. */
+  const leave = (count: number, rows: ReturnType<typeof prepareBalance>): { square: number; turn: number } => {
+    const held = rows.pull(
+      rows.load(
+        Float64Array.from({ length: count }, (_, i) => along(changes[i]!)),
+      ),
+    );
+    let square = 0;
+    let turn = 0;
+    for (let u = 0; u < held.length; ++u) {
+      const amount = (pull[u] ?? 0) - held[u]!;
+      square += amount * amount * (weights[u] ?? 1);
+      const kind = freedoms[u]?.kind;
+      if (kind === "turn" || kind === "spin")
+        turn = Math.max(turn, Math.abs(amount));
+    }
+    return { square, turn };
+  };
+  const implied = RANKED_LIMITS.implied * RANKED_LIMITS.implied * size;
+  const { square, turn } = leave(last, balance);
+  if (square <= implied) {
+    // Rows of one rank are met together, so one that only repeats its peers
+    // keeps its share in their common answer.
+    const above = stronger();
+    if (above === null || leave(above.repeats.length, above).square > implied) return 0;
+    // A row that stronger ones imply and that has negligible leverage even
+    // alone must still be softened, so the ranked program cannot divide
+    // roundoff by a 1e-14 residual slope.
     let ownTurn: number = 0;
     for (let u = 0; u < freedoms.length; ++u) {
       const kind = freedoms[u]!.kind;

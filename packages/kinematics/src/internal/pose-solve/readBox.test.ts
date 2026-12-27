@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedPose } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -18,6 +19,32 @@ import { ratesInReach } from "./ratesInReach";
 import { readBox } from "./readBox";
 import { readState } from "./readState";
 import { stateProblem } from "./stateProblem";
+
+test("the fixed lines around a swing are those of its four diagonals", (): void => {
+  const freedom = (least: number, most: number) => ({ range: { least, most }, rest: 0 });
+  const rig = drawChain("ball", [{ length: 1, motion: {
+    type: "ball", axis: { x: 0, y: 1, z: 0 }, side: { x: 1, y: 0, z: 0 },
+    x: freedom(-30, 70), y: freedom(-20, 50), twist: freedom(-90, 90),
+  } }]);
+  const stated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [] });
+  const [x, y] = [12, -7];
+  const problem = stateProblem(askPose(stated, {
+    near: { bodies: [{ ...stated.pose.bodies[0]!, values: Float64Array.of(x, y, 0) }] },
+  }));
+  const pose = beginPose(problem);
+  const { lines } = readBox(problem, pose);
+  assert.equal(lines.length, 5);
+  const [across, along] = [problem.freedoms[0]!.scale, problem.freedoms[1]!.scale];
+  for (const [index, degree] of [45, 135, 225, 315].entries()) {
+    const angle = AutoMovieGeometryMath.radians(degree);
+    const p = AutoMovieGeometryMath.cos(angle) / (index === 0 || index === 3 ? 70 : 30);
+    const q = AutoMovieGeometryMath.sin(angle) / (index < 2 ? 50 : 20);
+    const [first, second] = lines[index]!.terms;
+    assert.deepEqual([first![0], second![0]], [0, 1]);
+    assert.ok(Object.is(first![1], p * across) && Object.is(second![1], q * along));
+    assert.ok(Object.is(lines[index]!.room, Math.max(0, 1 - p * x - q * y)));
+  }
+});
 
 test("the reachable hinge branch beats the nearer mirror without moving either neighbour", (): void => {
   const rig = drawChain("bar", [{ length: 1, freedom: { speed: 100, rest: -60 } }]);
