@@ -23,6 +23,22 @@ test("a vertex beyond a triangle goes to the middle of its inscribed circle", ()
   near(step([7, 7], [[0, 0], [4, 0], [0, 3]]), [-6, -6, 0]);
 });
 
+test("a thin triangle improves along a long edge even where clearance is already maximal", () => {
+  // All centres between x = -2 and 2 have the same least height of 1.
+  // Only x = 0 minimises the sum of the two squared sides to each long
+  // edge. Raising or lowering the vertex shortens one of the heights.
+  const found = findWidestLoftStep({
+    positions: [2, 0, 0, -3, -1, 0, 3, -1, 0, 3, 1, 0, -3, 1, 0],
+    normals: Array.from({ length: 5 }, () => [0, 0, 1]).flat(),
+    vertex: 0,
+    sides: [[1, 2], [2, 3], [3, 4], [4, 1]],
+    // Base 6, height 1, squared sides 36, 26 and 2.
+    form: 12 * Math.sqrt(3) / 64,
+  });
+  assert.ok(found);
+  near(found, [-2, 0, 0]);
+});
+
 test("a rim that bends inward keeps the vertex beyond the bend, where the mean of the rim does not lie", () => {
   // A square of the side 6 with a notch from its top down to (0, 3). Inside both sides of
   // the notch y <= 3 + x and y <= 3 - x hold. The circle touches them and the floor, so

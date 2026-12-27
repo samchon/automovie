@@ -15,40 +15,64 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
  *
  * @param sides Two vertices each, in the turning of their face, so the inside
  *   lies to the left as seen from outside of the surface.
+ * @param form For a triangulated net, the least signed mean ratio around the
+ *   vertex. Untangle against the three normals of each face first. Once all
+ *   face outward, improve the ratio itself. A contour polygon has no chosen
+ *   diagonal yet and uses the vertex normal and side distances alone.
  * @returns Null when the program has no full solution.
  * @reference [Freitag and Plassmann 2000](https://doi.org/10.1002/1097-0207(20000910/20)49:1/2%3C109::AID-NME925%3E3.0.CO;2-U): local untangling of a mesh by a linear program. It takes areas where this takes distances.
  */
-export function findWidestLoftStep({ positions, normals, vertex, sides }: {
+export function findWidestLoftStep({ positions, normals, vertex, sides, form }: {
   readonly positions: ArrayLike<number>;
   readonly normals: ArrayLike<number>;
   readonly vertex: number;
   readonly sides: readonly (readonly [number, number])[];
+  readonly form?: number;
 }): AutoMovieVector3Tuple | null {
   const normal: number[] = [normals[3 * vertex]!, normals[3 * vertex + 1]!, normals[3 * vertex + 2]!];
   const fromVertex = (id: number): number[] =>
     [0, 1, 2].map((a) => positions[3 * id + a]! - positions[3 * vertex + a]!);
   const rows: IAutoMovieQuadraticRow[] = [{ indices: [0, 1, 2], weights: normal, lower: 0, upper: 0 }];
+  // For step p the projected double area A is linear, and the sum of
+  // squared edge lengths is D(p) = D(0) - 2 (from + to)·p + 2 |p|².
+  // Improve A / D past q by maximising the least A - q D. Every row
+  // shares the quadratic term, so one diagonal penalty suffices.
+  const q = Math.max(0, form ?? 0) / (2 * Math.sqrt(3));
   let reach: number = 0;
   for (const side of sides) {
     const [from, to] = side.map(fromVertex) as [number[], number[]];
     for (const [x, y, z] of [from, to] as AutoMovieVector3Tuple[]) reach = Math.max(reach, hypotBinary64(x, y, z));
+    // With the normals frozen, the signed area at p is
+    // (p - from) dot (outward cross (to - from)). The vertex's own
+    // normal still defines the tangent plane in which p can move.
+    const outward = form !== undefined
+      ? normal.map((n, i) => n + normals[3 * side[0] + i]! + normals[3 * side[1] + i]!)
+      : normal;
     const inward: number[] = [0, 1, 2].map((a) => {
       const [b, c]: [number, number] = [(a + 1) % 3, (a + 2) % 3];
-      return normal[b]! * (to[c]! - from[c]!) - normal[c]! * (to[b]! - from[b]!);
+      return outward[b]! * (to[c]! - from[c]!) - outward[c]! * (to[b]! - from[b]!);
     });
-    const size: number = hypotBinary64(inward[0]!, inward[1]!, inward[2]!);
+    const axis = q > 0 ? outward : inward;
+    const size = hypotBinary64(axis[0]!, axis[1]!, axis[2]!);
     if (size === 0) continue;
+    const weights = inward.map((v) => v / size);
+    let lower = inward.reduce((sum, v, a) => sum + v * from[a]!, 0) / size;
+    if (q > 0) for (let a = 0; a < 3; ++a) {
+      const u = from[a]!, v = to[a]!, edge = v - u;
+      weights[a]! += 2 * q * (u + v);
+      lower += q * (u * u + v * v + edge * edge);
+    }
     rows.push({
       indices: [0, 1, 2, 3],
-      weights: [...inward.map((v) => v / size), -1],
-      lower: inward.reduce((sum, v, a) => sum + v * from[a]!, 0) / size,
+      weights: [...weights, -1],
+      lower,
       upper: null,
     });
   }
   // An open rim bounds the distance on some sides only. No vertex goes farther than its farthest neighbor.
   for (let a: number = 0; a < 3; ++a) rows.push({ indices: [a], weights: [1], lower: -reach, upper: reach });
   const { status, primal } = AutoMovieGeometryMath.solveQuadraticProgram({
-    diagonal: [0, 0, 0, 0],
+    diagonal: [4 * q, 4 * q, 4 * q, 0],
     linear: [0, 0, 0, -1],
     rows,
   });

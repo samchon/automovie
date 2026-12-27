@@ -19,8 +19,9 @@ const KEPT: number = 2 / 3;
  * Open thin and turned faces by moving their vertices over the skin.
  *
  * A bent rim can put the mean of the neighbours outside its inward sides.
- * Maximise the least clearance from those sides in the tangent plane. Judge
- * the step after landing, on every face that moves with either partner.
+ * Maximise the least clearance from those sides in the tangent plane,
+ * then improve the mean ratio. Judge the step after landing, on every
+ * face that moves with either partner.
  *
  * @param count Vertices that can move. Any others are their reflections across x = 0, in the same order.
  * @param thin Faces that are thin in the net already, and how much. They stay while they keep most of their form.
@@ -60,9 +61,14 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
     positions.set([-point[0], point[1], point[2]], 3 * (id + count));
     normals.set([-normal[0], normal[1], normal[2]], 3 * (id + count));
   };
-  const worstOf = (id: number): number => {
+  const worstOf = (id: number, turned?: ReadonlySet<number>): number => {
     let least = 1;
-    for (let v = id; v < total; v += count) for (const face of around(v)) least = Math.min(least, formOf(face));
+    for (let v = id; v < total; v += count) for (const face of around(v)) {
+      const form = formOf(face);
+      // A better minimum can still move an inversion onto a sound face.
+      if (form <= 0 && turned && !turned.has(face)) return -Infinity;
+      least = Math.min(least, form);
+    }
     return least;
   };
   for (let round: number = 0; round < ROUNDS; ++round) {
@@ -81,14 +87,18 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
         const corner = indices[face] === id ? 0 : indices[face + 1] === id ? 1 : 2;
         sides.push([indices[face + (corner + 1) % 3]!, indices[face + (corner + 2) % 3]!]);
       }
-      const way = findWidestLoftStep({ positions, normals, vertex: id, sides });
+      const way = findWidestLoftStep({ positions, normals, vertex: id, sides, form: worst });
       if (!way) continue;
+      const turned = worst <= 0 ? new Set<number>() : undefined;
+      if (turned)
+        for (let v = id; v < total; v += count) for (const face of around(v))
+          if (formOf(face) <= 0) turned.add(face);
       const [point, normal]: [Vector, Vector] = [read(positions, id), read(normals, id)];
       let best: Landing = { point, normal };
       for (const share of TRIES) {
         const landed = land(id, [point[0] + share * way[0], point[1] + share * way[1], point[2] + share * way[2]]);
         put(id, landed.point, landed.normal);
-        const now: number = worstOf(id);
+        const now: number = worstOf(id, turned);
         if (now > worst) [worst, best, opened] = [now, landed, true];
       }
       put(id, best.point, best.normal);

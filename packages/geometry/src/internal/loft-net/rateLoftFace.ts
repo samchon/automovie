@@ -3,7 +3,9 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 /**
  * Rate the form of a face by its mean ratio, one for an even face and zero for a line.
  *
- * It is negative where the face lies turned over against the normals of its vertices.
+ * For a turned face use the signed area projected along the mean normal.
+ * A turn towards the tangent can improve this margin without shrinking
+ * the triangle. Outward faces keep their full three-dimensional area.
  *
  * @param face Place of its first vertex in the indices.
  */
@@ -17,5 +19,6 @@ export function rateLoftFace(indices: Uint32Array, positions: Float64Array, norm
     + z * (normals[a + 2]! + normals[b + 2]! + normals[c + 2]!);
   const [wx, wy, wz] = [vx - ux, vy - uy, vz - uz];
   const edges: number = ux * ux + uy * uy + uz * uz + vx * vx + vy * vy + vz * vz + wx * wx + wy * wy + wz * wz;
-  return Math.sign(facing) * 2 * Math.sqrt(3) * hypotBinary64(x, y, z) / (edges || 1);
+  const area = facing > 0 ? hypotBinary64(x, y, z) : facing / 3;
+  return 2 * Math.sqrt(3) * area / (edges || 1);
 }

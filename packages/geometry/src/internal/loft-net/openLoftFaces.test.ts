@@ -29,6 +29,36 @@ function open(share: number, thin: { faces: Uint32Array; forms: Float64Array }):
 
 const NONE = { faces: new Uint32Array(), forms: new Float64Array() };
 
+test("the two raised corners of a rim decide which side of their edge faces out", () => {
+  // At the centre the tangent plane is z = 0. The lower edge at y = 0,
+  // z = 1 has a normal sum of (0,-2,1) with the centre, so its face
+  // points out only above y = 2. Halfway to the upper edge is too low.
+  const fixed = [0, 0, 0, -3, 0, 1, 3, 0, 1, 3, 3, 0, -3, 3, 0];
+  const positions = Float64Array.from(fixed);
+  const normals = Float64Array.from([0, 0, 1, 0, -1, 0, 0, -1, 0, 0, 0, 1, 0, 0, 1]);
+  const indices = Uint32Array.from([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1]);
+  let trials = 0;
+  openLoftFaces({
+    graph: prepareLoftGraph(indices, new Int32Array(5), 5),
+    indices, positions, normals, count: 5, thin: NONE,
+    land: (id, [x, y]) => {
+      if (id === 0) {
+        ++trials;
+        return { point: [x, y, 0], normal: [0, 0, 1] };
+      }
+      const k = 3 * id;
+      return {
+        point: [fixed[k]!, fixed[k + 1]!, fixed[k + 2]!],
+        normal: [normals[k]!, normals[k + 1]!, normals[k + 2]!],
+      };
+    },
+  });
+  assert.ok(positions[1]! > 2 && positions[1]! < 3);
+  assert.ok(trials <= 8 * 3);
+  for (let face = 0; face < indices.length; face += 3)
+    assert.ok(rateLoftFace(indices, positions, normals, face) > 0);
+});
+
 test("a vertex close to its neighbour goes to the middle, and one that has turned faces over as well", (): void => {
   for (const share of [0.9, 1.5]) {
     const { moved, forms } = open(share, NONE);
