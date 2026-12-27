@@ -132,8 +132,9 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
         return place === null ? undefined : trunk.tube.over(p, place);
       };
       for (const original of [draw.shoulder(arm), hand.arm.rows]) {
-        const seated = seatHumanShoulder(original, trunk.tube, joints, body, arm.girdle);
-        if (original === hand.arm.rows) assert.deepEqual(seated, layout().arm!.rows);
+        const seated = seatHumanShoulder.approach(original, trunk.tube, joints, body, arm.girdle);
+        if (original === hand.arm.rows)
+          assert.deepEqual(seatHumanShoulder(original, trunk.tube, joints, body, arm.girdle), layout().arm!.rows);
         const samples: number[][] = [];
         original.forEach((row, i) => row.forEach((p, j) => {
           const k = (j + 1) % row.length;

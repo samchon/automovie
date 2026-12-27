@@ -44,7 +44,7 @@ test("the shoulder band has one tangent where its height and breadth limits exch
         const angle = 2 * Math.PI * k / columns;
         return [120 - 45 * M.cos(angle), y + off, 45 * M.sin(angle)];
       }));
-    return seatHumanShoulder(rows, wall, joints, {
+    return seatHumanShoulder.approach(rows, wall, joints, {
       axillaHeight: 117.5 - rise, acromialHeight: 117.5 + rise,
     }, half)[1]![columns / 4]![2];
   };
@@ -66,6 +66,43 @@ test("the shoulder band has one tangent where its height and breadth limits exch
   }
 });
 
+// The trunk falls away below the shoulder before the arm has its breadth. The skin spans that hollow over the muscle in either armpit fold.
+test("the skin runs from the trunk to the deltoid without a groove, and the root stays under the trunk", () => {
+  const joints: Record<string, Point> = {
+    leftShoulder: [0, 120, 0], leftUpperArm: [120, 120, 0], leftLowerArm: [120, -180, 0],
+  };
+  const wallAt = (y: number): number => 45 - 2 * Math.max(0, 125 - y);
+  const trunk = { placeOf: (p: Point) => p[1], over: ([, y, z]: Point) => Math.abs(z) - wallAt(y) };
+  // 45 mm at the deltoid, 28 in the hollow and 50 in a root that stands out of the trunk.
+  const radiusAt = (y: number): number => y >= 130 ? 50 : 45 - 17 * M.exp(-(((y - 112) / 9) * ((y - 112) / 9)));
+  const rows = Array.from({ length: 33 }, (_, i) => Array.from({ length: 48 }, (__, k): Point => {
+    const [angle, y] = [k * Math.PI / 24, 160 - i * 5];
+    return [120 - 45 * M.cos(angle), y, radiusAt(y) * M.sin(angle)];
+  }));
+  const read = (skin: readonly (readonly Point[])[], k: number) => {
+    const course = skin.filter((row) => row[k]![1] <= 125 && row[k]![1] >= 80).map((row) =>
+      [row[k]![1], Math.max(Math.abs(row[k]![2]), wallAt(row[k]![1]))] as const);
+    const [[top, start], [bottom, end]] = [course[0]!, course.at(-1)!];
+    return Math.max(...course.map(([y, out]) => start + (end - start) * (y - top) / (bottom - top) - out));
+  };
+  const body = { axillaHeight: 40, acromialHeight: 170 };
+  const seated = seatHumanShoulder(rows, trunk, joints, body, 45);
+  for (const k of [12, 36]) {
+    // ESTIMATE: 5 mm, a fold that reads as soft and not as a groove.
+    assert.ok(read(seated, k) <= 5, `${read(seated, k)} at column ${k}`);
+    assert.ok(read(seatHumanShoulder.approach(rows, trunk, joints, body, 45), k) > 5);
+    // The root that stood 5 mm before the trunk lies under it, and the tape in the armpit and the arm below it stay.
+    assert.ok(Math.abs(seated[4]![k]![2]) < 45, `${seated[4]![k]}`);
+  }
+  assert.deepEqual(seated.slice(24), rows.slice(24));
+  // Only the depth moves, and the sides of the arm not at all.
+  const near = seatHumanShoulder.approach(rows, trunk, joints, body, 45);
+  seated.forEach((row, i) => row.forEach((point, k) => {
+    assert.ok(k % 24 !== 0 || point[2] === near[i]![k]![2]);
+    assert.deepEqual(point.slice(0, 2), near[i]![k]!.slice(0, 2));
+  }));
+});
+
 test("the shoulder band preserves winding on both diagonals and the independent axillary cut", () => {
   const joints: Record<string, Point> = {
     leftShoulder: [0, 120, 0], leftUpperArm: [120, 120, 0], leftLowerArm: [120, -180, 0],
@@ -78,14 +115,17 @@ test("the shoulder band preserves winding on both diagonals and the independent 
     placeOf: (p: Point) => p[1],
     over: ([x, , z]: Point) => M.hypot(x, z) - 125,
   };
-  const seated = seatHumanShoulder(rows, skin, joints, { axillaHeight: 90, acromialHeight: 145 }, 45);
+  const seated = seatHumanShoulder.approach(rows, skin, joints, { axillaHeight: 90, acromialHeight: 145 }, 45);
+  // The whole seat keeps the same rows as they are.
+  const whole = seatHumanShoulder(rows, skin, joints, { axillaHeight: 90, acromialHeight: 145 }, 45);
+  assert.deepEqual([whole.slice(11), whole.slice(0, 2)], [rows.slice(11), rows.slice(0, 2)]);
   for (const factor of [2, 4]) {
     const fine = Array.from({ length: 16 * factor + 1 }, (_, i) =>
       Array.from({ length: 48 * factor }, (__, k): Point => {
         const angle = k * Math.PI / (24 * factor);
         return [120 - 45 * M.cos(angle), 150 - i * 5 / factor, 45 * M.sin(angle)];
       }));
-    const other = seatHumanShoulder(fine, skin, joints, { axillaHeight: 90, acromialHeight: 145 }, 45);
+    const other = seatHumanShoulder.approach(fine, skin, joints, { axillaHeight: 90, acromialHeight: 145 }, 45);
     for (const i of [4, 6, 8, 9, 10, 11, 12])
       seated[i]!.forEach((point, k) => assert.ok(V.norm(V.sub(point, other[i * factor]![k * factor]!)) < 1e-8));
   }
@@ -100,7 +140,7 @@ test("the shoulder band preserves winding on both diagonals and the independent 
     over: ([, , z]: Point) => z - (45 - 5 / 3),
   };
   const shift = (axillaHeight: number) =>
-    45 - seatHumanShoulder(rows, wall, joints, { axillaHeight, acromialHeight: 145 }, 45)[11]![12]![2];
+    45 - seatHumanShoulder.approach(rows, wall, joints, { axillaHeight, acromialHeight: 145 }, 45)[11]![12]![2];
   for (const edge of [90, 82]) {
     assert.equal(shift(edge), 0);
     assert.equal(shift(edge + 0.001), 0);
@@ -111,7 +151,7 @@ test("the shoulder band preserves winding on both diagonals and the independent 
     const tilted = rows.map((row) => [...row]);
     const at = (off: number) => {
       tilted[11 + di]![12 + dj] = [120 + dj, 80 + off, 44];
-      return seatHumanShoulder(tilted, wall, joints, { axillaHeight: 80, acromialHeight: 145 }, 45)[11]![12]!;
+      return seatHumanShoulder.approach(tilted, wall, joints, { axillaHeight: 80, acromialHeight: 145 }, 45)[11]![12]!;
     };
     assert.equal(at(-0.001), tilted[11]![12]);
     assert.equal(at(0), tilted[11]![12]);

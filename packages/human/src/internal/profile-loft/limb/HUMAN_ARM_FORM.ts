@@ -36,14 +36,14 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     // Before the joint the arm lies in the chest and stands out before it nowhere, or a groove would run down from the shoulder point.
     { place: 0.815, girth: { axillaryArmCircumference: 1.48 }, ratio: 0.66, square: 0.04, side: 0.26, front: -0.2 },
     // Behind the joint lie half the head of the humerus, the tendons on it, the deltoid and the fat. ESTIMATE: at least 21, 9, 12 and 6 mm on a
-    // woman and 24, 9, 12 and 6 on a man; ratio 0.98 -> 1.24 -> 1.735 progresses evenly into the axillary depth across all builds, sexes and ages.
+    // woman and 24, 9, 12 and 6 on a man; ratio 0.98 -> 1.24 -> 1.59 progresses evenly into the axillary depth across all builds, sexes and ages.
     { place: 1.004, girth: { axillaryArmCircumference: 1.32 }, ratio: 0.98, square: 0.06, side: 0.12, front: -0.22 },
-    // Where the deltoid stands out farthest. ESTIMATE: between the joint and the armpit, preserving own half-breadth while bridging into the axillary ratio.
-    { place: 1.092, girth: { axillaryArmCircumference: 1.2 }, ratio: 1.24, square: 0.02, side: -0.11, front: -0.1 },
+    // Where the deltoid stands out farthest. ESTIMATE: between the joint and the armpit, smoothing proximal front (-0.22 -> -0.15 -> -0.06) while bridging into the axillary ratio.
+    { place: 1.092, girth: { axillaryArmCircumference: 1.2 }, ratio: 1.24, square: 0.02, side: -0.11, front: -0.15 },
     // At the armpit the arm is far deeper than broad, for its folds run into the chest and the back. Source: 113.6 of depth at a girth of
     // 302.4 on 46 women (Young et al. 1983, FAA-AM-83-16) and 124.9 at 319.1 on 31 men (McConville et al. 1980, AFAMRL-TR-80-119).
-    // Derived: these depths, 0.376 and 0.391 of the girth, with what both folds of the armpit still add here to the corners.
-    { place: 1.18, girth: { axillaryArmCircumference: 1 }, ratio: 1.735, sex: { female: 1, male: 1.235 }, square: -0.028, side: -0.32, front: -0.03 },
+    // Derived: these depths, 0.376 and 0.391 of the girth, with the moderated axillary folds and anterior deltoid.
+    { place: 1.18, girth: { axillaryArmCircumference: 1 }, ratio: 1.59, sex: { female: 1, male: 1.235 }, square: -0.028, side: -0.32, front: -0.06 },
     // From the middle of the upper arm on the tapes lie square to the bone. A station between two tapes asks for none and gives way with both.
     // ESTIMATE: half way to the middle of the upper arm the section lies half way between both. Derived: the ratios are the geometric means of
     // both neighbours. A shallower section would draw a hollow in front of the arm and behind it.
@@ -73,8 +73,8 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     { place: 3.12, ...WRIST },
   ],
   swellings: {
-    // ESTIMATE (all builds, sexes, ages): anterior deltoid bridges closer to the front (105 deg, width 46 deg) to fill the anterior shoulder hollow.
-    deltoidFront: { place: 0.973, direction: 105, tissue: "muscle", height: 0.22, above: 0.24, below: 0.24, width: 46 },
+    // ESTIMATE (all builds, sexes, ages): broadened and moderated anterior deltoid (height 0.18, width 52 deg) bridges smoothly across the deltopectoral groove.
+    deltoidFront: { place: 0.973, direction: 105, tissue: "muscle", height: 0.18, above: 0.24, below: 0.24, width: 52 },
     deltoidBack: { place: 1.141, direction: 213.1, tissue: "muscle", height: 0.303, above: 0.241, below: 0.4, width: 38.3 },
     // Both folds of the armpit, the front one of the great pectoral and the back one of teres major and latissimus.
     // ESTIMATE (all builds, sexes, ages): moderated and broadened (0.26, 38 deg, below 0.24) so the axillary folds blend smoothly without a sharp pinch crease.
