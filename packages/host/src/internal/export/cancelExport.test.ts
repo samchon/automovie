@@ -67,11 +67,11 @@ test.each([["load", "SIGINT"], ["load", "SIGTERM"], ["resource", "SIGINT"], ["re
       changes.subscribe(observe);
       const result: IExportCommandOutput = await runExportCommand(root, ["--module", "entry.mjs", "--out", "delivery"]);
       assert.equal(result.exitCode, 1);
+      const refusal: IInterruption = JSON.parse(result.line);
+      assert.equal(refusal.aborted, true, result.line);
       assert.deepEqual(events, phase === "load" ? ["waiting"] : ["waiting", "aborted", "release"]);
       assert.equal(expired, false);
       clearImmediate(timer);
-      const refusal: IInterruption = JSON.parse(result.line);
-      assert.equal(refusal.aborted, true);
       assert.deepEqual(refusal.errors.map((issue: IInterruption["errors"][number]): string => issue.kind), ["cancelled"]);
       assert.doesNotMatch(result.line, /length or digest changed/iu);
       assert.deepEqual(process.rawListeners(name), prior);
