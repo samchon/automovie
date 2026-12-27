@@ -102,3 +102,18 @@ test("a body mass index uses millimetres and a stated mass still receives the pr
   const stated = humanBodyMeasure({ type: "mass", massKg: 64, prior, stature: 1600 });
   assert.ok(stated.success && stated.value === 64 && stated.warnings?.length === 1);
 });
+
+
+test("a tape preserves estimation warnings alongside rejected independent fields", (): void => {
+  const prior = { type: "mass", ageYears: 0, massKg: 68 } as const;
+  const anatomy = { sex: "female", stature: 1630 } as const;
+  const expected = humanBodyMeasure({ type: "tape", name: "shankRadius", anatomy, prior });
+  const result = humanBodyMeasure({ type: "tape", name: "shankRadius", anatomy: { ...anatomy, waistDepth: 0 }, prior });
+  assert.ok(expected.success && result.success);
+  assert.equal(result.value, expected.value);
+  assert.deepEqual(result.warnings?.map(({ path }) => path), ["$.body.anatomy.waistDepth", "$.prior.ageYears"]);
+  const absent = humanBodyMeasure({ type: "tape", name: "shankRadius", anatomy: { waistDepth: 0 }, prior });
+  assert.ok(!absent.success);
+  assert.deepEqual(absent.errors.map(({ path }) => path), ["$.body.anatomy.waistDepth"]);
+  assert.deepEqual(absent.warnings?.map(({ path }) => path), ["$.prior.ageYears"]);
+});

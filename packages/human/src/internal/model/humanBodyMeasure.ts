@@ -85,10 +85,10 @@ export function humanBodyMeasure(
           undefined,
           key,
         );
-        warnings.push(...(result.success ? (result.warnings ?? []) : result.errors).map((
-          error,
-        ): IAutoMovieHumanError => ({ ...error, severity: "warning" })));
         const prediction = result.value.inferred[0];
+        if (!result.success && prediction)
+          for (const error of result.errors) warnings.push({ ...error, severity: "warning" });
+        if (result.warnings) warnings.push(...result.warnings);
         if (prediction)
           return withHumanWarnings(warnings, checked(input.name, metres(reading, prediction.value), errors));
         if (!result.success)
