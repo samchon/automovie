@@ -21,6 +21,7 @@ import { scoreMovement } from "../../leg-solving/scoreMovement";
 import { bindOrder } from "../../solve-order/bindOrder";
 import { isTooNear } from "../../span-correcting/isTooNear";
 import { isUnborne } from "../../span-correcting/isUnborne";
+import { nameSecond } from "../../staging-opening/nameSecond";
 import { acceptStaged } from "../acceptStaged";
 import { atMoment } from "../trial/atMoment";
 import { momentAt } from "../trial/momentAt";
@@ -61,6 +62,11 @@ export function playSupport(
   });
   const findings: IPasses.IFinding[] = [];
   const solves: playSupport.ISolve[] = [];
+  // Constant holds have only ordered seconds in the pose solve. The unit
+  // still names the actual staging moment, even in a one-sided rate solve.
+  const named = props.observeJoints
+    ? new Map([...times].map((at) => [`${timed.staging.staging.id}/${nameSecond(timed, at)}/`, at] as const))
+    : undefined;
   const joins: playSupport.IJoin[] = [];
   const failed: string[] = [];
   const attempts: playSupport.IAttempt[] = [];
@@ -104,7 +110,11 @@ export function playSupport(
       }
       if (solved.value !== null) solves.push({
         unit, solved: solved.value, second: asked.second, side: asked.side,
-        ...(props.observeJoints && { near: asked.near }),
+        ...(named && {
+          near: asked.near,
+          at: [...named].find(([prefix]) => unit.startsWith(prefix))?.[1] ?? null,
+          active: Array.from(asked.part.statements, (i) => asked.staging.statements[i]!.address.path.join("/")),
+        }),
       });
       if (!solved.success || solved.value === null) failed.push(unit);
       return solved;
@@ -259,6 +269,8 @@ export namespace playSupport {
     readonly second: number;
     readonly side: AutoMovieCompilerSide;
     readonly near?: IAutoMovieResolvedPose;
+    readonly at?: number | null;
+    readonly active?: readonly string[];
     readonly solved: PoseSolve.ISolved;
   }
 

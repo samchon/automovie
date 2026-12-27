@@ -135,6 +135,11 @@ function jointHistory(read: playSupport.IResult): string[] {
         times.add(interval.start);
         times.add(interval.end);
       }
+  // A singular rate at release can contaminate a much earlier subspan.
+  // Keep its first inputs even if the worst range miss is elsewhere.
+  const bend = read.solves.find(({ unit }) => unit.includes("/bend/left/")) ??
+    read.solves.find(({ unit }) => unit.includes("/bend/"));
+  if (bend?.at !== undefined && bend.at !== null) times.add(bend.at);
   const pitches = body.rig.coordinates.flatMap(({ of, axis }, i) =>
     axis === "x" && sides.some((side) => of.startsWith(side)) ? [i] : []);
   const snapshot = (pose?: IAutoMovieResolvedPose | null) => {
@@ -144,14 +149,26 @@ function jointHistory(read: playSupport.IResult): string[] {
       pitches: pitches.map((i) => [one.values[i], one.rates?.[i]]),
     };
   };
-  const solves = read.solves.filter(({ second }) => times.has(second)).map(({ unit, second, side, near, solved }) =>
-    ({ unit, second, side, near: snapshot(near), result: snapshot(solved.pose), yields: solved.yields }));
+  const solves = read.solves.filter(({ at, second }) => times.has(at ?? second))
+    .map(({ unit, at, second, side, near, active, solved }) =>
+      ({ unit, at, second, side, active, near: snapshot(near), result: snapshot(solved.pose), yields: solved.yields }));
   const joins = new Set(read.joins.flatMap(({ coordinates, knots }) => knots
     .filter(({ second }) => times.has(second))
     .map(({ second, before, after }) => JSON.stringify({
       second, coordinates, before: snapshot(before), after: snapshot(after),
     }))));
-  return [JSON.stringify({ part, times: [...times], solves }), ...joins];
+  const release = bend?.at ?? undefined;
+  const contact = release === undefined ? [] : sides.map((side) => ({
+    side, release,
+    frames: (["left", "right"] as const).map((edge) => {
+      const at = read.at(release, edge);
+      return {
+        edge, root: at("pelvis").velocity, sole: at(side + "Sole").velocity,
+        heel: at(side + "Heel").at.position, toe: at(side + "Toe").at.position,
+      };
+    }),
+  }));
+  return [JSON.stringify({ part, times: [...times], solves, contact }), ...joins];
 }
 
 /** What a movement tells of its own misses. */
@@ -799,10 +816,24 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
     report.check(mass.z >= 0.26 - 0.125 - allowed && mass.z <= 0.7 + 0.2 + allowed, "mass beside the feet at " + mass.z);
     let previous = root(0.8).at.position.z;
     let last = 0;
-      const start = read.at(0.8);
-      const initial = centre(start);
-      const initialRate = V.add(V.scale(start("hipMass").velocity.linear, 4 / 7),
-        V.scale(start("topMass").velocity.linear, 3 / 7));
+    const start = read.at(0.8);
+    const initial = centre(start);
+    const initialRate = V.add(V.scale(start("hipMass").velocity.linear, 4 / 7),
+      V.scale(start("topMass").velocity.linear, 3 / 7));
+    const free = (t: number) => initial.y + (t - 0.8) * (initialRate.y - gravity * (t - 0.8) / 2);
+    const transfer = (["left", "right"] as const).map((edge) => {
+      const at = read.at(0.95, edge);
+      const mass = centre(at);
+      const ankle = at("leftFoot").at.position;
+      // Only a compressive ground reaction contributes to the forward
+      // impulse. The same friction cone bounds its time integral.
+      const ahead = initial.z + 0.15 * initialRate.z + 0.8 * (mass.y - free(0.95));
+      return {
+        edge, mass, ankle, ahead, free: free(0.95),
+        ankleDistance: Math.hypot(mass.y - ankle.y, mass.z - ankle.z),
+        pivot: at("right" + site).velocity.linear,
+      };
+    });
     for (let k = 20; k <= 30; ++k) {
       const sample = read.at(k / 24);
       const z = sample("pelvis").at.position.z;
@@ -817,7 +848,8 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
         report.check(y >= -allowed - Math.abs(local) * allowedTurn, site + " floor penetration " + JSON.stringify({
           k, y, local, pivot: sample("right" + site), foot: sample("rightFoot"), mass: centre(sample),
           initial, initialRate,
-          falling: initial.y + (k / 24 - 0.8) * (initialRate.y - gravity * (k / 24 - 0.8) / 2),
+          falling: free(k / 24), transfer,
+          rotation: y - sample("right" + site).at.position.y,
         }));
       }
       previous = z;
