@@ -65,6 +65,36 @@ describe("Members that close and members that stand between others", (): void =>
     for (let step = 0; step <= 100; step++) for (const { id } of SIDES) assert.ok(played.value("vice", id, step / 50) >= half - 0.0021, `${id} goes in at ${step / 50}`);
   });
 
+  test.each([0, 0.5, { type: "drawn", law: "even", mean: 0.4, deviation: 0.1, per: "occurrence", seed: 7 }] as const)(
+    "a jaw and a stated bend close for %j seconds on one clock", (lasts): void => {
+      const group = AutoMovieMotionClosing.close({
+        id: "grips", from: STAGE_START, on: { bodies: ["block"] }, arrives: 0.4, closes: 0.6, depth: 0.001, lasts,
+        opens: [
+          { coordinate: { body: "vice", of: "left" }, value: 0.09, spread: 0.001 },
+          { coordinate: { body: "vice", of: "right" }, value: 0.07, spread: 0.001 },
+        ],
+        members: [member("left", 0)], stands: [{ coordinate: { body: "vice", of: "right" }, value: 0.03, spread: 0.001 }], parts: null,
+      });
+      for (const id of ["closes0", "stands0"])
+        assert.equal(findStatement(group, `way/${id}`, "goal").when.type, lasts === 0 ? "moment" : "interval");
+      const played = playActs({
+        seconds: 2,
+        bodies: [
+          { id: "vice", rig: VICE, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } },
+          placeBox({ id: "block", half: { x: 0.03, y: 0.05, z: 0.05 }, mass: null, at: ORIGIN }),
+        ],
+        statements: [group],
+      });
+      const end = played.second("grips/end");
+      if (typeof lasts === "number") assertNear(end, 1 + lasts, "end");
+      else assertNear(end, 1.4, "drawn end", 0.1);
+      for (const second of [1, end]) for (const side of ["left", "right"] as const) {
+        assertNear(played.value("vice", "left", second, "along", side), 0.03, `left ${second} ${side}`, 0.0021);
+        assertNear(played.value("vice", "right", second, "along", side), 0.03, `right ${second} ${side}`);
+      }
+    },
+  );
+
   test("the members alone give way to the thing until the hold is over, and each to the other behind it", (): void => {
     const group = AutoMovieMotionClosing.close({
       id: "grips", from: STAGE_START, on: { bodies: ["block"] }, arrives: 0.4, closes: 0.6, depth: 0.001, lasts: 1,
@@ -81,7 +111,7 @@ describe("Members that close and members that stand between others", (): void =>
     }
   });
 
-  test("jaws begin to open before the hold is over and stand open at its end", (): void => {
+  test.each([0, 0.2])("jaws begin to open before the hold is over and stand open at its end with %d seconds of contact behind it", (solid): void => {
     const half: number = 0.03;
     const played = playActs({
       seconds: 2.5,
@@ -94,7 +124,7 @@ describe("Members that close and members that stand between others", (): void =>
         opens: [{ coordinate: { body: "vice", of: "left" }, value: 0.09, spread: 0.001 }, { coordinate: { body: "vice", of: "right" }, value: 0.07, spread: 0.001 }],
         members: [member("left", 0), member("right", 0.2)],
         parts: {
-          begins: 0.4, solid: 0.2,
+          begins: 0.4, solid,
           bends: [{ coordinate: { body: "vice", of: "left" }, value: 0.06, spread: 0.001 }, { coordinate: { body: "vice", of: "right" }, value: 0.09, spread: 0.001 }],
         },
       })],
@@ -172,8 +202,9 @@ describe("Members that close and members that stand between others", (): void =>
     assertNear(played.second("clamps/closed"), 1, "closed");
     const gap = readClosingGap(played, "arm", ["far"], "block");
     const spans = [gap(0, 0.4, 24), gap(0.4, 1, 36), gap(1, 1.6, 36)] as const;
-    assert.ok(spans[1].first.least > 0.002 && spans[1].last.least <= 0.002, JSON.stringify(spans));
-    assert.ok(spans.every(({ shown }) => shown.shown.least >= -0.002), JSON.stringify(spans));
+    if (spans[1].first.least > 0.002 && spans[1].last.least <= 0.002
+      && spans.every(({ shown }) => shown.shown.least >= -0.002)) return;
+    assert.fail(JSON.stringify(spans));
   });
 
   test("a member that is called off before it touches stays off the block", (): void => {

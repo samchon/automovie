@@ -144,6 +144,7 @@ export namespace AutoMovieMotionClosing {
       const { moments, end } = lasts("closed", stays);
       const parts: IClose.IParting | null = end === null ? null : parting;
       const opening: ReturnType<typeof at> | null = parts === null ? null : at("end", sum({ value: parts.begins, factor: -1 }));
+      const held = opening === null ? keeping("closed", stays, end) : during(at("closed"), opening);
       const solids: IAutoMovieBodySet = {
         bodies: Array.from(new Set(members.map((
           { solid }: IClose.IMember,
@@ -159,7 +160,7 @@ export namespace AutoMovieMotionClosing {
           ...(members.length === 0 ? [] : [{
             type: "meeting" as const, id: "solid", during: during(at("begin"), end), a: solids, b: on, law: { type: "solid" as const, depth, moves: "a" as const },
           }]),
-          ...(parts === null || members.length === 0 ? [] : [{
+          ...(parts === null || parts.solid === 0 || members.length === 0 ? [] : [{
             type: "meeting" as const, id: "apart", during: during(at("end"), at("end", parts.solid)), a: solids, b: on, law: { type: "solid" as const, depth },
           }]),
           // The meeting applies before the opening pose. Give each member its own
@@ -176,13 +177,13 @@ export namespace AutoMovieMotionClosing {
             { solid, by, later, spread }: IClose.IMember,
             index: number,
           ): StatementDraft => ({
-            type: "goal", id: `closes${index}`, when: during(at("closed", later), opening ?? end), by, roots: [], approach: { from: at("open") },
+            type: "goal", id: `closes${index}`, when: later === 0 ? windowOf(held) : during(at("closed", later), opening ?? end), by, roots: [], approach: { from: at("open") },
             aim: { type: "measure", measure: { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, within: { most: 0 }, tolerance: spread },
           })),
           ...stands.map((
             bend: IAutoMovieMotionBend,
             index: number,
-          ): StatementDraft => ({ ...valued(`stands${index}`, during(at("closed"), opening ?? end), bend), approach: { from: at("open") } })),
+          ): StatementDraft => ({ ...valued(`stands${index}`, held, bend), approach: { from: at("open") } })),
           ...(parts === null || opening === null ? [] : parts.bends.map((
             bend: IAutoMovieMotionBend,
             index: number,

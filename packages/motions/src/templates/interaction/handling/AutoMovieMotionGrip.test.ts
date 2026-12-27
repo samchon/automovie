@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { graspOf } from "../../../executable/cases/staged/graspOf";
 import { grip } from "../../../internal/handling/grip";
 
 const FINGERS = ["Index", "Middle", "Ring", "Little"] as const;
@@ -41,6 +42,34 @@ describe("A hand that closes on a thing in its palm", (): void => {
     assert.deepEqual(new Set(stands.map(({ coordinate }) => coordinate.of)), new Set([...joints("left")].filter(([part]) => /Thumb|Middle/.test(part)).flatMap(([, names]) => names.map((name) => `left${name}`))));
     // A fist has every finger folded far over.
     assert.ok(stands.filter(({ coordinate }) => coordinate.of.startsWith("leftMiddle")).every(({ value }) => typeof value === "number" && value > 45));
+  });
+
+  test.each(["left", "right"] as const)("a selected grip leaves other digits available on the %s hand", (side): void => {
+    const hand = { body: "a", side };
+    const cup = grip.shape(hand, "cupped");
+    const asked = { ...hand, on: "bar", digits: ["Thumb", "Middle"] as const };
+    for (const close of [grip.closes(asked), grip.closes({ ...asked, closed: "fist" })]) {
+      assert.deepEqual(close.opens, cup.filter(({ coordinate }) => /Thumb|Middle/.test(coordinate.of)));
+      assert.deepEqual(close.parts?.bends, close.opens);
+    }
+    const pistol = grip.closes({ ...hand, on: "gun", digits: ["Thumb", "Middle", "Ring", "Little"] });
+    assert.deepEqual(pistol.opens, cup.filter(({ coordinate }) => !coordinate.of.includes("Index")));
+    const promise = grip.closes({ ...hand, on: "b", digits: ["Little"], open: "horns" });
+    assert.deepEqual(promise.opens, grip.shape(hand, "horns"));
+    assert.deepEqual(promise.parts?.bends, promise.opens);
+    assert.equal(promise.members.length, 2);
+  });
+
+  test.each(["left", "right"] as const)("the %s hand searches for contact outside the fitted bar sizes", (side): void => {
+    for (const [radius, name] of [[0.005, "gripped"], [0.01, "gripped"], [0.0125, "grippedThick"], [0.015, "grippedThick"], [0.02, "grippedWide"]] as const) {
+      const close = graspOf({ on: "bar", side, radius });
+      assert.deepEqual(close.stands, grip.shape({ body: "a", side }, name));
+      assert.deepEqual(close.members, []);
+    }
+    const contact = graspOf({ on: "bar", side });
+    assert.equal(contact.members.length, 10);
+    for (const radius of [0.0049, 0.0201, 0.022, 0.0254])
+      assert.deepEqual(graspOf({ on: "bar", side, radius }), contact);
   });
 
   test("opens in the asked shape before it closes", (): void => {

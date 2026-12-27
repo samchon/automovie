@@ -119,6 +119,7 @@ export namespace grip {
   export interface ICloses extends IHand {
     readonly on: string;
     readonly digits?: readonly (typeof DIGITS)[number][];
+    /** A whole-hand pose. Without one, only the digits that close open into a cup. */
     readonly open?: Shape;
 
     /** The shape of the closed digits, for a thing whose size is known. Its digits come together, so only `begins` counts of the numbers below. */
@@ -131,13 +132,16 @@ export namespace grip {
   }
 
   /** Digits that close on a body until each segment touches it or has the angles of a shape, and open again when the hold ends. */
-  export function closes({ body, side, on, digits = DIGITS, open = "cupped", closed, later = {}, depth = 0.002, spread = 0.015, begins = 0.15, solid = 0.05 }: ICloses): AutoMovieMotionClosing.IGrasp {
-    const posture: IFingers = FINGERS[open];
-    const opens = shape({ body, side }, open);
+  export function closes({ body, side, on, digits = DIGITS, open, closed, later = {}, depth = 0.002, spread = 0.015, begins = 0.15, solid = 0.05 }: ICloses): AutoMovieMotionClosing.IGrasp {
+    const selected = (fingers: IFingers): IFingers =>
+      Object.fromEntries(digits.flatMap((digit) => (fingers[digit] === undefined ? [] : [[digit, fingers[digit]]])));
+    const posture: IFingers = open === undefined && digits.length > 0 ? selected(FINGERS.cupped) : FINGERS[open ?? "cupped"];
+    const [firstBend, ...rest] = bends({ body, side }, posture);
+    const opens = [firstBend!, ...rest] as const;
     const grasp = { on: { bodies: [on] }, opens, depth, parts: { bends: opens, begins, solid } };
     if (closed !== undefined) {
       const fingers: IFingers = FINGERS[closed];
-      return { ...grasp, members: [], stands: bends({ body, side }, Object.fromEntries(digits.flatMap((digit) => (fingers[digit] === undefined ? [] : [[digit, fingers[digit]]])))) };
+      return { ...grasp, members: [], stands: bends({ body, side }, selected(fingers)) };
     }
     const members = digits.flatMap((digit): readonly AutoMovieMotionClosing.IClose.IMember[] => {
       const bend = (joint: string): IAutoMovieCoordinateReference => bodyOf.joint(body, `${side}${digit}${joint}`, "flexion");
