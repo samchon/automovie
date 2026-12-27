@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRig,
   IAutoMovieStaging,
@@ -487,7 +488,7 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
     assert.deepEqual(prunedAnswers, exactAnswers);
   });
 
-  test("search-time pruning retains 10 m lever arm at 2.9 m and prunes only beyond exact kinematic step bound", (): void => {
+  function leverProblem() {
     const rigA: IAutoMovieRig = {
       ...createBlockRig({ id: "lever", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] }),
       links: [
@@ -587,6 +588,45 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
       rates: null,
       rounds: 1,
     });
+    return { problem, near, pairs };
+  }
+
+  test("a kept gap follows an offset solid through the middle of a turn", () => {
+    const { problem, near, pairs } = leverProblem();
+    const target = {
+      ...TRIAL_ORIGIN,
+      position: { x: 10 * AutoMovieGeometryMath.cos(0.3) - 10.5, y: 10 * AutoMovieGeometryMath.sin(0.3), z: 0 },
+    };
+    const bounded = pairs[0]!;
+    const kept = { ...bounded, rank: 200, statement: null };
+    for (const angle of [0, 0.3, 0.6]) {
+      const pose = { bodies: [
+        { ...near.bodies[0]!, values: Float64Array.of(angle * 180 / Math.PI) },
+        { ...near.bodies[1]!, root: target },
+      ] };
+      const distances: number[] = [];
+      for (const own of [[bounded], [kept], [bounded, kept]]) {
+        const query = stateProblem({
+          ...problem.props, near: pose, solids: { ...problem.props.solids!, pairs: own },
+        });
+        const scene = sweepScene(query.ground, pose, query.props.part.unknowns);
+        const findings: StagedFinding[] = [];
+        const { rows, measured } = watchRows(query, scene, findings, []);
+        assert.deepEqual(findings, []);
+        assert.deepEqual(rows.map(({ row }) => row.pair), own.map((_, i) => i));
+        if (own.length === 1) assert.deepEqual(measured, [0]);
+        distances.push(...rows.map(({ row }) => row.value));
+        assert.deepEqual(pairRows(query, scene, []), rows);
+      }
+      assert.equal(new Set(distances).size, 1);
+      // The 10 m arm crosses the target at 0.3 radians. Both ends are clear.
+      if (angle === 0.3) assert.ok(distances[0]! < 0);
+      else assert.ok(distances[0]! > 2.5 && distances[0]! < 3);
+    }
+  });
+
+  test("search-time pruning retains 10 m lever arm at 2.9 m and prunes only beyond exact kinematic step bound", (): void => {
+    const { problem, near } = leverProblem();
     const scene = sweepScene(problem.ground, near, problem.props.part.unknowns);
     const pruned: IPoseState.IPrunedPair[] = [];
     const { measured } = watchRows(problem, scene, [], pruned);

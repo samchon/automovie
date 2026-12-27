@@ -167,7 +167,7 @@ export function pairRows(
       }
     }
     const own: IMeasuringScene.IColumns | undefined = columnsByBody.get(ball.body);
-    if (own === undefined) {
+    if (own === undefined || own.freedoms.length === 0) {
       moveBoundCache.set(solid, 0);
       return 0;
     }
@@ -391,41 +391,39 @@ export function pairRows(
     }
   }
 
-  const near: number = slack +
-    bodies.reduce((
-    most: number,
-    { reach },
-  ): number => Math.max(most, reach), 0);
   if (kept.length > 0) {
-    let keptQuery: readonly number[] = kept;
-    if (prunedOut !== undefined) {
-      const filtered: number[] = [];
-      for (let i: number = 0; i < kept.length; ++i) {
-        const pairIdx: number = kept[i]!;
-        const pair = pairs[pairIdx]!.pair;
-        if (pair.type === "apart") {
-          const bA: IWorldBall | null = ballOf(pair.a);
-          const bB: IWorldBall | null = ballOf(pair.b);
-          if (bA !== null && bB !== null) {
-            const dx: number = bA.x - bB.x;
-            const dy: number = bA.y - bB.y;
-            const dz: number = bA.z - bB.z;
-            const dist: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            const rSum: number = bA.r + bB.r;
-            const fpMargin: number = FP_EPSILON * (1 + dist + rSum);
-            if (dist - rSum - fpMargin > pair.gap + near) continue;
-          }
+    const distanceTolerance = staging.staging.tolerance.distance;
+    const near = slack + bodies.reduce((most, { reach }) => Math.max(most, reach), 0);
+    // Joint and site reach alone omits solids offset from a turning link.
+    // Keep the original neighbourhood and also every gap one step can close.
+    let reading = near;
+    const keptQuery: number[] = [];
+    for (const index of kept) {
+      const { pair } = pairs[index]!;
+      const limit = pair.type === "inside" ? Infinity : Math.max(
+        near, slack + AT_BOUND * distanceTolerance + stepOf(pair.a) + stepOf(pair.b),
+      );
+      if (prunedOut !== undefined && limit < Infinity) {
+        const a = ballOf(pair.a);
+        const b = ballOf(pair.b);
+        if (a !== null && b !== null) {
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const dz = a.z - b.z;
+          const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          const radii = a.r + b.r;
+          const margin = FP_EPSILON * (1 + distance + radii);
+          if (distance - radii - margin > pair.gap + limit) continue;
         }
-        filtered.push(pairIdx);
       }
-      keptQuery = filtered;
+      keptQuery.push(index);
+      reading = Math.max(reading, limit);
     }
     if (keptQuery.length > 0) {
       // An exact directed witness and its derivative belong to this pose.
       // A kept row may use them strictly inside its own near cutoff, even
       // when the two requests contain other pairs or have different orders.
-      const close: readonly ISolidGap[] = keptGaps(keptQuery, shared, near);
-      const distanceTolerance: number = staging.staging.tolerance.distance;
+      const close: readonly ISolidGap[] = keptGaps(keptQuery, shared, near, reading);
       if (boundedMost.size === 0) {
         boundSolids(close, gapOf, null, slack, distanceTolerance).forEach(
           add,
@@ -476,11 +474,10 @@ export function pairRows(
     query: readonly number[],
     boundedGaps: readonly ISolidGap[] | null,
     cutoff: number,
+    reading: number,
   ): readonly ISolidGap[] {
     const fresh = (numbers: readonly number[], skipped?: readonly number[]): readonly ISolidGap[] =>
-      readSolids(scene, solids!, numbers, cutoff, findings, skipped).filter(
-        ({ pair, distance, exact }) => exact || distance <= gapOf(pair) + cutoff,
-      );
+      readSolids(scene, solids!, numbers, reading === Infinity ? null : reading, findings, skipped);
     if (boundedGaps === null || cutoff < 0) return fresh(query);
     // The bounded read had no cutoff. Only the kept gap limits reuse of
     // its exact distance, even when the two declarations differ.
