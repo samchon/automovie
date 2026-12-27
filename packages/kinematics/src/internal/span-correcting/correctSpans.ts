@@ -24,8 +24,8 @@ import { cutSpans } from "./cutSpans";
 import { lookUntil } from "./lookUntil";
 import { mendableSpans } from "./mendableSpans";
 import { planSpans } from "./planSpans";
+import { prepareCorrections } from "./prepareCorrections";
 import { readSpanReach } from "./readSpanReach";
-import { relevantCorrections } from "./relevantCorrections";
 import { sharedSolves } from "./sharedSolves";
 import { solveSpan } from "./solveSpan";
 
@@ -145,11 +145,13 @@ export function correctSpans(
       plan.works,
       checked,
     );
+    const { put, beside }: ReturnType<typeof prepareCorrections> = prepareCorrections(plan.works);
     for (const [index, work] of plan.works.entries()) {
       if (works.includes(work)) continue;
       const taken: ISpanWork | null = shared(index, next);
       if (taken !== null) {
         next[index] = taken;
+        put(index, taken.corrections);
         continue;
       }
       const { span } = work;
@@ -158,14 +160,7 @@ export function correctSpans(
         reaches.set(span, known);
         return known;
       };
-      const otherCorrections: readonly IAutoMovieResolvedPieces[] = correctionsOf(
-        next.filter((one) => one !== work),
-      );
-      const relevantOther: readonly IAutoMovieResolvedPieces[] = relevantCorrections(
-        otherCorrections,
-        work.between,
-        reachOf,
-      );
+      const relevantOther: readonly IAutoMovieResolvedPieces[] = beside(index, work.between, reachOf);
       const below: IAutoMovieStagingResult<IMovement> = relevantOther.length === 0
         ? { success: true, value: start }
         : playMovement(timed, {
@@ -182,6 +177,7 @@ export function correctSpans(
       );
       if (!solved.success) return stop(solved, work);
       next[index] = solved.value;
+      put(index, solved.value.corrections);
     }
     const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
       ...from,
