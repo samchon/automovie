@@ -752,7 +752,7 @@ export function installHumanModel(
                 ...(typeof source !== "string" && "target" in source ? (source.scope ?? []) : []),
                 { type: "dressing", id: member.id },
               ], layers, cut, readSection));
-              const neutral: IProjection<"wearer"> = results.wearer!();
+              const neutral: IProjection<"wearer"> = hear(results.wearer!());
               const untold = cuts.success ? [] : cuts.errors;
               if (!neutral.success) return { success: false, value: null, errors: [...untold, ...neutral.errors] };
               // The person stands there without the garments that cannot be worn.
@@ -783,7 +783,8 @@ export function installHumanModel(
             fit: (): IProjection<"fit"> => {
               const placed: IProjection<"layers"> = results.layers!();
               const neutral: IProjection<"wearer"> = results.wearer!();
-              if (!neutral.success) return neutral;
+              if (!neutral.success)
+                return placed.success ? neutral : passHumanFindings<IAutoMovieModelProducts["fit"]>(placed, null);
               const member: ReturnType<typeof dressing> = dressing()!;
               const declared = layersOfDressing()!;
               if (
@@ -917,7 +918,8 @@ export function installHumanModel(
             dressed: (): IProjection<"dressed"> => {
               const placed: IProjection<"layers"> = results.layers!();
               const neutral: IProjection<"wearer"> = results.wearer!();
-              if (!neutral.success) return neutral;
+              if (!neutral.success)
+                return placed.success ? neutral : passHumanFindings<IAutoMovieModelProducts["dressed"]>(placed, null);
               if (!placed.value) return passHumanFindings<IAutoMovieModelProducts["dressed"]>(placed, null);
               const { positions, indices, physicalVertices }: IAutoMovieModelProducts["wearer"] = neutral.value;
               const member: ReturnType<typeof dressing> = dressing()!;

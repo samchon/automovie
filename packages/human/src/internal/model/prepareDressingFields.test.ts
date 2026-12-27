@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerQueryContext, IAutoMovieDressing } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -27,5 +28,31 @@ test("each request observes a missing declaration or field once and only on dema
     }
     assert.deepEqual(reads, present ? ["wearer", "stance", "layers"] : []);
     assert.equal(visits, 1);
+  }
+});
+
+test("a fresh request reads the selected wearer, stance and layers once", () => {
+  for (const id of ["inner", "outer", "inner"]) {
+    const members: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing> = {
+      type: "dressing", id,
+      wearer: { type: "surface", positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], joints: {} },
+      stance: [{ coordinate: { of: id, axis: "abduction" }, value: 1 }],
+      layers: [],
+    };
+    const reads: string[] = [];
+    const input = prepareDressingFields(() => ({
+      id,
+      field(name) {
+        reads.push(String(name));
+        return { value: members[name as keyof typeof members] } as never;
+      },
+      child() { assert.fail("No nested declaration is requested"); },
+    }));
+    for (let k = 0; k < 3; ++k) {
+      assert.equal(input.wearerOfDressing(), members.wearer);
+      assert.equal(input.layersOfDressing(), members.layers);
+      assert.equal(input.stanceOfDressing(), members.stance);
+    }
+    assert.deepEqual(reads, ["wearer", "layers", "stance"]);
   }
 });

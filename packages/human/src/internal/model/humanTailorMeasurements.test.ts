@@ -77,6 +77,12 @@ test("an ankle at the floor is told, and a missing length has no block", (): voi
   const missing = measure(rest, 75, 85);
   assert.ok(!missing.success);
   assert.deepEqual(missing.errors.map(({ segments }) => segments.at(-1)), ["inseam"]);
+  const both = measure(rest, 0, 85);
+  assert.ok(!both.success);
+  assert.deepEqual(both.errors, missing.errors);
+  assert.deepEqual(both.warnings, flat.warnings);
+  assert.deepEqual(both.warnings![0]!.segments, ["parameters", "extremities", "feet", "left", "ankleHeight"]);
+  assert.equal(measure(grown, 75, 85).warnings, undefined);
 });
 
 test("a declared body gives the block of its own lengths, and one with a length unsaid still has a block", (): void => {

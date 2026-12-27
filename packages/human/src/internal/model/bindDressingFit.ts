@@ -56,8 +56,16 @@ export function bindDressingFit(
     readonly declared: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>;
     readonly cut: IAutoMovieModelProducts.ILayer["cut"];
   }[] = [];
+  // Placement can omit a rejected layer. Retain the first declared
+  // ordinal for each identity, even on an incomplete dressing.
+  const byName = new Map<string, number>();
+  if (placed.length)
+    for (let i = 0; i < declarations.length; ++i) {
+      const id = declarations[i]!.id;
+      if (!byName.has(id)) byName.set(id, i);
+    }
   for (const layer of placed) {
-    const index: number = declarations.findIndex(({ id }) => id === layer.id);
+    const index = byName.get(layer.id)!;
     const declared = declarations[index]!;
     const color: string | undefined = declared.color;
     const { positions, indices } = layer.surface.mesh;

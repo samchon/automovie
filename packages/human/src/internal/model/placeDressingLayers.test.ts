@@ -1011,3 +1011,29 @@ test("failing diagnostic poses run fresh clearance without a diagnostic cache, r
   assert.equal(clearanceCalls, 6);
   assert.ok(Array.isArray(withContacts.contacts) && withContacts.contacts.length > 0);
 });
+
+test("cloth and wearer findings survive together across dressing products and edits", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const type of ["layers", "fit", "dressed", "scene"] as const) {
+      for (const [badCloth, badSkin] of [[true, true], [true, false], [false, true], [false, false], [true, true]] as const) {
+        const result = compiler.model.product({
+          type: "dressing", id: "trial",
+          wearer: { type: "surface", positions: [...surface.positions], indices: [0, 1, badSkin ? 8 : 2], joints: {} },
+          layers: badCloth ? [{
+            id: "patch", garment: { type: "reference", target: "garment", id: "missing" },
+            fabric: layer.fabric, at: { x: 0, y: 0, z: 1 }, clearance: 0.01, stretch: -1, color: "#123456",
+          }] : [],
+        }, { type });
+        const errors = result.success ? [] : result.errors;
+        assert.deepEqual(errors.map(({ segments }) => segments.slice(-3)), [
+          ...(badCloth ? [["layers", 0, "stretch"], ["layers", 0, "garment"]] : []),
+          ...(badSkin ? [["wearer", "indices", 2]] : []),
+        ], type);
+        if (badSkin) assert.equal(result.value, null);
+      }
+    }
+  } finally {
+    compiler.close();
+  }
+});

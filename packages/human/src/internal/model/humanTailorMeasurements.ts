@@ -82,7 +82,7 @@ export function humanTailorMeasurements(
         errors.push(humanFinding("human.tailorMeasurements", "unsupported",
           ["parameters", "body", "anatomy", name], "a measured or estimated " + name, item.reason));
   }
-  if (errors.length) return { success: false, value: null, errors };
+  if (errors.length) return { success: false, value: null, errors, ...(warnings.length ? { warnings } : {}) };
   const crotch = tape.get("inseam")! + (left + right) / 2;
   const height = (share: number): number => humanTrunkLandmarksAt(
     crotch,

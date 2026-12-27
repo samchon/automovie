@@ -69,6 +69,27 @@ test("a body and three layers move together, and every pair keeps its gap", (): 
   }
 });
 
+test("binding reads each declared name once despite omissions and preserves the first colour", () => {
+  const panel = linedPanel("front", 1 / 8, 1);
+  for (const n of [32, 64]) {
+    let reads = 0;
+    const stated = Array.from({ length: n }, (_, i) => ({
+      ...layers[0]!, id: String(i), color: "#123456",
+    }));
+    const placed = stated.filter((_, i) => i !== 2).reverse().map((item) => placedPieces(item, [[panel, 1 / 64]]));
+    const declarations = [...stated, { ...stated[0]!, color: "#abcdef" }].map((item) => ({
+      ...item, get id() { ++reads; return item.id; },
+    }));
+    assert.ok(bindDressingFit(skin, declarations, [], undefined).success);
+    assert.equal(reads, 0);
+    const result = bindDressingFit(skin, declarations, placed, undefined);
+    assert.ok(result.success);
+    assert.equal(reads, n + 1);
+    assert.deepEqual(result.value.layers.map(({ name }) => name), placed.map(({ id }) => id));
+    assert.equal(result.value.layers.at(-1)!.color.hex, "#123456");
+  }
+});
+
 /** Two right triangles of side 1/8 m in separate parts of the square. */
 function linedPanel(id: string, x: number, plies: number, thickness?: number): IAutoMovieGarmentPanel {
   const points = [{ x, y: 1 / 8 }, { x: x + 1 / 8, y: 1 / 8 }, { x, y: 1 / 4 }];
