@@ -1,5 +1,6 @@
 export type * from "./AutoMovieCanonicalJsonErrorCategory";
 export type * from "./AutoMovieSolverTermination";
+export type * from "./IAutoMovieAdmissionError";
 export type * from "./IAutoMovieArchetypeError";
 export type * from "./IAutoMovieAuthoringDiagnostic";
 export type * from "./IAutoMovieCameraError";

@@ -1,13 +1,8 @@
-import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
+import type { IAutoMovieAdmissionError } from "./IAutoMovieAdmissionError";
 
 /**
  * A neutral Human input failed admission.
  *
- * Syntax identifies an invalid document or field. Measurement identifies a
- * value outside its declared domain. Constraint identifies incompatible
- * measurements, with the other participating fields named in the reason.
+ * Kept while `@automovie/human` migrates to `IAutoMovieAdmissionError<"human">`.
  */
-export type IAutoMovieHumanError = IAutoMovieErrorBase<
-  "human",
-  "syntax" | "measurement" | "constraint"
->;
+export type IAutoMovieHumanError = IAutoMovieAdmissionError<"human">;
