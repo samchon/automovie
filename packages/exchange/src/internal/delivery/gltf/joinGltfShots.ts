@@ -57,6 +57,7 @@ export function joinGltfShots(
   };
   const held: Map<ArrayLike<number>, { view: number; component: number }[]> =
     new Map();
+  const sharedAccessors: Map<string, number> = new Map();
   const imagesByBytes: Map<Uint8Array, Map<string, number>> = new Map();
   const holders: IGltfNode[] = [];
   const places: ((pointer: string) => string)[] = [];
@@ -144,12 +145,33 @@ export function joinGltfShots(
         continue;
       }
       if (replacedOutputs.has(index) && !keptOutputs.has(index)) continue;
-      accessorMap[index] = file.buffer.accessors.length;
+      const mappedView: number | undefined =
+        accessor.bufferView === undefined
+          ? undefined
+          : copy(asset, accessor.bufferView);
+      const shareKey: string | null =
+        mappedView !== undefined && accessor.sparse === undefined
+          ? JSON.stringify([
+              mappedView,
+              accessor.componentType,
+              accessor.type,
+              accessor.count,
+              accessor.min ?? null,
+              accessor.max ?? null,
+            ])
+          : null;
+      const existing: number | undefined =
+        shareKey === null ? undefined : sharedAccessors.get(shareKey);
+      if (existing !== undefined) {
+        accessorMap[index] = existing;
+        continue;
+      }
+      const nextAccessor: number = file.buffer.accessors.length;
+      accessorMap[index] = nextAccessor;
+      if (shareKey !== null) sharedAccessors.set(shareKey, nextAccessor);
       file.buffer.accessors.push({
         ...accessor,
-        ...(accessor.bufferView === undefined
-          ? {}
-          : { bufferView: copy(asset, accessor.bufferView) }),
+        ...(mappedView === undefined ? {} : { bufferView: mappedView }),
         ...(accessor.sparse && {
           sparse: {
             count: accessor.sparse.count,

@@ -205,7 +205,7 @@ function decodePcm24(
     const c0: Float32Array = samples[0]!;
     for (let f: number = 0, at: number = start; f < frames; ++f, at += 3) {
       const code: number =
-        bytes[at]! | (bytes[at + 1]! << 8) | ((bytes[at + 2]! << 24) >> 16);
+        bytes[at]! | (bytes[at + 1]! << 8) | ((bytes[at + 2]! << 24) >> 8);
       c0[f] = code * scale;
     }
     return;
@@ -215,11 +215,11 @@ function decodePcm24(
     const c1: Float32Array = samples[1]!;
     for (let f: number = 0, at: number = start; f < frames; ++f, at += 6) {
       const code0: number =
-        bytes[at]! | (bytes[at + 1]! << 8) | ((bytes[at + 2]! << 24) >> 16);
+        bytes[at]! | (bytes[at + 1]! << 8) | ((bytes[at + 2]! << 24) >> 8);
       const code1: number =
         bytes[at + 3]! |
         (bytes[at + 4]! << 8) |
-        ((bytes[at + 5]! << 24) >> 16);
+        ((bytes[at + 5]! << 24) >> 8);
       c0[f] = code0 * scale;
       c1[f] = code1 * scale;
     }
@@ -229,7 +229,7 @@ function decodePcm24(
   for (let f: number = 0; f < frames; ++f)
     for (let ch: number = 0; ch < channels; ++ch, at += 3) {
       const code: number =
-        bytes[at]! | (bytes[at + 1]! << 8) | ((bytes[at + 2]! << 24) >> 16);
+        bytes[at]! | (bytes[at + 1]! << 8) | ((bytes[at + 2]! << 24) >> 8);
       samples[ch]![f] = code * scale;
     }
 }
