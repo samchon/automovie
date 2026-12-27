@@ -5,7 +5,20 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartAxis,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartRef,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
+
+import { scaled } from "../../internal/authored-measures/scaled";
+import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
+import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
+import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
+import { partFrame } from "../../internal/part-templates/partFrame";
+import { partPort } from "../../internal/part-templates/partPort";
+import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
 
 import { BOW_BANDS } from "../../internal/archery-geometry/BOW_BANDS";
 import { BOW_COLORS } from "../../internal/archery-geometry/BOW_COLORS";
@@ -451,4 +464,208 @@ export namespace AutoMovieArchetypeBow {
     horseBow: { depth: 0.025, nockHeight: 0.012, riserLength: 0.25 },
     crossbow: { triggerTravel: 0.01, spanning: "cranequin" },
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Pure declarative part parameters for a hand bow or crossbow stage prop. */
+  export interface IPartParams {
+    /** Bow kind; defaults to `"longbow"`. */
+    readonly kind?: Kind;
+
+    /** Crossbow spanning mechanism; defaults to `"cranequin"`. */
+    readonly spanning?: "cranequin" | "stirrup";
+
+    /** Published or specimen sizing tag. */
+    readonly sizes?: "published" | "specimen";
+
+    /** Optional draw-weight preset label. */
+    readonly weight?: string;
+
+    /** Overall bow or stock length in metres; defaults to `1.8`. */
+    readonly length?: PartMeasure;
+
+    /** String draw travel in metres; defaults to `0.55`. */
+    readonly drawTravel?: PartMeasure;
+
+    /** Coupled limb bend angle in degrees; defaults to `28`. */
+    readonly limbFlex?: PartMeasure;
+
+    /** Measured mass in kilograms when `partWeight` is omitted; defaults to `0.9`. */
+    readonly kg?: PartMeasure;
+
+    /** Structural material; defaults to `"wood"`. */
+    readonly material?: string;
+
+    /** Explicit weight rule for the riser or stock. */
+    readonly partWeight?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string>;
+
+    /** Optional assembly total mass budget in kilograms. */
+    readonly totalKg?: number;
+  }
+
+  /** Declare a pure reusable bow or crossbow part with coupled limbs, string slide and optional crank/trigger. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    const kind: Kind = params.kind ?? "longbow";
+    const isCrossbow: boolean = kind === "crossbow";
+    const length: PartMeasure = params.length ?? (isCrossbow ? 0.85 : 1.8);
+    const drawTravel: PartMeasure = params.drawTravel ?? (isCrossbow ? 0.28 : 0.55);
+    const limbFlex: PartMeasure = params.limbFlex ?? 28;
+    const material: string = params.material ?? "wood";
+    const riserWeight =
+      params.partWeight ?? { type: "measured" as const, kg: params.kg ?? 0.9 };
+    const halfLen: PartMeasure = scaled(0.5, length);
+    const limbLen: PartMeasure = scaled(0.4, length);
+
+    const riser: IAutoMoviePartLeaf = declareSolidPart({
+      shape: isCrossbow
+        ? { type: "box", width: 0.05, height: 0.06, depth: length }
+        : { type: "box", width: 0.035, height: scaled(0.2, length), depth: 0.035 },
+      material,
+      weight: riserWeight,
+      ports: {
+        base: partPort([0, 0, 0], "base"),
+        stringTrack: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_Z),
+        upperMount: partPort([0, scaled(0.1, length), 0], "support", PART_FRAMES.Y_TO_POS_X),
+        lowerMount: partPort([0, scaled(-0.1, length), 0], "support", PART_FRAMES.Y_TO_NEG_X),
+        triggerMount: partPort([0, -0.03, scaled(0.25, length)], "support", PART_FRAMES.Y_TO_POS_X),
+        crankMount: partPort([0.04, 0.02, scaled(0.2, length)], "support", PART_FRAMES.Y_TO_POS_X),
+      },
+      sites: {
+        grip: {
+          frame: partFrame([0, 0, 0], PART_FRAMES.Y_TO_POS_Z),
+          surface: { type: "rectangle", width: 0.035, depth: 0.12 },
+          material,
+        },
+        rest: {
+          frame: partFrame([0.02, 0.02, 0]),
+          surface: { type: "rectangle", width: 0.02, depth: 0.06 },
+          material,
+        },
+        ...(isCrossbow
+          ? {
+              foreEnd: {
+                frame: partFrame([0, -0.03, scaled(0.3, length)], PART_FRAMES.Y_TO_NEG_Y),
+                surface: { type: "rectangle", width: 0.05, depth: 0.16 },
+                material,
+              },
+              butt: {
+                frame: partFrame([0, 0, scaled(-0.5, length)], PART_FRAMES.Y_TO_NEG_Z),
+                surface: { type: "rectangle", width: 0.05, depth: 0.1 },
+                material,
+              },
+              rail: {
+                frame: partFrame([0, 0.03, 0]),
+                surface: { type: "rectangle", width: 0.03, depth: halfLen },
+                material,
+              },
+              stirrup: {
+                frame: partFrame([0, 0, halfLen], PART_FRAMES.Y_TO_POS_Z),
+                surface: { type: "rectangle", width: 0.12, depth: 0.03 },
+                material: "steel",
+              },
+            }
+          : {}),
+      },
+    });
+
+    const nockCarriage: IAutoMoviePartLeaf = declareSolidPart({
+      shape: { type: "box", width: 0.01, height: 0.01, depth: 0.01 },
+      material: "cord",
+      weight: { type: "drawing" },
+      ports: { track: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_POS_Z) },
+      sites: {
+        nock: {
+          frame: partFrame([0, 0, 0], PART_FRAMES.Y_TO_POS_Z),
+          surface: { type: "point" },
+        },
+      },
+    });
+
+    const limb = (nameSign: 1 | -1): IAutoMoviePartLeaf =>
+      declareSolidPart({
+        shape: { type: "box", width: 0.03, height: limbLen, depth: 0.015 },
+        material,
+        weight: { type: "allocated", share: 1 },
+        ports: {
+          root: partPort(
+            [0, scaled(-0.5 * nameSign, limbLen), 0],
+            "base",
+            nameSign === 1 ? PART_FRAMES.Y_TO_POS_X : PART_FRAMES.Y_TO_NEG_X,
+          ),
+        },
+        sites: {
+          tip: {
+            frame: partFrame([0, scaled(0.5 * nameSign, limbLen), 0]),
+            surface: { type: "point" },
+          },
+        },
+      });
+
+    const parts: Record<string, IAutoMoviePartLeaf | IAutoMoviePartUse> = {
+      riser,
+      string: nockCarriage,
+      upperLimb: limb(1),
+      lowerLimb: limb(-1),
+    };
+    const joins: Record<string, IAutoMoviePartAxis> = {
+      string: Part.slide(Part.ref("riser", "stringTrack"), Part.ref("string", "track"), [0, drawTravel]),
+      upperLimb: Part.hinge(Part.ref("riser", "upperMount"), Part.ref("upperLimb", "root"), [0, limbFlex], {
+        drive: "follower",
+      }),
+      lowerLimb: Part.hinge(Part.ref("riser", "lowerMount"), Part.ref("lowerLimb", "root"), [0, limbFlex], {
+        drive: "follower",
+      }),
+    };
+    const controls: Record<string, { readonly joint: string }> = {
+      string: { joint: "string" },
+    };
+    const sites: Record<string, IAutoMoviePartRef> = {
+      grip: Part.ref("riser", "grip"),
+      rest: Part.ref("riser", "rest"),
+      nock: Part.ref("string", "nock"),
+      upperLimb: Part.ref("upperLimb", "tip"),
+      lowerLimb: Part.ref("lowerLimb", "tip"),
+      ...(isCrossbow
+        ? {
+            foreEnd: Part.ref("riser", "foreEnd"),
+            butt: Part.ref("riser", "butt"),
+            rail: Part.ref("riser", "rail"),
+            stirrup: Part.ref("riser", "stirrup"),
+          }
+        : {}),
+    };
+
+    if (isCrossbow) {
+      parts["triggerLeaf"] = declareSolidPart({
+        shape: { type: "box", width: 0.01, height: 0.03, depth: 0.012 },
+        material: "steel",
+        weight: { type: "allocated", share: 0.2 },
+        ports: { pivot: partPort([0, 0.015, 0], "base", PART_FRAMES.Y_TO_POS_X) },
+      });
+      joins["trigger"] = Part.hinge(Part.ref("riser", "triggerMount"), Part.ref("triggerLeaf", "pivot"), [0, 25]);
+      controls["trigger"] = { joint: "trigger" };
+
+      if ((params.spanning ?? "cranequin") === "cranequin") {
+        parts["crankArm"] = declareSolidPart({
+          shape: { type: "box", width: 0.02, height: 0.12, depth: 0.02 },
+          material: "steel",
+          weight: { type: "allocated", share: 0.3 },
+          ports: { pivot: partPort([0, -0.06, 0], "base", PART_FRAMES.Y_TO_POS_X) },
+        });
+        joins["crank"] = Part.hinge(Part.ref("riser", "crankMount"), Part.ref("crankArm", "pivot"), "endless");
+        controls["crank"] = { joint: "crank" };
+      }
+    }
+
+    return declareArticulatedPart({
+      base: "riser",
+      parts,
+      joins,
+      ports: { base: Part.ref("riser", "base") },
+      controls,
+      sites,
+      ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
+    });
+  }
 }

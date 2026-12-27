@@ -1,8 +1,11 @@
 import { HANDGUN_MODELS } from "../../internal/firearm-geometry/HANDGUN_MODELS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
+import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
+
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -101,4 +104,26 @@ test("brings the next chamber to the place of the last as the hammer reaches ful
       nclose(place.z, turned.z, 1e-9),
   );
   assert.ok(taken === 1 || taken === 5, `chamber ${taken + 1}`);
+});
+
+test("declares pure part variants", () => {
+  const session: AutoMovieCompiler = new AutoMovieCompiler();
+  const changes = (root: IAutoMoviePartUse): boolean =>
+    requireArchetypeFixture(session.update(A.model("handgun-part", root)));
+  const make = (params?: AutoMovieArchetypeHandgun.IPartParams): IAutoMoviePartUse =>
+    A.use(AutoMovieArchetypeHandgun.part(params));
+  try {
+    requireArchetypeFixture(session.add(A.model("handgun-part", make())));
+    assert.equal(changes(make()), false);
+    for (const next of [
+      () => make({ frame: "compact", loaded: true }),
+      () => make({ frame: "revolver" }),
+      () => make({ frame: "flintlock" }),
+    ]) {
+      assert.equal(changes(next()), true);
+      assert.equal(changes(next()), false);
+    }
+  } finally {
+    session.close();
+  }
 });

@@ -1,9 +1,13 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertDetailSelection } from "../../internal/test/archetypes/assertDetailSelection";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
 
 for (const [model, length, hold, diameter] of [
@@ -40,3 +44,24 @@ for (const [model, length, hold, diameter] of [
       }
     }
   });
+
+test("declares pure part variants", () => {
+  const session: AutoMovieCompiler = new AutoMovieCompiler();
+  const changes = (root: IAutoMoviePartUse): boolean =>
+    requireArchetypeFixture(session.update(A.model("baton-part", root)));
+  const make = (params?: AutoMovieArchetypePracticeBaton.IPartParams): IAutoMoviePartUse =>
+    A.use(AutoMovieArchetypePracticeBaton.part(params));
+  try {
+    requireArchetypeFixture(session.add(A.model("baton-part", make())));
+    assert.equal(changes(make()), false);
+    for (const next of [
+      () => make({ model: "mp26" }),
+      () => make({ model: "specimen", length: 0.7, kg: 0.55 }),
+    ]) {
+      assert.equal(changes(next()), true);
+      assert.equal(changes(next()), false);
+    }
+  } finally {
+    session.close();
+  }
+});

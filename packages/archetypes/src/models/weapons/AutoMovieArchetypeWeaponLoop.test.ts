@@ -1,11 +1,16 @@
 import { WEAPON_LOOP_MODELS } from "../../internal/costume-fittings/WEAPON_LOOP_MODELS";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
+  IAutoMoviePartUse,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 
 import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
@@ -190,5 +195,26 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
       ).success,
       "omitted unmeasured belt loop dimensions are reported",
     );
+  });
+
+  test("declares pure part variants", () => {
+    const session: AutoMovieCompiler = new AutoMovieCompiler();
+    const changes = (root: IAutoMoviePartUse): boolean =>
+      requireArchetypeFixture(session.update(A.model("weaponloop-part", root)));
+    const make = (params?: AutoMovieArchetypeWeaponLoop.IPartParams): IAutoMoviePartUse =>
+      A.use(AutoMovieArchetypeWeaponLoop.part(params));
+    try {
+      requireArchetypeFixture(session.add(A.model("weaponloop-part", make())));
+      assert.equal(changes(make()), false);
+      for (const next of [
+        () => make({ kind: "back", section: "square", strapAt: "middle" }),
+        () => make({ kind: "belt", section: "square", strapAt: "above" }),
+      ]) {
+        assert.equal(changes(next()), true);
+        assert.equal(changes(next()), false);
+      }
+    } finally {
+      session.close();
+    }
   });
 });

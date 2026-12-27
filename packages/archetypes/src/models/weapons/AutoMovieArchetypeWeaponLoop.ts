@@ -3,7 +3,14 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
+
+import { scaled } from "../../internal/authored-measures/scaled";
+import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
+import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
+import { partFrame } from "../../internal/part-templates/partFrame";
+import { partPort } from "../../internal/part-templates/partPort";
 
 import { WEAPON_LOOP_BANDS } from "../../internal/costume-fittings/WEAPON_LOOP_BANDS";
 import { WEAPON_LOOP_COLOR } from "../../internal/costume-fittings/WEAPON_LOOP_COLOR";
@@ -198,4 +205,80 @@ export namespace AutoMovieArchetypeWeaponLoop {
       mass: 0.35,
     },
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Pure declarative part parameters for a belt loop or back weapon carrier. */
+  export interface IPartParams {
+    /** Carrier kind; defaults to `"belt"`. */
+    readonly kind?: Kind;
+
+    /** Opening section (`"round"` or `"square"`); defaults by kind. */
+    readonly section?: "round" | "square";
+
+    /** Strap attachment position (`"above"` or `"middle"`); defaults by kind. */
+    readonly strapAt?: "above" | "middle";
+
+    /** Published or specimen sizing tag. */
+    readonly sizes?: "published" | "specimen";
+
+    /** Inner opening diameter or width in metres; defaults to `0.038`. */
+    readonly aperture?: PartMeasure;
+
+    /** Loop height in metres; defaults to `0.032` (belt) or `0.3` (back). */
+    readonly length?: PartMeasure;
+
+    /** Measured mass in kilograms; defaults to `0.085`. */
+    readonly kg?: PartMeasure;
+
+    /** Material; defaults to `"leather"`. */
+    readonly material?: string;
+
+    /** Explicit weight rule overriding measured `kg`. */
+    readonly weight?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string>;
+  }
+
+  /** Declare a pure reusable weapon loop leaf exposing `belt` and `mount`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartLeaf {
+    const kind: Kind = params.kind ?? "belt";
+    const section: "round" | "square" = params.section ?? (kind === "belt" ? "round" : "square");
+    const strapAt: "above" | "middle" = params.strapAt ?? (kind === "belt" ? "above" : "middle");
+    const aperture: PartMeasure = params.aperture ?? (kind === "belt" ? 0.038 : 0.08);
+    const length: PartMeasure = params.length ?? (kind === "belt" ? 0.032 : 0.3);
+    const radius: PartMeasure = scaled(0.5, aperture);
+    const material: string = params.material ?? "leather";
+    const beltY: PartMeasure = strapAt === "above" ? length : scaled(0.5, length);
+
+    return declareSolidPart({
+      shape:
+        section === "round"
+          ? {
+              type: "tube",
+              stations: [
+                { y: 0, outer: scaled(1.2, radius), inner: radius },
+                { y: length, outer: scaled(1.2, radius), inner: radius },
+              ],
+            }
+          : { type: "box", width: aperture, height: length, depth: aperture },
+      material,
+      weight: params.weight ?? { type: "measured", kg: params.kg ?? (kind === "belt" ? 0.085 : 0.35) },
+      ports: {
+        base: partPort([0, section === "round" ? 0 : scaled(-0.5, length), 0], "base"),
+        mount: partPort([0, section === "round" ? length : scaled(0.5, length), 0], "support"),
+      },
+      sites: {
+        mount: {
+          frame: partFrame([0, section === "round" ? length : scaled(0.5, length), 0]),
+          surface: section === "round" ? { type: "round", radius } : { type: "rectangle", width: aperture, depth: aperture },
+          material,
+        },
+        belt: {
+          frame: partFrame([scaled(-1, radius), section === "round" ? beltY : 0, 0], PART_FRAMES.Y_TO_NEG_X),
+          surface: { type: "rectangle", width: 0.04, depth: 0.06 },
+          material,
+        },
+      },
+    });
+  }
 }

@@ -1,8 +1,12 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
 
 for (const [params, seed] of [
@@ -29,3 +33,25 @@ for (const [params, seed] of [
     const span: number = Math.max(...values) - Math.min(...values);
     assert.ok(Math.abs(span - (dimensions.depth!)) <= 1e-12);
   });
+
+test("declares pure part variants", () => {
+  const session: AutoMovieCompiler = new AutoMovieCompiler();
+  const changes = (root: IAutoMoviePartUse): boolean =>
+    requireArchetypeFixture(session.update(A.model("bow-part", root)));
+  const make = (params?: AutoMovieArchetypeBow.IPartParams): IAutoMoviePartUse =>
+    A.use(AutoMovieArchetypeBow.part(params));
+  try {
+    requireArchetypeFixture(session.add(A.model("bow-part", make())));
+    assert.equal(changes(make()), false);
+    for (const next of [
+      () => make({ kind: "recurve", drawTravel: 0.58 }),
+      () => make({ kind: "crossbow", spanning: "cranequin" }),
+      () => make({ kind: "crossbow", spanning: "stirrup" }),
+    ]) {
+      assert.equal(changes(next()), true);
+      assert.equal(changes(next()), false);
+    }
+  } finally {
+    session.close();
+  }
+});

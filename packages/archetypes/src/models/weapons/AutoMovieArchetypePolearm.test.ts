@@ -1,6 +1,9 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
+
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 
 import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -53,4 +56,25 @@ test.each([["met1989", 0.54], ["walesIron", 0.362]] as const)("mounts the head o
   );
   assert.ok(Math.abs(archetypeExtent(reader, "y", ["head", "socket"]).size - headLength) <= 1e-6, "head");
   assert.ok(Math.abs(model.properties!.mass - 2) <= 1e-6, "mass");
+});
+
+test("declares pure part variants", () => {
+  const session: AutoMovieCompiler = new AutoMovieCompiler();
+  const changes = (root: IAutoMoviePartUse): boolean =>
+    requireArchetypeFixture(session.update(A.model("polearm-part", root)));
+  const make = (params?: AutoMovieArchetypePolearm.IPartParams): IAutoMoviePartUse =>
+    A.use(AutoMovieArchetypePolearm.part(params));
+  try {
+    requireArchetypeFixture(session.add(A.model("polearm-part", make())));
+    assert.equal(changes(make()), false);
+    for (const next of [
+      () => make({ kind: "staff" }),
+      () => make({ kind: "lance", shaftLength: 2.6 }),
+    ]) {
+      assert.equal(changes(next()), true);
+      assert.equal(changes(next()), false);
+    }
+  } finally {
+    session.close();
+  }
 });

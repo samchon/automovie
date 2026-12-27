@@ -1,8 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieTransform } from "@automovie/interface";
+import type { IAutoMoviePartUse, IAutoMovieTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
+
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 
 import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -213,3 +215,25 @@ for (const [kind, seed] of [
     const { cap, pommel } = AutoMovieArchetypeSword.SHAPES[kind];
     assert.ok(Math.abs(span - (cap ?? 2 * pommel)) <= 1e-12);
   });
+
+test("declares pure part variants", () => {
+  const session: AutoMovieCompiler = new AutoMovieCompiler();
+  const changes = (root: IAutoMoviePartUse): boolean =>
+    requireArchetypeFixture(session.update(A.model("sword-part", root)));
+  const make = (params?: AutoMovieArchetypeSword.IPartParams): IAutoMoviePartUse =>
+    A.use(AutoMovieArchetypeSword.part(params));
+  try {
+    requireArchetypeFixture(session.add(A.model("sword-part", make())));
+    assert.equal(changes(make()), false);
+    for (const next of [
+      () => make({ kind: "longsword", totalKg: 1.5 }),
+      () => make({ kind: "sabre" }),
+      () => make({ kind: "dagger" }),
+    ]) {
+      assert.equal(changes(next()), true);
+      assert.equal(changes(next()), false);
+    }
+  } finally {
+    session.close();
+  }
+});

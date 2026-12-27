@@ -1,7 +1,17 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
+
+import { scaled } from "../../internal/authored-measures/scaled";
+import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
+import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
+import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
+import { partFrame } from "../../internal/part-templates/partFrame";
+import { partPort } from "../../internal/part-templates/partPort";
+import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
 
 import type { IPercussionLockSizes } from "../../internal/firearm-geometry/IPercussionLockSizes";
 import { PERCUSSION_LOCK_SIZES } from "../../internal/firearm-geometry/PERCUSSION_LOCK_SIZES";
@@ -132,5 +142,121 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
 
     /** Whether a cap sits on the nipple; `false` when absent. */
     cap?: boolean;
+  }
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Pure declarative part parameters for an inert stage percussion rifle prop. */
+  export interface IPartParams {
+    /** Overall length along Z in metres; defaults to `1.42`. */
+    readonly length?: PartMeasure;
+
+    /** Measured mass in kilograms; defaults to `4.3`. */
+    readonly kg?: PartMeasure;
+
+    /** Whether a detachable percussion cap sits on the nipple; defaults to `false`. */
+    readonly cap?: boolean;
+
+    /** Hammer cocking travel in degrees; defaults to `60`. */
+    readonly cockTravel?: PartMeasure;
+
+    /** Optional assembly total mass budget in kilograms. */
+    readonly totalKg?: number;
+  }
+
+  /** Declare a pure reusable stage percussion rifle with `cock`, `trigger`, `ramrod` and optional `cap`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    const length: PartMeasure = params.length ?? 1.42;
+    const halfLen: PartMeasure = scaled(0.5, length);
+
+    const stock: IAutoMoviePartLeaf = declareSolidPart({
+      shape: { type: "box", width: 0.048, height: 0.13, depth: length },
+      material: "wood",
+      weight: { type: "measured", kg: params.kg ?? 4.3 },
+      ports: {
+        base: partPort([0, -0.065, 0], "base"),
+        triggerPivot: partPort([0, -0.04, scaled(-0.2, length)], "support", PART_FRAMES.Y_TO_POS_X),
+        hammerPivot: partPort([-0.025, 0.02, scaled(-0.14, length)], "support", PART_FRAMES.Y_TO_NEG_X),
+        ramrodPipe: partPort([0, -0.02, 0], "support", PART_FRAMES.Y_TO_POS_Z),
+        nippleSeat: partPort([-0.028, 0.045, scaled(-0.1, length)], "support"),
+      },
+      sites: {
+        grip: { frame: partFrame([0, -0.03, scaled(-0.26, length)], PART_FRAMES.Y_TO_NEG_Z), surface: { type: "rectangle", width: 0.036, depth: 0.09 } },
+        foreEnd: { frame: partFrame([0, -0.04, scaled(0.18, length)], PART_FRAMES.Y_TO_NEG_Y), surface: { type: "rectangle", width: 0.04, depth: 0.25 } },
+        butt: { frame: partFrame([0, 0, scaled(-0.5, length)], PART_FRAMES.Y_TO_NEG_Z), surface: { type: "rectangle", width: 0.045, depth: 0.12 } },
+        mouth: { frame: partFrame([0, 0.04, halfLen], PART_FRAMES.Y_TO_POS_Z), surface: { type: "round", radius: 0.008 } },
+        nipple: { frame: partFrame([-0.028, 0.045, scaled(-0.1, length)]), surface: { type: "point" } },
+        slingFront: { frame: partFrame([0, -0.065, scaled(0.32, length)], PART_FRAMES.Y_TO_NEG_Y), surface: { type: "point" } },
+        slingRear: { frame: partFrame([0, -0.065, scaled(-0.4, length)], PART_FRAMES.Y_TO_NEG_Y), surface: { type: "point" } },
+      },
+    });
+
+    const hammerLeaf: IAutoMoviePartLeaf = declareSolidPart({
+      shape: { type: "box", width: 0.01, height: 0.05, depth: 0.035 },
+      material: "steel",
+      weight: { type: "allocated", share: 0.1 },
+      ports: { pivot: partPort([0, -0.025, 0], "base", PART_FRAMES.Y_TO_NEG_X) },
+      sites: { hammer: { frame: partFrame([0, 0.025, -0.015]), surface: { type: "point" } } },
+    });
+
+    const triggerLeaf: IAutoMoviePartLeaf = declareSolidPart({
+      shape: { type: "box", width: 0.008, height: 0.026, depth: 0.01 },
+      material: "steel",
+      weight: { type: "allocated", share: 0.05 },
+      ports: { pivot: partPort([0, 0.013, 0], "base", PART_FRAMES.Y_TO_POS_X) },
+    });
+
+    const ramrodLeaf: IAutoMoviePartLeaf = declareSolidPart({
+      shape: { type: "tube", stations: [{ y: 0, outer: 0.004, inner: 0 }, { y: scaled(0.65, length), outer: 0.004, inner: 0 }] },
+      material: "steel",
+      weight: { type: "allocated", share: 0.1 },
+      ports: { pipe: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_POS_Z) },
+    });
+
+    const parts: Record<string, IAutoMoviePartLeaf> = {
+      stock,
+      hammer: hammerLeaf,
+      trigger: triggerLeaf,
+      ramrod: ramrodLeaf,
+    };
+    const joins: Record<string, ReturnType<typeof Part.hinge> | ReturnType<typeof Part.slide> | ReturnType<typeof Part.fixed>> = {
+      cock: Part.hinge(Part.ref("stock", "hammerPivot"), Part.ref("hammer", "pivot"), [0, params.cockTravel ?? 60]),
+      trigger: Part.hinge(Part.ref("stock", "triggerPivot"), Part.ref("trigger", "pivot"), [0, 22]),
+      ramrod: Part.slide(Part.ref("stock", "ramrodPipe"), Part.ref("ramrod", "pipe"), [0, scaled(0.6, length)]),
+    };
+
+    if (params.cap) {
+      parts["cap"] = declareSolidPart({
+        shape: { type: "tube", stations: [{ y: 0, outer: 0.003, inner: 0.002 }, { y: 0.006, outer: 0.003, inner: 0.002 }] },
+        material: "brass",
+        weight: { type: "drawing" },
+        ports: { seat: partPort([0, 0, 0], "base") },
+      });
+      joins["capJoin"] = Part.fixed(Part.ref("stock", "nippleSeat"), Part.ref("cap", "seat"));
+    }
+
+    return declareArticulatedPart({
+      base: "stock",
+      parts,
+      joins,
+      ports: { base: Part.ref("stock", "base") },
+      controls: {
+        cock: { joint: "cock" },
+        trigger: { joint: "trigger" },
+        ramrod: { joint: "ramrod" },
+      },
+      sites: {
+        grip: Part.ref("stock", "grip"),
+        foreEnd: Part.ref("stock", "foreEnd"),
+        butt: Part.ref("stock", "butt"),
+        mouth: Part.ref("stock", "mouth"),
+        nipple: Part.ref("stock", "nipple"),
+        slingFront: Part.ref("stock", "slingFront"),
+        slingRear: Part.ref("stock", "slingRear"),
+        hammer: Part.ref("hammer", "hammer"),
+      },
+      ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
+    });
   }
 }

@@ -1,6 +1,9 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
+
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 
 import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -95,3 +98,24 @@ for (const [kind, seed] of [
     const span: number = Math.max(...values) - Math.min(...values);
     assert.ok(Math.abs(span - (dimensions.gripLength!)) <= 1e-12);
   });
+
+test("declares pure part variants", () => {
+  const session: AutoMovieCompiler = new AutoMovieCompiler();
+  const changes = (root: IAutoMoviePartUse): boolean =>
+    requireArchetypeFixture(session.update(A.model("shield-part", root)));
+  const make = (params?: AutoMovieArchetypeShield.IPartParams): IAutoMoviePartUse =>
+    A.use(AutoMovieArchetypeShield.part(params));
+  try {
+    requireArchetypeFixture(session.add(A.model("shield-part", make())));
+    assert.equal(changes(make()), false);
+    for (const next of [
+      () => make({ kind: "buckler", edge: "plain" }),
+      () => make({ kind: "strapped", edge: "bound" }),
+    ]) {
+      assert.equal(changes(next()), true);
+      assert.equal(changes(next()), false);
+    }
+  } finally {
+    session.close();
+  }
+});

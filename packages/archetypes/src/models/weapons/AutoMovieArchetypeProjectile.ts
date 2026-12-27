@@ -6,7 +6,14 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
+
+import { scaled } from "../../internal/authored-measures/scaled";
+import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
+import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
+import { partFrame } from "../../internal/part-templates/partFrame";
+import { partPort } from "../../internal/part-templates/partPort";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
@@ -392,4 +399,78 @@ export namespace AutoMovieArchetypeProjectile {
     cartridge: { diameter: 0.0165 },
     stone: {},
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Pure declarative part parameters for a stage projectile prop. */
+  export interface IPartParams {
+    /** Projectile kind; defaults to `"arrow"`. */
+    readonly kind?: Kind;
+
+    /** Published or specimen sizing tag. */
+    readonly sizes?: "published" | "specimen";
+
+    /** Diameter in metres; defaults to `0.009` (shaft) or `0.09` (round). */
+    readonly diameter?: PartMeasure;
+
+    /** Shaft or cartridge length in metres; defaults to `0.75` (arrow), `0.38` (bolt) or `0.06` (cartridge). */
+    readonly length?: PartMeasure;
+
+    /** Measured mass in kilograms; defaults to `0.04`. */
+    readonly kg?: PartMeasure;
+
+    /** Material; defaults by kind. */
+    readonly material?: string;
+
+    /** Explicit weight rule overriding measured `kg`. */
+    readonly weight?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string>;
+  }
+
+  /** Declare a pure reusable projectile leaf exposing kind-appropriate grip, nock, body and tip sites. */
+  export function part(params: IPartParams = {}): IAutoMoviePartLeaf {
+    const kind: Kind = params.kind ?? "arrow";
+    const isRound: boolean = kind === "ball" || kind === "roundShot" || kind === "grenade" || kind === "stone";
+    const diameter: PartMeasure = params.diameter ?? (isRound ? 0.09 : 0.009);
+    const radius: PartMeasure = scaled(0.5, diameter);
+    const material: string = params.material ?? (kind === "stone" ? "stone" : kind === "arrow" ? "wood" : "iron");
+
+    if (isRound) {
+      return declareSolidPart({
+        shape: { type: "sphere", radius },
+        material,
+        weight: params.weight ?? { type: "measured", kg: params.kg ?? 0.5 },
+        ports: { base: partPort([0, scaled(-1, radius), 0], "base") },
+        sites: {
+          body: { frame: partFrame([0, 0, 0]), surface: { type: "round", radius }, material },
+          grip: { frame: partFrame([0, 0, radius], PART_FRAMES.Y_TO_POS_Z), surface: { type: "round", radius }, material },
+        },
+      });
+    }
+
+    const length: PartMeasure = params.length ?? (kind === "bolt" ? 0.38 : kind === "cartridge" ? 0.06 : 0.75);
+    return declareSolidPart({
+      shape: {
+        type: "tube",
+        stations: [
+          { y: 0, outer: radius, inner: 0 },
+          { y: length, outer: radius, inner: 0 },
+        ],
+      },
+      material,
+      weight: params.weight ?? { type: "measured", kg: params.kg ?? 0.04 },
+      ports: {
+        base: partPort([0, 0, 0], "base"),
+        tip: partPort([0, length, 0], "support"),
+      },
+      sites: {
+        nock: { frame: partFrame([0, 0, 0], PART_FRAMES.Y_TO_NEG_Y), surface: { type: "point" } },
+        nockGrip: { frame: partFrame([0, 0.02, 0], PART_FRAMES.Y_TO_POS_Z), surface: { type: "round", radius, thickness: 0.03 } },
+        shaftGrip: { frame: partFrame([0, scaled(0.5, length), 0], PART_FRAMES.Y_TO_POS_Z), surface: { type: "round", radius, thickness: 0.1 } },
+        grip: { frame: partFrame([0, scaled(0.5, length), 0], PART_FRAMES.Y_TO_POS_Z), surface: { type: "round", radius, thickness: 0.1 } },
+        tip: { frame: partFrame([0, length, 0]), surface: { type: "point" } },
+        end: { frame: partFrame([0, length, 0]), surface: { type: "point" } },
+      },
+    });
+  }
 }

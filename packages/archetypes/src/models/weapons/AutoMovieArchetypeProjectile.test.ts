@@ -1,10 +1,14 @@
 import { PROJECTILE_FLIGHT } from "../../internal/stage-prop-geometry/PROJECTILE_FLIGHT";
 import { PROJECTILE_MODELS } from "../../internal/stage-prop-geometry/PROJECTILE_MODELS";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieModelDeclaration,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
@@ -248,5 +252,27 @@ describe("stage stone and projectile declarations", (): void => {
       ) <= 1e-9,
     );
     assert.deepEqual(inspectArchetypeModel(compiler, cartridge.publication), []);
+  });
+
+  test("declares pure part variants", () => {
+    const session: AutoMovieCompiler = new AutoMovieCompiler();
+    const changes = (root: IAutoMoviePartUse): boolean =>
+      requireArchetypeFixture(session.update(A.model("projectile-part", root)));
+    const make = (params?: AutoMovieArchetypeProjectile.IPartParams): IAutoMoviePartUse =>
+      A.use(AutoMovieArchetypeProjectile.part(params));
+    try {
+      requireArchetypeFixture(session.add(A.model("projectile-part", make())));
+      assert.equal(changes(make()), false);
+      for (const next of [
+        () => make({ kind: "bolt" }),
+        () => make({ kind: "roundShot", diameter: 0.095, kg: 2.7 }),
+        () => make({ kind: "stone", diameter: 0.08, kg: 0.6 }),
+      ]) {
+        assert.equal(changes(next()), true);
+        assert.equal(changes(next()), false);
+      }
+    } finally {
+      session.close();
+    }
   });
 });

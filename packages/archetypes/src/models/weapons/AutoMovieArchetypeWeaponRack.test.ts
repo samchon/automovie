@@ -1,10 +1,15 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
+  IAutoMoviePartUse,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 
 import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
@@ -174,5 +179,26 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
       ).success,
       "base reaching rack height is reported",
     );
+  });
+
+  test("declares pure part variants", () => {
+    const session: AutoMovieCompiler = new AutoMovieCompiler();
+    const changes = (root: IAutoMoviePartUse): boolean =>
+      requireArchetypeFixture(session.update(A.model("weaponrack-part", root)));
+    const make = (params?: AutoMovieArchetypeWeaponRack.IPartParams): IAutoMoviePartUse =>
+      A.use(AutoMovieArchetypeWeaponRack.part(params));
+    try {
+      requireArchetypeFixture(session.add(A.model("weaponrack-part", make())));
+      assert.equal(changes(make()), false);
+      for (const next of [
+        () => make({ model: "gladney", slots: 6 }),
+        () => make({ model: "specimen", slots: 4, width: 0.5 }),
+      ]) {
+        assert.equal(changes(next()), true);
+        assert.equal(changes(next()), false);
+      }
+    } finally {
+      session.close();
+    }
   });
 });

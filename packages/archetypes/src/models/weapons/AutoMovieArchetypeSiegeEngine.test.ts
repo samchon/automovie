@@ -1,7 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
+
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -103,4 +106,25 @@ test("replaces the counterweight box hinge when pull is crew", (): void => {
   );
   assert.ok(!crew.model.affordances.some(({ id }) => id === "counterweight"));
   assert.ok(crew.model.affordances.some(({ id }) => id === "arm"));
+});
+
+test("declares pure part variants", () => {
+  const session: AutoMovieCompiler = new AutoMovieCompiler();
+  const changes = (root: IAutoMoviePartUse): boolean =>
+    requireArchetypeFixture(session.update(A.model("siege-part", root)));
+  const make = (params?: AutoMovieArchetypeSiegeEngine.IPartParams): IAutoMoviePartUse =>
+    A.use(AutoMovieArchetypeSiegeEngine.part(params));
+  try {
+    requireArchetypeFixture(session.add(A.model("siege-part", make())));
+    assert.equal(changes(make()), false);
+    for (const next of [
+      () => make({ kind: "trebuchet", sling: "hung", totalKg: 6000 }),
+      () => make({ kind: "mangonel", pull: "crew", sling: "folded" }),
+    ]) {
+      assert.equal(changes(next()), true);
+      assert.equal(changes(next()), false);
+    }
+  } finally {
+    session.close();
+  }
 });

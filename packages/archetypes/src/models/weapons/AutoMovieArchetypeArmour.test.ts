@@ -1,9 +1,12 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 import { publishedParts } from "../../executable/cases/internal/publishedParts";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
@@ -101,5 +104,29 @@ describe("a named piece of armour", (): void => {
     );
     assert.equal(plain.model.contact, null);
     assert.equal(glancing.model.contact?.glance, 55);
+  });
+
+  test("declares pure part variants", () => {
+    const session: AutoMovieCompiler = new AutoMovieCompiler();
+    const changes = (root: IAutoMoviePartUse): boolean =>
+      requireArchetypeFixture(session.update(A.model("armour-part", root)));
+    const make = (params?: AutoMovieArchetypeArmour.IPartParams): IAutoMoviePartUse =>
+      A.use(AutoMovieArchetypeArmour.part(params));
+    try {
+      requireArchetypeFixture(session.add(A.model("armour-part", make())));
+      assert.equal(changes(make()), false);
+      for (const next of [
+        () => make({ kind: "closedHelmet", visorLift: 65 }),
+        () => make({ kind: "cuirass", openTravel: 80 }),
+        () => make({ kind: "mail" }),
+        () => make({ kind: "gauntlet", side: "right" }),
+        () => make({ kind: "vambrace", side: "left" }),
+      ]) {
+        assert.equal(changes(next()), true);
+        assert.equal(changes(next()), false);
+      }
+    } finally {
+      session.close();
+    }
   });
 });

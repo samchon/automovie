@@ -7,8 +7,20 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelShapeTube,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartAxis,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartUse,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
+import { scaled } from "../../internal/authored-measures/scaled";
+import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
+import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
+import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
+import { partFrame } from "../../internal/part-templates/partFrame";
+import { partPort } from "../../internal/part-templates/partPort";
+import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
 
 import { ARMOUR_BANDS } from "../../internal/costume-fittings/ARMOUR_BANDS";
 import { ARMOUR_BUILD } from "../../internal/costume-fittings/ARMOUR_BUILD";
@@ -520,4 +532,156 @@ export namespace AutoMovieArchetypeArmour {
     vambrace: { thickness: 0.0015 },
     greave: { thickness: 0.0015 },
   } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Pure declarative part parameters for a costume-independent stage armour piece. */
+  export interface IPartParams {
+    /** Piece kind selecting shell layout and articulations; defaults to `"openHelmet"`. */
+    readonly kind?: Kind;
+
+    /** Limb side for limb pieces; defaults to `"left"`. */
+    readonly side?: "left" | "right";
+
+    /** Overall piece width along X in metres; defaults to `0.24`. */
+    readonly width?: PartMeasure;
+
+    /** Overall piece height along Y in metres; defaults to `0.28`. */
+    readonly height?: PartMeasure;
+
+    /** Overall piece depth along Z in metres; defaults to `0.28`. */
+    readonly depth?: PartMeasure;
+
+    /** Measured mass in kilograms when `weight` is omitted; defaults to `2.2`. */
+    readonly kg?: PartMeasure;
+
+    /** Structural material; defaults to `"steel"`. */
+    readonly material?: string;
+
+    /** Explicit weight rule overriding measured `kg`. */
+    readonly weight?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string>;
+
+    /** Visor lift travel in degrees for closed helmets; defaults to `75`. */
+    readonly visorLift?: PartMeasure;
+
+    /** Opening hinge travel in degrees for cuirass or limb plates; defaults to `90`. */
+    readonly openTravel?: PartMeasure;
+
+    /** Gauntlet finger and thumb bend limits in degrees; defaults to `75` and `45`. */
+    readonly fingerBend?: PartMeasure;
+
+    /** Gauntlet thumb bend limit in degrees; defaults to `45`. */
+    readonly thumbBend?: PartMeasure;
+
+    /** Optional assembly total mass budget in kilograms. */
+    readonly totalKg?: number;
+
+    /** Optional high-detail replacement form for the shell. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure reusable stage armour part exposing `wear` and optional articulations. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    const kind: Kind = params.kind ?? "openHelmet";
+    const sideSign: number = params.side === "right" ? -1 : 1;
+    const width: PartMeasure = params.width ?? 0.24;
+    const height: PartMeasure = params.height ?? 0.28;
+    const depth: PartMeasure = params.depth ?? 0.28;
+    const material: string = params.material ?? "steel";
+    const shellWeight =
+      params.weight ?? { type: "measured" as const, kg: params.kg ?? 2.2 };
+
+    const shell: IAutoMoviePartLeaf = declareSolidPart({
+      shape: { type: "box", width, height, depth },
+      material,
+      weight: shellWeight,
+      ports: {
+        base: partPort([0, scaled(-0.5, height), 0], "base"),
+        hinge: partPort([scaled(0.5 * sideSign, width), 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
+        thumbHinge: partPort([scaled(-0.5 * sideSign, width), 0, scaled(0.25, depth)], "support", PART_FRAMES.Y_TO_POS_Z),
+      },
+      sites: {
+        wear: {
+          frame: partFrame([0, 0, 0]),
+          surface: { type: "rectangle", width, depth },
+          material,
+        },
+        ...(kind === "mail"
+          ? {
+              frontYoke: {
+                frame: partFrame([0, scaled(0.5, height), scaled(0.5, depth)], PART_FRAMES.Y_TO_POS_Z),
+                surface: { type: "rectangle", width, depth: scaled(0.2, height) },
+                material,
+              },
+              backYoke: {
+                frame: partFrame([0, scaled(0.5, height), scaled(-0.5, depth)], PART_FRAMES.Y_TO_NEG_Z),
+                surface: { type: "rectangle", width, depth: scaled(0.2, height) },
+                material,
+              },
+            }
+          : {}),
+      },
+      ...(params.drawing !== undefined ? { drawing: params.drawing } : {}),
+    });
+
+    const parts: Record<string, IAutoMoviePartLeaf | IAutoMoviePartUse> = { shell };
+    const joins: Record<string, IAutoMoviePartAxis> = {};
+    const controls: Record<string, { readonly joint: string }> = {};
+
+    if (kind === "closedHelmet") {
+      parts["visor"] = declareSolidPart({
+        shape: { type: "box", width, height: scaled(0.45, height), depth: scaled(0.2, depth) },
+        material,
+        weight: { type: "allocated", share: 1 },
+        ports: { pivot: partPort([0, 0, scaled(-0.5, depth)], "base", PART_FRAMES.Y_TO_POS_X) },
+      });
+      joins["visor"] = Part.hinge(Part.ref("shell", "hinge"), Part.ref("visor", "pivot"), [0, params.visorLift ?? 75]);
+      controls["visor"] = { joint: "visor" };
+    } else if (kind === "cuirass" || kind === "vambrace" || kind === "greave") {
+      parts["plate"] = declareSolidPart({
+        shape: { type: "box", width, height, depth: scaled(0.5, depth) },
+        material,
+        weight: { type: "allocated", share: 1 },
+        ports: { pivot: partPort([scaled(0.5 * sideSign, width), 0, 0], "base", PART_FRAMES.Y_TO_POS_X) },
+      });
+      joins["open"] = Part.hinge(Part.ref("shell", "hinge"), Part.ref("plate", "pivot"), [0, params.openTravel ?? 90]);
+      controls["open"] = { joint: "open" };
+    } else if (kind === "gauntlet") {
+      parts["mitten"] = declareSolidPart({
+        shape: { type: "box", width, height: scaled(0.45, height), depth: scaled(0.4, depth) },
+        material,
+        weight: { type: "allocated", share: 1 },
+        ports: { pivot: partPort([0, scaled(-0.225, height), 0], "base", PART_FRAMES.Y_TO_POS_X) },
+      });
+      parts["thumbPlate"] = declareSolidPart({
+        shape: { type: "box", width: scaled(0.3, width), height: scaled(0.35, height), depth: scaled(0.3, depth) },
+        material,
+        weight: { type: "allocated", share: 1 },
+        ports: { pivot: partPort([0, scaled(-0.175, height), 0], "base", PART_FRAMES.Y_TO_POS_Z) },
+      });
+      joins["fingers"] = Part.hinge(Part.ref("shell", "hinge"), Part.ref("mitten", "pivot"), [0, params.fingerBend ?? 75]);
+      joins["thumb"] = Part.hinge(Part.ref("shell", "thumbHinge"), Part.ref("thumbPlate", "pivot"), [0, params.thumbBend ?? 45]);
+      controls["fingers"] = { joint: "fingers" };
+      controls["thumb"] = { joint: "thumb" };
+    }
+
+    return declareArticulatedPart({
+      base: "shell",
+      parts,
+      joins,
+      ports: { base: Part.ref("shell", "base") },
+      sites: {
+        wear: Part.ref("shell", "wear"),
+        ...(kind === "mail"
+          ? {
+              frontYoke: Part.ref("shell", "frontYoke"),
+              backYoke: Part.ref("shell", "backYoke"),
+            }
+          : {}),
+      },
+      ...(Object.keys(controls).length > 0 ? { controls } : {}),
+      ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
+    });
+  }
 }

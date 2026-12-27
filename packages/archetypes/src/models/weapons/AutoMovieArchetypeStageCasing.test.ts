@@ -1,9 +1,13 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertDetailSelection } from "../../internal/test/archetypes/assertDetailSelection";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeStageCasing } from "./AutoMovieArchetypeStageCasing";
 
 for (const [params, length, diameter, neck] of [
@@ -31,3 +35,23 @@ for (const [params, length, diameter, neck] of [
     assertNear(Math.max(...mouth), neck / 2, "neck");
     assertNear(site("grip").y, (params.lip + length - 0.014) / 2, "grip centre");
   });
+
+test("declares pure part variants", () => {
+  const session: AutoMovieCompiler = new AutoMovieCompiler();
+  const changes = (root: IAutoMoviePartUse): boolean =>
+    requireArchetypeFixture(session.update(A.model("casing-part", root)));
+  const make = (params?: AutoMovieArchetypeStageCasing.IPartParams): IAutoMoviePartUse =>
+    A.use(AutoMovieArchetypeStageCasing.part(params));
+  try {
+    requireArchetypeFixture(session.add(A.model("casing-part", make())));
+    assert.equal(changes(make()), false);
+    for (const next of [
+      () => make({ model: "specimen", length: 0.051, diameter: 0.012 }),
+    ]) {
+      assert.equal(changes(next()), true);
+      assert.equal(changes(next()), false);
+    }
+  } finally {
+    session.close();
+  }
+});

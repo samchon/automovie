@@ -2,7 +2,18 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartAxis,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
+
+import { scaled } from "../../internal/authored-measures/scaled";
+import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
+import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
+import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
+import { partFrame } from "../../internal/part-templates/partFrame";
+import { partPort } from "../../internal/part-templates/partPort";
+import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
 
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { SIEGE_ENGINE_COLORS } from "../../internal/siege-geometry/SIEGE_ENGINE_COLORS";
@@ -253,4 +264,149 @@ export namespace AutoMovieArchetypeSiegeEngine {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Pure declarative part parameters for a trebuchet or mangonel stage engine. */
+  export interface IPartParams {
+    /** Siege engine kind; defaults to `"trebuchet"`. */
+    readonly kind?: Kind;
+
+    /** Pull arrangement (`"box"` counterweight or `"crew"` traction); defaults by kind. */
+    readonly pull?: "box" | "crew";
+
+    /** Sling state (`"folded"` on arm or `"hung"` hinged); defaults to `"folded"`. */
+    readonly sling?: "folded" | "hung";
+
+    /** Throwing arm long-end length in metres; defaults to `5.5`. */
+    readonly armLength?: PartMeasure;
+
+    /** Frame width in metres; defaults to `2.0`. */
+    readonly frameWidth?: PartMeasure;
+
+    /** Axle height above base in metres; defaults to `3.6`. */
+    readonly axleHeight?: PartMeasure;
+
+    /** Measured throwing arm mass in kilograms; defaults to `450`. */
+    readonly armKg?: PartMeasure;
+
+    /** Measured counterweight box mass in kilograms; defaults to `3000`. */
+    readonly counterweightKg?: PartMeasure;
+
+    /** Optional assembly total mass budget in kilograms. */
+    readonly totalKg?: number;
+  }
+
+  /** Declare a pure reusable siege engine assembly with `arm`, `counterweight`, `pin`, `winch` and optional `sling`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    const kind: Kind = params.kind ?? "trebuchet";
+    const pull: "box" | "crew" = params.pull ?? (kind === "trebuchet" ? "box" : "crew");
+    const slingMode: "folded" | "hung" = params.sling ?? "folded";
+    const armLength: PartMeasure = params.armLength ?? 5.5;
+    const frameWidth: PartMeasure = params.frameWidth ?? 2.0;
+    const axleHeight: PartMeasure = params.axleHeight ?? 3.6;
+
+    const frame: IAutoMoviePartLeaf = declareSolidPart({
+      shape: { type: "box", width: frameWidth, height: axleHeight, depth: scaled(1.4, frameWidth) },
+      material: "wood",
+      weight: { type: "allocated", share: 1 },
+      ports: {
+        base: partPort([0, scaled(-0.5, axleHeight), 0], "base"),
+        axle: partPort([0, scaled(0.5, axleHeight), 0], "support", PART_FRAMES.Y_TO_POS_X),
+        pinGuide: partPort([0, 0, scaled(0.7, frameWidth)], "support", PART_FRAMES.Y_TO_POS_Z),
+        winchAxis: partPort([0, scaled(-0.2, axleHeight), scaled(-0.5, frameWidth)], "support", PART_FRAMES.Y_TO_POS_X),
+      },
+      sites: {
+        frame: {
+          frame: partFrame([0, scaled(-0.5, axleHeight), 0]),
+          surface: { type: "rectangle", width: frameWidth, depth: scaled(1.4, frameWidth) },
+        },
+      },
+    });
+
+    const arm: IAutoMoviePartLeaf = declareSolidPart({
+      shape: { type: "box", width: 0.24, height: 0.24, depth: armLength },
+      material: "wood",
+      weight: { type: "measured", kg: params.armKg ?? 450 },
+      ports: {
+        axle: partPort([0, 0, scaled(-0.3, armLength)], "base", PART_FRAMES.Y_TO_POS_X),
+        shortEnd: partPort([0, 0, scaled(-0.5, armLength)], "support", PART_FRAMES.Y_TO_POS_X),
+        longTip: partPort([0, 0, scaled(0.5, armLength)], "support", PART_FRAMES.Y_TO_POS_X),
+      },
+      sites: {
+        pouch: {
+          frame: partFrame([0, 0.12, scaled(0.5, armLength)]),
+          surface: { type: "rectangle", width: 0.4, depth: 0.4 },
+        },
+      },
+    });
+
+    const pin: IAutoMoviePartLeaf = declareSolidPart({
+      shape: { type: "tube", stations: [{ y: 0, outer: 0.025, inner: 0 }, { y: 0.4, outer: 0.025, inner: 0 }] },
+      material: "iron",
+      weight: { type: "measured", kg: 5 },
+      ports: { guide: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_POS_Z) },
+    });
+
+    const winch: IAutoMoviePartLeaf = declareSolidPart({
+      shape: { type: "tube", stations: [{ y: 0, outer: 0.18, inner: 0 }, { y: frameWidth, outer: 0.18, inner: 0 }] },
+      material: "wood",
+      weight: { type: "measured", kg: 40 },
+      ports: { axis: partPort([0, scaled(0.5, frameWidth), 0], "base", PART_FRAMES.Y_TO_POS_X) },
+    });
+
+    const parts: Record<string, IAutoMoviePartLeaf> = { frame, arm, pin, winch };
+    const joins: Record<string, IAutoMoviePartAxis> = {
+      arm: Part.hinge(Part.ref("frame", "axle"), Part.ref("arm", "axle"), [-60, 120]),
+      pin: Part.slide(Part.ref("frame", "pinGuide"), Part.ref("pin", "guide"), [0, 0.25]),
+      winch: Part.hinge(Part.ref("frame", "winchAxis"), Part.ref("winch", "axis"), "endless"),
+    };
+    const controls: Record<string, { readonly joint: string }> = {
+      arm: { joint: "arm" },
+      pin: { joint: "pin" },
+      winch: { joint: "winch" },
+    };
+
+    if (pull === "box") {
+      parts["counterweight"] = declareSolidPart({
+        shape: { type: "box", width: 1.1, height: 1.1, depth: 1.1 },
+        material: "wood",
+        weight: { type: "measured", kg: params.counterweightKg ?? 3000 },
+        ports: { pivot: partPort([0, 0.55, 0], "base", PART_FRAMES.Y_TO_POS_X) },
+      });
+      joins["counterweight"] = Part.hinge(
+        Part.ref("arm", "shortEnd"),
+        Part.ref("counterweight", "pivot"),
+        [-120, 60],
+        { drive: "follower" },
+      );
+      controls["counterweight"] = { joint: "counterweight" };
+    }
+
+    if (slingMode === "hung") {
+      parts["sling"] = declareSolidPart({
+        shape: { type: "box", width: 0.4, height: 0.06, depth: 0.4 },
+        material: "leather",
+        weight: { type: "measured", kg: 6 },
+        ports: { pivot: partPort([0, 0, -0.6], "base", PART_FRAMES.Y_TO_POS_X) },
+        sites: { pouch: { frame: partFrame([0, 0.03, 0]), surface: { type: "rectangle", width: 0.4, depth: 0.4 } } },
+      });
+      joins["sling"] = Part.hinge(Part.ref("arm", "longTip"), Part.ref("sling", "pivot"), "endless");
+      controls["sling"] = { joint: "sling" };
+    }
+
+    return declareArticulatedPart({
+      base: "frame",
+      parts,
+      joins,
+      ports: { base: Part.ref("frame", "base") },
+      controls,
+      sites: {
+        frame: Part.ref("frame", "frame"),
+        pouch: slingMode === "hung" ? Part.ref("sling", "pouch") : Part.ref("arm", "pouch"),
+      },
+      ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
+    });
+  }
 }

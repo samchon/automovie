@@ -1,6 +1,9 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
+
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
@@ -123,4 +126,25 @@ test("reports a nonpositive blade or barrel radius", (): void => {
       AutoMovieArchetypeStageBayonet.create({ barrelRadius: 0 }),
     ),
   );
+});
+
+test("declares pure part variants", () => {
+  const session: AutoMovieCompiler = new AutoMovieCompiler();
+  const changes = (root: IAutoMoviePartUse): boolean =>
+    requireArchetypeFixture(session.update(A.model("bayonet-part", root)));
+  const make = (params?: AutoMovieArchetypeStageBayonet.IPartParams): IAutoMoviePartUse =>
+    A.use(AutoMovieArchetypeStageBayonet.part(params));
+  try {
+    requireArchetypeFixture(session.add(A.model("bayonet-part", make())));
+    assert.equal(changes(make()), false);
+    for (const next of [
+      () => make({ bladeLength: 0.5, kg: 0.42 }),
+      () => make({ fit: { spec: "musket-muzzle", radius: 0.0115, clearance: [0, 0.001] } }),
+    ]) {
+      assert.equal(changes(next()), true);
+      assert.equal(changes(next()), false);
+    }
+  } finally {
+    session.close();
+  }
 });

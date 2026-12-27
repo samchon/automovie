@@ -4,7 +4,18 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
+
+import { scaled } from "../../internal/authored-measures/scaled";
+import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
+import { declareHandledToolPart } from "../../internal/part-templates/declareHandledToolPart";
+import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
+import { partFrame } from "../../internal/part-templates/partFrame";
+import { partPort } from "../../internal/part-templates/partPort";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
@@ -274,4 +285,103 @@ export namespace AutoMovieArchetypePolearm {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Pure declarative part parameters for a polearm (staff, spear or lance). */
+  export interface IPartParams {
+    /** Polearm kind; defaults to `"spear"`. */
+    readonly kind?: Kind;
+
+    /** Shaft length in metres; defaults to `1.8`. */
+    readonly shaftLength?: PartMeasure;
+
+    /** Shaft outer diameter in metres; defaults to `0.03`. */
+    readonly shaftDiameter?: PartMeasure;
+
+    /** Head length in metres when headed; defaults to `0.32`. */
+    readonly headLength?: PartMeasure;
+
+    /** Measured shaft mass in kilograms; defaults to `1.1`. */
+    readonly shaftKg?: PartMeasure;
+
+    /** Measured head mass in kilograms; defaults to `0.45`. */
+    readonly headKg?: PartMeasure;
+
+    /** Optional replaceable shaft handle exposing `base`, `mount`, `grip` and `supportGrip`. */
+    readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /** Optional replaceable head leaf exposing `mount` and `tip`. */
+    readonly head?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /** Optional assembly total mass budget in kilograms. */
+    readonly totalKg?: number;
+  }
+
+  /** Declare a pure reusable polearm assembly composing replaceable shaft and head parts. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    const kind: Kind = params.kind ?? "spear";
+    const shaftLength: PartMeasure = params.shaftLength ?? (kind === "lance" ? 2.4 : 1.8);
+    const radius: PartMeasure = scaled(0.5, params.shaftDiameter ?? 0.03);
+    const headLength: PartMeasure = params.headLength ?? 0.32;
+
+    const defaultShaft: IAutoMoviePartLeaf = declareSolidPart({
+      shape: {
+        type: "tube",
+        stations: [
+          { y: 0, outer: radius, inner: 0 },
+          { y: shaftLength, outer: radius, inner: 0 },
+        ],
+      },
+      material: "wood",
+      weight: { type: "measured", kg: params.shaftKg ?? 1.1 },
+      ports: {
+        base: partPort([0, 0, 0], "base"),
+        mount: partPort([0, shaftLength, 0], "support"),
+      },
+      sites: {
+        grip: {
+          frame: partFrame([0, scaled(0.5, shaftLength), 0], PART_FRAMES.Y_TO_POS_Z),
+          surface: { type: "round", radius, thickness: shaftLength },
+          material: "wood",
+        },
+        supportGrip: {
+          frame: partFrame([0, scaled(0.3, shaftLength), 0], PART_FRAMES.Y_TO_POS_Z),
+          surface: { type: "round", radius, thickness: scaled(0.3, shaftLength) },
+          material: "wood",
+        },
+      },
+    });
+
+    const defaultHead: IAutoMoviePartLeaf = declareSolidPart({
+      shape:
+        kind === "staff"
+          ? { type: "tube", stations: [{ y: 0, outer: radius, inner: 0 }, { y: 0.02, outer: radius, inner: 0 }] }
+          : { type: "box", width: 0.015, height: headLength, depth: 0.045 },
+      material: kind === "staff" ? "wood" : "steel",
+      weight: kind === "staff" ? { type: "drawing" } : { type: "measured", kg: params.headKg ?? 0.45 },
+      ports: {
+        mount: partPort([0, kind === "staff" ? 0 : scaled(-0.5, headLength), 0], "base"),
+      },
+      sites: {
+        tip: {
+          frame: partFrame([0, kind === "staff" ? 0.02 : scaled(0.5, headLength), 0]),
+          surface: { type: "point" },
+        },
+        point: {
+          frame: partFrame([0, kind === "staff" ? 0.02 : scaled(0.5, headLength), 0]),
+          surface: { type: "point" },
+        },
+      },
+    });
+
+    return declareHandledToolPart({
+      handle: params.handle ?? defaultShaft,
+      head: params.head ?? defaultHead,
+      headSites: ["tip", "point"],
+      supportGrip: true,
+      ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
+    });
+  }
 }
