@@ -25,8 +25,8 @@ export interface IAutoMovieFilmDeliveryGeneration {
    * channel first, then the inner channel.
    */
   readonly bindings: readonly IAutoMovieFilmDeliveryPlan.IBinding[];
-  /** Static bindings before byte conversion. Check them against the retained generation. */
-  readonly resources: readonly IAutoMovieFilmDeliveryPlan.IResource[];
+  /** Static bindings before byte conversion. No reader is left, so a writer may omit them. */
+  readonly resources?: readonly IAutoMovieFilmDeliveryPlan.IResource[];
   /** Compare packed and source influences at the same retained capture probes. */
   readonly influences?: readonly IAutoMovieFilmDeliveryGeneration.IInfluence[];
 }

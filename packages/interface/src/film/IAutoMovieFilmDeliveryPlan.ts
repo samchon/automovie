@@ -1,50 +1,13 @@
 import type { AutoMovieCompilerSide } from "../compiler";
-import type {
-  IAutoMovieExportObservation,
-  IAutoMovieExportOutcome,
-} from "../export";
-import type { IAutoMovieFilmDeliveryGeneration } from "./IAutoMovieFilmDeliveryGeneration";
 import type { IAutoMovieFilmDeliveryNode } from "./IAutoMovieFilmDeliveryNode";
 import type { IAutoMovieFilmDeliveryPointer } from "./IAutoMovieFilmDeliveryPointer";
 
-/**
- * What a file writes of one subject, and what it loses.
- *
- * It shares the arrays of the request and holds nothing that has to be released.
- */
-export interface IAutoMovieFilmDeliveryPlan {
-  readonly type: "plan";
-  /**
-   * What the file keeps of the subject, measured on the rounded numbers that a reader
-   * of the file decodes, before any byte is written.
-   */
-  readonly outcomes: readonly IAutoMovieExportOutcome[];
-  /**
-   * Worst positional displacement in metres per requested influence study.
-   *
-   * Preserve request order and the witnessing clip, probe and vertex across
-   * all clips in the bound document. Empty when no studies were requested.
-   */
-  readonly influences: readonly IAutoMovieExportObservation[];
-  /** Encoded targets and reference values for exchange, before byte conversion. */
-  readonly expected: IAutoMovieFilmDeliveryPlan.IContent;
-  readonly segments: readonly IAutoMovieFilmDeliveryPlan.ISegment[];
-}
-
+/** What the writer of a file and the film compiler tell each other of its animation. */
 export namespace IAutoMovieFilmDeliveryPlan {
-  /** Source identity comes from the acquired generation, never a caller version. */
-  export type IRequest = IAutoMovieFilmDeliveryGeneration;
-
   /** The writer identifies the destination. The compiler supplies the reference curve. */
   export type IBinding =
     | Omit<IAutoMovieFilmDeliveryNode, "times" | "values" | "interpolation">
     | Omit<IAutoMovieFilmDeliveryPointer, "times" | "values" | "interpolation">;
-
-  /** Channels before they are rounded, and what the film compiler was told of the rest. */
-  export interface IContent {
-    readonly channels: readonly IAutoMovieFilmDeliveryPlan.IChannel[];
-    readonly resources: readonly IAutoMovieFilmDeliveryPlan.IResource[];
-  }
 
   /** Static destination payloads in destination order, including resource links. */
   export interface IResource {

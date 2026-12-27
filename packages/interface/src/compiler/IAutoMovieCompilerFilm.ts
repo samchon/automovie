@@ -19,7 +19,6 @@ import type {
   IAutoMovieExportSource,
   IAutoMovieFilmDeliveryCapture,
   IAutoMovieFilmDeliveryGeneration,
-  IAutoMovieFilmDeliveryPlan,
   IAutoMovieFilmEntryKey,
   IAutoMovieFilmEntrySelection,
   IAutoMovieFilmFrameClock,
@@ -27,6 +26,7 @@ import type {
   IAutoMovieFilmShotKey,
   IAutoMovieFilmView,
   IAutoMovieInspectionCamera,
+  IAutoMovieLoudnessMeter,
   IAutoMovieMixFilmSound,
   IAutoMovieMotionInterval,
   IAutoMovieMotionTake,
@@ -45,6 +45,7 @@ import type {
   IAutoMovieShot,
   IAutoMovieShotLightingInput,
   IAutoMovieShotReader,
+  IAutoMovieSoundLayout,
   IAutoMovieStagedEvent,
   IAutoMovieStagedGroup,
   IAutoMovieStagedMotion,
@@ -176,6 +177,23 @@ export interface IAutoMovieCompilerFilm {
   ): IAutoMovieMixFilmSound.IEventPreparation;
 
   /**
+   * Create a loudness meter for a stream of interleaved samples at any rate, from
+   * the loudspeakers that play its channels or from their number alone. Absent, the
+   * film does not offer it yet.
+   */
+  createLoudnessMeter?(
+    channels: number | readonly IAutoMovieSoundLayout.ISpeaker[],
+    sampleRate: number,
+  ): IAutoMovieLoudnessMeter;
+
+  /**
+   * How far the sound of a spoken line may lie from its picture, with the sign of
+   * `lagMilliseconds` of `IAutoMovieMeasureLipSyncLag`. Absent, the film does not
+   * tell it yet.
+   */
+  readonly lipSyncLimits?: IAutoMovieCompilerFilm.ILipSyncLimits;
+
+  /**
    * Advance the transport. Commit only after placement succeeds.
    *
    * Hold the last placement when the preceding grid sample would move
@@ -249,25 +267,13 @@ export interface IAutoMovieCompilerFilm {
   ): IAutoMovieResult<IAutoMovieMotionTake, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /**
-   * Bind destination channels before exchange writes bytes, and measure every loss on the
-   * numbers that a reader of the file decodes, which have 32 bits.
-   */
-  planDelivery(
-    request: IAutoMovieFilmDeliveryPlan.IRequest,
-  ): IAutoMovieResult<
-    IAutoMovieFilmDeliveryPlan,
-    IAutoMovieCompilerLocated<IAutoMovieExportError>,
-    readonly IAutoMovieExportOutcome[] | null
-  >;
-
-  /**
    * Observe the animated channels of a generation, and let a writer pack each for its file.
    *
    * A channel that has no destination, no readable value or no form in the file is left
    * out and told in the warnings. It fails where the request does not fit the generation
-   * or ends the capture. Absent, the film does not offer it.
+   * or ends the capture.
    */
-  captureDelivery?(
+  captureDelivery(
     request: IAutoMovieFilmDeliveryGeneration,
     writer: IAutoMovieFilmDeliveryCapture.IWriter,
   ): IAutoMovieResult<
@@ -361,6 +367,22 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly duration: number;
     /** Minimum duration in seconds for reporting this pose. */
     readonly limit: number;
+  }
+
+  /** The accepted offsets of a spoken line from its picture. */
+  export interface ILipSyncLimits {
+    /**
+     * Milliseconds of a sound that comes before its picture.
+     *
+     * @maximum 0
+     */
+    readonly leadMilliseconds: number;
+    /**
+     * Milliseconds of a sound that comes after its picture.
+     *
+     * @minimum 0
+     */
+    readonly lagMilliseconds: number;
   }
 
   /** A validated delivery window in normalized top-left coordinates. */
