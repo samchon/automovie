@@ -40,7 +40,13 @@ describe("Placing a site on loose matter", (): void => {
     for (const site of [sheet(rest), cord(rest)]) {
       const full = placeLooseSite(site, moved, new Float64Array(moved.length), STILL);
       assert.ok(full);
-      assert.deepEqual(placeLooseSite(site, moved, null, root), { at: full.at });
+      let reads = 0;
+      const counted = { ...site, get weights() { ++reads; return site.weights; } };
+      assert.deepEqual(placeLooseSite(counted, moved, null, root), { at: full.at });
+      assert.equal(reads, 1, "Only position uses the weights without velocities.");
+      reads = 0;
+      assert.deepEqual(placeLooseSite(counted, moved, new Float64Array(moved.length), STILL), full);
+      assert.equal(reads, 2, "The moving site also reads its linear velocity.");
       assert.equal(placeLooseSite(site, new Float64Array(moved.length), null, root), null);
     }
   });

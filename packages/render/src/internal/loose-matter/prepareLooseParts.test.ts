@@ -7,6 +7,7 @@ import { readBoundCollisionCapsules } from "../collision-inspection/readBoundCol
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import type { ILooseParts } from "./ILooseParts";
+import { moveCarriedPart } from "./moveCarriedPart";
 import { prepareLooseParts } from "./prepareLooseParts";
 
 /** A square sheet of two triangles between x and y of 0 and 1. */
@@ -38,6 +39,29 @@ function row(mesh: THREE.Mesh, name: string, vertex: number): readonly number[] 
 }
 
 describe("prepareLooseParts", (): void => {
+  for (const count of [8, 16])
+    test(`retains a weighted attachment point through ${count} singular sheet placements`, () => {
+      assert.ok(FLAG.type === "sheet");
+      const root = new THREE.Group();
+      const badge = new THREE.Group();
+      root.add(badge);
+      badge.position.set(0.75, 0, 0.25);
+      const carried = moveCarriedPart(
+        FLAG, root, badge, [], [{ index: 0, weight: 0.25 }, { index: 1, weight: 0.75 }],
+        Float32Array.from(FLAG.rest), new THREE.Quaternion(),
+      );
+      const write = carried.learn([]);
+      for (let x = 0; x < count; ++x) {
+        // Four collinear points admit no unique fitted rotation.
+        const flat = Float32Array.of(x, 2, 3, x + 2, 2, 3, x + 3, 2, 3, x + 4, 2, 3);
+        assert.equal(write(flat, null), true);
+        assert.ok(badge.position.distanceTo(new THREE.Vector3(x + 1.5, 2, 3.25)) <= 1e-6);
+        assert.equal(write(null, null), true);
+        assert.deepEqual(badge.position.toArray(), [0.75, 0, 0.25]);
+      }
+      carried.dispose();
+    });
+
   test("prepares a rigid attachment only when the loose topology changes", (): void => {
     assert.ok(FLAG.type === "sheet");
     const { object, flag }: ReturnType<typeof drawnFlag> = drawnFlag();
