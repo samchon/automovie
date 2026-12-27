@@ -1,6 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { isOneSecond } from "../curve-writing/isOneSecond";
 import type { ICurveTerm } from "./ICurveTerm";
 import { placeRunOut } from "./placeRunOut";
 import { sumTerms } from "./sumTerms";
@@ -12,6 +13,10 @@ import { sumTerms } from "./sumTerms";
  * there or has not begun then adds nothing, and a later piece keeps its numbers when an
  * earlier movement changes.
  *
+ * A bend that a term has at an anchor is calculated from the begin and the length of that term and can
+ * miss the anchor by rounding. Both name one instant, so the curve gets one knot there. A second knot
+ * would leave a piece with a length of rounding, whose rates mean nothing.
+ *
  * @param anchors Seconds in rising order at which the value is known, the begin first.
  * @param stop Seconds in which it comes to rest behind the last anchor, or `null` when the
  *   terms run on as they are.
@@ -19,9 +24,10 @@ import { sumTerms } from "./sumTerms";
 export function writeSum(
   kind: IAutoMovieStagedCurve["kind"],
   anchors: readonly { readonly second: number; readonly value: Float64Array }[],
-  terms: readonly ICurveTerm[],
+  placed: readonly ICurveTerm[],
   stop: number | null,
 ): IAutoMovieStagedCurve {
+  const terms: readonly ICurveTerm[] = joinBends(anchors, placed);
   const width = anchors[0]!.value.length as IAutoMovieStagedCurve["width"];
   const [start, last] = [anchors[0]!.second, anchors.at(-1)!.second];
   const knots: Set<number> = new Set([start, last]);
@@ -121,4 +127,27 @@ export function writeSum(
     times: Float64Array.from(times),
     coefficients: Float64Array.from(coefficients),
   };
+}
+
+/** Give the bends of all terms that name one instant one second, that of an anchor where there is one. */
+function joinBends(
+  anchors: readonly { readonly second: number }[],
+  terms: readonly ICurveTerm[],
+): readonly ICurveTerm[] {
+  const named: Map<number, number> = new Map();
+  let next: number = 0;
+  let bend: number | undefined;
+  for (const second of terms.flatMap(({ times }) => [...times]).sort((a, b) => a - b)) {
+    while (next < anchors.length && anchors[next]!.second < second) ++next;
+    const instant: number | undefined = [anchors[next]?.second, anchors[next - 1]?.second, bend].find(
+      (one) => one !== undefined && isOneSecond(one, second),
+    );
+    if (instant === undefined) bend = second;
+    named.set(second, instant ?? second);
+  }
+  return terms.map((term) =>
+    term.times.every((second) => named.get(second) === second)
+      ? term
+      : { ...term, times: term.times.map((second) => named.get(second)!) },
+  );
 }
