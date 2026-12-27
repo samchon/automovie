@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve, IAutoMovieStagingCourse, IAutoMovieStagingCourseRate, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -41,6 +42,40 @@ describe("A way over time", (): void => {
   const straight: IAutoMovieStagedCurve = { kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0) };
   const upright: IAutoMovieStagedCurve = { kind: "attitude", width: 4, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) };
   const angle = (degrees: number): IAutoMovieStagedCurve => ({ kind: "scalar", width: 1, times: Float64Array.of(0, 2), coefficients: Float64Array.of(0, degrees / 2, 0, 0) });
+
+  test("a heading uses the middle of a piece at rest at both ends", () => {
+    const way = { ...straight, coefficients: Float64Array.of(0, 0, 3, -2, 0, 0, 0, 0, 0, 0, 0, 0) };
+    const { attitude } = play(way, { attitude: upright, heading: angle(30) });
+    const [, y, , w] = evaluateStagedCurve(attitude, 7);
+    assert.ok(Math.abs(2 * AutoMovieGeometryMath.atan2(y!, w!) - Math.PI / 6) < 1e-6);
+  });
+
+  test("the staging clock reports an erased or rounded journey beside the curve", () => {
+    const begin = 1099511627776;
+    const step = 1 / 4096;
+    for (const span of [step / 4, 3 * step / 4, step]) {
+      const answer = AutoMovieKinematicsPathPlaying.play({
+        place: straight, attitude: null, heading: null, bank: null, balance: null,
+        progress: { ...smooth, times: Float64Array.of(0, span), coefficients: Float64Array.of(0, 1 / span, 0, 0) },
+        begin, tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 },
+      });
+      assert.equal(answer.success, span === step);
+      if (!answer.success) assert.equal(answer.errors[0]!.kind, "range");
+      const { place, error } = answer.value;
+      assert.ok(place.times.length >= 2 && place.times[1]! > place.times[0]!);
+      const reached = evaluateStagedCurve(place, begin + span)[2]!;
+      assert.ok(Math.abs(reached - 6) <= error.distance + 1e-12);
+    }
+    const overflow = AutoMovieKinematicsPathPlaying.play({
+      place: straight, attitude: null, heading: null, bank: null, balance: null,
+      progress: { ...smooth, times: Float64Array.of(0, Number.MAX_VALUE), coefficients: Float64Array.of(0, 1 / Number.MAX_VALUE, 0, 0) },
+      begin: Number.MAX_VALUE, tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 },
+    });
+    assert.ok(!overflow.success);
+    assert.equal(overflow.errors[0]!.kind, "range");
+    const { times } = overflow.value.place;
+    assert.ok(times[0]! < times[1]! && times[1] === Number.MAX_VALUE);
+  });
 
   test("a heading turns the frame and leaves the way", (): void => {
     const { place, attitude, roll } = play(straight, { attitude: upright, heading: angle(90) });

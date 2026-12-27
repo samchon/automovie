@@ -52,6 +52,7 @@ export function findFrameAxes(
       const [at, side] of
       [
         [0, "right"],
+        [length / 2, "right"],
         [length, "left"],
       ] as const satisfies readonly (readonly [number, AutoMovieCompilerSide])[]
     ) {
@@ -60,7 +61,7 @@ export function findFrameAxes(
       if (size <= RESTING * greatest) continue;
       const ahead: IAutoMovieVector3 = V.scale(going, 1 / size);
       const [x, y, z, w]: Float64Array = readFrame(
-        side === "right" ? place.times[piece]! : place.times[piece + 1]!,
+        at === length ? place.times[piece + 1]! : place.times[piece]! + at,
         side,
       );
       const back: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse({

@@ -97,6 +97,27 @@ export function playWay(
   );
 
   let diameter: number | undefined;
+  const start = begin + progress.times[0]!;
+  const finish = begin + progress.times.at(-1)!;
+  // Adding finite offsets to the origin can overflow or collapse the interval.
+  const fits = finish > start && finish < Infinity;
+  if (!fits) {
+    tell({
+      kind: "range",
+      value: begin,
+      expected: "Distinct start and end times on the staging clock",
+      reason: finish === Infinity
+        ? "Adding the duration overflows the staging clock. The frame stays at its initial pose."
+        : "The duration cannot be represented at this start time. The frame stays at its initial pose.",
+      fix: "Choose a closer clock origin or give the path more time.",
+    }, ["begin"]);
+    return answerWith({
+      place: stay(place),
+      attitude: attitude && stay(attitude),
+      roll: null,
+      error: { distance: extent(), angle: attitude ? 180 : 0 },
+    }, findings);
+  }
   const played: ReturnType<typeof playFinest<IFittedWay>> = playFinest(
     (allowed: number): IFittedWay | number => composeWay(place, progress, begin, allowed),
     tolerance.distance,
@@ -139,9 +160,13 @@ export function playWay(
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(
       way, progress.coefficients[0]!, "right", values, null, 0,
     );
-    return standCurve(way.kind, values, {
-      start: begin + progress.times[0]!, end: begin + progress.times.at(-1)!,
-    });
+    if (fits) return standCurve(way.kind, values, { start, end: finish });
+    // Keep a finite piece even at the last representable second.
+    const origin = Math.min(start, Number.MAX_VALUE);
+    const width = Math.max(1, Math.abs(origin) * Number.EPSILON);
+    return standCurve(way.kind, values, origin + width < Infinity
+      ? { start: origin, end: origin + width }
+      : { start: origin - width, end: origin });
   }
 
   /** The progress, at rest at the end of the way where it would pass it. */

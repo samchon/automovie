@@ -48,6 +48,7 @@ export function composeWay(
       }, 0),
     );
     let allowance: number = 0;
+    let minimumLength: number = 1;
     const parts = (first: number, last: number): number => {
       const speed = cubicRange(
         progress.coefficients,
@@ -85,6 +86,7 @@ export function composeWay(
             components.map((c) => cubicValue(way.coefficients, cubic(c), high)),
             ((high - low) * (high - low) / 8) * bend,
           );
+      minimumLength = length;
       const count: number = length <= 0
         ? Infinity
         : Math.max(
@@ -100,8 +102,6 @@ export function composeWay(
     const count: number = parts(from, to);
     if (count + times.length > MOST_PIECES) return count + times.length;
     const write = (first: number, last: number, bound: number): boolean => {
-      // A part that is shorter than a step of the clock is none.
-      if (begin + last <= begin + first) return true;
       // Write the change in progress as t P(t) from the start of this part. For a way
       // q in this local progress the composition is q0 + q1 p1 t + t² R(t). The Hermite
       // cubic needs only the tangent of R at the end. This avoids subtracting absolute
@@ -137,8 +137,28 @@ export function composeWay(
         out[4 * c + 2] = r - h * rate;
         out[4 * c + 3] = rate;
       }
+      // Translating the clock can round a knot or even erase a whole span.
+      // Bound the resulting change in value over both the stated and stored durations.
+      const stored = begin + last - (begin + first);
+      const drift = Math.max(
+        Math.abs(begin + first - begin - first),
+        Math.abs(begin + last - begin - last),
+        Math.abs(stored - h),
+      );
+      let loss = 0;
+      if (drift > 0) {
+        loss = drift * size((c) => {
+          const range = cubicRange(out, 4 * c, 0, Math.max(stored, h), 1);
+          return Math.max(-range.least, range.greatest);
+        }) / minimumLength;
+        if (!(loss + bound <= tolerance)) return false;
+        if (stored <= 0) {
+          error = Math.max(error, loss + bound);
+          return true;
+        }
+      }
       const fit = limits === undefined ? null : fitJointPiece(out, last - first, limits);
-      if (fit !== null && fit.error + bound > tolerance) {
+      if (fit !== null && fit.error + bound + loss > tolerance) {
         // The fourth-derivative bound over this whole span applies to either half.
         const middle: number = first + (last - first) / 2;
         if (begin + middle <= begin + first || begin + middle >= begin + last) return false;
@@ -159,7 +179,7 @@ export function composeWay(
         }
       }
       end = begin + last;
-      error = Math.max(error, bound + (fit?.error ?? 0));
+      error = Math.max(error, bound + loss + (fit?.error ?? 0));
       return times.length <= MOST_PIECES;
     };
     for (let part: number = 0; part < count; ++part) {
@@ -168,6 +188,7 @@ export function composeWay(
       if (!write(first, last, allowance)) return MOST_PIECES + 1;
     }
   }
+  if (!times.length) return Infinity;
   times.push(end);
   return {
     curve: {

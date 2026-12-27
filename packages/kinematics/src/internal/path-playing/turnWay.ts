@@ -109,17 +109,22 @@ export function turnWay(
         ? Infinity
         : Math.max(1, Math.ceil(Math.sqrt(Math.sqrt(most / least / tolerance))));
       if (count + times.length > MOST_PIECES) return count + times.length;
-      error =
-        Math.max(error, most / least / AutoMovieGeometryMath.pow(count, 4));
+      const interpolation = most / least / AutoMovieGeometryMath.pow(count, 4);
       let before: ITurning = product(factors, from);
       for (let part: number = 0; part < count; ++part) {
         const [low, high]: readonly [number, number] = [
           from + ((to - from) * part) / count,
           part === count - 1 ? to : from + ((to - from) * (part + 1)) / count,
         ];
-        // A part that is shorter than a step of the clock is none.
-        if (begin + high <= begin + low) continue;
         const after: ITurning = product(factors, high);
+        const drift = Math.max(Math.abs(begin + low - begin - low), Math.abs(begin + high - begin - high));
+        const loss = interpolation + (drift * bound[1]) / least;
+        if (!(loss <= tolerance)) return Infinity;
+        error = Math.max(error, loss);
+        if (begin + high <= begin + low) {
+          before = after;
+          continue;
+        }
         times.push(begin + low);
         end = begin + high;
         const out: Float64Array = new Float64Array(16);
@@ -134,6 +139,7 @@ export function turnWay(
       }
     }
   }
+  if (!times.length) return Infinity;
   times.push(end);
   return {
     curve: {
