@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsClearanceMeasuring as Measuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { standCurve } from "../curve-writing/standCurve";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { TWO_LEGGED_RIG } from "../test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../test/acceptStaged";
 import { playStated } from "../test/playStated";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { measureClearances } from "./measureClearances";
 import { openContext } from "./openContext";
@@ -81,6 +83,130 @@ function measure(movement: Measuring.IMovement, before: Measuring.IMovement | nu
 const isNear = (a: number, b: number, error: number): void => assert.ok(Math.abs(a - b) <= error, `${a} is not ${b}`);
 
 describe("What is known of a pair from an earlier look", (): void => {
+  test("a clear solid cannot cover a breach on its link outside the changed time", (): void => {
+    for (const reversed of [false, true]) {
+      const link = BOX.links[0]!;
+      const low = link.solids[0]!;
+      const high = { ...low, id: "high", transform: { ...TRIAL_ORIGIN, position: { x: 0, y: 2, z: 0 } } };
+      const rig: IAutoMovieRig = { ...BOX, links: [{ ...link, solids: reversed ? [high, low] : [low, high] }] };
+      const { staging, schedule, motion } = playStated({
+        end: 10, instants: { late: 8 }, clearance: { margin: 0.1 },
+        bodies: [{ id: "post", rig: BOX, fixed: true }, { id: "runner", rig, place: [-0.82, 0, 0.35] }],
+        statements: [{
+          type: "meeting", id: "higher", during: { type: "interval", from: { type: "instant", id: "late" }, to: null },
+          a: { bodies: ["post"] }, b: { bodies: ["runner"], only: [{ body: "runner", part: "high" }] },
+          law: { type: "clear", margin: 0.2 },
+        }],
+      });
+      const prepared = acceptStaged(Measuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+      // The lower box still passes at a distance of 0.05 m at 4.1 s.
+      // Both movements have the very same knots. Only the detour at 6 s changes.
+      const movement = (aside: number): Measuring.IMovement => {
+        const times = Float64Array.of(0, 4, 4.1, 4.2, 6, 6.1, 6.2, 10);
+        const z = [...strays(0.35, 0, -0.1, 4, 10), ...strays(0.35, 0, aside, 6, 10).slice(1)];
+        const place: IAutoMovieStagedCurve = {
+          kind: "place", width: 3, times,
+          coefficients: Float64Array.from(z.flatMap((row, i) => [
+            -0.82 + 0.2 * times[i]!, 0.2, 0, 0, 0, 0, 0, 0, ...row,
+          ])),
+        };
+        return {
+          staging, schedule, prepared,
+          pieces: viewPieces(staging, motion).map((one) => one.body === 1 ? { ...one, place } : one),
+        };
+      };
+      const before = movement(0);
+      const after = movement(0.02);
+      const wide = { moving: [{ body: 1, interval: motion.interval }], later: [] };
+      const measured = acceptStaged(measureClearances({ ...before, ...wide, last: null }));
+      const last: Measuring.ILast = { ...wide, schedule, pieces: before.pieces, measured };
+      const breach = measured.find(({ clearance }) => clearance.answer === "below")?.clearance;
+      assert.ok(breach);
+      isNear(breach.worst!, 4.1, 0.001);
+      isNear(breach.least!, 0.05, 0.001);
+      assert.ok(measured.some(({ clearance }) => clearance.answer === "clear" && clearance.gap === breach.gap &&
+        clearance.interval.start <= breach.interval.start && clearance.interval.end >= breach.interval.end));
+      assert.deepEqual(askBehind(movement(0), last), []);
+      assert.deepEqual(acceptStaged(measureClearances({ ...movement(0), ...wide, last })), measured);
+      const pending: Measuring.ILast = {
+        ...last, measured: measured.map((one): Measuring.IMeasured => one.clearance !== breach ? one : {
+          ...one, clearance: { ...breach, answer: "untested", least: null, worst: null, missing: "Missing pose" },
+        }),
+      };
+      const cold = acceptStaged(measureClearances({ ...after, ...wide, last: null }));
+      assert.ok(cold.some(({ clearance }) => clearance.answer === "below" && clearance.worst === breach.worst));
+      for (const previous of [last, pending]) {
+        const asked = askBehind(after, previous);
+        assert.deepEqual(asked.filter(({ start }) => start === 0), [{ start: 0, end: 8 }, { start: 0, end: 8 }]);
+        assert.deepEqual(acceptStaged(measureClearances({ ...after, ...wide, last: previous })), cold);
+      }
+      const cut = [0, 4.1].map((start, i) => ({ body: 1, interval: { start, end: i === 0 ? 4.1 : 10 } }));
+      const request = { ...before, moving: cut, later: [] };
+      const split = acceptStaged(measureClearances({ ...request, last: null }));
+      assert.deepEqual(acceptStaged(measureClearances({ ...request, last })), split);
+      assert.deepEqual(acceptStaged(measureClearances({
+        ...before, ...wide, last: { ...last, moving: cut, measured: split },
+      })), measured);
+    }
+  });
+
+  test("the carrier changes the distance to a detached branch from 0.3 m to -0.1 m", () => {
+    const side = (part: string) => ({ bodies: ["one"], only: [{ body: "one", part }] });
+    const rig: IAutoMovieRig = {
+      ...BOX,
+      links: ["base", "slide", "a", "b"].map((id, index) => ({
+        id, mass: null, solids: index < 2 ? [] : [{
+          kind: "sphere" as const, id: "pad-" + id, material: BOX.materials![0]!.id,
+          radius: 0.1, transform: TRIAL_ORIGIN,
+        }],
+      })),
+      joints: ["slide", "a", "b"].map((child) => ({
+        id: child + "-joint", child, parent: child === "slide" ? "base" : "slide",
+        frame: { ...TRIAL_ORIGIN, position: { x: child === "a" ? 0.5 : 0, y: 0, z: 0 } },
+        motion: { type: "axes", axes: [{
+          id: "x", motion: "slide", direction: { x: 1, y: 0, z: 0 }, rest: 0, range: null,
+        }] },
+      })),
+    };
+    const { staging, schedule, motion } = playStated({
+      end: 1, bodies: [{ id: "one", rig }],
+      statements: [{
+        type: "meeting", id: "pads", during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+        a: side("a"), b: side("b"), law: { type: "clear", margin: 0.001 },
+      }],
+    });
+    const resolved = staging.bodies[0]!.rig;
+    const prepared = acceptStaged(Measuring.prepare({ rigs: [resolved] }));
+    const interval = motion.interval;
+    const wide = { moving: [{ body: 0, interval }], later: [] };
+    const part = {
+      link: resolved.links.findIndex(({ id }) => id === "a"),
+      place: standCurve("place", [0.5, 0, 0], interval),
+      attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+    };
+    const movement = (offset: number, detached: boolean): Measuring.IMovement => ({
+      staging, schedule, prepared,
+      pieces: viewPieces(staging, motion).map((one) => ({
+        ...one, parted: detached ? [part] : [],
+        still: Float64Array.from(resolved.coordinates, ({ of }) => of === "slide-joint" ? offset : 0),
+      })),
+    });
+    for (const detached of [false, true]) {
+      const before = movement(0, detached), after = movement(0.4, detached);
+      const measured = acceptStaged(measureClearances({ ...before, ...wide, last: null }));
+      const last: Measuring.ILast = { schedule, pieces: before.pieces, ...wide, measured };
+      assert.deepEqual(measured.map(({ clearance }) => clearance.answer), ["clear"]);
+      isNear(measured[0]!.clearance.least!, 0.3, 1e-12);
+      assert.deepEqual(askBehind(after, last), detached ? [interval] : []);
+      const warm = acceptStaged(measureClearances({ ...after, ...wide, last }));
+      const cold = acceptStaged(measureClearances({ ...after, ...wide, last: null }));
+      assert.deepEqual(warm.map(({ clearance }) => clearance.answer), [detached ? "below" : "clear"]);
+      isNear(warm[0]!.clearance.least!, detached ? -0.1 : 0.3, 1e-12);
+      if (detached) assert.deepEqual(warm, cold);
+      else assert.deepEqual(warm.map(({ clearance }) => clearance.answer), cold.map(({ clearance }) => clearance.answer));
+    }
+  });
+
   test("is proven again only over the time in which one of both moves otherwise", (): void => {
     const [before, now] = [pass(0, 4), pass(-0.02, 4)];
     const cold = measure(now);

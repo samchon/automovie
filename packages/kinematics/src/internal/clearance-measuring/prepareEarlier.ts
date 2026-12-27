@@ -52,6 +52,10 @@ export function prepareEarlier(
       const whole: readonly IKnownPair[] = found.flatMap((one) => one ?? []);
       if (whole.length > 0 && !found.includes(null)) return { of: entries[0]!, whole };
     }
+    // joinMeasured keeps the link numbers but loses which solids proved a clear interval.
+    // A different unit of that link may even have breached the same gap inside it.
+    // Only the complete answer above can be replayed for such a pair.
+    if (a.split || b.split) return null;
     // Entries of one pair that are clear do not touch each other, so the longest one tells the most.
     const reachOf = ({ clearance: { answer, interval } }: IMeasured): number =>
       answer === "clear" ? Math.min(interval.end, time.end) - Math.max(interval.start, time.start) : -1;
