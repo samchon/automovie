@@ -111,15 +111,51 @@ export function prepareHarmonicField(input: IHarmonicFieldInput): IHarmonicField
         part.push(j);
       }
     }
-    if (!anchored) unanchored.push(first);
+    if (!anchored) {
+      unanchored.push(first);
+      for (const i of part) seen[i] = 2;
+    }
   }
 
-  // Every row passes something on, so its diagonal is positive and the factor exists. A part that
-  // stands free takes no load, and its answer is zero whatever its last pivot is.
-  let factor: ISparseLdl | undefined;
+  // Preserve the public row numbers, including the first row of every
+  // floating component. Only a prescribed load there needs the full system.
+  const active: number[] | undefined = unanchored.length
+    ? vertices.map((_, i) => i).filter((i) => seen[i] === 1)
+    : undefined;
+  let whole: ISparseLdl | undefined;
+  let fixed: ISparseLdl | undefined;
   function solve(load: Float64Array, channels: number): Float64Array {
-    factor ??= prepareSparseLdl(diagonal, couplings)!;
-    return solveSparseLdl(factor, load, channels);
+    if (!load.some((value) => value !== 0)) return new Float64Array(load.length);
+    if (!active || load.some((value, k) =>
+      value !== 0 && seen[Math.floor(k / channels)] === 2,
+    )) {
+      whole ??= prepareSparseLdl(diagonal, couplings)!;
+      return solveSparseLdl(whole, load, channels);
+    }
+    if (!fixed) {
+      const compact = new Int32Array(rows);
+      active.forEach((i, j) => { compact[i] = j; });
+      fixed = prepareSparseLdl(
+        Float64Array.from(active, (i) => diagonal[i]!),
+        couplings.filter((edge) => seen[edge.row] === 1).map((edge) => ({
+          row: compact[edge.row]!,
+          column: compact[edge.column]!,
+          value: edge.value,
+        })),
+      )!;
+    }
+    const right = new Float64Array(active.length * channels);
+    active.forEach((i, j) => {
+      for (let k = 0; k < channels; ++k)
+        right[j * channels + k] = load[i * channels + k]!;
+    });
+    const values = solveSparseLdl(fixed, right, channels);
+    const result = new Float64Array(load.length);
+    active.forEach((i, j) => {
+      for (let k = 0; k < channels; ++k)
+        result[i * channels + k] = values[j * channels + k]!;
+    });
+    return result;
   }
   return {
     vertices,

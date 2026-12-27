@@ -93,3 +93,24 @@ function near(drawn: readonly number[], asked: readonly number[]): void {
   assert.ok(drawn.length === asked.length && drawn.every((part: number, i: number): boolean => Math.abs(part - asked[i]!) < ROUNDING),
     `${JSON.stringify(drawn)} instead of ${JSON.stringify(asked)}`);
 }
+
+test("two independent pairs retain their old shifts across solves, edits and failed selections", () => {
+  const places = [[0], [1], [3], [4]];
+  const field = value(prepareScatteredField({ places, reach: 2 }));
+  const order = [0, 1, 2, 3];
+  const shifts: AutoMovieVector3Tuple[] = [[1, 0, 0], [0, -2, 0], [0, 0, 3], [4, 0, 1]];
+  const original = value(field.solve(order, shifts));
+  const changed = value(field.solve(order, [...shifts].reverse()));
+  places[0]![0] = 6;
+  order.reverse();
+  const reversed = value(field.solve(order, shifts));
+  assert.equal(field.solve([1, 1], shifts.slice(0, 2)).success, false);
+  const restored = value(field.solve([...order].reverse(), shifts));
+  [0, 1, 3, 4].forEach((x, i) => {
+    near(original.at([x]), shifts[i]!);
+    near(changed.at([x]), shifts[3 - i]!);
+    near(reversed.at([x]), shifts[3 - i]!);
+    near(restored.at([x]), shifts[i]!);
+  });
+  near(original.at([-1]), [HALF / (1 - HALF * HALF), 2 * HALF * HALF / (1 - HALF * HALF), 0]);
+});

@@ -97,8 +97,12 @@ function extend(
 
 describe("prepareHarmonicField", (): void => {
   test("one factor serves every load, and each answer stands for itself", (): void => {
-    const field: IHarmonicField = between(MESHES.sheet!);
     PREPARED.mockClear();
+    const field: IHarmonicField = between(MESHES.sheet!);
+    assert.equal(PREPARED.mock.calls.length, 0);
+    const zeros = new Float64Array(field.vertices.length);
+    assert.deepEqual(field.solve(zeros, 1), zeros);
+    assert.equal(PREPARED.mock.calls.length, 0);
     const answers: Float64Array[] = [1, 3, 4, 7].map((channels: number): Float64Array => {
       const load: Float64Array = new Float64Array(field.vertices.length * channels);
       field.boundary.row.forEach((row: number, e: number): void => {
@@ -173,6 +177,7 @@ describe("prepareHarmonicField", (): void => {
   });
 
   test("tells a part without a fixed vertex and gives it zero", (): void => {
+    PREPARED.mockClear();
     // Two apart triangles: the first has one fixed corner, the second none.
     const field: IHarmonicField = prepareHarmonicField({
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0, 0, 6, 0, 0, 5, 1, 0],
@@ -187,6 +192,15 @@ describe("prepareHarmonicField", (): void => {
       const expected: number = field.vertices[row]! < 3 ? 4 : 0;
       assert.ok(Math.abs(value - expected) < 1e-9);
     });
+    assert.equal(PREPARED.mock.calls.length, 1);
+    assert.equal(PREPARED.mock.calls[0]![0].length, 2);
+    const load = new Float64Array(5 * 3);
+    load[3 * field.row[1]! + 2] = 1;
+    const solution = field.solve(load, 3);
+    assert.ok(Math.abs(solution[3 * field.row[1]! + 2]! - 2) < ERROR);
+    for (let i = 3; i <= 5; ++i)
+      assert.deepEqual([...solution.slice(3 * field.row[i]!, 3 * field.row[i]! + 3)], [0, 0, 0]);
+    assert.equal(PREPARED.mock.calls.length, 1);
   });
 
   test("leaves out a triangle without area and a vertex without an edge", (): void => {

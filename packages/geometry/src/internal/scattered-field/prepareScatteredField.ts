@@ -5,9 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64, powBinary64 } from "../binary64/binary64Operations";
-import { prepareDenseCholesky } from "../dense-linear-algebra/prepareDenseCholesky";
+import { factorCholeskyBlock } from "../dense-linear-algebra/factorCholeskyBlock";
+import { preparePivotGate } from "../dense-linear-algebra/preparePivotGate";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IScatteredField } from "./IScatteredField";
+import { scatteredBlocks } from "./scatteredBlocks";
 
 /** Dimensions up to which the kernel is positive definite. */
 const DIMENSIONS: number = 5;
@@ -54,24 +56,54 @@ export function prepareScatteredField({
     return d >= 1 ? 0 : powBinary64(1 - d, 5) * (5 * d + 1);
   }
 
+  const points = places.map((place) => [...place]);
+  type Solver = (right: readonly number[]) => number[];
+  let last: { indices: number[]; solver: Solver } | undefined;
+
+  function factor(named: readonly (readonly number[])[]): Solver | null {
+    const stands = preparePivotGate(named.length);
+    const blocks: { start: number; end: number; apply: Solver }[] = [];
+    let start = 0;
+    for (const end of scatteredBlocks(named, reach)) {
+      const rows: number[][] = [];
+      for (let i = start; i < end; ++i) {
+        const row: number[] = [];
+        for (let j = start; j < i; ++j) row.push(share(named[i]!, named[j]!));
+        row.push(1);
+        rows.push(row);
+      }
+      const apply = factorCholeskyBlock(stands, rows);
+      if (!apply) return null;
+      if (start === 0 && end === named.length) return apply;
+      blocks.push({ start, end, apply });
+      start = end;
+    }
+    return (right) => {
+      const solution: number[] = [];
+      for (const block of blocks)
+        for (const value of block.apply(right.slice(block.start, block.end)))
+          solution.push(value);
+      return solution;
+    };
+  }
+
   function solve(
     indices: readonly number[],
     shifts: readonly AutoMovieVector3Tuple[],
   ): IAutoMovieResult<IScatteredField.ISolved, IAutoMovieGeometryError, null> {
     const named: (readonly number[])[] = indices.map(
-      (index: number): readonly number[] => places[index]!,
+      (index: number): readonly number[] => points[index]!,
     );
-    const solver: ((right: readonly number[]) => number[]) | null = prepareDenseCholesky(
-      named.map((a: readonly number[]): number[] =>
-        named.map((b: readonly number[]): number => share(a, b)),
-      ),
-    );
+    const solver: Solver | null = last && last.indices.length === indices.length
+      && indices.every((index, i) => index === last!.indices[i])
+      ? last.solver : factor(named);
     if (solver === null)
       return refuseGeometry(
         "construction",
         "The places of a scattered field lie too close together for their shifts to be told apart",
         { path: "$input.indices", value: indices },
       );
+    if (last?.solver !== solver) last = { indices: [...indices], solver };
     const strengths: readonly number[][] = [0, 1, 2].map((axis: number): number[] =>
       solver(shifts.map((shift: AutoMovieVector3Tuple): number => shift[axis]!)),
     );
