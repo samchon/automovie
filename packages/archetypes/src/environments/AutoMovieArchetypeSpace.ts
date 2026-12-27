@@ -45,7 +45,10 @@ export namespace AutoMovieArchetypeSpace {
     /** Public port name on `use` aligned to the wall-center cut bottom midpoint. */
     readonly mount: string;
 
-    /** Optional public site name on `use` identifying the passable region. */
+    /**
+     * Public site name on `use` whose `width` and `height`, both stated, bound the
+     * passable region from its origin up; the whole cut when absent.
+     */
     readonly passage?: string;
 
     /** Public control names on `use` governing the opening's moving leaves or shutters. */
@@ -57,17 +60,18 @@ export namespace AutoMovieArchetypeSpace {
 
   /** Wall-opening installation with an explicit ordered `[x, y]` rim polygon. */
   export interface ICustomCutOpeningProps extends IOpeningBase {
-    /** Ordered cut rim vertices `[x, y]` in wall-plane metres (`+X` across, `+Y` up). */
+    /**
+     * Ordered cut rim vertices `[x, y]` in wall-plane metres (`+X` across, `+Y` up) from
+     * the middle of the opening's foot, which the layout puts at its sill.
+     */
     readonly cut: readonly (readonly [number, number])[];
     /** Not admitted when `cut` is stated directly. */
     readonly width?: never;
     /** Not admitted when `cut` is stated directly. */
     readonly height?: never;
-    /** Not admitted when `cut` is stated directly. */
-    readonly sill?: never;
   }
 
-  /** Wall-opening installation with a rectangular cut centered horizontally on the opening midpoint. */
+  /** Wall-opening installation with a rectangular cut that stands on the middle of the opening's foot. */
   export interface IRectangularCutOpeningProps extends IOpeningBase {
     /** Not admitted when rectangular bounds are stated. */
     readonly cut?: never;
@@ -85,13 +89,6 @@ export namespace AutoMovieArchetypeSpace {
      * @exclusiveMinimum 0
      */
     readonly height: number;
-
-    /**
-     * Sill height above the level floor in metres; `0` when absent.
-     *
-     * @minimum 0
-     */
-    readonly sill?: number;
   }
 
   /** Input declaring a wall-opening installation over a bare layout opening. */

@@ -80,6 +80,7 @@ function framelessDoubleOpening(
       passage: {
         frame: frame(0, 0, 0),
         surface: { type: "rectangle", width, depth: thickness },
+        width,
         height,
       },
     },
@@ -413,6 +414,7 @@ function userSlidingOpening(
       passage: {
         frame: frame(0, 0, 0),
         surface: { type: "rectangle", width, depth: thickness },
+        width,
         height,
       },
     },

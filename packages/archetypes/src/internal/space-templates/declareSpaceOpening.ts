@@ -7,7 +7,7 @@ import { asPartUse } from "./asPartUse";
  * Declare a wall-opening installation targeting a bare layout opening.
  *
  * Accepts either explicit wall-plane `[x, y]` rim vertices in `cut` or rectangular
- * `{ width, height, sill? }` dimensions centered horizontally at `x = 0`.
+ * `{ width, height }` dimensions that stand on the opening's foot, centered at `x = 0`.
  */
 export function declareSpaceOpening(
   input: AutoMovieArchetypeSpace.IOpeningProps,
@@ -15,7 +15,7 @@ export function declareSpaceOpening(
   const cut: readonly (readonly [number, number])[] =
     input.cut !== undefined
       ? input.cut
-      : rectangularCut(input.width, input.height, input.sill ?? 0);
+      : rectangularCut(input.width, input.height);
   return {
     path: input.path,
     use: asPartUse(input.use),
@@ -30,13 +30,12 @@ export function declareSpaceOpening(
 function rectangularCut(
   width: number,
   height: number,
-  sill: number,
 ): readonly (readonly [number, number])[] {
   const halfWidth: number = width / 2;
   return [
-    [-halfWidth, sill],
-    [halfWidth, sill],
-    [halfWidth, sill + height],
-    [-halfWidth, sill + height],
+    [-halfWidth, 0],
+    [halfWidth, 0],
+    [halfWidth, height],
+    [-halfWidth, height],
   ];
 }
