@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type {
   IAutoMovieModelShapeExtrusion,
   IAutoMovieVector3,
@@ -64,7 +65,7 @@ function fittingScale(
   after: ICoursedSections.ISection,
 ): number {
   const way: IAutoMovieVector3 = subtract(after.centre, before.centre);
-  const middle: number = length(way) ** 2;
+  const middle: number = squareOf(length(way));
   let least: number = Infinity;
   for (const [i, point] of before.points.entries()) {
     const back: number = middle - dot(subtract(after.points[i]!, point), way);

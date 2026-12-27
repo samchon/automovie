@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import type { ISkinFreeCorner } from "./ISkinFreeCorner";
@@ -394,7 +395,7 @@ export function prepareStretchLimit(
           const trace: number = xx + yy;
           if (trace <= threshold) return;
           const xy: number = hx * l + hy * m + hz * n;
-          const gap: number = Math.sqrt((xx - yy) ** 2 + 4 * xy * xy);
+          const gap: number = Math.sqrt(squareOf(xx - yy) + 4 * xy * xy);
           const largest: number = 0.5 * (trace + gap);
           if (largest <= threshold) return;
           const anchor: ISkinFreeCorner | undefined = anchors.get(f);

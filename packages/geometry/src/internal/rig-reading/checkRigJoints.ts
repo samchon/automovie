@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type {
   IAutoMovieRigFreedom,
   IAutoMovieRigJointBall,
@@ -99,7 +100,7 @@ export function checkRigJoints(
       }
       return rest === 0
         ? 0
-        : (rest / (rest < 0 ? (range?.least ?? -HALF_TURN) : (range?.most ?? HALF_TURN))) ** 2;
+        : squareOf(rest / (rest < 0 ? (range?.least ?? -HALF_TURN) : (range?.most ?? HALF_TURN)));
     });
     const swing: number = parts[0]! + parts[1]!;
     if (ball.border !== undefined)
