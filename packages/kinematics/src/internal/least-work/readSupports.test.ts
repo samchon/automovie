@@ -52,6 +52,14 @@ const seat: IAutoMovieStagingRelation = {
   a: onBody("floor", "face"), b: onBody("load0", "face"),
 };
 
+test("an unsupported phase keeps the positions of four answers with one empty result", (): void => {
+  const input = checkInput(4, []);
+  const found = acceptStaged(readSupports(input, keepAnswers(input), prepareHeldReads(input)));
+  assert.equal(found.length, 4 * input.schedule.phases.length);
+  assert.equal(new Set(found).size, 1);
+  assert.equal(found[0]!.violations.length + found[0]!.untested.length, 0);
+});
+
 test("support answers distinguish an unknown force from a known zero in either edit order", (): void => {
   const unknown: Checking.IProps = checkInput(1, [seat, {
     type: "influence", id: "push", when: spanOf(atMoment("land"), atMoment("release")),
