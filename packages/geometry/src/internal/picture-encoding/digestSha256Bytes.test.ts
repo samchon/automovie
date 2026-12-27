@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test, vi } from "vitest";
 
 import { digestSha256Bytes } from "./digestSha256Bytes";
@@ -13,12 +14,34 @@ test("matches the FIPS 180-4 example digests", () => {
     "sha256:248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
 });
 
-test("pads a 56-byte tail and reads a view's own window", () => {
-  // 55 bytes fit the terminator and length in one block; 56 need two.
-  const backing = new Uint8Array(70).fill(0x61);
-  assert.equal(digestSha256Bytes(backing.subarray(3, 3 + 56)), digestSha256Bytes(new Uint8Array(56).fill(0x61)));
+test("agrees with node:crypto at every length of the last blocks, through a view's own window", () => {
+  // A multiplier of full period modulo 2^32 gives every byte value in no order of the blocks.
+  let seed: number = 1;
+  const backing = Uint8Array.from({ length: 400 }, () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) >>> 24);
+  for (let length: number = 0; length <= 200; ++length) {
+    const view: Uint8Array = backing.subarray(3, 3 + length);
+    assert.equal(digestSha256Bytes(view), `sha256:${createHash("sha256").update(view).digest("hex")}`, `${length} bytes`);
+  }
   assert.equal(digestSha256Bytes(new Uint8Array(1_000_000).fill(0x61)),
     "sha256:cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
+});
+
+test("reads each byte once", () => {
+  const reads = (length: number, digests: number = 1): number => {
+    let count: number = 0;
+    const counted = new Proxy(new Uint8Array(length), {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++count;
+        return Reflect.get(target, key, target) as unknown;
+      },
+    });
+    for (let i: number = 0; i < digests; ++i) digestSha256Bytes(counted);
+    return count;
+  };
+  // 100 and 200 bytes end in one padded block, 60 and 120 in two.
+  for (const length of [0, 60, 100, 120, 200]) assert.equal(reads(length), length);
+  // A second pass over the bytes would show.
+  assert.equal(reads(100, 2), 200);
 });
 
 test("computes digests deterministically without loading node:crypto from process.getBuiltinModule", () => {
