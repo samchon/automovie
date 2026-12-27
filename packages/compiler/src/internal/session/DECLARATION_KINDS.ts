@@ -17,6 +17,7 @@ const KINDS: { readonly [Type in IAutoMovieDeclaration["type"]]: IStatedKind<Typ
     parts: { type: "part", choice: OPTION },
     materials: null,
     images: null,
+    mirrors: null,
     unknowns: null,
     joints: null,
     bends: null,
