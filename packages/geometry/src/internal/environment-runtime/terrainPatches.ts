@@ -63,7 +63,7 @@ export function terrainPatches(
     ? undefined
     : deriveSeed(String(seed), entry);
   const noise = relief.type === "noise" && relief.wavelength > 0 && relief.amplitude > 0 &&
-    relief.roughness > 0 && relief.roughness < 1 && Number.isFinite(relief.octaves)
+    relief.roughness > 0 && relief.roughness < 1
     ? { ...relief, octaves: Math.max(1, Math.min(8, Math.round(relief.octaves))) }
     : undefined;
   // Without a series to draw, the ground lies level at its mean height.

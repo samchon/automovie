@@ -20,8 +20,8 @@ export function admitNoiseCoordinate(
   bound: number,
 ): void {
   const cells: number = value * scale;
-  if (!Number.isFinite(cells) || Math.abs(cells) > bound)
-    throw new Error(
+  if (Math.abs(cells) <= bound) return;
+  throw new Error(
       `Gradient noise ${name} = ${value} reaches ${cells} lattice cells at its finest octave, outside the domain bound of ±${bound} cells`,
     );
 }
