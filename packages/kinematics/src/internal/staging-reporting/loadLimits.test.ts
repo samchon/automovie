@@ -6,6 +6,7 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { createContext } from "../motion-measuring/createContext";
 import { keepBearings } from "../motion-measuring/keepBearings";
 import { prepareBearingMeasure } from "../motion-measuring/prepareBearingMeasure";
+import { prepareRelationAt } from "../motion-measuring/prepareRelationAt";
 import { seenSeconds } from "../motion-measuring/seenSeconds";
 import { playSquat } from "../test/playSquat";
 import { playStated } from "../test/playStated";
@@ -77,7 +78,7 @@ test("the load of a site and all strengths of a body hear the contacts once at a
   }
   // One reading for each of the three, and none of them twice.
   assert.equal(new Set(asked).size, asked.length);
-  assert.ok(samples.every(([second, side]) => asked.includes(`1 ${second} ${side}`)), asked.join("; "));
+  assert.deepEqual(asked, samples.map(([second, side]) => `1 ${second} ${side}`));
 });
 
 test("two slides on a pad share one weighing and bearing at each of 62 instants", (): void => {
@@ -139,4 +140,113 @@ test("two slides on a pad share one weighing and bearing at each of 62 instants"
   // Newton and Euler read the inertia of the pad twice, for its turning speed and acceleration.
   assert.equal(tensors, 2 * 62);
   assert.deepEqual(loadLimits(context, 1, [], false).map(({ field }) => field), ["load", "pull"]);
+});
+
+test("asking just the site leaves the couplings unread and preserves the stated meeting", (): void => {
+  const context = stand();
+  let reads: number = 0;
+  const bodies = context.staging.bodies.map((body) => ({
+    ...body,
+    rig: { ...body.rig, get couplings() { ++reads; return body.rig.couplings; } },
+  }));
+  const counted = { ...context, staging: { ...context.staging, bodies } };
+  const meeting = [{ start: 0.2, end: 0.4 }];
+  const limits = loadLimits(counted, 1, meeting, false);
+  assert.deepEqual(limits.map(({ field, without }) => [field, without]), [["load", meeting], ["pull", meeting]]);
+  assert.equal(reads, 0);
+  assert.equal(loadLimits(counted, 1, meeting, true).length, 4);
+  assert.ok(reads > 0);
+});
+
+test("load readings share the prepared first frame and name a relation only once", (): void => {
+  const context = stand();
+  const [relation] = context.motion.relations;
+  assert.ok(relation);
+  const calls: number[] = [];
+  const select = prepareRelationAt({ relations: [relation, { ...relation }] }, (address) => {
+    const index = context.statementAt(address);
+    calls.push(index);
+    return index;
+  });
+  const number = context.statementAt(relation.statement);
+  assert.deepEqual(calls, []);
+  for (let i = 0; i < 32; ++i) {
+    assert.equal(select(number), relation);
+    assert.equal(select(-1), null);
+  }
+  assert.deepEqual(calls, [number, number]);
+  let frames: number = 0;
+  const counted = { ...relation, get a() { ++frames; return relation.a; } };
+  const measure = keepBearings(prepareBearingMeasure(context));
+  const [load] = loadLimits({ ...context, relationAt: () => counted }, 1, [], false, measure);
+  const { source } = load!.ask({ start: 0, end: 1 })[0]!;
+  frames = 0;
+  for (const second of [0.75, 0.25, 0.5, 0.25]) {
+    const read = source.read(second, "right");
+    assert.ok(read.type === "range");
+    const expected: number = (BODY + 2 * TRAY) * GRAVITY + TRAY * 6 * second;
+    assert.ok(Math.abs(read.first - expected) < 1e-6 * expected);
+  }
+  assert.equal(frames, 0);
+});
+
+test("one bearing answer belongs to one side, signed second and resolution", (): void => {
+  const measure = prepareBearingMeasure(stand());
+  let calls: number = 0;
+  const kept = keepBearings({
+    ...measure,
+    bearing: (...args) => {
+      ++calls;
+      return measure.bearing(...args);
+    },
+  });
+  for (const second of [-0, 0, -0])
+    for (const side of ["right", "left"] as const)
+      for (const resolution of [0.005, 0.01, 0.005])
+        assert.deepEqual(kept.bearing([1], second, side, resolution), measure.bearing([1], second, side, resolution));
+  assert.equal(calls, 8);
+});
+
+test("declaring many sites visits each relation once and counts a site once per relation", (): void => {
+  const context = stand();
+  const body = context.staging.bodies[1]!;
+  const relation = context.motion.relations[0]!;
+  const measure = keepBearings(prepareBearingMeasure(context));
+  for (const n of [32, 64]) {
+    const sites = Array.from({ length: n }, (_, i) => face("body", true, { id: "site" + i, load: 500 }));
+    const rig = { ...body.rig, rig: { ...body.rig.rig, sites } };
+    const staging = { ...context.staging, bodies: [context.staging.bodies[0]!, { ...body, rig }] };
+    let reads: number = 0;
+    const relations = Array.from({ length: n }, () => ({
+      ...relation,
+      get a() { ++reads; return relation.b; },
+      get b() { ++reads; return relation.b; },
+    }));
+    const limits = loadLimits({ ...context, staging, motion: { ...context.motion, relations } }, 1, [], false, measure);
+    assert.equal(reads, 2 * n);
+    assert.equal(limits.length, 1);
+    const value = limits[0]!.ask({ start: 0, end: 1 })[0]!.source.read(0.5, "right");
+    assert.ok(value.type === "range");
+    const force: number = (BODY + 2 * TRAY) * GRAVITY + 3 * TRAY;
+    assert.ok(Math.abs(value.first - n * force) <= 1e-6 * n * force);
+  }
+});
+
+test("a press begins at zero, ends on its left and vanishes between contacts", (): void => {
+  const context = stand();
+  const relation = context.motion.relations[0]!;
+  const relations = [{ start: 0, end: 0.25 }, { start: 0.75, end: 1 }].map((interval) => ({ ...relation, interval }));
+  const [load, pull] = loadLimits({ ...context, motion: { ...context.motion, relations } }, 1, [], false,
+    keepBearings(prepareBearingMeasure(context)));
+  const first = load!.ask({ start: 0, end: 1 })[0]!.source;
+  assert.equal(pull!.ask({ start: 0, end: 1 })[0]!.source, first);
+  for (const [second, left, right] of [[0, false, true], [0.25, true, false], [0.5, false, false],
+    [0.75, false, true], [1, true, false]] as const)
+    for (const side of ["left", "right"] as const) {
+      const value = first.read(second, side);
+      assert.ok(value.type === "range");
+      const weight: number = (BODY + 2 * TRAY) * GRAVITY + 6 * second * TRAY;
+      const active: boolean = side === "left" ? left : right;
+      assert.ok(Math.abs(value.first - (active ? weight : 0)) <= 1e-6 * weight);
+    }
 });

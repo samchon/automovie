@@ -1,7 +1,6 @@
 import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieResolvedFrame,
   IAutoMovieStagedRelation,
 } from "@automovie/interface";
 
@@ -14,7 +13,7 @@ import { keepBearings } from "../motion-measuring/keepBearings";
 import { nameCoordinate } from "../motion-measuring/nameCoordinate";
 import { prepareBearingMeasure } from "../motion-measuring/prepareBearingMeasure";
 import { prepareEfforts } from "../motion-measuring/prepareEfforts";
-import { reachTied } from "../motion-measuring/reachTied";
+import { prepareTied } from "../motion-measuring/prepareTied";
 import { sourceEffort } from "../motion-measuring/sourceEffort";
 import { walkBetweenLinks } from "../rig-asking/walkBetweenLinks";
 import type { IAskedLimit } from "./IAskedLimit";
@@ -45,22 +44,32 @@ export function loadLimits(
 ): readonly IAskedLimit[] {
   const { motion, staging } = context;
   const { rig } = staging.bodies[number]!;
-  const isOn = (frame: IAutoMovieResolvedFrame, site: number): boolean =>
-    frameParts(frame).some(
-      (part) => part.type !== "derived" && part.body === number && part.site === site,
-    );
+  let contacts: Map<number, IAutoMovieStagedRelation[]> | undefined;
   const sites: readonly IAskedLimit[] = rig.rig.sites?.flatMap((
     { id, load, pull },
     site,
   ) => {
     if (load === undefined && pull === undefined) return [];
-    const relations: readonly IAutoMovieStagedRelation[] = motion.relations.filter((
-      { a, b },
-    ) => isOn(a, site) || isOn(b, site));
-    if (relations.length === 0) return [];
+    if (contacts === undefined) {
+      contacts = new Map();
+      for (const relation of motion.relations) {
+        const seen: Set<number> = new Set();
+        for (const frame of [relation.a, relation.b])
+          for (const part of frameParts(frame)) {
+            if (part.type === "derived" || part.body !== number || part.site == null || seen.has(part.site))
+              continue;
+            seen.add(part.site);
+            const list = contacts.get(part.site);
+            if (list) list.push(relation);
+            else contacts.set(part.site, [relation]);
+          }
+      }
+    }
+    const relations = contacts.get(site);
+    if (!relations) return [];
     const known: Map<string, IMeasureSource> = new Map();
     const press = (interval: IAutoMovieMotionInterval): IMeasureSource => {
-      const key: string = `${interval.start} ${interval.end}`;
+      const key: string = `${Object.is(interval.start, -0) ? "-0" : interval.start} ${Object.is(interval.end, -0) ? "-0" : interval.end}`;
       let found: IMeasureSource | undefined = known.get(key);
       if (!found) {
         found = sourcePress(context, relations, interval, measure);
@@ -77,6 +86,8 @@ export function loadLimits(
       ) => [askWithin(press(interval), -pull, Infinity, 0, READ * pull)])]),
     ];
   }) ?? [];
+  if (!effort || rig.coordinates.length === 0)
+    return sites.map((one) => ({ ...one, without: stated }));
   const { followersOf, leadersOf } = AutoMovieGeometryRigRoomOperations;
   const isStrong = (coordinate: number): boolean => coordinateFreedomOf(rig, coordinate)?.strength !== undefined;
   const ties = rig.couplings.filter((coupling) => heldCoordinate(coupling) === null).map((coupling) => ({
@@ -87,9 +98,10 @@ export function loadLimits(
         })
       : followersOf(coupling).flatMap((follower) => [follower, ...leadersOf(coupling, follower)]),
   }));
-  const worked: readonly number[] = [...(effort ? rig.coordinates.keys() : [])]
+  const reach = prepareTied(ties, () => false);
+  const worked: readonly number[] = [...rig.coordinates.keys()]
     .filter((coordinate) => coordinateFreedomOf(rig, coordinate) !== null &&
-      (isStrong(coordinate) || !reachTied(ties, [coordinate], () => false).some(isStrong)));
+      (isStrong(coordinate) || !reach([coordinate]).some(isStrong)));
   let efforts: ReturnType<typeof prepareEfforts> | null = null;
   const strengths: readonly IAskedLimit[] = worked.map((coordinate, question) =>
     askLimit(nameCoordinate(rig, coordinate), "strength", 1, "share", (interval) => {

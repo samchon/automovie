@@ -27,3 +27,23 @@ test("a statement is found by its whole address, and only those of its name are 
   for (const unknown of [{ path: ["walk", "step-3"], passes: [3] }, { path: ["walk", "step-3"], passes: [] }, { path: ["walk"], passes: [0] }])
     assert.equal(numberAt(unknown), -1);
 });
+
+test("the same statement in every pass is indexed once, including names containing separators", (): void => {
+  const [one] = stateBodies({ bodies: [], statements: [] }).staging.statements;
+  for (const count of [32, 64]) {
+    let reads: number = 0;
+    const statements = Array.from({ length: count }, (_, i) => ({
+      ...one!,
+      get address() {
+        ++reads;
+        return { path: ["a/b", "step"], passes: [i % (count - 1)] };
+      },
+    }));
+    const numberAt = prepareStatementNumbers({ statements });
+    for (let i = count - 2; i >= 0; --i) {
+      assert.equal(numberAt({ path: ["a/b", "step"], passes: [i] }), i);
+      assert.equal(numberAt({ path: ["a", "b", "step"], passes: [i] }), -1);
+    }
+    assert.equal(reads, count);
+  }
+});

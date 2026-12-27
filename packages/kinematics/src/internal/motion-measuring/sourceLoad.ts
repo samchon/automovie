@@ -53,7 +53,8 @@ export function sourceLoad(
   );
   if (!relation)
     return sourceOpen("N", `relation ${nameStatement(resolved.address)}`);
-  const player: IFramePlayer = prepareFramePlayer(context, [relation.a]);
+  const normal = [relation.a];
+  const player: IFramePlayer = prepareFramePlayer(context, normal);
   const { address, frames } = resolved;
   const [aBodies, bBodies]: readonly [readonly number[], readonly number[]] = [
     frameBodies(frames[0]!).filter((body) => !context.staging.bodies[body]!.fixed),
@@ -111,7 +112,7 @@ export function sourceLoad(
         missing: `force of relation ${nameStatement(address)}`,
         halve: false,
       };
-    const placed = player.place([relation.a], second, side);
+    const placed = player.place(normal, second, side);
     if ("type" in placed) return placed;
     const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       AutoMovieGeometryQuaternion.inverse(placed[0]!.at.rotation),

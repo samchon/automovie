@@ -6,6 +6,7 @@ import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
 import { measureEffort } from "./measureEffort";
 import { prepareBearingMeasure } from "./prepareBearingMeasure";
+import { prepareTransfers } from "./prepareTransfers";
 import { tieStretches } from "./tieStretches";
 
 /**
@@ -25,21 +26,23 @@ export function prepareEfforts(
   measure: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(context),
 ): IEfforts {
   const { rig } = context.staging.bodies[body]!;
+  const transfers = prepareTransfers();
   const stretches: ReturnType<typeof tieStretches> = tieStretches(context, body);
-  const known: Readonly<Record<AutoMovieCompilerSide, Map<number, readonly (IMeasureRange | IMeasureOpen)[]>>> = {
+  const known: Readonly<Record<AutoMovieCompilerSide, Map<number | "-0", readonly (IMeasureRange | IMeasureOpen)[]>>> = {
     left: new Map(),
     right: new Map(),
   };
   return {
     cuts: stretches.slice(1).map((one) => one.interval.start),
     read: (question, second, side) => {
-      let answers: readonly (IMeasureRange | IMeasureOpen)[] | undefined = known[side].get(second);
+      const key = Object.is(second, -0) ? "-0" : second;
+      let answers: readonly (IMeasureRange | IMeasureOpen)[] | undefined = known[side].get(key);
       if (answers === undefined) {
         const found: ReturnType<typeof measureEffort> = measureEffort(
-          context, body, stretches.find((one) => holdsAt(one.interval, second, side))?.rig ?? rig, second, side, measure,
+          context, body, stretches.find((one) => holdsAt(one.interval, second, side))?.rig ?? rig, second, side, measure, transfers,
         );
         answers = asked.map((coordinates) => (typeof found === "function" ? found(coordinates) : found));
-        known[side].set(second, answers);
+        known[side].set(key, answers);
       }
       return answers[question]!;
     },

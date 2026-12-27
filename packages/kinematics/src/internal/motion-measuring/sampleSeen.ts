@@ -16,15 +16,16 @@ export function sampleSeen(
     side: AutoMovieCompilerSide,
   ) => IMeasureRange | IMeasureOpen,
 ): ISampler {
-  const known: Readonly<Record<AutoMovieCompilerSide, Map<number, IMeasureRange | IMeasureOpen>>> = {
+  const known: Readonly<Record<AutoMovieCompilerSide, Map<number | "-0", IMeasureRange | IMeasureOpen>>> = {
     left: new Map(),
     right: new Map(),
   };
   const read: ISampler["read"] = (second, side) => {
-    const before: IMeasureRange | IMeasureOpen | undefined = known[side].get(second);
+    const key = Object.is(second, -0) ? "-0" : second;
+    const before: IMeasureRange | IMeasureOpen | undefined = known[side].get(key);
     if (before) return before;
     const found: IMeasureRange | IMeasureOpen = measure(second, side);
-    known[side].set(second, found);
+    known[side].set(key, found);
     return found;
   };
   return {
