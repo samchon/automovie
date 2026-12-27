@@ -12,12 +12,13 @@ const STATURE: number = 1695;
 
 /**
  * A strider at the stated stature and mass. The trunk bears all the mass as in the original rig.
- * Floor work also needs the palms, knees and the front and back of the trunk. Only a grip needs digits.
+ * Floor work also needs the palms, knees and the front and back of the trunk.
+ * A guard needs the fists and the places on the face they protect.
  */
 export function placeAthlete(
   id: string,
   size: keyof typeof STAGED_PEOPLE,
-  parts: "feet" | "floor" | "grip" | "aim",
+  parts: "feet" | "floor" | "grip" | "aim" | "guard",
 ): IAutoMovieStagingBody {
   const body: IAutoMovieStagingBody = parts === "feet" ? placeStrider(id) : placeGesturer(id);
   if (body.rig.type !== "rig" || !body.start) throw new Error("The strider stands on its own rig.");
@@ -27,12 +28,25 @@ export function placeAthlete(
   const scaled = ({ x, y, z }: IAutoMovieVector3, factor: number = scale): IAutoMovieVector3 =>
     ({ x: x * factor, y: y * factor, z: z * factor });
   const keep = (name: string): boolean => parts === "aim" ||
-    (!name.endsWith("Eye") && (parts === "grip" || !/(Thumb|Index|Middle|Ring|Little)/.test(name)));
+    (!name.endsWith("Eye") && (parts === "grip" || parts === "guard" || !/(Thumb|Index|Middle|Ring|Little)/.test(name)));
   const site = (name: string, link: string, y: number, z: number, angle: number): IAutoMovieRigSite => ({
     id: name, surface: { type: "point" },
     on: { type: "link", id: link, frame: { position: { ...ORIGIN, y, z }, rotation: rotatedBy("x", angle) } },
   });
+  // The cheeks sit below the eyes (0.06 m above the head joint), the jaw below the cheeks.
+  const face: readonly IAutoMovieRigSite[] = parts !== "guard" ? [] : SIDES.flatMap((side) => {
+    const out = side === "left" ? 1 : -1;
+    return ([["Jaw", -0.04, 0.05], ["Cheek", 0.02, 0.07]] as const).map(
+      ([part, y, z]): IAutoMovieRigSite => ({
+        id: side + part, surface: { type: "point" },
+        on: { type: "link", id: "head", frame: {
+          position: { x: out * 0.06, y, z }, rotation: rotatedBy("z", -90 * out),
+        } },
+      }),
+    );
+  });
   const support: readonly IAutoMovieRigSite[] = parts === "feet" ? [] : [
+    ...face,
     site("seat", "trunk", -0.09, -0.04, 180),
     site("lowerBack", "trunk", 0.1, -0.1, -90),
     site("upperBack", "chest", 0.1, -0.1, -90),
@@ -51,6 +65,12 @@ export function placeAthlete(
     start: { ...start, place: { ...start.place, position: scaled(start.place.position) } },
     rig: {
       ...rig,
+      ...(parts === "guard" ? { channels: [
+        ...(rig.channels ?? []),
+        ...["eyeWideLeft", "eyeWideRight", "browOuterUpLeft", "browOuterUpRight", "browInnerUp", "jawOpen"].map(
+          (name) => ({ id: name, unit: "share" as const, rest: 0, range: { least: 0, most: 1 } }),
+        ),
+      ] } : {}),
       // Use the same friction as figureRig, including on the palms and fingers.
       materials: [{ id: "skin", friction: 0.62 }],
       ends: (rig.ends ?? []).map((end) => ({

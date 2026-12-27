@@ -25,6 +25,7 @@ import { placeStrider } from "../../internal/test/staging/placeStrider";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
+import { traceActFailure } from "../../internal/test/staging/traceActFailure";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionWindupJoints } from "../act/IAutoMovieMotionWindupJoints";
@@ -120,7 +121,7 @@ const wished = (id: string, second: number, aim: Partial<Extract<Extract<IAutoMo
  */
 function playWished(wish: IAutoMovieStagingStatement, lacks: number, more: readonly IAutoMovieStagingStatement[] = []): Required<IPlayedActs> {
   const { played, errors, warnings } = drawActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 }, beside: [wish, ...more] }));
-  assert.deepEqual(errors.map(({ kind, path, reason }) => `${kind} at ${path}: ${reason}`), []);
+  assertBlow({ errors, played });
   const told: readonly number[] = warnings.flatMap(({ reason }) => {
     const speed: string | undefined = /let pad leave with a speed that is (\S+) m\/s away/.exec(reason)?.[1];
     return speed === undefined ? [] : [Number(speed)];
@@ -128,6 +129,29 @@ function playWished(wish: IAutoMovieStagingStatement, lacks: number, more: reado
   assert.ok(told.length > 0, `nothing is told of the blow: ${JSON.stringify(warnings.map(({ reason }) => reason))}`);
   for (const speed of told) assertNear(speed, lacks, "speed that is told as missing", 0.05);
   return played;
+}
+
+/** Show the requested arrival, actual impacts and worst reported gap on the same clock. */
+function assertBlow({ errors, played }: Pick<ReturnType<typeof drawActs>, "errors" | "played">): void {
+  const reasons = errors.map(({ kind, path, reason }) => `${kind} at ${path}: ${reason}`);
+  if (errors.length > 0) {
+    const impacts = played.motion.events.filter(({ kind }) => kind === "impact");
+    const pairs = played.report.pairs.filter(({ a, b }) => a !== b && [a, b].includes("pad"));
+    const seconds = new Set([0.9, ...impacts.map(({ second }) => second)]);
+    for (const { answer } of pairs) if (answer.worst !== null) seconds.add(answer.worst);
+    const states = Array.from(seconds, (second) => (["left", "right"] as const).map((side) => {
+      const sample = played.reader.read({ second, side, rates: true });
+      const arm = played.pose("arm", sample);
+      const bodies = sample.bodies.map((body) => body.type === "present" ? {
+        rates: body.rates?.slice(), root: body.velocities?.slice(0, 6),
+      } : null);
+      const tip = arm("tip").position;
+      const elbow = arm("far").position;
+      return { second, side, bodies, tip, elbow, pad: played.pose("pad", sample)(null) };
+    }));
+    reasons.push(traceActFailure(played), JSON.stringify({ impacts, pairs, states }));
+  }
+  assert.deepEqual(reasons, []);
 }
 
 /** The farthest that the arm comes from a second on. Its bar ends in half a ball, whose foremost point is the tip only while the bar is level. */
@@ -341,7 +365,7 @@ describe("What the touch of a blow does", (): void => {
     });
     const { errors, warnings, played } = drawActs(input);
     // Both are wishes, so what they cannot have together is no error.
-    assert.deepEqual(errors.map(({ kind, path, reason }) => `${kind} at ${path}: ${reason}`), []);
+    assertBlow({ errors, played });
     const group = input.statements[0]!;
     assert.ok(group.type === "group");
     const index = group.statements.findIndex(({ id }) => id === "way");

@@ -14,6 +14,7 @@ import { initialFrames } from "../../../internal/test/staging/initialFrames";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { traceActFailure } from "../../../internal/test/staging/traceActFailure";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -28,7 +29,7 @@ useStageCompiler();
 
 /** An act of one person with the one foot ahead and with the other. */
 function onBoth(act: (lead: AutoMovieBodySide) => IAutoMovieStagingGroup) {
-  const body = placeAthlete("a", "m-large", "grip");
+  const body = placeAthlete("a", "m-large", "guard");
   const plays = (lead: AutoMovieBodySide) => playActs({ bodies: [body], statements: [act(lead)] });
   return { left: plays("left"), right: plays("right") };
 }
@@ -57,7 +58,7 @@ describe("Blows of a person", (): void => {
   });
 
   test("a guard that goes on from another stand raises both fists before the jaw", (): void => {
-    const body = placeAthlete("a", "m-average", "grip");
+    const body = placeAthlete("a", "m-average", "guard");
     const floor = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
     const ground = onPart("ground", "top");
     const stood = { ...STAGE_START, offset: 0.1 };
@@ -80,12 +81,14 @@ describe("Blows of a person", (): void => {
     const headY: number = played.frame("a", "head", expectedArrival).position.y;
     for (const side of SIDES) {
       const palm = played.frame("a", `${side}Palm`, expectedArrival).position;
+      const jaw = played.frame("a", `${side}Jaw`, expectedArrival).position;
+      assert.ok(palm.z > jaw.z, `${side} fist ahead of its jaw`);
       assert.ok(palm.y > headY - 0.35 && palm.z > 0.05, `${side} fist raised before jaw`);
     }
   });
 
   test("a jab meets the face of a bag behind its guard and its turn", (): void => {
-    const body = placeAthlete("a", "m-average", "grip");
+    const body = placeAthlete("a", "m-average", "guard");
     const jawY: number = initialFrames(body)("head").position.y - 0.1;
     const bag = placeBox({ id: "bag", half: { x: 0.12, y: 0.3, z: 0.12 }, mass: null, at: { x: 0, y: jawY, z: 0.84 } });
     const { played, errors } = drawActs({
@@ -96,7 +99,23 @@ describe("Blows of a person", (): void => {
         speed: { value: 2.5, tolerance: 0.4 },
       })],
     });
-    if (errors.length > 0) assert.fail(JSON.stringify({ errors, rounds: played.report.rounds }));
+    if (errors.length > 0) {
+      const impacts = played.motion.events.filter(({ kind }) => kind === "impact");
+      const times = new Set(impacts.map(({ second }) => second));
+      for (const { second, statement: { path } } of played.motion.instants)
+        if (second !== null && path[0] === "jabs" && ["contact", "settles", "finish"].includes(path.at(-1)!)) times.add(second);
+      const axes = played.motion.bodies[0]!.rig.coordinates;
+      const legs = Array.from(times, (second) => (["left", "right"] as const).map((side) => {
+        const a = played.reader.read({ second, side, rates: true }).bodies[0];
+        if (a?.type !== "present") return { second, side, absent: true };
+        return {
+          second, side, root: a.velocities?.slice(0, 6),
+          rates: axes.flatMap(({ of, axis }, i) => of.startsWith("left") && /Leg|Foot|Toes/.test(of)
+            ? [{ of, axis, value: a.values[i], rate: a.rates?.[i] }] : []),
+        };
+      }));
+      assert.fail(JSON.stringify({ errors, rounds: played.report.rounds, axes: traceActFailure(played), impacts, legs }));
+    }
     const contact: number = played.second("jabs/contact");
     assert.ok(played.second("jabs/guard") < played.second("jabs/turn") && played.second("jabs/turn") < contact, "guard -> turn -> contact order");
     assertNear(distanceOf(played.frame("a", "leftKnuckles", contact).position, { x: 0, y: jawY, z: 0.72 }), 0, "jab meets bag face", 0.02);

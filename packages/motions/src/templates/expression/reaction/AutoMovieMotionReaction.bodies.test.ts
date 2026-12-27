@@ -14,9 +14,23 @@ useStageCompiler();
 
 const GROUND_TOP = onPart("ground", "top");
 
+/** Read the supports at their actual beats, even when a failed solve moved a beat. */
+function bearingDetails(played: ReturnType<typeof playActs>): string {
+  const parts = ["leftHeel", "leftToePads", "leftKnee", "leftPalm", "seat", "lowerBack", "upperBack", "sternum"];
+  const beats = played.motion.instants.flatMap(({ statement: { path }, second }) => {
+    if (second === null || path.length !== 2 ||
+      !["tipped", "lifts0", "caught0", "seated", "rolls", "supine", "kneels", "braced", "prone"].includes(path[1]!)) return [];
+    return (["left", "right"] as const).map((side) => {
+      const pose = played.pose("a", second, side);
+      return { path, second, side, points: Object.fromEntries(parts.map((name) => [name, pose(name).position])) };
+    });
+  });
+  return JSON.stringify(beats);
+}
+
 describe("Reactions of a person: give, stagger, and fall", (): void => {
   test("the hips give along the way of a hit and come back over the feet", (): void => {
-    const body = placeAthlete("a", "f-average", "floor");
+    const body = placeAthlete("a", "f-average", "guard");
     const played = playActs({
       bodies: [body],
       statements: [AutoMovieMotionReaction.give({
@@ -29,6 +43,12 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
     }
     assert.ok(played.frame("a", null, 0.5).position.z < played.frame("a", null, 0).position.z - 0.01, "hips give back along way");
     assertNear(played.frame("a", null, 1.1).position.z, played.frame("a", null, 0).position.z, "hips recover at end");
+    // The startle is shown at four fifths strength until the hands leave.
+    for (const [name, full] of [["jawOpen", 0.4], ["eyeWideLeft", 0.7], ["eyeWideRight", 0.7]] as const) {
+      // One multiply and a cubic read at either end of the hold, in shares.
+      for (const at of [0.5, 0.7]) assertNear(played.value("a", name, at), 0.8 * full, name, 8 * Number.EPSILON);
+      assertNear(played.value("a", name, 1.1), 0, `${name} at rest`, 8 * Number.EPSILON);
+    }
   });
 
   test("a stagger tips, steps after the weight and ends in a stand", (): void => {
@@ -40,7 +60,7 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
         steps: [{ side: "right", goes: 0.35 }, { side: "left", goes: 0.45 }],
         tips: 0.25, swings: 0.2, settles: 0.4, tipShare: 0.35, lift: 0.06,
       })],
-    });
+    }, bearingDetails);
     for (const [name, second] of [["still", 0.2], ["tipped", 0.45], ["lifts0", 0.65], ["caught0", 0.85], ["lifts1", 1.05], ["caught1", 1.25], ["stands", 1.65], ["end", 1.65]] as const) {
       assertNear(played.second(`staggers/${name}`), second, name);
     }
@@ -56,7 +76,7 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
         id: "fallsBack", from: STAGE_START, body: "a", ground: GROUND_TOP, notices: 0.2, onto: "back",
         seated: 0.5, rolls: 0.4, supine: 0.4, rollLean: -45,
       })],
-    });
+    }, bearingDetails);
     for (const [name, second] of [["still", 0.2], ["seated", 0.7], ["rolls", 1.1], ["supine", 1.5], ["end", 1.5]] as const) {
       assertNear(back.second(`fallsBack/${name}`), second, name);
     }
@@ -72,7 +92,7 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
         kneels: 0.5, braced: 0.4, prone: 0.5, kneelLean: 30, kneelHip: 100, braceLean: 70, braceElbow: 30,
         kneeAhead: 0.2, palmOut: 0.22, palmAhead: 0.55,
       })],
-    });
+    }, bearingDetails);
     for (const [name, second] of [["still", 0.2], ["kneels", 0.7], ["braced", 1.1], ["prone", 1.6], ["end", 1.6]] as const) {
       assertNear(front.second(`fallsFront/${name}`), second, name);
     }

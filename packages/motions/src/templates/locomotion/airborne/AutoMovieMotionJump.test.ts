@@ -160,6 +160,27 @@ describe("What a body on two legs does of it", (): void => {
   // Root to sole in the rest pose, including the offset of the hip and the middle of the sole.
   const LEG: number = Math.sqrt(0.09 * 0.09 + 0.9 * 0.9 + 0.03 * 0.03);
 
+  /** Compare the played clock and support changes with the original cut, including both speeds. */
+  function jumpDetails(played: ReturnType<typeof playActs>): string {
+    const index = played.motion.bodies.findIndex(({ id }) => id === "a");
+    const beats = played.motion.instants.flatMap(({ statement: { path }, second }) =>
+      path.length === 2 && (path[0] === "jumps" || path[0] === "hop") ? [{ name: path[1], second }] : []);
+    const times = new Set([0.2, 0.6]);
+    for (const { name, second } of beats)
+      if (second !== null && (name === "takeoff" || name === "land")) times.add(second);
+    const states = Array.from(times, (second) => (["left", "right"] as const).map((side) => {
+      const sample = played.reader.read({ second, side, rates: true });
+      const body = sample.bodies[index];
+      if (body?.type !== "present") return { second, side, absent: true };
+      const pose = played.pose("a", sample);
+      return {
+        second, side, root: pose(null).position, velocity: body.velocities?.slice(0, 3),
+        feet: FEET.map((name) => pose(name).position), rates: body.rates?.slice(),
+      };
+    }));
+    return JSON.stringify({ beats, states });
+  }
+
   test.each([false, true])("it sinks, goes up, kicks in the air and lands on its footholds without a jump of its place (ground %s)", (ground): void => {
     const played = playActs({
       bodies: ground ? [GROUND, strider] : [strider],
@@ -170,7 +191,7 @@ describe("What a body on two legs does of it", (): void => {
           target: worldAt({ x: -0.1, y: 0.55, z: 0.45 }), arrives: { type: "instant", id: "jumps/air" }, stance: UNSTATED,
         }),
       ],
-    });
+    }, jumpDetails);
     for (const [name, second] of [["still", 0.2], ["low", 0.5], ["takeoff", 0.75], ["air", 0.93], ["land", 1.11], ["absorbed", 1.41], ["stood", 1.91], ["end", 1.91]] as const)
       assertNear(played.second(`jumps/${name}`), second, name);
     const height = (second: number): number => played.frame("a", null, second).position.y;
@@ -186,7 +207,7 @@ describe("What a body on two legs does of it", (): void => {
   });
 
   test("off one foot, the other leg goes up with it, and both feet land", (): void => {
-    const played = playActs({ bodies: [GROUND, strider], statements: [AutoMovieMotionJump.jump(ONE)] });
+    const played = playActs({ bodies: [GROUND, strider], statements: [AutoMovieMotionJump.jump(ONE)] }, jumpDetails);
     const [takeoff, air, land, stood] = ["takeoff", "air", "land", "stood"].map((name) => played.second(`hop/${name}`)) as [number, number, number, number];
     const height = (part: string | null, second: number): number => played.frame("a", part, second).position.y;
     assertNear(land - takeoff, 0.4, "duration off the ground");
@@ -203,7 +224,7 @@ describe("What a body on two legs does of it", (): void => {
     const played = playActs({
       seconds, bodies: ground ? [GROUND, strider] : [strider],
       statements: [AutoMovieMotionJump.jump({ ...BOTH, until: { ...STAGE_START, offset: 0.6 } })],
-    });
+    }, jumpDetails);
     const index = played.motion.bodies.findIndex(({ id }) => id === "a");
     const atCut = (side: "left" | "right") => {
       const sample = played.reader.read({ second: 0.6, side, rates: true }).bodies[index];
