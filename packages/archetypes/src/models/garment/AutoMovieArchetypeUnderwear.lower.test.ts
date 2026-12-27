@@ -1,4 +1,4 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCompilerModel } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
@@ -96,7 +96,7 @@ test.each(["left", "right"] as const)("cuts a 420 mm %s thigh without altering t
 });
 
 test("reads a different section of the dressing for each thigh", (): void => {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const compiler: AutoMovieCompilerModel = new AutoMovieCompilerModel();
   try {
     // Rectangular sections of depth 160 mm and widths 110 and 120 mm.
     type Pair = readonly [number, number];
@@ -109,7 +109,7 @@ test("reads a different section of the dressing for each thigh", (): void => {
       const j: number = i % 4 === 3 ? i - 3 : i + 1;
       return [i, j, j + 8, i, j + 8, i + 8];
     });
-    const added: ReturnType<AutoMovieCompiler["add"]> = compiler.add({
+    const added: ReturnType<AutoMovieCompilerModel["add"]> = compiler.add({
       type: "dressing", id: "pair", layers: [], wearer: {
         type: "surface", positions, indices, joints: {},
         sections: { a: { x: 0.07, y: 0.6, z: 0 }, b: { x: -0.075, y: 0.6, z: 0 } },
@@ -117,7 +117,7 @@ test("reads a different section of the dressing for each thigh", (): void => {
     });
     assert.ok(added.success);
     const dressing: IAutoMovieCompilerSelection<"dressing"> = { target: "dressing", id: "pair" };
-    const result: ReturnType<typeof cutGarment> = compiler.model.product(draft({
+    const result: ReturnType<typeof cutGarment> = compiler.product(draft({
       ...lower, measures: { ...lower.measures, thighs: { left: "a", right: "b" } },
     }), { type: "cut", dressing });
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));

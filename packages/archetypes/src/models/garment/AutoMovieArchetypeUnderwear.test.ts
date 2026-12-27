@@ -1,4 +1,4 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCompilerModel } from "@automovie/compiler";
 import {
   AutoMovieGeometryLoftAssembly as Loft, AutoMovieGeometryMath, AutoMovieGeometryPlanarGeometry as Planar,
   AutoMovieGeometryPlanarHull as Hull,
@@ -18,6 +18,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertGarmentFields } from "../../internal/test/archetypes/assertGarmentFields";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { UNDERWEAR_CUTS } from "../../internal/underwear/UNDERWEAR_CUTS";
@@ -431,59 +432,54 @@ function neckOnStand(layer: IAutoMovieModelProducts.ILayer) {
  * @param share Depth of the stand's trunk as a share of its width.
  */
 function checkDressing(share: number, choice: "split" | "lower" | "bra" | "patched", withRings = false): void {
-  const compiler = new AutoMovieCompiler();
-  try {
-    const split = choice === "split" || choice === "lower";
-    const patch = choice === "split" || choice === "patched";
-    const skin = measured(share, true);
-    const front = taped(MEASURES.chest, share, 0)[8]![2];
-    const params: AutoMovieArchetypeUnderwear.IParams = {
-      ...WORN, ...(withRings && { rings: { leftLeg: "left", rightLeg: "right" } }),
-    };
-    const set = AutoMovieArchetypeUnderwear.draft(undefined, params, {
-      ...BOTH, top: choice === "lower" ? "none" : BOTH.top, bottom: split ? BOTH.bottom : "none",
-    });
-    const stack = D.draft(undefined, {
-      id: "sports", wearer: skin, coverage: set.coverage,
-      layers: patch ? [gauze({ x: 0, y: LEVELS.bust, z: front + 0.001 }), set.layers] : set.layers,
-    });
-    const result = compiler.model.product(stack, { type: "layers" });
-    const lower = result.value?.find(({ id }) => id === "boxerBriefs");
-    const upper = result.value?.find(({ id }) => id === "bra");
-    const left = columnTurns(lower, 0.09);
-    const right = columnTurns(lower, -0.09);
-    const chest = columnTurns(upper);
-    assert.ok(result.success, result.success ? "" : JSON.stringify({
-      left, right, chest, neck: upper && neckOnStand(upper),
-      warnings: result.warnings?.map(({ path, reason }) => ({ path, reason })),
-      errors: result.errors.map(({ path, producer, kind, reason }) => ({ path, producer, kind, reason })),
-    }));
-    if (split) {
-      assert.deepEqual(left, { openings: { waist: 1, "left.leg": -1, "right.leg": 0 }, axisFaces: 0 });
-      assert.deepEqual(right, { openings: { waist: 1, "left.leg": 0, "right.leg": -1 }, axisFaces: 0 });
-    }
-    assert.deepEqual(result.value.map(({ id, cut }) => [
-      id, cut.topology!.rims.map(({ names }) => names[0]).sort(),
-    ]), [
-      ...(patch ? [["dressing", ["gauze.rim"]]] : []),
-      ...(split ? [["boxerBriefs", ["left.leg", "right.leg", "waist"]]] : []),
-      ...(choice === "lower" ? [] : [["bra", ["band", "left.armhole", "neck", "right.armhole"]]]),
-    ]);
-    const fit = compiler.model.product(stack, { type: "fit" });
-    assert.ok(fit.success, fit.success ? "" : JSON.stringify(fit.errors));
-    const report = fit.value.update(
-      skin.positions,
-      fit.value.layers.map(({ positions }) => new Float32Array(positions.length)),
-      true,
-    );
-    const pairs = choice === "lower" ? ["skin:boxerBriefs"] : ["skin:bra"];
-    if (patch) pairs.push("skin:dressing", "dressing:bra");
-    if (choice === "split") pairs.push("boxerBriefs:bra", "skin:boxerBriefs", "dressing:boxerBriefs");
-    assert.deepEqual(report.contacts?.map(({ inner, outer }) => (inner ?? "skin") + ":" + outer).sort(), pairs.sort());
-    for (const contact of report.contacts!) assert.ok(contact.gap >= 0, JSON.stringify(contact));
-  } finally {
-    compiler.close();
+  const split = choice === "split" || choice === "lower";
+  const patch = choice === "split" || choice === "patched";
+  const skin = measured(share, true);
+  const front = taped(MEASURES.chest, share, 0)[8]![2];
+  const params: AutoMovieArchetypeUnderwear.IParams = {
+    ...WORN, ...(withRings && { rings: { leftLeg: "left", rightLeg: "right" } }),
+  };
+  const set = AutoMovieArchetypeUnderwear.draft(undefined, params, {
+    ...BOTH, top: choice === "lower" ? "none" : BOTH.top, bottom: split ? BOTH.bottom : "none",
+  });
+  const stack = D.draft(undefined, {
+    id: "sports", wearer: skin, coverage: set.coverage,
+    layers: patch ? [gauze({ x: 0, y: LEVELS.bust, z: front + 0.001 }), set.layers] : set.layers,
+  });
+  const result = archetypeFamilyCompiler.model.product(stack, { type: "layers" });
+  const lower = result.value?.find(({ id }) => id === "boxerBriefs");
+  const upper = result.value?.find(({ id }) => id === "bra");
+  const left = columnTurns(lower, 0.09);
+  const right = columnTurns(lower, -0.09);
+  const chest = columnTurns(upper);
+  assert.ok(result.success, result.success ? "" : JSON.stringify({
+    left, right, chest, neck: upper && neckOnStand(upper),
+    warnings: result.warnings?.map(({ path, reason }) => ({ path, reason })),
+    errors: result.errors.map(({ path, producer, kind, reason }) => ({ path, producer, kind, reason })),
+  }));
+  if (split) {
+    assert.deepEqual(left, { openings: { waist: 1, "left.leg": -1, "right.leg": 0 }, axisFaces: 0 });
+    assert.deepEqual(right, { openings: { waist: 1, "left.leg": 0, "right.leg": -1 }, axisFaces: 0 });
   }
+  assert.deepEqual(result.value.map(({ id, cut }) => [
+    id, cut.topology!.rims.map(({ names }) => names[0]).sort(),
+  ]), [
+    ...(patch ? [["dressing", ["gauze.rim"]]] : []),
+    ...(split ? [["boxerBriefs", ["left.leg", "right.leg", "waist"]]] : []),
+    ...(choice === "lower" ? [] : [["bra", ["band", "left.armhole", "neck", "right.armhole"]]]),
+  ]);
+  const fit = archetypeFamilyCompiler.model.product(stack, { type: "fit" });
+  assert.ok(fit.success, fit.success ? "" : JSON.stringify(fit.errors));
+  const report = fit.value.update(
+    skin.positions,
+    fit.value.layers.map(({ positions }) => new Float32Array(positions.length)),
+    true,
+  );
+  const pairs = choice === "lower" ? ["skin:boxerBriefs"] : ["skin:bra"];
+  if (patch) pairs.push("skin:dressing", "dressing:bra");
+  if (choice === "split") pairs.push("boxerBriefs:bra", "skin:boxerBriefs", "dressing:boxerBriefs");
+  assert.deepEqual(report.contacts?.map(({ inner, outer }) => (inner ?? "skin") + ":" + outer).sort(), pairs.sort());
+  for (const contact of report.contacts!) assert.ok(contact.gap >= 0, JSON.stringify(contact));
 }
 
 function fitUnderwear(
@@ -495,20 +491,15 @@ function fitUnderwear(
   IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">,
   IAutoMovieModelProducts["fit"] | null
 > {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    return compiler.model.product(
-      {
-        type: "dressing",
-        id: "sports",
-        wearer: skin,
-        ...AutoMovieArchetypeUnderwear.draft(undefined, params, choice),
-      },
-      { type: "fit" },
-    );
-  } finally {
-    compiler.close();
-  }
+  return archetypeFamilyCompiler.model.product(
+    {
+      type: "dressing",
+      id: "sports",
+      wearer: skin,
+      ...AutoMovieArchetypeUnderwear.draft(undefined, params, choice),
+    },
+    { type: "fit" },
+  );
 }
 describe("AutoMovieArchetypeUnderwear", (): void => {
   test("joins either lower cut to a bra through four stretch panels without an open waist", () => {
@@ -661,68 +652,58 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
   });
 
   test("distinguishes one support from two inside the same outer section", () => {
-    const compiler = new AutoMovieCompiler();
-    try {
-      for (const split of [false, true]) {
-        const skin = stand(1, split);
-        const target = { type: "dressing", id: split ? "split" : "solid", wearer: skin, layers: [] } as const;
-        const outline = (...rows: number[]) => rows.map((i) => ({
-          x: skin.positions[3 * i]!, y: skin.positions[3 * i + 2]!,
-        }));
-        const waist = outline(8, 11, 23, 20);
-        const legs = split ? [outline(2, 3, 15, 14), outline(0, 1, 13, 12)] : [outline(0, 3, 15, 12)];
-        for (const name of ["a", "b", "channel"]) {
-          const result = compiler.model.product(target, { type: "section", name });
-          const x = skin.sections![name]!.x;
-          assert.equal(turns(waist, x), 1);
-          const enclosed = legs.filter((leg) => turns(leg, x) === 1);
-          if (split && name === "channel") {
-            assert.equal(enclosed.length, 0);
-            assert.ok(!result.success && result.errors.length > 0);
-            continue;
-          }
-          assert.equal(enclosed.length, 1);
-          assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-          const { frontLeft, frontRight, backLeft, backRight } = result.value;
-          const tape = frontLeft + frontRight + backLeft + backRight;
-          const span = enclosed[0]![1]!.x - enclosed[0]![0]!.x;
-          assert.ok(Math.abs(tape - 2 * (span + 0.16)) < 1e-12);
+    for (const split of [false, true]) {
+      const skin = stand(1, split);
+      const target = { type: "dressing", id: split ? "split" : "solid", wearer: skin, layers: [] } as const;
+      const outline = (...rows: number[]) => rows.map((i) => ({
+        x: skin.positions[3 * i]!, y: skin.positions[3 * i + 2]!,
+      }));
+      const waist = outline(8, 11, 23, 20);
+      const legs = split ? [outline(2, 3, 15, 14), outline(0, 1, 13, 12)] : [outline(0, 3, 15, 12)];
+      for (const name of ["a", "b", "channel"]) {
+        const result = archetypeFamilyCompiler.model.product(target, { type: "section", name });
+        const x = skin.sections![name]!.x;
+        assert.equal(turns(waist, x), 1);
+        const enclosed = legs.filter((leg) => turns(leg, x) === 1);
+        if (split && name === "channel") {
+          assert.equal(enclosed.length, 0);
+          assert.ok(!result.success && result.errors.length > 0);
+          continue;
         }
+        assert.equal(enclosed.length, 1);
+        assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+        const { frontLeft, frontRight, backLeft, backRight } = result.value;
+        const tape = frontLeft + frontRight + backLeft + backRight;
+        const span = enclosed[0]![1]!.x - enclosed[0]![0]!.x;
+        assert.ok(Math.abs(tape - 2 * (span + 0.16)) < 1e-12);
       }
-    } finally {
-      compiler.close();
     }
   });
 
   test.each([1, -1])("reads two distinct leg sections below a shared waist facing %s", (direction) => {
     const skin = stand(direction, true);
-    const compiler = new AutoMovieCompiler();
-    try {
-      const target = { type: "dressing", id: "stand", wearer: skin, layers: [] } as const;
-      const read = (name: string) => compiler.model.product(target, { type: "section", name });
-      const tape = (name: string): number => {
-        const result = read(name);
-        assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-        const { frontLeft, frontRight, backLeft, backRight } = result.value;
-        return frontLeft + frontRight + backLeft + backRight;
-      };
-      const belt = tape("belt");
-      const left = tape("a");
-      const right = tape("b");
-      assert.ok(Math.abs(belt - 0.84) < 1e-12);
-      assert.ok(Math.abs(left - 0.54) < 1e-12);
-      assert.ok(Math.abs(right - 0.56) < 1e-12);
-      const empty = read("channel");
-      assert.ok(!empty.success && empty.errors.length > 0);
-      assert.equal(tape("a"), left);
-      const [lower] = AutoMovieArchetypeUnderwear.draft(undefined, PARAMS, BOTH).layers;
-      const cut = cutGarment(lower!.garment);
-      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
-      const allowed = cut.value.solution.thigh! * (1 + lower!.stretch);
-      assert.ok(Math.max(left, right) < allowed && allowed < belt);
-    } finally {
-      compiler.close();
-    }
+    const target = { type: "dressing", id: "stand", wearer: skin, layers: [] } as const;
+    const read = (name: string) => archetypeFamilyCompiler.model.product(target, { type: "section", name });
+    const tape = (name: string): number => {
+      const result = read(name);
+      assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+      const { frontLeft, frontRight, backLeft, backRight } = result.value;
+      return frontLeft + frontRight + backLeft + backRight;
+    };
+    const belt = tape("belt");
+    const left = tape("a");
+    const right = tape("b");
+    assert.ok(Math.abs(belt - 0.84) < 1e-12);
+    assert.ok(Math.abs(left - 0.54) < 1e-12);
+    assert.ok(Math.abs(right - 0.56) < 1e-12);
+    const empty = read("channel");
+    assert.ok(!empty.success && empty.errors.length > 0);
+    assert.equal(tape("a"), left);
+    const [lower] = AutoMovieArchetypeUnderwear.draft(undefined, PARAMS, BOTH).layers;
+    const cut = cutGarment(lower!.garment);
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    const allowed = cut.value.solution.thigh! * (1 + lower!.stretch);
+    assert.ok(Math.max(left, right) < allowed && allowed < belt);
   });
 
   test("tracks the copies at the crotch from the flat start to their shared seam particles", () => {
@@ -774,56 +755,56 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
 
   for (const halfWidth of [0.135, 0.125])
   test(`tells that one column of width ${2 * halfWidth} cannot wear the two legs of a sports set, and returns its shape`, (): void => {
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    try {
-      // The column has no shoulders, so its bra would only add findings of its own.
-      const set = AutoMovieArchetypeUnderwear.draft(undefined, PARAMS, { ...BOTH, top: "none" });
-      const layer = gauze();
-      const skin: IAutoMovieDressingSurface = wearer(halfWidth);
-      const [lower] = set.layers;
-      const cut = compiler.model.product(lower!.garment, { type: "cut" });
-      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
-      // The waist goes round the column, so one leg has to as well. Even stretched to its limit it is shorter than
-      // the diamond inside the column, which is shorter than any loop round it.
-      assert.ok(cut.value.solution.thigh! * (1 + lower!.stretch) < 4 * AutoMovieGeometryMath.hypot(halfWidth, 0.135));
-      const stack = D.draft(undefined, {
-        id: "sports", wearer: skin, coverage: set.coverage, layers: [layer, set.layers],
-      });
-      const result = compiler.model.product(stack, { type: "layers" });
-      assert.ok(!result.success && result.value);
-      const layers = result.value;
-      const told = result.errors.map(({ path, reason }) => ({ id: layers[Number(/^\$\.layers\[(\d+)\]/.exec(path)?.[1])]?.id, reason }));
-      assert.deepEqual([...new Set(told.map(({ id }) => id))], ["boxerBriefs"], JSON.stringify(told));
-      assert.ok(told.some(({ reason }) => /the seam at .+ m apart|must stretch by/.test(reason)), JSON.stringify(told));
-      // That is the reason, in either of its two forms. An opening for one thigh goes round the whole column, beyond
-      // what it can stretch to. Or none does, and the column stands between the two sides of a seam, as thick as it is.
-      const kept: number[] = told.flatMap(({ reason }) => /the seam at .+? is kept (\S+) m apart/.exec(reason)?.slice(1).map(Number) ?? []);
-      const thick: number = 2 * Math.min(halfWidth, 0.135);
-      const worn = layers.find(({ id }) => id === "boxerBriefs")!;
-      const { particles, rims } = worn.cut.topology!;
-      const place = (particle: number) => worn.surface.mesh.positions.slice(3 * particles.indexOf(particle), 3 * particles.indexOf(particle) + 3);
-      const legs = rims.filter(({ names }) => names[0]!.endsWith(".leg")).map(({ names, particles: loop }) => ({
-        turns: columnTurns(worn)!.openings[names[0]!],
-        length: loop.reduce((sum, particle, i) => {
-          const [a, b] = [place(particle), place(loop[(i + 1) % loop.length]!)];
-          return sum + AutoMovieGeometryMath.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
-        }, 0),
-      }));
-      const limit: number = cut.value.solution.thigh! * (1 + lower!.stretch);
-      assert.ok(
-        legs.some(({ turns, length }) => turns !== 0 && length > limit) || kept.some((gap) => gap >= thick),
-        JSON.stringify({ legs, limit, kept, thick, told }),
-      );
-      for (const { surface, cut: own } of layers) assert.equal(surface.mesh.positions.length, 3 * own.topology!.particles.length);
-      assert.deepEqual(layers.map(({ id, cut }) => [
-        id, cut.topology!.rims.map((r) => r.names[0]).sort(),
-      ]), [
-        ["dressing", ["gauze.rim"]],
-        ["boxerBriefs", ["left.leg", "right.leg", "waist"]],
-      ]);
-    } finally {
-      compiler.close();
-    }
+    // The column has no shoulders, so its bra would only add findings of its own.
+    const set = AutoMovieArchetypeUnderwear.draft(undefined, PARAMS, { ...BOTH, top: "none" });
+    const layer = gauze();
+    const skin: IAutoMovieDressingSurface = wearer(halfWidth);
+    const [lower] = set.layers;
+    const cut = archetypeFamilyCompiler.model.product(lower!.garment, { type: "cut" });
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    // The waist goes round the column, so one leg has to as well. Even stretched to its limit it is shorter than
+    // the diamond inside the column, which is shorter than any loop round it.
+    assert.ok(cut.value.solution.thigh! * (1 + lower!.stretch) < 4 * AutoMovieGeometryMath.hypot(halfWidth, 0.135));
+    const stack = D.draft(undefined, {
+      id: "sports", wearer: skin, coverage: set.coverage, layers: [layer, set.layers],
+    });
+    const result = archetypeFamilyCompiler.model.product(stack, { type: "layers" });
+    assert.ok(!result.success && result.value);
+    const layers = result.value;
+    const told = result.errors.map(({ path, reason }) => ({ id: layers[Number(/^\$\.layers\[(\d+)\]/.exec(path)?.[1])]?.id, reason }));
+    assert.deepEqual([...new Set(told.map(({ id }) => id))], ["boxerBriefs"], JSON.stringify(told));
+    assert.ok(told.some(({ reason }) => /the seam at .+ m apart|must stretch by/.test(reason)), JSON.stringify(told));
+    // That is the reason, in either of its two forms. An opening for one thigh goes round the whole column, beyond
+    // what it can stretch to. Or none does, and the column stands between the two sides of a seam, as thick as it is.
+    const kept: number[] = told.flatMap(({ reason }) => /the seam at .+? is kept (\S+) m apart/.exec(reason)?.slice(1).map(Number) ?? []);
+    const thick: number = 2 * Math.min(halfWidth, 0.135);
+    const worn = layers.find(({ id }) => id === "boxerBriefs")!;
+    const { particles, rims } = worn.cut.topology!;
+    const { openings } = columnTurns(worn)!;
+    const first: number[] = [];
+    for (const [row, particle] of particles.entries()) first[particle] ??= 3 * row;
+    const { positions } = worn.surface.mesh;
+    const legs = rims.filter(({ names }) => names[0]!.endsWith(".leg")).map(({ names, particles: loop }) => ({
+      turns: openings[names[0]!],
+      length: loop.reduce((sum, particle, i) => {
+        const a = first[particle]!, b = first[loop[(i + 1) % loop.length]!]!;
+        return sum + AutoMovieGeometryMath.hypot(
+          positions[a]! - positions[b]!, positions[a + 1]! - positions[b + 1]!, positions[a + 2]! - positions[b + 2]!,
+        );
+      }, 0),
+    }));
+    const limit: number = cut.value.solution.thigh! * (1 + lower!.stretch);
+    assert.ok(
+      legs.some(({ turns, length }) => turns !== 0 && length > limit) || kept.some((gap) => gap >= thick),
+      JSON.stringify({ legs, limit, kept, thick, told }),
+    );
+    for (const { surface, cut: own } of layers) assert.equal(surface.mesh.positions.length, 3 * own.topology!.particles.length);
+    assert.deepEqual(layers.map(({ id, cut }) => [
+      id, cut.topology!.rims.map((r) => r.names[0]).sort(),
+    ]), [
+      ["dressing", ["gauze.rim"]],
+      ["boxerBriefs", ["left.leg", "right.leg", "waist"]],
+    ]);
   });
 
   test.each([0.7, 0.8])("the lower reaches between the legs in its close cut and not in its block at a depth share of %s", (share) => {
@@ -846,27 +827,22 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
   });
 
   test.each([0.7, 0.8])("checks the separate thigh passages at a depth share of %s", (share) => {
-    const compiler = new AutoMovieCompiler();
-    try {
-      const skin = measured(share);
-      const stack = D.draft(undefined, { id: "stand", wearer: skin, layers: [] });
-      const [lower] = AutoMovieArchetypeUnderwear.draft(undefined, PARAMS, BOTH).layers;
-      const cut = cutGarment(lower!.garment, compiler);
-      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
-      const maximum = cut.value.solution.thigh! * (1 + lower!.stretch);
-      for (const name of ["waist", "left", "right"]) {
-        const result = compiler.model.product(stack, { type: "section", name });
-        assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-        const { frontLeft, frontRight, backLeft, backRight } = result.value;
-        const girth = frontLeft + frontRight + backLeft + backRight;
-        if (name === "waist") assert.ok(girth > maximum);
-        else assert.ok(girth < maximum);
-      }
-      const channel = compiler.model.product(stack, { type: "section", name: "channel" });
-      assert.ok(!channel.success && channel.errors.length > 0);
-    } finally {
-      compiler.close();
+    const skin = measured(share);
+    const stack = D.draft(undefined, { id: "stand", wearer: skin, layers: [] });
+    const [lower] = AutoMovieArchetypeUnderwear.draft(undefined, PARAMS, BOTH).layers;
+    const cut = cutGarment(lower!.garment);
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    const maximum = cut.value.solution.thigh! * (1 + lower!.stretch);
+    for (const name of ["waist", "left", "right"]) {
+      const result = archetypeFamilyCompiler.model.product(stack, { type: "section", name });
+      assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+      const { frontLeft, frontRight, backLeft, backRight } = result.value;
+      const girth = frontLeft + frontRight + backLeft + backRight;
+      if (name === "waist") assert.ok(girth > maximum);
+      else assert.ok(girth < maximum);
     }
+    const channel = archetypeFamilyCompiler.model.product(stack, { type: "section", name: "channel" });
+    assert.ok(!channel.success && channel.errors.length > 0);
   });
 
   test.each([0.7, 0.8])("the stand has the measures that it is made from at a depth share of %s", (share) => {
@@ -951,7 +927,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
   });
 
   test("cuts the named waist arc of the selected dressing", (): void => {
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    const compiler: AutoMovieCompilerModel = new AutoMovieCompilerModel();
     try {
       const added = compiler.add({
         type: "dressing",
@@ -959,10 +935,10 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
         wearer: wearer(),
         layers: [],
       });
-      assert.ok(added.success, JSON.stringify(added));
+      assert.ok(added.success, added.success ? "" : JSON.stringify(added));
       const dressing = { target: "dressing", id: "stand" } as const;
-      const waist = compiler.model.product(dressing, { type: "section", name: "waist" });
-      assert.ok(waist.success, JSON.stringify(waist));
+      const waist = compiler.product(dressing, { type: "section", name: "waist" });
+      assert.ok(waist.success, waist.success ? "" : JSON.stringify(waist));
       const block = AutoMovieArchetypePattern.draft(undefined, [{
         id: "quarter",
         waist: { type: "section", section: "waist", arc: "frontLeft" },
@@ -972,8 +948,8 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
         allowance: 0,
         grain: { x: 0, y: 1 },
       }]);
-      const cut = compiler.model.product(block, { type: "cut", dressing });
-      assert.ok(cut.success, JSON.stringify(cut));
+      const cut = compiler.product(block, { type: "cut", dressing });
+      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut));
       assert.equal(cut.value.solution["quarter.width"], waist.value.frontLeft);
     } finally {
       compiler.close();
@@ -985,90 +961,75 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     assert.ok(boxer && bra);
     // Both are placed about the same waist. The boxer's cut says how far below it is held.
     for (const { at } of [boxer, bra]) assert.deepEqual(at, { x: 0, y: 1, z: 0 });
-    const compiler = new AutoMovieCompiler();
-    try {
-      const cut = compiler.model.product(boxer.garment, { type: "cut" });
-      assert.ok(cut.success, JSON.stringify(cut));
-      // A 100 mm thigh drop gives a 10 mm rise from the hips, 200 mm below the waist.
-      const level = cut.value.holds[0]!.level!;
-      assert.ok(Math.abs(level - (0.01 - 0.2)) < 1e-12);
-      for (const placement of Object.values(cut.value.placements))
-        assert.ok(Math.abs(level + placement.translation.y + 0.2) < 1e-12);
-    } finally {
-      compiler.close();
-    }
+    const cut = archetypeFamilyCompiler.model.product(boxer.garment, { type: "cut" });
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut));
+    // A 100 mm thigh drop gives a 10 mm rise from the hips, 200 mm below the waist.
+    const level = cut.value.holds[0]!.level!;
+    assert.ok(Math.abs(level - (0.01 - 0.2)) < 1e-12);
+    for (const placement of Object.values(cut.value.placements))
+      assert.ok(Math.abs(level + placement.translation.y + 0.2) < 1e-12);
   });
 
   test("the close cut changes the block ease without changing the wearer or fit gates", () => {
-    const compiler = new AutoMovieCompiler();
-    try {
-      const normal = AutoMovieArchetypeUnderwear.draft(undefined, PARAMS, BOTH);
-      const close = AutoMovieArchetypeUnderwear.draft(undefined, { ...PARAMS, fit: "close" }, BOTH);
-      assert.deepEqual(close.coverage, normal.coverage);
-      const worn = (set: AutoMovieArchetypeUnderwear.ISet) => set.layers.map(({ garment: _, ...layer }) => layer);
-      assert.deepEqual(worn(close), worn(normal));
-      for (const set of [normal, close]) {
-        const [boxer, bra] = set.layers;
-        const lower = compiler.model.product(boxer!.garment, { type: "cut" });
-        const upper = compiler.model.product(bra!.garment, { type: "cut" });
-        assert.ok(lower.success, lower.success ? "" : JSON.stringify(lower.errors));
-        assert.ok(upper.success, upper.success ? "" : JSON.stringify(upper.errors));
-        const fitted = set === close;
-        const cuts = UNDERWEAR_CUTS[fitted ? "close" : "block"];
-        // The seat, 1.0 m, is wider than the hips, 0.96 m.
-        assert.equal(lower.value.solution.girth, cuts.boxerBriefs.hips);
-        assert.equal(lower.value.solution.thigh, 0.55 * cuts.boxerBriefs.leg);
-        assert.equal(lower.value.solution.height, fitted ? (0.35 - 0.2) * Number(cuts.boxerBriefs.height) : 0.3 - 0.2);
-        assert.equal(upper.value.solution.chestWidth, cuts.bra.chest / 4);
-        assert.deepEqual([upper.value.solution["front.slopeAngle"], upper.value.solution["back.slopeAngle"]], [20, 20]);
-        assert.equal(upper.value.solution.shoulder, 0.42 * 0.5 * cuts.bra.shoulder);
-        assert.equal(upper.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * cuts.bra.bandHeight);
-        // The block shortens the way to the armpit by 2 % for its depth and half of 5 % for the biceps.
-        assert.equal(upper.value.solution.underarm, 0.42 - 0.2 * cuts.bra.underarm);
-        // Cloth that reached above the armpit would be caught between the arm and the trunk.
-        assert.ok(upper.value.solution.underarm! >= 0.42 - 0.2);
-        if (fitted) {
-          // Above the waist, the band's line is at a sixth of the back and the bust line at what the front tape leaves.
-          assert.ok(Math.abs(upper.value.solution.bustDrop! - (0.405 - 0.28 - 0.42 / 6) * 0.5) < 1e-12);
-          assert.ok(
-            upper.value.solution.hemWidth! < upper.value.solution.chestWidth! &&
-              upper.value.solution.hemWidth! > upper.value.solution.waistWidth!,
-            "close bra hem tapers between waistWidth and chestWidth",
-          );
-        }
+    const normal = AutoMovieArchetypeUnderwear.draft(undefined, PARAMS, BOTH);
+    const close = AutoMovieArchetypeUnderwear.draft(undefined, { ...PARAMS, fit: "close" }, BOTH);
+    assert.deepEqual(close.coverage, normal.coverage);
+    const worn = (set: AutoMovieArchetypeUnderwear.ISet) => set.layers.map(({ garment: _, ...layer }) => layer);
+    assert.deepEqual(worn(close), worn(normal));
+    for (const set of [normal, close]) {
+      const [boxer, bra] = set.layers;
+      const lower = archetypeFamilyCompiler.model.product(boxer!.garment, { type: "cut" });
+      const upper = archetypeFamilyCompiler.model.product(bra!.garment, { type: "cut" });
+      assert.ok(lower.success, lower.success ? "" : JSON.stringify(lower.errors));
+      assert.ok(upper.success, upper.success ? "" : JSON.stringify(upper.errors));
+      const fitted = set === close;
+      const cuts = UNDERWEAR_CUTS[fitted ? "close" : "block"];
+      // The seat, 1.0 m, is wider than the hips, 0.96 m.
+      assert.equal(lower.value.solution.girth, cuts.boxerBriefs.hips);
+      assert.equal(lower.value.solution.thigh, 0.55 * cuts.boxerBriefs.leg);
+      assert.equal(lower.value.solution.height, fitted ? (0.35 - 0.2) * Number(cuts.boxerBriefs.height) : 0.3 - 0.2);
+      assert.equal(upper.value.solution.chestWidth, cuts.bra.chest / 4);
+      assert.deepEqual([upper.value.solution["front.slopeAngle"], upper.value.solution["back.slopeAngle"]], [20, 20]);
+      assert.equal(upper.value.solution.shoulder, 0.42 * 0.5 * cuts.bra.shoulder);
+      assert.equal(upper.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * cuts.bra.bandHeight);
+      // The block shortens the way to the armpit by 2 % for its depth and half of 5 % for the biceps.
+      assert.equal(upper.value.solution.underarm, 0.42 - 0.2 * cuts.bra.underarm);
+      // Cloth that reached above the armpit would be caught between the arm and the trunk.
+      assert.ok(upper.value.solution.underarm! >= 0.42 - 0.2);
+      if (fitted) {
+        // Above the waist, the band's line is at a sixth of the back and the bust line at what the front tape leaves.
+        assert.ok(Math.abs(upper.value.solution.bustDrop! - (0.405 - 0.28 - 0.42 / 6) * 0.5) < 1e-12);
+        assert.ok(
+          upper.value.solution.hemWidth! < upper.value.solution.chestWidth! &&
+            upper.value.solution.hemWidth! > upper.value.solution.waistWidth!,
+          "close bra hem tapers between waistWidth and chestWidth",
+        );
       }
-    } finally {
-      compiler.close();
     }
   });
 
   test("cuts each garment by the author's own figures", () => {
-    const compiler = new AutoMovieCompiler();
-    try {
-      const own = AutoMovieArchetypeUnderwear.draft(undefined, {
-        ...PARAMS,
-        cut: { bra: { chest: 0.9, bandHeight: 0.05 }, boxerBriefs: { hips: 0.8, rise: 0.2 } },
-      }, BOTH);
-      const [boxer, bra] = own.layers.map(({ garment }) => compiler.model.product(garment, { type: "cut" }));
-      assert.ok(boxer?.success, JSON.stringify(boxer));
-      assert.ok(bra?.success, JSON.stringify(bra));
-      assert.equal(boxer.value.solution.girth, 1.0 * 0.8);
-      // A figure that the author leaves out stays the block's.
-      assert.equal(boxer.value.solution.thigh, 0.55 * UNDERWEAR_CUTS.block.boxerBriefs.leg);
-      // 100 mm from the hips, 200 mm below the waist, to the thigh, and a fifth of it above them.
-      assert.ok(Math.abs(boxer.value.holds[0]!.level! - (0.02 - 0.2)) < 1e-12);
-      assert.equal(bra.value.solution.chestWidth, 0.9 / 4);
-      assert.equal(bra.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * 0.05);
-      for (const [name, share] of [["strapWidth", 0.95], ["underarm", 1.05]] as const) {
-        const wrong = compiler.model.product(
-          AutoMovieArchetypeUnderwear.draft(undefined, { ...PARAMS, cut: { bra: { [name]: share } } }, BOTH).layers[1]!.garment,
-          { type: "cut" },
-        );
-        assert.ok(!wrong.success);
-        assert.ok(wrong.errors.some(({ path }) => path.includes(name)), JSON.stringify(wrong.errors));
-      }
-    } finally {
-      compiler.close();
+    const own = AutoMovieArchetypeUnderwear.draft(undefined, {
+      ...PARAMS,
+      cut: { bra: { chest: 0.9, bandHeight: 0.05 }, boxerBriefs: { hips: 0.8, rise: 0.2 } },
+    }, BOTH);
+    const [boxer, bra] = own.layers.map(({ garment }) => archetypeFamilyCompiler.model.product(garment, { type: "cut" }));
+    assert.ok(boxer?.success, JSON.stringify(boxer));
+    assert.ok(bra?.success, JSON.stringify(bra));
+    assert.equal(boxer.value.solution.girth, 1.0 * 0.8);
+    // A figure that the author leaves out stays the block's.
+    assert.equal(boxer.value.solution.thigh, 0.55 * UNDERWEAR_CUTS.block.boxerBriefs.leg);
+    // 100 mm from the hips, 200 mm below the waist, to the thigh, and a fifth of it above them.
+    assert.ok(Math.abs(boxer.value.holds[0]!.level! - (0.02 - 0.2)) < 1e-12);
+    assert.equal(bra.value.solution.chestWidth, 0.9 / 4);
+    assert.equal(bra.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * 0.05);
+    for (const [name, share] of [["strapWidth", 0.95], ["underarm", 1.05]] as const) {
+      const wrong = archetypeFamilyCompiler.model.product(
+        AutoMovieArchetypeUnderwear.draft(undefined, { ...PARAMS, cut: { bra: { [name]: share } } }, BOTH).layers[1]!.garment,
+        { type: "cut" },
+      );
+      assert.ok(!wrong.success);
+      assert.ok(wrong.errors.some(({ path }) => path.includes(name)), JSON.stringify(wrong.errors));
     }
   });
 
@@ -1079,35 +1040,81 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     );
     assert.deepEqual(set.layers.map(({ id }) => id), ["briefs"]);
     assert.deepEqual(set.coverage.regions.map(({ name }) => name), ["pelvis"]);
-    const compiler = new AutoMovieCompiler();
-    try {
-      const cut = compiler.model.product(set.layers[0]!.garment, { type: "cut" });
-      assert.ok(cut.success, JSON.stringify(cut));
-      assert.deepEqual(cut.value.pattern.panels.map(({ id }) => id).sort(),
-        ["left.back", "left.front", "right.back", "right.front"]);
-      assert.deepEqual(cut.value.holds.map(({ opening }) => opening), ["waist"]);
-      // One waist and two legs stay open.
-      assert.deepEqual(cut.value.topology!.rims.map(({ names }) => names[0]).sort(), ["left.leg", "right.leg", "waist"]);
-    } finally {
-      compiler.close();
+    const cut = archetypeFamilyCompiler.model.product(set.layers[0]!.garment, { type: "cut" });
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut));
+    assert.deepEqual(cut.value.pattern.panels.map(({ id }) => id).sort(),
+      ["left.back", "left.front", "right.back", "right.front"]);
+    assert.deepEqual(cut.value.holds.map(({ opening }) => opening), ["waist"]);
+    // One waist and two legs stay open.
+    assert.deepEqual(cut.value.topology!.rims.map(({ names }) => names[0]).sort(), ["left.leg", "right.leg", "waist"]);
+  });
+
+  test("the close block checks both bounds of the band and the span of the armhole independently", (): void => {
+    // At a back length of 420 mm the block puts the band 350 mm below the shoulder.
+    // A 15 mm shorter front puts the 340 mm bust line at 355 mm on the back.
+    // A 100 mm armpit rise instead puts the block hem at 354.2 mm with the bust at 335 mm.
+    for (const [change, field] of [
+      [{}, null],
+      [{ shoulderToShoulder: 0.52 }, "shoulderToShoulder"],
+      [{ hpsToBust: 0.34 }, "waistToUnderbust"],
+      [{ hpsToBust: 0.32, waistToArmpit: 0.1 }, "waistToUnderbust"],
+    ] as const) {
+      const set = AutoMovieArchetypeUnderwear.draft(undefined,
+        { ...WORN, measures: { ...WORN.measures, ...change } }, { ...BOTH, bottom: "none" });
+      const result = cutGarment(set.layers[0]!.garment);
+      if (field === null) assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+      else assertGarmentFields(result, [`$.measures.${field}`]);
+    }
+  });
+
+  test("reports both invalid upper dimensions beside the cut and keeps the lower support independent", (): void => {
+    // The pitch is 247.156 mm for a 242.5 mm quarter. The bust at
+    // 335 mm fits above the 350 mm band, but the block hem at 354.2 mm does not.
+    const params = {
+      ...WORN, spacing: 0.02,
+      measures: { ...WORN.measures, shoulderToShoulder: 0.52, hpsToBust: 0.32, waistToArmpit: 0.1 },
+    };
+    const pair = AutoMovieArchetypeUnderwear.draft(undefined, params, BOTH);
+    const top = cutGarment(pair.layers[1]!.garment);
+    assertGarmentFields(top, ["$.measures.shoulderToShoulder", "$.measures.waistToUnderbust"]);
+    assert.ok(top.value?.topology);
+    assert.ok(Math.abs(top.value.solution.pitch! - 0.247156) < 1e-12);
+    assert.ok(Math.abs(top.value.solution.bandTop! - 0.3542) < 1e-12);
+    assert.deepEqual(top.value.holds, []);
+    for (const placement of Object.values(top.value.placements)) assert.equal(placement.around, undefined);
+    const lower = AutoMovieArchetypeUnderwear.draft(undefined, {
+      ...params, cut: { boxerBriefs: { rise: 0.2 } },
+    }, { ...BOTH, top: "none" });
+    const pelvis = pair.coverage.regions.find(({ name }) => name === "pelvis");
+    assert.deepEqual(lower.coverage.regions, [pelvis]);
+    assert.deepEqual(lower.coverage.standoff, { minimum: 0.0005, maximum: 0.005 });
+    // The body drops 100 mm from the hips to the thigh. The flat cloth
+    // follows the longer cross seam and is 145.5 mm deep below the hips.
+    for (const [set, level, translation] of [[pair, -0.19, -0.01455], [lower, -0.18, -0.0291]] as const) {
+      const bottom = cutGarment(set.layers[0]!.garment);
+      assert.ok(bottom.success, bottom.success ? "" : JSON.stringify(bottom.errors));
+      const { holds, placements, solution } = bottom.value;
+      assert.equal(holds.length, 1);
+      assert.equal(holds[0]!.opening, "waist");
+      assert.ok(Math.abs(holds[0]!.level! - level) < 1e-12);
+      assert.ok(Math.abs(solution.height! - 0.1455) < 1e-12);
+      for (const placement of Object.values(placements)) {
+        assert.equal(placement.around, undefined);
+        assert.ok(Math.abs(placement.translation.y - translation) < 1e-12);
+      }
     }
   });
 
   test("ends the bra at the measured underbust", (): void => {
-    const compiler = new AutoMovieCompiler();
-    try {
-      for (const [waistToUnderbust, level] of [["block", 0.42 - 0.42 / 6], [0.08, 0.42 - 0.08]] as const) {
-        const set = AutoMovieArchetypeUnderwear.draft(
-          undefined,
-          { ...PARAMS, measures: { ...PARAMS.measures, waistToUnderbust } }, { ...BOTH, bottom: "none" },
-        );
-        const cut = compiler.model.product(set.layers[0]!.garment, { type: "cut" });
-        assert.ok(cut.success, JSON.stringify(cut));
-        const hem = cut.value.pattern.panels.find(({ id }) => id === "left.front")!.edges.find(({ id }) => id === "hem")!;
-        assert.ok(hem.points.every(({ y }) => Math.abs(y + level) < 1e-12), JSON.stringify(hem.points));
-      }
-    } finally {
-      compiler.close();
+    for (const [waistToUnderbust, level] of [["block", 0.42 - 0.42 / 6], [0.08, 0.42 - 0.08]] as const) {
+      const set = AutoMovieArchetypeUnderwear.draft(
+        undefined,
+        { ...PARAMS, measures: { ...PARAMS.measures, waistToUnderbust } }, { ...BOTH, bottom: "none" },
+      );
+      const cut = archetypeFamilyCompiler.model.product(set.layers[0]!.garment, { type: "cut" });
+      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut));
+      const hem = cut.value.pattern.panels.find(({ id }) => id === "left.front")!.edges.find(({ id }) => id === "hem")!;
+      assert.ok(hem.points.every(({ y }) => Math.abs(y + level) < 1e-12), JSON.stringify(hem.points));
     }
   });
 
@@ -1118,7 +1125,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       PARAMS,
       { top: "none", bottom: "none", color: "#124155" },
     );
-    assert.ok(bare.success, JSON.stringify(bare));
+    assert.ok(bare.success, bare.success ? "" : JSON.stringify(bare));
     assert.equal(bare.value.layers.length, 0);
   });
 
@@ -1186,30 +1193,25 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
   });
 
   test("draws each garment by the author's own proportions", (): void => {
-    const compiler = new AutoMovieCompiler();
-    try {
-      const { BLOCKS } = AutoMovieArchetypeUnderwear;
-      const [boxer, bra] = AutoMovieArchetypeUnderwear.draft(undefined, {
-        ...PARAMS,
-        block: { bra: { pitch: 0.95 }, boxerBriefs: { leg: { inset: 0.32, back: 0.33 } } },
-      }, BOTH).layers.map(({ garment }) => compiler.model.product(garment, { type: "cut" }));
-      assert.ok(boxer?.success, JSON.stringify(boxer));
-      assert.ok(bra?.success, JSON.stringify(bra));
-      const { thigh, legBack, legSide, gusset, tipShort } = boxer.value.solution;
-      assert.ok(Math.abs(legBack! / thigh! - 0.33) < 1e-12);
-      // The side takes what the inset and the back leave.
-      assert.ok(Math.abs(legSide! / thigh! - 0.35) < 1e-12);
-      assert.ok(Math.abs(-tipShort! / gusset! - BLOCKS.boxerBriefs.tusk) < 1e-12);
-      assert.ok(Math.abs(bra.value.solution.pitch! / bra.value.solution.shoulder! - 0.95) < 1e-12);
-      const [briefs] = AutoMovieArchetypeUnderwear.draft(undefined, {
-        ...PARAMS,
-        block: { briefs: { back: { ...BLOCKS.briefs.back, plain: 1 } } },
-      }, { ...BOTH, bottom: "briefs" }).layers;
-      const cut = compiler.model.product(briefs!.garment, { type: "cut" });
-      assert.ok(!cut.success);
-      assert.ok(cut.errors.some(({ path }) => path === "$.block.briefs.back.plain"), JSON.stringify(cut.errors));
-    } finally {
-      compiler.close();
-    }
+    const { BLOCKS } = AutoMovieArchetypeUnderwear;
+    const [boxer, bra] = AutoMovieArchetypeUnderwear.draft(undefined, {
+      ...PARAMS,
+      block: { bra: { pitch: 0.95 }, boxerBriefs: { leg: { inset: 0.32, back: 0.33 } } },
+    }, BOTH).layers.map(({ garment }) => archetypeFamilyCompiler.model.product(garment, { type: "cut" }));
+    assert.ok(boxer?.success, JSON.stringify(boxer));
+    assert.ok(bra?.success, JSON.stringify(bra));
+    const { thigh, legBack, legSide, gusset, tipShort } = boxer.value.solution;
+    assert.ok(Math.abs(legBack! / thigh! - 0.33) < 1e-12);
+    // The side takes what the inset and the back leave.
+    assert.ok(Math.abs(legSide! / thigh! - 0.35) < 1e-12);
+    assert.ok(Math.abs(-tipShort! / gusset! - BLOCKS.boxerBriefs.tusk) < 1e-12);
+    assert.ok(Math.abs(bra.value.solution.pitch! / bra.value.solution.shoulder! - 0.95) < 1e-12);
+    const [briefs] = AutoMovieArchetypeUnderwear.draft(undefined, {
+      ...PARAMS,
+      block: { briefs: { back: { ...BLOCKS.briefs.back, plain: 1 } } },
+    }, { ...BOTH, bottom: "briefs" }).layers;
+    const cut = archetypeFamilyCompiler.model.product(briefs!.garment, { type: "cut" });
+    assert.ok(!cut.success);
+    assert.ok(cut.errors.some(({ path }) => path === "$.block.briefs.back.plain"), JSON.stringify(cut.errors));
   });
 });

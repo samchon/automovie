@@ -1,4 +1,4 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCompilerModel } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
@@ -34,7 +34,7 @@ function shell(params: Underwear.IBlockDraft): IAutoMovieGarmentDeclaration {
 }
 
 test("follows each measured bust arc through a mirrored fitted top and its sewn band", (): void => {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const compiler: AutoMovieCompilerModel = new AutoMovieCompilerModel();
   try {
     for (const sign of [1, -1]) {
       const id: string = sign > 0 ? "left" : "right";
@@ -46,7 +46,7 @@ test("follows each measured bust arc through a mirrored fitted top and its sewn 
         const face: number[] = [i, j, j + 4, i, j + 4, i + 4];
         return sign > 0 ? face : face.reverse();
       });
-      const added: ReturnType<AutoMovieCompiler["add"]> = compiler.add({
+      const added: ReturnType<AutoMovieCompilerModel["add"]> = compiler.add({
         type: "dressing", id, layers: [],
         wearer: {
           type: "surface", positions, indices, joints: {},
@@ -55,7 +55,7 @@ test("follows each measured bust arc through a mirrored fitted top and its sewn 
       });
       assert.ok(added.success);
       const dressing: IAutoMovieCompilerSelection<"dressing"> = { target: "dressing", id };
-      const result: ReturnType<typeof cutGarment> = compiler.model.product(shell({
+      const result: ReturnType<typeof cutGarment> = compiler.product(shell({
         ...top, measures: { ...top.measures, chest: "bust", waist: "belt" },
         cut: { bra: { chest: 1, waist: 1, bandLength: 1 } },
       }), { type: "cut", dressing });
