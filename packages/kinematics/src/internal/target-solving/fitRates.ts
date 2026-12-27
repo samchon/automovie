@@ -25,6 +25,7 @@ import { EASED_PRODUCT } from "./EASED_PRODUCT";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IArrival } from "./IArrival";
 import type { IPosedTarget } from "./IPosedTarget";
+import { arrivalRates } from "./arrivalRates";
 import { earliestShare } from "./earliestShare";
 import { listArrivals } from "./listArrivals";
 import { listSliding } from "./listSliding";
@@ -300,10 +301,7 @@ function roomBehind(
  * Bound the rates with which the ways end.
  *
  * Along its way a freedom may have the most that its range allows. On either side it may have what its
- * greatest acceleration allows. A cubic that starts at rest and goes the way `w` in the time `T` ends with the
- * acceleration `(4 v T - 6 w) / T²` for a rate `v`. Its other end asks for less within these bounds. One that
- * starts with a rate `r` goes as one from rest whose way is shorter by `r T / 3`. A way
- * that breaks the limit already from rest to rest has no such rate, so it is not bounded by it.
+ * greatest acceleration allows at both ends of the cubic, including the rate at the previous key.
  *
  * One that turns back at the target has gone further before. So a rate back has the room that its range leaves
  * behind the target, and none at the end of the range, whatever else the freedom may do.
@@ -317,9 +315,8 @@ function boundOf(
   addedAt: (body: number, freedom: number) => number,
   pose: IAutoMovieResolvedPose,
 ): IRateBound | null {
-  const bounds = arrivals.flatMap(({ body, freedom, way: [whole], seconds, most, paced }) => {
+  const bounds = arrivals.flatMap(({ body, freedom, way: [whole], seconds, most, paced, keyed }) => {
     if (freedom === "root") return [];
-    const way: number = whole! - ((paced ?? 0) * seconds) / 3;
     const ends: [least: number, most: number] = [-Infinity, Infinity];
     if (most !== null) ends[whole! > 0 ? 1 : 0] = whole! > 0 ? most : -most;
     const { id, rig } = staging.bodies[body]!;
@@ -332,11 +329,17 @@ function boundOf(
       if (whole! >= 0) ends[0] = Math.max(ends[0], added - rateBackWithin(whole!, range.most - value, seconds));
       if (whole! <= 0) ends[1] = Math.min(ends[1], added + rateBackWithin(-whole!, value - range.least, seconds));
     }
-    const change: number = (coordinateLimits(id, rig, freedom).acceleration?.limit.value ?? Infinity) * seconds * seconds;
-    if (change < Infinity && 6 * Math.abs(way) <= change) {
+    // A ramp or a damped pace need not follow the cubic through its ends.
+    const rates = paced !== null && !keyed ? null : arrivalRates(whole!, seconds, paced,
+      coordinateLimits(id, rig, freedom).acceleration?.limit.value ?? Infinity);
+    if (rates !== null) {
       const added: number = addedAt(body, freedom);
-      ends[0] = Math.max(ends[0], added + (6 * way - change) / (4 * seconds));
-      ends[1] = Math.min(ends[1], added + (6 * way + change) / (4 * seconds));
+      const lower = Math.max(ends[0], added + rates[0]);
+      const upper = Math.min(ends[1], added + rates[1]);
+      if (lower <= upper) {
+        ends[0] = lower;
+        ends[1] = upper;
+      }
     }
     return ends[0] === -Infinity && ends[1] === Infinity ? [] : [{ body, freedom, ends }];
   });

@@ -91,6 +91,7 @@ export function listArrivals(
         seconds,
         most: null,
         paced: null,
+        keyed: false,
       });
       continue;
     }
@@ -131,7 +132,7 @@ export function listArrivals(
       most = (step.value.product * Math.abs(way)) / seconds;
       if (pace === null && time.share === null) least = step.value.share;
     }
-    arrivals.push({ body, freedom, way: Float64Array.of(whole), seconds, most, paced: leaves, ...(least === null ? {} : { least }) });
+    arrivals.push({ body, freedom, way: Float64Array.of(whole), seconds, most, paced: leaves, keyed: pace?.type === "keyed", ...(least === null ? {} : { least }) });
   }
   return { success: true, value: arrivals };
 }

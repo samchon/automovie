@@ -23,4 +23,7 @@ export interface IArrival {
 
   /** Rate with which it leaves the target before where a pace leads it from key to key, or `null` where it sets off by itself. */
   readonly paced: number | null;
+
+  /** Whether the keys specify one cubic between these endpoints. */
+  readonly keyed: boolean;
 }

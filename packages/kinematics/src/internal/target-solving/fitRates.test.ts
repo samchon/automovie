@@ -11,6 +11,7 @@ import { describe, test } from "vitest";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { layAdded } from "../frame-adding/layAdded";
+import { knotCurve } from "../least-work/knotCurve";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -51,6 +52,36 @@ const rail = (id: string, acceleration: number): IAutoMovieRig => ({
 });
 
 describe("Fitting joint rates at a target without bending its pose", (): void => {
+  test("a moving pair shares its travel but must also share a short vertical stroke", (): void => {
+    withTimed({
+      ...TRIAL_SETTING, id: "stroke", end: atMoment("end"),
+      bodies: ["board", "arm"].map((id) => placeBody(id, rail(id, 100))),
+      statements: [
+        momentAt("begin", 0.2875), momentAt("release", 0.5625), momentAt("end", 1),
+        meetAt("touch", spanOf(atMoment("begin"), atMoment("release")), onBody("board", "tip"), onBody("arm", "tip")),
+      ],
+    }, (timed) => {
+      const moving = (body: number, follows: boolean): IAutoMovieResolvedPieces => ({
+        body, interval: LIFE, holder: -1,
+        place: knotCurve("place", [0, 0.2875, 0.3, 0.55, 0.5625, 1].map((second) => ({
+          second, value: [0.5 * second - 0.16, follows && second >= 0.3 && second <= 0.55 ? 1.01 : 1.02, 0.32],
+          rate: [0.5, 0, 0],
+        }))),
+        attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+        coordinates: [standCurve("scalar", [0], LIFE)], still: Float64Array.of(0),
+      });
+      const board = moving(0, true);
+      const laid = [{ body: 1, root: true, coordinates: Int32Array.of(0) }];
+      for (const follows of [true, false]) {
+        const pair = [board, moving(1, follows)];
+        for (const second of [0.2875, 0.29375, 0.3, 0.45, 0.55, 0.55625, 0.5625]) {
+          const slips = !follows && (second === 0.29375 || second === 0.55625);
+          assert.deepEqual(valueOf(listSliding(timed, pair, { second, laid })), slips ? [3] : []);
+        }
+      }
+    });
+  });
+
   test("an ongoing hold on the same moving body keeps a planted tip when another way ends", (): void => {
     withTimed({
       ...TRIAL_SETTING, id: "moving-rail", end: atMoment("end"),
@@ -279,6 +310,69 @@ describe("Fitting joint rates at a target without bending its pose", (): void =>
 
   // A cart goes 1 m from rest in 2 s and is to pass its mark with 1.1 m/s, by a cubic with 0.7 m/s² at most.
   // Its mean speed is 0.5 m/s, and a movement that is fastest at the mark would have only 0.91 m/s there.
+  test.each([1, -1])("a keyed cart leaving at twice its mean rate has a bound at both ends, sign %d", (sign) => {
+    for (const pace of [{ type: "keyed" }, { type: "even", ramp: 0.25 }] as const) {
+      const speed = 0.4 * sign;
+      withTimed({
+        ...TRIAL_SETTING, id: "pace", end: atMoment("end"),
+        bodies: [placeBody("cart", rail("cart", 3), {}, true)],
+        statements: [momentAt("begin", 0), momentAt("end", 1), {
+          type: "keys", id: "way", body: "cart", pace,
+          keys: [
+            { at: atMoment("begin"), values: [{ of: "slide", value: 0 }] },
+            { at: atMoment("end"), values: [{ of: "slide", value: sign }] },
+          ],
+        }, {
+          type: "goal", id: "pass", when: { type: "moment", at: atMoment("end") },
+          aim: { type: "frame", in: TRIAL_WORLD, frame: onBody("cart", "tip"), hold: {}, velocity: { linear: { x: speed, y: 0, z: 0 } }, speedTolerance: 0.01 },
+        }],
+      }, (timed) => {
+        const pieces: readonly IAutoMovieResolvedPieces[] = [{
+          body: 0, interval: LIFE, holder: -1, still: Float64Array.of(0),
+          place: standCurve("place", [0, 0, 0], LIFE), attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+          coordinates: [knotCurve("scalar", [
+            { second: 0, value: [0], rate: [2 * sign] },
+            { second: 1, value: [sign], rate: [0] },
+          ])],
+        }];
+        const pose = { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(sign), velocity: null, rates: null }] };
+        const own = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+        const target: IPosedTarget = {
+          second: 1, statements: [3], open: own, roots: [], laid: own, near: pose, starts: () => "rest",
+          knot: { second: 1, pose, asked: [], parts: [] },
+        };
+        const plan: IApproachPlan = {
+          body: 0, freedom: 0, start: 0, until: 1, stands: false, paced: { statement: 2, interval: LIFE },
+          meets: [{ target: 0, statement: 3, time: { begin: 0, peak: 0.5, share: null, stop: null }, isBeginStated: true, beside: [] }],
+        };
+        const asked: (readonly number[] | null)[] = [];
+        const result = valueOf(fitRates({
+          ...timed, passes: {
+            ...timed.passes,
+            solvePose: (unit, request) => {
+              const { rates } = request;
+              asked.push(rates === null ? null : [rates.least[0]!, rates.most[0]!]);
+              return timed.passes.solvePose(unit, request);
+            },
+          },
+        }, { pieces, added: layAdded(timed, pieces, null) }, [target], [plan], 0));
+        // The stated speed takes precedence over the bounds. Inspect the
+        // bounds actually passed to the solver as well as its answer.
+        near(result.target.knot.pose.bodies[0]!.rates![0]!, speed, 1e-6, "cart speed");
+        assert.ok(asked.length > 0);
+        if (pace.type === "even") assert.equal(asked[0], null);
+        else {
+          const bounds = asked[0]!;
+          const least = sign > 0 ? -0.25 : -0.5;
+          const most = sign > 0 ? 0.5 : 0.25;
+          near(bounds[0]!, least, 1e-12, "least cubic rate");
+          near(bounds[1]!, most, 1e-12, "greatest cubic rate");
+          assert.ok(sign < least || sign > most);
+        }
+      });
+    }
+  });
+
   test("a thing whose begin is stated takes a speed that its drive and the room behind its mark allow", (): void => {
     const TIME = { start: 0, end: 2 };
     withTimed({
