@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelJointTravel,
   IAutoMovieModelPlace,
   IAutoMovieModelPlaceJoint,
+  IAutoMovieModelPlaceSurface,
   IAutoMovieModelProducts,
   IAutoMovieRigCoupling,
   IAutoMovieRigRange,
@@ -40,6 +41,7 @@ import { modelPartName } from "./modelPartName";
 import type { placeModel } from "./placeModel";
 import { rangeFromRest } from "./rangeFromRest";
 import { slideToPlane } from "./slideToPlane";
+import { statedSurface } from "./statedSurface";
 import { turnToPlane } from "./turnToPlane";
 
 /**
@@ -277,7 +279,7 @@ export function modelJoints(
       ball("twist", y, joint.twist);
     } else {
       const {
-        at, carries, rides, travel: stop, reverse: back, beam, rollingRadius, ...spec
+        at, carries, rides, travel: stop, reverse: back, beam, rollingRadius, surface, ...spec
       }: IAutoMovieModelJointTravel = joint;
       const { turns, way: direction }: IJointTraits = jointTraits(joint);
       const linear: boolean = !turns;
@@ -313,8 +315,11 @@ export function modelJoints(
       });
       const branch = beam &&
         issues.attempt("model.assembly", [...path, "beam"], () => jointBeam(layout.placed, joint, frame, beam));
+      const touches: IAutoMovieModelPlaceSurface | undefined = surface &&
+        issues.attempt("model.assembly", [...path, "surface"], () => statedSurface(surface, at, frame, layout));
       affordances.push({
         ...spec,
+        ...(touches ? { surface: touches } : {}),
         ...(rolls ? { rollingRadius } : {}),
         frame,
         extent: null,

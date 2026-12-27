@@ -279,6 +279,38 @@ test("a surface takes its sizes from a part along its own axes", (): void => {
   assert.deepEqual(stated, { type: "point" });
 });
 
+test("a round surface is a face or a bar along its circle, on a site and on a joint", (): void => {
+  const at = { part: "leaf" };
+  const frame = { position: { x: 0, y: 0.1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const compiled = compile({ ...panel,
+    // The leaf is 1 m deep, so it gives a radius of 0.5 m and a thickness of 1 m.
+    joints: [{ id: "wheel", kind: "hinge", at, rides: null, travel: 90, carries: ["leaf"],
+      surface: { type: "round", radius: 2, thickness: { part: "leaf" }, frame } }],
+    sites: [{ id: "end", at, surface: { type: "round", radius: { part: "leaf" } } }] }).model;
+  const [wheel, end] = ["wheel", "end"].map((id) => compiled.affordances.find((one) => one.id === id)?.surface);
+  assert.ok(wheel?.type === "line" && wheel.closed && nclose(wheel.radius, 0.5, 1e-14));
+  assert.deepEqual(wheel.frame, frame);
+  for (const { x, y, z } of wheel.points) assert.ok(y === 0 && nclose(Math.hypot(x, z), 2, 1e-14));
+  assert.ok(end?.type === "patch");
+  for (const { x, z } of end.outline) assert.ok(nclose(Math.hypot(x, z), 0.5, 1e-14));
+  // Neighbouring corners stand equally far apart, once round.
+  for (const ring of [wheel.points, end.outline]) {
+    const steps: readonly number[] = ring.map(({ x, z }, at) => {
+      const next = ring[(at + 1) % ring.length]!;
+      return Math.hypot(next.x - x, next.z - z);
+    });
+    for (const step of steps) assert.ok(nclose(step, steps[0]!, 1e-13));
+  }
+});
+
+test("a joint whose surface cannot be read keeps its movement and tells the cause", (): void => {
+  const lost = modelAttempt("model.assembly", () => compile({ ...panel, sites: [],
+    joints: [{ id: "wheel", kind: "hinge", at: { part: "leaf" }, rides: null, travel: 90, carries: ["leaf"],
+      surface: { type: "round", radius: { part: "missing" } } }] }));
+  assert.ok(!lost.success);
+  assert.deepEqual(lost.errors.map((error) => error.segments), [["joints", 0, "surface"]]);
+});
+
 test("collapsed and unresolved opening heights report their own sites", (): void => {
   const result = modelAttempt("model.assembly", () => compile({ ...panel, sites: [
     { id: "zero", at: { part: null }, height: 0 },
@@ -1206,15 +1238,15 @@ test("a fit reaches the scene by part id, also from a nested model, and a lost n
   const fitted: IModelInput = { ...panel, joints: [], sites: [],
     parts: [...panel.parts, { id: "pin", shape: { type: "sphere", radius: 0.1 } }],
     connections: [...panel.connections, { parent: { part: null }, child: { part: "pin" } }],
-    fits: [{ parts: ["leaf", "pin"], depth: 0.1 }] };
+    fits: [{ parts: ["leaf", "pin"], depth: 0.1 }, { parts: ["leaf", "pin"] }] };
   const child = compile(fitted);
-  assert.deepEqual(child.scene.fits, [{ parts: ["leaf", "pin"], depth: 0.1 }]);
+  assert.deepEqual(child.scene.fits, [{ parts: ["leaf", "pin"], depth: 0.1 }, { parts: ["leaf", "pin"] }]);
   const parent = compile({ ...panel, joints: [], sites: [], assemblies: { 0: child },
     physics: { material: "wood" },
     connections: [{ parent: { part: null }, child: { part: "unit" } }],
     parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel" } } }] });
   const id = (name: string): string => JSON.stringify(["unit", name]);
-  assert.deepEqual(parent.scene.fits, [{ parts: [id("leaf"), id("pin")], depth: 0.1 }]);
+  assert.deepEqual(parent.scene.fits, [{ parts: [id("leaf"), id("pin")], depth: 0.1 }, { parts: [id("leaf"), id("pin")] }]);
   for (const [fit, segments] of [
     [{ parts: ["leaf", "bolt"], depth: 0.1 }, ["fits", 0, "parts", 1]],
     [{ parts: ["leaf", "pin"], depth: -1 }, ["fits", 0, "depth"]],

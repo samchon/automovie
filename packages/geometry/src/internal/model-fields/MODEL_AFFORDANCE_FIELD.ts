@@ -1,6 +1,6 @@
 import type {
   IAutoMovieModelPlaceContact,
-  IAutoMovieModelPlaceFace,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import { MODEL_PLACE } from "./MODEL_PLACE";
@@ -9,7 +9,7 @@ import type { ModelField } from "./ModelField";
 
 /** What a joint and a site declare alike. */
 export const MODEL_AFFORDANCE_FIELD: ModelField.IRecord<Pick<
-  IAutoMovieModelPlaceFace,
+  IAutoMovieModelSite,
   keyof IAutoMovieModelPlaceContact | "surface"
 >> = {
   fields: {

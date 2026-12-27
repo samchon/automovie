@@ -1,6 +1,5 @@
 import type {
   IAutoMovieModelPlaceSite,
-  IAutoMovieModelPlaceSurface,
   IAutoMovieModelSite,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -12,7 +11,6 @@ import { torusPlan } from "../model-form/torusPlan";
 import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";
 import { compose } from "../rigid-transforms/transform/compose";
 import { facing } from "../rigid-transforms/transform/facing";
-import { identity } from "../rigid-transforms/transform/identity";
 import { rotateVector } from "../rotation/quaternion";
 import {
   add,
@@ -23,15 +21,14 @@ import {
   scale,
   subtract,
 } from "../vectors/vector3";
-import type { IModelPlacement } from "./IModelPlacement";
 import { modelPartForms } from "./modelPartForms";
 import { modelPartName } from "./modelPartName";
-import { partSpan } from "./partSpan";
 import type { placeModel } from "./placeModel";
 import { siteCover } from "./siteCover";
 import { siteFace } from "./siteFace";
-import { siteFacing } from "./siteFacing";
-import { siteThickness } from "./siteThickness";
+import { siteRadius } from "./siteRadius";
+import { siteSize } from "./siteSize";
+import { statedSurface } from "./statedSurface";
 
 export function modelSite(
   site: IAutoMovieModelSite, layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
@@ -75,7 +72,7 @@ export function modelSite(
   }
   if (depth !== undefined) result.depth = size(depth, "z");
   if (aperture !== undefined) result.aperture = size(aperture, "z");
-  if (radius !== undefined) result.radius = radiusOf(radius);
+  if (radius !== undefined) result.radius = siteRadius(layout, radius, frame);
   // A site that states nothing of its form is as long and as thick as the limb or link it lies on.
   if (!surface && !cover && !extent && !outline && width === undefined && depth === undefined && height === undefined) {
     if (limbLength !== undefined) result.length ??= limbLength;
@@ -85,7 +82,7 @@ export function modelSite(
       result.length = torusPlan(support.element.shape).chord;
     if (result.length !== undefined) result.surface = siteSurface(result).surface;
   }
-  if (surface) result.surface = surfaceOf(surface);
+  if (surface) result.surface = statedSurface(surface, at, frame, layout);
   if (outline && outline !== "face") result.outline = [...outline];
   if (bears) {
     const id = site.materialPart ?? part;
@@ -159,111 +156,8 @@ export function modelSite(
   }
   return result;
 
-  /** The surface with its sizes as numbers, which parts give along its own axes. */
-  function surfaceOf(
-    stated: NonNullable<IAutoMovieModelSite["surface"]>,
-  ): IAutoMovieModelPlaceSurface {
-    if (stated.type === "facing") {
-      const carrier = part === null ? undefined : layout.placed.get(part);
-      if (!carrier || !at.part)
-        throw new RangeError("Faces that look one way need the part that has them");
-      return siteFacing(stated, frame, carrier.frame, modelPartForms(carrier, at.part));
-    }
-    const laid = stated.frame && { frame: stated.frame };
-    const own: IAutoMovieTransform = stated.frame === undefined
-      ? frame
-      : compose(frame, {
-          ...identity(),
-          translation: stated.frame.position,
-          rotation: stated.frame.rotation,
-        });
-    switch (stated.type) {
-      case "point":
-      case "line":
-      case "patch":
-        return stated;
-      case "span": {
-        const half: number = size(stated.length, "x", own) / 2;
-        return {
-          ...laid,
-          type: "line",
-          points: [
-            { x: 0 - half, y: 0, z: 0 },
-            { x: half, y: 0, z: 0 },
-          ],
-          closed: false,
-          radius: stated.radius === undefined ? 0 : radiusOf(stated.radius, own),
-        };
-      }
-      case "rectangle": {
-        const x: number = size(stated.width, "x", own) / 2;
-        const z: number = size(stated.depth, "z", own) / 2;
-        return {
-          ...laid,
-          type: "patch",
-          outline: [
-            { x: 0 - x, z: 0 - z },
-            { x, z: 0 - z },
-            { x, z },
-            { x: 0 - x, z },
-          ],
-        };
-      }
-    }
-  }
-
-  /** A radius, for which a part gives half its size. */
-  function radiusOf(
-    value: IAutoMovieModelSite.Size,
-    along?: IAutoMovieTransform,
-  ): number {
-    return size(value, "z", along) /
-      (typeof value === "object" && "part" in value ? 2 : 1);
-  }
-
-  /** A size along an axis of the site, or of the given frame. */
-  function size(
-    value: IAutoMovieModelSite.Size,
-    axis: "x" | "y" | "z",
-    along: IAutoMovieTransform = frame,
-  ): number {
-    if (typeof value === "number") return value;
-    if ("between" in value) return length(subtract(layout.anchor(value.between[0]).translation,
-      layout.anchor(value.between[1]).translation));
-    if ("through" in value) {
-      const piece = layout.placed.get(value.through);
-      if (!piece || piece.element.drawn)
-        throw new RangeError(`Unknown solid ${value.through}`);
-      return siteThickness(along, piece);
-    }
-    const [min, max] = interval(value.part, axis, along);
-    return max - min;
-  }
-
-  function interval(
-    id: string,
-    axis: "x" | "y" | "z",
-    along: IAutoMovieTransform,
-  ): [number, number] {
-    const piece: IModelPlacement | undefined = layout.placed.get(id);
-    if (!piece) throw new RangeError(`Unknown site support ${id}`);
-    const direction: IAutoMovieVector3 = rotateVector(along.rotation, {
-      x: Number(axis === "x"),
-      y: Number(axis === "y"),
-      z: Number(axis === "z"),
-    });
-    let low: number = Infinity;
-    let high: number = -Infinity;
-    for (const form of piece.forms) {
-      const [a, b] = partSpan(
-        form.geometry,
-        compose(piece.frame, form.frame),
-        direction,
-      );
-      low = Math.min(low, a);
-      high = Math.max(high, b);
-    }
-    const zero: number = dot(direction, along.translation);
-    return [low - zero, high - zero];
+  /** A size along an axis of the site. */
+  function size(value: IAutoMovieModelSite.Size, axis: "x" | "y" | "z"): number {
+    return siteSize(layout, value, axis, frame);
   }
 }

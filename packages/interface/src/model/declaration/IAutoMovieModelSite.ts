@@ -20,11 +20,7 @@ export interface IAutoMovieModelSite<
    * The surface at which it touches, as the affordance takes it, or one whose
    * sizes parts give.
    */
-  surface?:
-    | IAutoMovieModelPlaceSurface
-    | IAutoMovieModelSite.ISpan
-    | IAutoMovieModelSite.IRectangle
-    | IAutoMovieModelSite.IFacing;
+  surface?: IAutoMovieModelSite.Surface;
 
   /** The site's frame at rest, or its near end beside `to`. */
   at: IAutoMovieModelAnchor;
@@ -108,6 +104,14 @@ export namespace IAutoMovieModelSite {
   /** A size in metres, or what gives it. */
   export type Size = number | IPartSize | IThrough | IBetween;
 
+  /** The surface at which a site or a joint touches, by its points or by its sizes. */
+  export type Surface =
+    | IAutoMovieModelPlaceSurface
+    | ISpan
+    | IRectangle
+    | IRound
+    | IFacing;
+
   /**
    * A straight edge or round bar along the `+X` of the surface, centred on its
    * origin. It becomes a line of two points. A part gives its size along the axes
@@ -141,6 +145,29 @@ export namespace IAutoMovieModelSite {
 
     /** Size along `+Z`, metres. */
     depth: Size;
+  }
+
+  /**
+   * A circle in the XZ plane of the surface about its origin: the flat face inside it, such
+   * as the end of a rod, or with a `thickness` a round bar that runs along it, such as the
+   * rim of a wheel. It becomes a patch or a closed line of 24 points, which misses the
+   * circle by 0.9 % of its radius. A part gives its size along the axes of the surface.
+   */
+  export interface IRound extends IAutoMovieModelPlaceSurface.ILaid {
+    /** The variant. */
+    type: "round";
+
+    /**
+     * Radius of the face, or of the circle in the middle of the bar, metres; a part gives half
+     * its size along `+Z`.
+     */
+    radius: Size;
+
+    /**
+     * Thickness of the bar, metres; a part gives its size along `+Z`. Absent, it is the face
+     * inside the circle.
+     */
+    thickness?: Size;
   }
 
   /**
