@@ -2,6 +2,7 @@ import type { IAutoMovieResolvedPose } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IFrameScene } from "../frame-reading/IFrameScene";
+import type { prepareSolidReader } from "./prepareSolidReader";
 
 /**
  * The bodies at one pose, swept once for every statement that is read there.
@@ -33,6 +34,12 @@ export interface IMeasuringScene {
 
   /** The solids that keep a distance, or `null`. */
   readonly solids: AutoMovieKinematicsStatementMeasuring.ISolids | null;
+
+  /** The reader belongs only to these solids, even when the scene is copied. */
+  readonly clearance?: {
+    readonly solids: AutoMovieKinematicsStatementMeasuring.ISolids;
+    readonly reader: () => ReturnType<typeof prepareSolidReader>;
+  };
 
   /** Direct body-indexed lookup into `columns`, when prepared by `sweepScene`. */
   readonly columnsByBody?: readonly (IMeasuringScene.IColumns | undefined)[];

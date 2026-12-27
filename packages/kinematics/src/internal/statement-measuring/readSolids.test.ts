@@ -18,8 +18,40 @@ import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import { prepareGround } from "./prepareGround";
+import { prepareSolidReader } from "./prepareSolidReader";
 import { readSolids } from "./readSolids";
 import { sweepScene } from "./sweepScene";
+
+test("one solid reader keeps directed pairs distinct across poses", () => {
+  const ball = {
+    kind: "sphere" as const, id: "ball", radius: 0.1, material: "rubber", transform: TRIAL_ORIGIN,
+  };
+  const link = { parent: -1, line: null, solids: [ball] };
+  const bodies = AutoMoviePhysicsClearancePreparing.prepare({ links: [link, link] }).value;
+  let reads = 0;
+  const pairs = [[0, 1, 0], [1, 0, 0], [0, 1, 0], [0, 1, -0], [0, 1, 1]] as const;
+  const reader = prepareSolidReader({
+    bodies, first: Int32Array.of(0, 1), slack: 0.001,
+    pairs: pairs.map(([a, b, gap]) => ({
+      get pair() { ++reads; return { a, b, gap, type: "apart" as const }; },
+      statement: null, rank: 0,
+    })),
+  });
+  assert.deepEqual(reader.numbers, [0, 1, 0, 2, 3]);
+  assert.ok(reader.read);
+  for (const x of [1, 2]) {
+    const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, x, 0, 0, 0, 0, 0, 1);
+    const indices = [1, 2, 0, 3, 4];
+    assert.deepEqual(reader.read(places, undefined, indices.map((i) => reader.numbers[i]!)),
+      AutoMoviePhysicsClearanceReading.read({
+        bodies, places, pairs: indices.map((i) => {
+          const [a, b, gap] = pairs[i]!;
+          return { a, b, gap, type: "apart" };
+        }),
+      }));
+  }
+  assert.equal(reads, pairs.length);
+});
 
 function makeSolidLinksRig(id: string, xs: readonly number[]): IAutoMovieRig {
   const base = createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });

@@ -9,7 +9,7 @@ import { sweepBodies } from "./sweepBodies";
 
 /** Sweep the bodies of one pose for everything that the prepared statements read of it. */
 export function sweepScene(
-  { asks, placing, kept, solids, masses, sweepPlan, upperOnlySolids }: IMeasuringGround,
+  { asks, placing, kept, solids, clearance, masses, sweepPlan, upperOnlySolids }: IMeasuringGround,
   pose: IAutoMovieResolvedPose,
   unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
 ): IMeasuringScene {
@@ -78,6 +78,7 @@ export function sweepScene(
     width,
     kept,
     solids,
+    ...(clearance ? { clearance } : {}),
     columnsByBody,
     poseByBody,
     ...(upperOnlySolids === undefined ? {} : { upperOnlySolids }),

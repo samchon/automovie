@@ -13,6 +13,7 @@ import type { IMovedFrame } from "./IMovedFrame";
 import type { ISolidGap } from "./ISolidGap";
 import { bodyOfSolid } from "./bodyOfSolid";
 import { moveFrameColumns } from "./moveFrameColumns";
+import { prepareSolidReader } from "./prepareSolidReader";
 
 /**
  * Read some pairs of solids at one pose with the change of each distance.
@@ -28,12 +29,13 @@ import { moveFrameColumns } from "./moveFrameColumns";
  */
 export function readSolids(
   scene: IMeasuringScene,
-  { bodies, first, pairs }: AutoMovieKinematicsStatementMeasuring.ISolids,
+  solids: AutoMovieKinematicsStatementMeasuring.ISolids,
   numbers: readonly number[],
   near: number | null,
   findings: StagedFinding[],
   skipped?: readonly number[],
 ): readonly ISolidGap[] {
+  const { bodies, first, pairs } = solids;
   const places: Float64Array = new Float64Array(7 * bodies.links.length);
   for (let body: number = 0; body < first.length; ++body) {
     const start: number = first[body]!;
@@ -104,38 +106,37 @@ export function readSolids(
   }
   if (valid.length === 0) return [];
 
-  // Deduplicate identical directed `(type, a, b, gap)` clearance reads and scatter results and findings in original order.
-  const uniquePairs: AutoMoviePhysicsClearanceReading.IProps["pairs"][number][] = [];
-  /** The last unique read of two links, and for each unique read the one before it of the same links, or -1. */
-  const lastOfLinks: Map<number, number> = new Map();
-  const beforeUnique: number[] = [];
-  const placedToUnique: Int32Array = new Int32Array(valid.length);
+  const shared = scene.clearance?.solids === solids ? scene.clearance.reader() : undefined;
+  const reader = shared ?? prepareSolidReader(solids, valid);
+  // Compact only the requested pairs. Physics numbers diagnostics in selection order.
+  const uniquePairs: AutoMoviePhysicsClearanceReading.IProps["pairs"][number][] = shared ? [] : reader.distinct;
+  const placedToUnique = new Int32Array(valid.length);
   const firstIndexOfUnique: number[] = [];
-  for (let i: number = 0; i < valid.length; ++i) {
-    const p = pairs[valid[i]!]!.pair;
-    const links: number = bodies.links.length * p.a + p.b;
-    const last: number = lastOfLinks.get(links) ?? -1;
-    let u: number = last;
-    while (u >= 0) {
-      const one = uniquePairs[u]!;
-      if (one.a === p.a && one.b === p.b && one.type === p.type && Object.is(one.gap, p.gap)) break;
-      u = beforeUnique[u]!;
+  const selection: number[] = [];
+  const selected = shared ? new Map<number, number>() : null;
+  for (const [i, number] of valid.entries()) {
+    if (!selected) {
+      const index = reader.numbers[i]!;
+      placedToUnique[i] = index;
+      if (index === firstIndexOfUnique.length) firstIndexOfUnique.push(i);
+      continue;
     }
-    if (u < 0) {
-      u = uniquePairs.length;
-      beforeUnique.push(last);
-      lastOfLinks.set(links, u);
-      uniquePairs.push(p);
+    const key = reader.numbers[number]!;
+    let index = selected.get(key);
+    if (index === undefined) {
+      index = selection.length;
+      selected.set(key, index);
+      selection.push(key);
       firstIndexOfUnique.push(i);
+      uniquePairs.push(pairs[number]!.pair);
     }
-    placedToUnique[i] = u;
+    placedToUnique[i] = index;
   }
-  const clearanceResult = AutoMoviePhysicsClearanceReading.read({
-    bodies,
-    places,
-    pairs: uniquePairs,
-    ...(near === null ? {} : { near }),
-  });
+  const clearanceResult = reader.read
+    ? reader.read(places, near ?? undefined, selection)
+    : AutoMoviePhysicsClearanceReading.read({
+      bodies, places, pairs: uniquePairs, ...(near === null ? {} : { near }),
+    });
   const start: number = findings.length;
   let readUnique: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[];
   if (uniquePairs.length === valid.length) {

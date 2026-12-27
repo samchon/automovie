@@ -23,6 +23,7 @@ import { askStatement } from "./askStatement";
 import { framesOfAsk } from "./framesOfAsk";
 import { holdingRelations } from "./holdingRelations";
 import { innerFrames } from "./innerFrames";
+import { prepareSolidReader } from "./prepareSolidReader";
 import { sweepBodies } from "./sweepBodies";
 
 /**
@@ -167,6 +168,7 @@ export function prepareGround(
     }
     if (hasSolids && allUpperOnly) upperOnlySolids.add(number);
   }
+  let reader: ReturnType<typeof prepareSolidReader> | undefined;
   return {
     staging,
     second,
@@ -176,6 +178,9 @@ export function prepareGround(
     placing,
     kept,
     solids,
+    ...(solids && purpose === "solve"
+      ? { clearance: { solids, reader: () => reader ??= prepareSolidReader(solids) } }
+      : {}),
     findings,
     masses: precomputedMasses,
     ...(upperOnlySolids.size === 0 ? {} : { upperOnlySolids }),
