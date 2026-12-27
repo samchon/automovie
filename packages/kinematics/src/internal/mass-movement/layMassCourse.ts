@@ -44,7 +44,7 @@ export function layMassCourse(
   const alone: IMassTrack | null = isAlone() ? layTrack({ seconds: [], read: () => STILL }, []) : null;
   const leans: readonly (IMassLean | null)[] = base
     ? leanBase(course, base, world, burdens)
-    : leanMass(course, world, burdens, rises() ? alone ?? layTrack(layTrack(null, stretches.map(() => null)), []) : null).map((lean, index) => {
+    : leanMass(course, world, burdens, rises() ? ease(alone ?? layTrack(layTrack(null, stretches.map(() => null)), []), []) : null).map((lean, index) => {
         const own: readonly IMassLed[] = leads[index]!;
         return lean && own.length > 0
           ? {
@@ -56,13 +56,13 @@ export function layMassCourse(
       });
   const level: IMassTrack = layTrack(null, leans);
   const height: IMassTrack = alone ?? layTrack(level, leans);
-  const eased: ReturnType<typeof easeLoads> = easeLoads(course, world, leads, {
+  const eased: IMassTrack = ease({
     seconds: [...level.seconds, ...height.seconds],
     read: (second, side) => {
       const [a, b] = [level.read(second, side), height.read(second, side)];
       return { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };
     },
-  });
+  }, leans.map((lean) => lean !== null));
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
   const isInside = (second: number): boolean => second > from + world.near && second < to - world.near;
@@ -115,6 +115,11 @@ export function layMassCourse(
     return !base && leads.every((own) => own.length === 0) &&
       stretches.every(({ law, source: { reaches } }) => (law === "borne" || law === "free") && !reaches?.length) &&
       course.wants.every(({ along }) => along.every(({ direction: { x, y, z } }) => y === 0 || (x === 0 && z === 0)));
+  }
+
+  /** Let the load set in and run out beside each flight. A lean needs the height with it, because it follows the force that lifts the mass. */
+  function ease(track: IMassTrack, leaned: readonly boolean[]): IMassTrack {
+    return easeLoads(course, world, leads, track, leaned);
   }
 
   /** Lay the level way over its leans, or the height over a level way. */

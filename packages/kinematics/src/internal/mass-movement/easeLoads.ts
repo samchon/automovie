@@ -32,7 +32,12 @@ const DEEPEST: number = 108 / 3125;
  * A contact without a joint to the root stops the mass itself, so nothing is eased there, nor where a push, a mass
  * that joins or a hold acts at the edge.
  *
+ * A mass that leans over its load is not eased aside. Its lean has to follow the force that is left, or the load
+ * leaves its place: what is taken off evenly would press where the load is at the edge, and the rest
+ * as far beyond on the other side.
+ *
  * @param leads What contacts without a joint to the root settle, by stretch.
+ * @param leans Whether the level way over a stretch follows its load, by stretch.
  *
  * @reference A. W. Winkler, C. D. Bellicoso, M. Hutter, J. Buchli, "Gait and Trajectory Optimization for Legged Systems Through Phase-Based End-Effector Parameterization", IEEE Robotics and Automation Letters 3(3), 2018, https://doi.org/10.1109/LRA.2018.2798285: the force of a foot is a smooth curve over its stance and is zero at both ends of it. Departure: nothing is optimized, one quintic at each end corrects a way that is known.
  */
@@ -41,6 +46,7 @@ export function easeLoads(
   { fall, near, tolerance }: Pick<IMassWorld, "fall" | "near" | "tolerance">,
   leads: readonly (readonly IMassLed[])[],
   { seconds, read }: Pick<IMassLaid, "seconds" | "read">,
+  leans: readonly boolean[],
 ): Pick<IMassLaid, "seconds" | "read"> {
   if (base || !(fall > 0)) return { seconds, read };
   const isBorne = (index: number): boolean => {
@@ -67,11 +73,11 @@ export function easeLoads(
     read: (second, side) => {
       let { place, rate }: IMassPoint = read(second, side);
       for (const { edge, sign, length, lack } of eased) {
-        const u: number = 1 - (sign * (second - edge)) / length;
-        if (u <= 0 || u >= 1) continue;
-        const v: number = 1 - u;
-        place = V.addScaled(place, lack, (length * length * u * u * u * v * v) / 2);
-        rate = V.addScaled(rate, lack, (-sign * length * u * u * v * (3 * v - 2 * u)) / 2);
+        const v: number = (sign * (second - edge)) / length;
+        if (v <= 0 || v >= 1) continue;
+        const [way, pace]: readonly [number, number] = addedAt(v);
+        place = V.addScaled(place, lack, length * length * way);
+        rate = V.addScaled(rate, lack, sign * length * pace);
       }
       return { place, rate };
     },
@@ -91,10 +97,11 @@ export function easeLoads(
     if (!(length > near)) return [];
     const changeOver = (span: number, side: AutoMovieCompilerSide): Vector =>
       V.scale(V.subtract(read(edge + span, side).rate, read(edge, side).rate), 1 / span);
-    const lack: Vector = V.subtract(
+    const { x, y, z }: Vector = V.subtract(
       changeOver(-sign * BESIDE * flight, free!),
       changeOver(sign * BESIDE * length, borne!),
     );
+    const lack: Vector = leans[index] ? { x: 0, y, z: 0 } : { x, y, z };
     // A load that is less than nothing at the edge is no push, and nobody sees what stays within the tolerance.
     return lack.y >= 0 || (V.length(lack) * length * length * DEEPEST) / 2 <= tolerance
       ? []
@@ -130,6 +137,25 @@ export function easeLoads(
       ...wants.map(({ second }) => sign * (second - edge)).filter((room) => room > near),
     );
   }
+}
+
+/**
+ * Way and rate that a unit of acceleration at the edge adds at a part of a unit of time behind it.
+ *
+ * They lie on the cubics between the pieces of `v² (1 - v)³ / 2`, which are those that are written. So whoever reads
+ * the force that lifts the mass reads the one that is played.
+ */
+function addedAt(v: number): readonly [way: number, rate: number] {
+  const whole = (at: number): readonly [number, number] => {
+    const left: number = 1 - at;
+    return [(at * at * left * left * left) / 2, (at * left * left * (2 - 5 * at)) / 2];
+  };
+  const begin: number = Math.min(PIECES - 1, Math.floor(v * PIECES)) / PIECES;
+  const [[from, leaves], [to, comes]] = [whole(begin), whole(begin + 1 / PIECES)];
+  const s: number = (v - begin) * PIECES;
+  const [way, a, b]: readonly [number, number, number] = [to - from, leaves / PIECES, comes / PIECES];
+  const [second, third]: readonly [number, number] = [3 * way - 2 * a - b, a + b - 2 * way];
+  return [from + s * (a + s * (second + s * third)), PIECES * (a + s * (2 * second + 3 * s * third))];
 }
 
 /** What is added beside one edge of a flight. */

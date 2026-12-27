@@ -483,8 +483,10 @@ describe("Movement of a common mass", (): void => {
         const { phase: id, centre, interval } = masses[0]!;
         assert.equal(id, 0);
         assert.deepEqual(interval, { start: 0, end: 1 });
-        for (const second of [0.5, end]) {
-          assert.ok(centre.times.includes(second));
+        // Where the last digit of a place at one metre moves the load by more than the tolerance, both seconds are one.
+        const knots: readonly number[] = [0.5, end].filter((second) => centre.times.includes(second));
+        assert.equal(knots.length, (12 * Number.EPSILON) / (duration * duration) > 1e-3 * FALL ? 1 : 2, `${duration} s: ${[...centre.times].join()}`);
+        for (const second of knots) {
           const [left, right, before, after] = Array.from({ length: 4 }, () => new Float64Array(3));
           AutoMovieGeometryCubicPieceOperations.readStagedCurve(centre, second, "left", left!, before!);
           AutoMovieGeometryCubicPieceOperations.readStagedCurve(centre, second, "right", right!, after!);

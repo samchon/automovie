@@ -224,7 +224,8 @@ export function leanMass(
         // A bend of the load is a knot already, so the ones between are counted from there.
         seconds: mine.flatMap(({ begin, step }, piece) => {
           const over: number = mine[piece + 1]?.begin ?? until;
-          const count: number = Math.max(1, Math.ceil((over - begin) / step));
+          // A part too short to be read would take the place of the bend behind it.
+          const count: number = Math.max(1, Math.min(Math.ceil((over - begin) / step), Math.floor((over - begin) / world.fine)));
           return Array.from({ length: count }, (_, part) => begin + ((over - begin) * part) / count).slice(piece ? 0 : 1);
         }),
         read: (second, side) => readWay(mine, second, side),
@@ -237,8 +238,8 @@ export function leanMass(
     const [first, after]: readonly [number, number] = [own[0]!, own[own.length - 1]! + 1];
     const pieces: Parameters<typeof solveMassLean>[0][number][] = [];
     const owners: { readonly stretch: number; readonly begin: number }[] = [];
-    /** Where the force that lifts the mass changes over a piece, the node load of the piece and by how much `w^2` is another one at both ends. */
-    const lifts: ({ readonly node: readonly [place: Vector, rate: Vector]; readonly ends: readonly [number, number] } | null)[] = [];
+    /** Where the force that lifts the mass changes over a piece, the node load of the piece and by how much `w^2` is another one at its begin, its middle and its end. */
+    const lifts: ({ readonly node: readonly [place: Vector, rate: Vector]; readonly changes: readonly number[] } | null)[] = [];
     for (const index of own) {
       const stretch: IMassStretch = stretches[index]!;
       const joins: boolean = index > first && stretch.joins.length > 0;
@@ -300,10 +301,10 @@ export function leanMass(
           });
           return [V.add(nodePlace, load0), V.add(nodeRate, load1), load2];
         };
-        const ends: readonly [number, number] = heights[index] && rising && seconds > world.fine ? changesOver(index, begin, cuts[part + 1]!, speed) : [0, 0];
+        const changes: readonly number[] = heights[index] && rising && seconds > world.fine ? changesOver(index, begin, cuts[part + 1]!, speed) : [0];
         // A mass is beside its load by less than its height.
-        lifts.push(Math.max(...ends.map(Math.abs)) * heights[index]! > close
-          ? { node: readNodeSegment(nodes.get(index)!, begin, begin + seconds / 2), ends }
+        lifts.push(Math.max(...changes.map(Math.abs)) * heights[index]! > close
+          ? { node: readNodeSegment(nodes.get(index)!, begin, begin + seconds / 2), changes }
           : null);
         pieces.push({
           seconds,
@@ -328,10 +329,20 @@ export function leanMass(
       led = pieces.map((piece, index) => {
         const [lift, { load, seconds }] = [lifts[index]!, piece];
         if (!lift || !load) return piece;
-        // The piece has one speed, so its load lies where that gives the acceleration over the true one.
-        const [one, other]: readonly Vector[] = lift.ends.map((change, side) =>
-          V.scale(V.subtract(V.addScaled(lift.node[0], lift.node[1], side * seconds), before[index]!(side * seconds).place), change));
-        return { ...piece, load: [V.add(load[0], level(one!)), V.addScaled(load[1], level(V.subtract(other!, one!)), 1 / seconds), load[2]] };
+        // The piece has one speed, so its load lies where that gives the acceleration over the true one. The force and the way from the load both change, so their product bends.
+        const [one, middle, other]: readonly Vector[] = lift.changes.map((change, half) => {
+          const at: number = (half * seconds) / 2;
+          return level(V.scale(V.subtract(V.addScaled(lift.node[0], lift.node[1], at), before[index]!(at).place), change));
+        });
+        const bend: Vector = V.addScaled(V.add(one!, other!), middle!, -2);
+        return {
+          ...piece,
+          load: [
+            V.add(load[0], one!),
+            V.addScaled(load[1], V.subtract(V.subtract(other!, one!), V.scale(bend, 2)), 1 / seconds),
+            V.addScaled(load[2], bend, 2 / (seconds * seconds)),
+          ],
+        };
       });
       written = solveMassLean(led, begun, ended);
     }
@@ -713,16 +724,17 @@ export function leanMass(
     return Math.sqrt(Math.max(fall * BORNE, fall + lifted) / tallOver(index, begin, until));
   }
 
-  /** By which part the square of that is another one at both of two seconds, between which the mass is lifted on one cubic. */
-  function changesOver(index: number, begin: number, until: number, speed: number): readonly [number, number] {
+  /** By which part the square of that is another one at the first of two seconds, between both and at the last, where the mass is lifted on one cubic between them. */
+  function changesOver(index: number, begin: number, until: number, speed: number): readonly number[] {
     const time: number = until - begin;
     const [first, middle, last]: readonly number[] = [
       rising!.read(begin, "right"), rising!.read(begin + time / 2, "right"), rising!.read(until, "left"),
     ].map(({ rate }) => rate.y);
     const change = (second: number, lifted: number): number =>
-      Math.max(fall * BORNE, fall + lifted) / (tallOver(index, second, second) * speed * speed) - 1;
+      Math.max(0, fall + lifted) / (tallOver(index, second, second) * speed * speed) - 1;
     return [
       change(begin, (4 * middle! - 3 * first! - last!) / time),
+      change(begin + time / 2, (last! - first!) / time),
       change(until, (3 * last! - 4 * middle! + first!) / time),
     ];
   }
