@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { unknownNumbers } from "../solve-order/unknownNumbers";
 import type { IOpenSet } from "./IOpenSet";
-import { couplingCoordinates } from "./couplingCoordinates";
 import { meetsTime } from "./meetsTime";
 import { prepareWantedPlaces } from "./prepareWantedPlaces";
 import { statementInterval } from "./statementInterval";
@@ -26,7 +24,7 @@ export function growOpenSet(
   props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "wanted">,
   graph: growOpenSet.IIndex,
   heldBy: ReadonlyMap<number, readonly { readonly relation: number; readonly interval: IAutoMovieMotionInterval }[]>,
-): (placed: ReadonlySet<number>, time: IAutoMovieMotionInterval, begin: IOpenSet) => IOpenSet {
+): (placed: Pick<ReadonlySet<number>, "has">, time: IAutoMovieMotionInterval, begin: IOpenSet) => IOpenSet {
   let wantedOf: ReturnType<typeof prepareWantedPlaces> | undefined;
   const asked: Map<number, boolean> = new Map();
   /** An addition on frames asks nothing before somebody asks a place for one of them. */
@@ -47,7 +45,7 @@ function grow(
   graph: growOpenSet.IIndex,
   heldBy: Parameters<typeof growOpenSet>[2],
   asks: (one: growOpenSet.IStatement) => boolean,
-  placed: ReadonlySet<number>,
+  placed: Pick<ReadonlySet<number>, "has">,
   time: IAutoMovieMotionInterval,
   begin: IOpenSet,
 ): IOpenSet {
@@ -106,9 +104,9 @@ function grow(
         for (let i: number = 0; i < stIds.length; ++i) {
           const stIdx: number = stIds[i]!;
           if (visitedStatements.has(stIdx)) continue;
+          visitedStatements.add(stIdx);
           const entry = graph.statements[stIdx]!;
           if (!meetsTime(entry.interval, time) || !asks(entry)) continue;
-          visitedStatements.add(stIdx);
           statements.add(entry.number);
           for (let j: number = 0; j < entry.may.length; ++j)
             enqueueUnknown(entry.may[j]!);
@@ -119,9 +117,9 @@ function grow(
       const number: number = statementQueue[sCursor++]!;
       const stIdx: number | undefined = graph.statementSlot.get(number);
       if (stIdx === undefined || visitedStatements.has(stIdx)) continue;
+      visitedStatements.add(stIdx);
       const entry = graph.statements[stIdx]!;
       if (!meetsTime(entry.interval, time) || !asks(entry)) continue;
-      visitedStatements.add(stIdx);
       for (let j: number = 0; j < entry.may.length; ++j)
         enqueueUnknown(entry.may[j]!);
     }
@@ -148,7 +146,7 @@ export namespace growOpenSet {
     readonly interval: IAutoMovieMotionInterval;
 
     /** Numbers of the unknowns that it lets move. */
-    readonly may: readonly number[];
+    readonly may: Int32Array;
 
     /** Numbers of the frames that an addition moves, or `null` for every other statement. */
     readonly frames: readonly number[] | null;
@@ -157,27 +155,17 @@ export namespace growOpenSet {
   /** Build coupling and statement adjacency once for a staging and its seconds. */
   export function prepare(
     { staging, schedule, reads }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads">,
-    roots: Int32Array,
   ): IIndex {
     const ties: (readonly number[])[] = [];
     const tiesByUnknown: Map<number, number[]> = new Map();
-    for (let body: number = 0; body < staging.bodies.length; ++body) {
-      const { rig } = staging.bodies[body]!;
-      for (const coupling of rig.couplings) {
-        const tie: number[] = couplingCoordinates(rig, coupling).map(
-          (one: number): number => roots[body]! + 1 + one,
-        );
-        const tieId: number = ties.length;
-        ties.push(tie);
-        for (let i: number = 0; i < tie.length; ++i) {
-          const u: number = tie[i]!;
-          let list: number[] | undefined = tiesByUnknown.get(u);
-          if (list === undefined) {
-            list = [];
-            tiesByUnknown.set(u, list);
-          }
-          list.push(tieId);
-        }
+    for (const { by, reads: row } of reads.ties) {
+      if (by !== "coupling") continue;
+      const tieId: number = ties.length;
+      ties.push(Array.from(row));
+      for (const u of row) {
+        const list = tiesByUnknown.get(u);
+        if (list === undefined) tiesByUnknown.set(u, [tieId]);
+        else list.push(tieId);
       }
     }
     const statements: IStatement[] = [];
@@ -190,9 +178,7 @@ export namespace growOpenSet {
         schedule,
       );
       if (interval === null) continue;
-      const may: readonly number[] = reads.statements[number]!.may.flatMap(
-        (unknown) => unknownNumbers(roots, unknown),
-      );
+      const may: Int32Array = reads.statements[number]!.moves;
       if (may.length === 0) continue;
       const { statement } = one;
       const frames: readonly number[] | null = statement.type === "addition"

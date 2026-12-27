@@ -3,12 +3,15 @@ import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement, IAutoMovieS
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { ITieGround } from "../stated-ties/ITieGround";
-import type { IPlacedUnknown } from "./IPlacedUnknown";
+import type { IMovementPlan } from "../movement-plan/IMovementPlan";
+import type { prepareParts } from "./prepareParts";
 import type { IRigRequirement } from "./IRigRequirement";
-import type { growOpenSet } from "./growOpenSet";
 
 /** What is asked of every movement of one staging at one set of seconds. */
 export interface IPreparedCheck extends Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads"> {
+  /** Keep the answers of entire connected groups that did not change. */
+  readonly parts: ReturnType<typeof prepareParts>;
+
   /** What the rig of each body asks. */
   readonly rigs: readonly (readonly IPreparedCheck.IRig[])[];
 
@@ -23,28 +26,7 @@ export interface IPreparedCheck extends Pick<AutoMovieKinematicsBaseChecking.IPr
 }
 export namespace IPreparedCheck {
   /** What connects the unknowns of a staging. */
-  export interface IGraph {
-    /** Number of the root of each body. */
-    readonly roots: Int32Array;
-
-    /** The couplings and statements between the unknowns. */
-    readonly index: growOpenSet.IIndex;
-
-    /** What the declarations decide, so that no correction moves it, or why it is not known. */
-    readonly placed: IAutoMovieStagingResult<readonly IPlacedUnknown[]>;
-
-    /** The relations that carry each root whole, by the number of the root. */
-    readonly holders: ReadonlyMap<number, readonly IHolder[]>;
-  }
-
-  /** A relation that carries a root whole. */
-  export interface IHolder {
-    /** Its number. */
-    readonly relation: number;
-
-    /** Seconds in which it does. */
-    readonly interval: IAutoMovieMotionInterval;
-  }
+  export type IGraph = IMovementPlan;
 
   /** One thing that a rig asks. */
   export interface IRig {

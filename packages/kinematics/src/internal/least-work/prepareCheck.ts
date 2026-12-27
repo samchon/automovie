@@ -13,6 +13,7 @@ import { jumpRequirements } from "./jumpRequirements";
 import { limitRequirements } from "./limitRequirements";
 import { nameRequirements } from "./nameRequirements";
 import { prepareGraph } from "./prepareGraph";
+import { prepareParts } from "./prepareParts";
 import { prepareJumpReasons } from "./prepareJumpReasons";
 import { statementInterval } from "./statementInterval";
 import { statementMoments } from "./statementMoments";
@@ -43,6 +44,7 @@ export function prepareCheck(
     schedule,
     reads,
     holders,
+    parts: prepareParts({ staging, schedule, reads }),
     graph: () => {
       graph ??= prepareGraph({ staging, schedule, reads }, holders);
       return graph;

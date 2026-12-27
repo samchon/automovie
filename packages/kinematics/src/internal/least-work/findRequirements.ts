@@ -35,7 +35,7 @@ export function findRequirements(
   held: ReturnType<typeof prepareHeldReads>,
 ): readonly IFindings[] {
   const { staging, schedule, pieces, interval: looked } = props;
-  const { rigs, statements }: IPreparedCheck = props.prepared ?? prepareCheck(props);
+  const { rigs, statements, parts }: IPreparedCheck = props.prepared ?? prepareCheck(props);
   let drafted: IAutoMovieStagedMotion | undefined;
   const draft = (): IAutoMovieStagedMotion => {
     drafted ??= AutoMovieKinematicsMotionWriting.draft({
@@ -74,8 +74,9 @@ export function findRequirements(
   };
   const nameOf: ReturnType<typeof nameRequirements> = nameRequirements();
   const wantedOf: ReturnType<typeof prepareWantedPlaces> = prepareWantedPlaces(props);
-  return [
-    ...rigs.flatMap((own: readonly IPreparedCheck.IRig[], body: number): readonly IFindings[] => {
+  return parts(props,
+    (body: number): readonly IFindings[] => {
+      const own = rigs[body]!;
       let sorted: readonly IAutoMovieResolvedPieces[] | undefined;
       const look: IRigRequirement.ILook = {
         props,
@@ -89,10 +90,12 @@ export function findRequirements(
       };
       return own.map(({ name, requirement }: IPreparedCheck.IRig): IFindings =>
         answer(name, requirement, (interval, kept) => requirement.test(look, interval, kept)));
-    }),
-    ...statements.flatMap((prepared: IPreparedCheck.IStatement | null, number: number): readonly IFindings[] =>
-      prepared === null ? [] : statementRequirements(props, number, prepared, held, draft, wantedOf).map(
+    },
+    (number: number): readonly IFindings[] => {
+      const prepared = statements[number];
+      return prepared === undefined || prepared === null ? [] : statementRequirements(props, number, prepared, held, draft, wantedOf).map(
         (one: IRequirement): IFindings => answer(nameOf(one), one, one.test),
-      )),
-  ];
+      );
+    },
+  );
 }
