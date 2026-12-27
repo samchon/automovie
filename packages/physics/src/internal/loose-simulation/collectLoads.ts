@@ -1,6 +1,5 @@
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
-import type { AutoMoviePhysicsInfluenceMeasuring } from "../../services/AutoMoviePhysicsInfluenceMeasuring";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
@@ -24,13 +23,13 @@ import { readRigidFrame } from "./readRigidFrame";
  */
 export function collectLoads(
   one: ILooseCase,
-  frames: readonly ILooseFrame[],
-): { readonly loads: readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[]; readonly pushed: readonly AutoMoviePhysicsLooseSimulation.IPushed[] } {
+  frames: readonly Pick<ILooseFrame, "start" | "end" | "steps">[],
+): Pick<AutoMoviePhysicsLooseSimulation.ISimulated, "loads" | "pushed"> {
   const { movers, rigids } = one;
   const free: ReadonlySet<number> = new Set(
     rigids.filter(({ link }) => link === 0).map(({ body }) => body),
   );
-  const sums: Map<string, { readonly statement: number; readonly body: number; readonly link: number; readonly values: Float64Array }> = new Map();
+  const sums: Map<string, ISum> = new Map();
   const wholes: Map<number, Float64Array> = new Map();
   for (const [index, { start, end, steps }] of frames.entries()) {
     // Resting frames repeat the steps of their first one, whose seconds make up the whole.
@@ -45,6 +44,7 @@ export function collectLoads(
           0, 0, 0,
         ], point }: ILooseLoad,
         part: number,
+        impact: boolean = false,
       ): void {
         if (rigid < 0 && mover < 0) return;
         // While the step was made what comes off at its end still belonged to it.
@@ -54,9 +54,11 @@ export function collectLoads(
           : rigids[rigid];
         if (body < 0 || free.has(body)) return;
         const key: string = `${statement}/${body}/${link}`;
-        const sum = sums.get(key) ??
-          { statement, body, link, values: new Float64Array(6 * frames.length) };
+        const sum: ISum = sums.get(key) ??
+          { statement, body, link, values: new Float64Array(6 * frames.length), impulses: [] };
         sums.set(key, sum);
+        // An average preserves momentum but loses the instant at which velocity changed.
+        if (impact) sum.impulses.push({ frame: index, second, impulse: { x, y, z } });
         const name: string = `${body}/${link}`;
         const origin: Float64Array = origins.get(name) ??
           (rigid < 0 ? readMover(movers[mover], null, second, "left") : readRigidFrame(one, state.rigids, rigid, second, -1, "left"));
@@ -99,7 +101,7 @@ export function collectLoads(
       const meshFrom: number = meshLoadStart ?? loads.length;
       for (let i: number = 0; i < loads.length; ++i)
         add(loads[i]!, i < meshFrom ? rigidWeight : meshWeight);
-      for (const push of pushes) add(push, 1 / whole);
+      for (const push of pushes) add(push, 1 / whole, true);
     }
   }
   const times: Float64Array = Float64Array.from([
@@ -116,7 +118,7 @@ export function collectLoads(
     );
     return { body, force: most(0), moment: most(3) };
   });
-  const loads = [...sums.values()].map(({ statement, body, link, values }) => {
+  const loads = [...sums.values()].map(({ statement, body, link, values, impulses }) => {
     function write(from: number): IAutoMovieStagedCurve {
       const coefficients: Float64Array = new Float64Array(12 * frames.length);
       for (let frame: number = 0; frame < frames.length; ++frame)
@@ -124,7 +126,15 @@ export function collectLoads(
           coefficients[12 * frame + 4 * axis] = values[6 * frame + from + axis];
       return { kind: "place", width: 3, times, coefficients };
     }
-    return { statement, body, link, force: write(0), moment: write(3) };
+    return { statement, body, link, force: write(0), moment: write(3), impulses };
   });
   return { loads, pushed };
+}
+
+interface ISum {
+  readonly statement: number;
+  readonly body: number;
+  readonly link: number;
+  readonly values: Float64Array;
+  readonly impulses: AutoMoviePhysicsLooseSimulation.IImpulse[];
 }

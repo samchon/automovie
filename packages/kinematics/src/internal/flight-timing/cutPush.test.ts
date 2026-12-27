@@ -124,7 +124,7 @@ function inspect(result: IPlayedCut, check: (input: IPlayedCut) => void): void {
   try {
     check(result);
   } catch (error) {
-    if (error instanceof Error) error.message += `\n${result.facts()}`;
+    if (error instanceof Error) throw new Error(`${error.message}\n${result.facts()}`, { cause: error });
     throw error;
   }
 }
@@ -210,15 +210,29 @@ function play(jumping: Jumping, horizon = 1.4, ground = true): IPlayedCut {
       return sum - force[1]!;
     }, 0);
   };
-  // collectLoads reports the force received by the floor as a constant on
-  // each frame. Its opposite changes the falling body's momentum. The same
-  // impulse times the remaining time from the frame midpoint changes m*x.
+  // The floor's average force includes the impacts. Remove their uniform
+  // shares and apply each once at its actual second, even inside a frame.
   const reaction = (second: number, axis: number) => {
     let impulse = 0;
     let moment = 0;
     for (const { run } of behind.movement.runs)
-      for (const { body, force } of run.loads) {
+      for (const { body, force, impulses } of run.loads) {
         if (!ground || body !== 0) continue;
+        for (const { frame, second: at, impulse: vector } of impulses) {
+          const from: number = force.times[frame]!;
+          const to: number = force.times[frame + 1]!;
+          const start: number = Math.max(CUT, from);
+          const stop: number = Math.min(second, to);
+          if (stop <= start) continue;
+          const value: number = [vector.x, vector.y, vector.z][axis]!;
+          const share: number = value * ((stop - start) / (to - from));
+          impulse += share;
+          moment += share * (second - (start + stop) / 2);
+          if (start <= at && at <= stop) {
+            impulse -= value;
+            moment -= value * (second - at);
+          }
+        }
         for (let index = 0; index + 1 < force.times.length; ++index) {
           const start = Math.max(CUT, force.times[index]!);
           const stop = Math.min(second, force.times[index + 1]!);
@@ -246,18 +260,24 @@ function play(jumping: Jumping, horizon = 1.4, ground = true): IPlayedCut {
     }));
     return {
       at, side, depths: placed.map(({ at: { position } }, index) => ends[index]!.solid.radius - position.y),
-      root: pose.bodies[0]!.velocity!.linear.y, rates: Array.from(pose.bodies[0]!.rates!, (rate) => Math.round(rate * 10) / 10),
+      normalSpeeds: placed.map(({ velocity }) => velocity?.linear.y),
+      root: pose.bodies[0]!.velocity!.linear.y, rates: Array.from(pose.bodies[0]!.rates!),
     };
   };
   const [legsBefore, legsAfter] = [legsIn(front), legsIn(behind)];
   return {
     before, after, bears, reaction,
     facts: () => JSON.stringify({
-      legs: [legsBefore(CUT, "left"), ...[0, 0.001, 0.005, 0.01, 0.05].map((passed) => legsAfter(CUT + passed, "right"))],
+      legs: [legsBefore(CUT, "left"), ...[0, 0.001, 0.005, 0.01, 0.05].map((passed) => ({
+        ...legsAfter(CUT + passed, "right"), vertical: reaction(CUT + passed, 1),
+      }))],
       bears: [0, 0.001, 0.002, 0.005, 0.01].map((passed) => bears(CUT + passed)), speeds: [0.001, 0.005, 0.01].map((passed) => after(CUT + passed, "right").velocity.y),
       masses: [0.4, 0.5].map((at) => stateOf(before(at, "left"))).concat([CUT, 0.65, 0.7, 0.85, 1.1].map((at) => stateOf(after(at, "right")))),
       led: behind.movement.led, moved: behind.movement.masses.map(({ interval }) => interval),
-      runs: behind.movement.runs.map(({ run }) => run.interval), told,
+      runs: behind.movement.runs.map(({ run }) => ({
+        interval: run.interval,
+        floor: run.loads.filter(({ body }) => ground && body === 0).flatMap(({ impulses }) => impulses),
+      })), told,
     }),
   };
 }

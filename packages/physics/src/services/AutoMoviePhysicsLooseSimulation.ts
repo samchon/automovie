@@ -522,6 +522,24 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly values: Float64Array;
   }
 
+  /** One instantaneous contribution to the average force on a link. */
+  export interface IImpulse {
+    /** Index of the force interval that contains this contribution, including its right endpoint. */
+    readonly frame: number;
+
+    /** Time of the impact in seconds. */
+    readonly second: number;
+
+    /** Newton seconds in world axes, received by the link. */
+    readonly impulse: IAutoMovieVector3;
+  }
+
+  /** Frame averages and the impulses already included in them, in time order. */
+  export interface ILoad extends AutoMoviePhysicsInfluenceMeasuring.IApplied {
+    /** To integrate displacement, replace each impulse's uniform share by its value at its own second. */
+    readonly impulses: readonly IImpulse[];
+  }
+
   /** The movement that was found. */
   export interface ISimulated {
     /** Stored states of the loose parts, in the order of `bodies`. */
@@ -534,7 +552,7 @@ export namespace AutoMoviePhysicsLooseSimulation {
      * What the led bodies receive, their own loose links included. What a loose joint hands on inside of
      * its body is not among them, because these links belong to the mass of the body.
      */
-    readonly loads: readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[];
+    readonly loads: readonly ILoad[];
 
     /**
      * How hard each led body is pushed by all of these loads together, in rising order of the bodies. One

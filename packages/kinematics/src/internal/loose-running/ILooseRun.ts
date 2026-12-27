@@ -3,10 +3,7 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedLoose,
 } from "@automovie/interface";
-import type {
-  AutoMoviePhysicsInfluenceMeasuring,
-  AutoMoviePhysicsLooseSimulation,
-} from "@automovie/physics";
+import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -33,7 +30,7 @@ export interface ILooseRun {
   readonly simulated?: readonly ILooseRun.ISimulated[];
 
   /** What the bodies that lead receive from what they lead. */
-  readonly loads: readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[];
+  readonly loads: readonly AutoMoviePhysicsLooseSimulation.ILoad[];
 
   /** Impacts and holds that let go, in order of time. */
   readonly events: readonly AutoMoviePhysicsLooseSimulation.IEvent[];
