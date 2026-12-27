@@ -17,6 +17,7 @@ import { HORSE_WALK } from "../test/trial/HORSE_WALK";
 import { createHorseWalk } from "../test/trial/createHorseWalk";
 import { createPersonWalk } from "../test/trial/createPersonWalk";
 import { readHorseWalk } from "../test/trial/readHorseWalk";
+import { readWalkFigures } from "../test/trial/readWalkFigures";
 import { withTimed } from "../test/trial/withTimed";
 import { solveSecond } from "./solveSecond";
 
@@ -86,8 +87,44 @@ function walk(timed: ITimed, name: string, count: number) {
     }
     return { second, held, other };
   };
-  return { base, border, rig, contacts };
+  return { base, border, rig, contacts, solve, sample };
 }
+
+// These are seconds, not shares of a stride. In the shorter walk the
+// left heel has already landed by the second reading. A finite difference
+// in the same window still sees no change of supports in either walk.
+for (const [h, mass] of [[1.75, 70], [1.55, 52]] as const)
+  for (const variant of ["base", "bare"] as const)
+    test(`the planted frames stay still across the pressure windows at ${h} m with ${variant}`, () => {
+      withTimed(createPersonWalk(h, mass, variant), (timed) => {
+        const { contacts, solve, sample } = walk(timed, "person", 11);
+        const { step } = readWalkFigures(h);
+        const heel = 0.62 * step - 0.25 * 0.152 * h;
+        const toes = heel + 0.73 * 0.152 * h;
+        for (const second of [0.363517, 1.0263439413]) {
+          const wanted = second < 1
+            ? [{ site: "leftToes", z: toes }]
+            : [{ site: "rightToes", z: toes + step },
+              ...(h === 1.55 ? [{ site: "leftHeel", z: heel + 2 * step }] : [])];
+          for (const offset of [-0.005, -0.001525, 0, 0.001525, 0.005]) {
+            const active = activeAt(timed.staging, timed.schedule.seconds, second + offset);
+            assert.deepEqual(contacts.filter(({ number }) => active.includes(number)).map(({ name }) => name).sort(),
+              wanted.map(({ site }) => site).sort());
+          }
+          const knot = solve(second);
+          for (const side of ["left", "right"] as const) {
+            const pose = knot.rates(side);
+            for (const { site, z } of wanted) {
+              const { position, speed } = sample(pose, site);
+              const x = (site.startsWith("left") ? 1 : -1) * 0.0955 * h;
+              const detail = JSON.stringify({ site, second, side, position, speed, x, z });
+              assert.ok(V.distance(position, { x, y: 0, z }) <= timed.staging.staging.tolerance.distance, detail);
+              assert.ok(speed <= 1e-8, detail);
+            }
+          }
+        }
+      });
+    });
 
 for (const [h, mass, second] of [[1.75, 70, 2.59], [1.55, 52, 2.338]] as const)
   for (const variant of ["base", "bare"] as const)
