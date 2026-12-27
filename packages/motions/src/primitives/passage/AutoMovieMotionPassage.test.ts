@@ -1,6 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { inspect } from "node:util";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
@@ -42,6 +43,11 @@ const PASSES: number = 3;
  */
 const TURNER = { legs: 2, sole: { x: 0.11, z: 0.06 }, isSlender: true } as const;
 
+/** Show open bounds and every sample, including the support trace nested in a landing failure. */
+const TRACE_OPTIONS = {
+  depth: null, maxArrayLength: null, maxStringLength: null, compact: true, breakLength: Infinity, colors: false,
+} as const;
+
 /** Distinguish an accelerating holder from motion relative to it at the first support miss. */
 function supportTrace(played: ReturnType<typeof playActs>): string {
   const { motion, report } = played;
@@ -70,7 +76,7 @@ function supportTrace(played: ReturnType<typeof playActs>): string {
     });
     return { second, side, bodies, contacts: Array.from(sample.relations, (i) => motion.relations[i]!.statement) };
   }));
-  return JSON.stringify({ first, samples }, (_, value: unknown) => typeof value === "number" ? String(value) : value);
+  return inspect({ first, samples }, TRACE_OPTIONS);
 }
 
 /** Compare the played root and the first missed foot at the boundaries and peak of its miss. */
@@ -102,8 +108,9 @@ function landingTrace(played: ReturnType<typeof playActs>): string {
   const knots = (curve: number) => motion.curves[curve]?.times.filter((at) => interval.start <= at && at <= interval.end);
   const root = body.placements.flatMap((one) => one.type === "free" ? Array.from(knots(one.place) ?? []) : []);
   const placements = body.placements.filter((one) => one.interval.start <= interval.end && interval.start <= one.interval.end);
-  return JSON.stringify({ samples, root, placements, support: supportTrace(played), bend: Array.from(knots(body.coordinates[knee]!) ?? []) },
-    (_, value: unknown) => typeof value === "number" ? String(value) : value);
+  return inspect({
+    samples, root, placements, support: supportTrace(played), bend: Array.from(knots(body.coordinates[knee]!) ?? []),
+  }, TRACE_OPTIONS);
 }
 
 /** Give the complete flight clock and its limiting joints on an unexpected beat. */
