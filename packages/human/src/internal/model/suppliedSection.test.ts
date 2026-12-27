@@ -117,6 +117,9 @@ test("seam sources retain their order and report bad runs even when no row names
     assert.equal(reads, 2 * entries);
     assert.deepEqual(supplied.value.physicalVertices!.vertices, vertices);
     assert.equal(garmentWearerRows(supplied.value), undefined);
+    reads = 0;
+    assert.equal(garmentWearerRows({ positions: surface.positions, physicalVertices: { sources, vertices } }), undefined);
+    assert.equal(reads, entries);
   }
   for (const [sources, ref, expected] of [
     [[{ ...row, domain: " " }, { ...row, id: last }], 4, [0, 1, 7]],
@@ -131,6 +134,10 @@ test("seam sources retain their order and report bad runs even when no row names
     assert.throws(() => garmentWearerRows({ positions: surface.positions, physicalVertices }),
       /Invalid wearer seam source/);
   }
+  assert.throws(() => garmentWearerRows({
+    positions: surface.positions,
+    physicalVertices: { sources: [row], vertices: [...vertices.slice(0, 7), 2] },
+  }), /Invalid wearer seam reference/);
   const seam = {
     positions: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     physicalVertices: {

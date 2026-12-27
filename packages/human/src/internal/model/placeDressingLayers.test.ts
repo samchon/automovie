@@ -17,6 +17,7 @@ import { test } from "vitest";
 import { WEARER_DEVIATION } from "./WEARER_DEVIATION";
 import { admitDressingLayers } from "./admitDressingLayers";
 import { bindDressingFit } from "./bindDressingFit";
+import { coverDressing } from "./coverDressing";
 import { dressingScene } from "./dressingScene";
 import { installHumanModel } from "./installHumanModel";
 import { placeDressingLayers } from "./placeDressingLayers";
@@ -1013,7 +1014,12 @@ test("failing diagnostic poses run fresh clearance without a diagnostic cache, r
 });
 
 test("cloth and wearer findings survive together across dressing products and edits", () => {
-  const compiler = new AutoMovieCompiler();
+  const work: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe({ name, type }): void {
+      if (type === "execute" && (name === "human.layers" || name === "garment.cut")) work.push(name);
+    },
+  });
   try {
     for (const type of ["layers", "fit", "dressed", "scene"] as const) {
       for (const [badCloth, badSkin] of [[true, true], [true, false], [false, true], [false, false], [true, true]] as const) {
@@ -1030,14 +1036,54 @@ test("cloth and wearer findings survive together across dressing products and ed
           : type === "dressed" ? compiler.model.product(declaration, { type })
           : compiler.model.product(declaration, { type });
         const errors = result.success ? [] : result.errors;
+        // Public findings are ordered by authored path, independently of
+        // the order in which support admission and cutting report them.
         assert.deepEqual(errors.map(({ segments }) => segments.slice(-3)), [
-          ...(badCloth ? [["layers", 0, "stretch"], ["layers", 0, "garment"]] : []),
+          ...(badCloth ? [["layers", 0, "garment"], ["layers", 0, "stretch"]] : []),
           ...(badSkin ? [["wearer", "indices", 2]] : []),
         ], type);
         if (badSkin) assert.equal(result.value, null);
+        if (!badCloth && !badSkin && type === "layers") assert.deepEqual(result.value, []);
+        assert.deepEqual(work, []);
       }
     }
   } finally {
     compiler.close();
+  }
+});
+
+test("fit and the dressed draw count a face once when any one of its corners is selected", () => {
+  const neutral = {
+    positions: [...Array.from(surface.positions), 2, 0, 0, 3, 0, 0, 2, 1, 0],
+    indices: [0, 1, 2, 3, 4, 5],
+    joints: { bottom: { x: 0, y: -1, z: 0 }, top: { x: 0, y: 2, z: 0 } },
+  };
+  const declared = [{ ...layer, color: "#ff0000" }];
+  const placed = placeDressingLayers(neutral, declared, [cut], {});
+  assert.ok(placed.success);
+  const coverage: NonNullable<IAutoMovieDressing["coverage"]> = {
+    standoff: { minimum: 0.5, maximum: 1.5 },
+    regions: [{ name: "front", by: ["patch"], parts: [{
+      bounds: [{ type: "beyond", from: ["bottom"], to: ["top"], share: 0 }],
+    }] }],
+  };
+  for (const [vertices, required, uncovered] of [
+    [[0], 0.5, 0], [[1], 0.5, 0], [[2], 0.5, 0], [[5], 0.5, 0.5],
+    [[], 0, 0], [undefined, 1, 0.5], [[0], 0.5, 0],
+  ] as const) {
+    const fit = bindDressingFit(neutral, declared, placed.value, coverage, vertices);
+    assert.ok(fit.success);
+    const drawn = coverDressing({ neutral, declared, placed: placed.value, coverage, vertices });
+    const buffers = [new Float32Array(9)];
+    const first = fit.value.update(neutral.positions, buffers);
+    const region = first.regions[0]!;
+    assert.deepEqual([region.required, region.uncovered, region.unresolved], [required, uncovered, 0]);
+    assert.equal(region.reason, required === 0 ? "No measurable required area." : null);
+    assert.equal(first.success, required > 0 && uncovered === 0);
+    assert.equal(drawn.success, first.success);
+    assert.deepEqual(drawn.value.report, first);
+    buffers[0]!.fill(0);
+    assert.deepEqual(fit.value.update(neutral.positions, buffers), first);
+    assert.deepEqual(buffers[0], Float32Array.from(fit.value.layers[0]!.positions));
   }
 });

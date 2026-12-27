@@ -747,7 +747,15 @@ export function installHumanModel(
                 layersOfDressing();
               if (!member || !layers)
                 return unavailable("layers", "a registered dressing");
-              if (!layers.length) return { success: true, value: [] };
+              if (!layers.length) {
+                // A supplied mesh is already here. Report its defects even without
+                // a cut, but do not construct a registered body for an empty list.
+                if (surface()) {
+                  const neutral = hear(results.wearer!());
+                  if (!neutral.success) return { success: false, value: null, errors: neutral.errors };
+                }
+                return { success: true, value: [] };
+              }
               const cuts: ReturnType<typeof dressingCuts> = hear(dressingCuts(context, [
                 ...(typeof source !== "string" && "target" in source ? (source.scope ?? []) : []),
                 { type: "dressing", id: member.id },

@@ -278,15 +278,14 @@ export function prepareDressingCoverage(
             );
             if (!uncertain.empty()) {
               const amount: number = area * uncertain.fraction();
-              if (!(amount > 0))
-                return refuse("Unrepresentable unresolved area.");
-              unresolved += amount;
+              if (amount > 0) unresolved += amount;
+              else return refuse("Unrepresentable unresolved area.");
             }
           }
           if (!patch.empty()) {
             const amount: number = area * patch.fraction();
-            if (!(amount > 0)) return refuse("Unrepresentable uncovered area.");
-            uncovered += amount;
+            if (amount > 0) uncovered += amount;
+            else return refuse("Unrepresentable uncovered area.");
           }
         }
         if (uncovered - before > (worst?.amount ?? 0)) worst = { face, amount: uncovered - before };

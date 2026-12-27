@@ -61,7 +61,7 @@ export function prepareHollowDepth(
     const y: number = (f - c) * (g - a) - (d - a) * (i - c);
     const z: number = (d - a) * (h - b) - (e - b) * (g - a);
     const length: number = AutoMovieGeometryMath.hypot(x, y, z);
-    if (!(length > 0)) return 0;
+    if (length === 0) return 0;
     const normal: number[] = [x / length, y / length, z / length];
     // A large face on a steep wall is deeper at a corner than in its middle.
     return Math.max(

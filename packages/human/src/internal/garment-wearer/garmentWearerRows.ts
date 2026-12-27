@@ -20,12 +20,11 @@ export function garmentWearerRows(
   const { vertices, sources } = physicalVertices;
   if (vertices.length !== positions.length / 3)
     throw new RangeError("Expected one seam reference per wearer vertex.");
-  // Geometry interns source pairs by their serialized key. Non-finite IDs
-  // would all serialize as null, incorrectly joining independent edges.
-  for (const { domain, id } of sources)
-    if (!domain.trim() || !Number.isSafeInteger(id) || id < 0)
-      throw new RangeError("Invalid wearer seam source.");
-  const { count } = AutoMovieGeometryMeshTopologyOperations.preparePhysicalSources(sources);
+  // Count even unreferenced runs before inspecting any vertex. Only the
+  // resolver below needs a lookup table for the runs that carry seams.
+  const count = AutoMovieGeometryMeshTopologyOperations.countPhysicalSources(sources, () => {
+    throw new RangeError("Invalid wearer seam source.");
+  });
   const references: number[] = [];
   const points: number[] = [];
   const rows: number[] = [];
