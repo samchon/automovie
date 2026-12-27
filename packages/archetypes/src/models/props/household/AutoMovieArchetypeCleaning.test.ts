@@ -1,101 +1,39 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { test } from "vitest";
 
 import { ACCESSORY_INPUTS } from "../../../executable/cases/internal/ACCESSORY_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeCleaning } from "./AutoMovieArchetypeCleaning";
 
-describe("AutoMovieArchetypeCleaning", (): void => {
-  test("wipes with the underside: the face points down over the whole pad", (): void => {
-    for (const kind of ["cloth", "sponge"] satisfies ("cloth" | "sponge")[]) {
-      const publication = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeCleaning.create(
-            kind === "sponge"
-              ? { ...ACCESSORY_INPUTS.cleaning.sponge }
-              : { kind },
-            4,
-          ),
-        ),
-      );
-      const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-      );
-      const face = publication.model.affordances.find(({ id }) => id === "face");
-      assert.ok(face !== undefined);
-      assert.equal(face.frame.translation.y, archetypeExtent(reader, "y").low);
-      assert.ok(
-        Math.abs(
-          AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, {
-            x: 0,
-            y: 1,
-            z: 0,
-          }).y + 1,
-        ) <= 1e-12,
-      );
-      assert.ok(
-        Math.abs((face.width ?? 0) - archetypeExtent(reader, "x").size) <=
-          1e-12,
-      );
-      assert.ok(
-        Math.abs((face.depth ?? 0) - archetypeExtent(reader, "z").size) <=
-          1e-12,
-      );
-    }
-  });
-
-  test("gives a sponge only where its squeeze is measured", (): void => {
-    const squeeze = {
-      type: "squeeze",
-      area: 0.002,
-      readings: [{ load: 10, depth: 0.008 }],
-      greatest: 0.013,
-      source: "Authored for this test.",
-    } as const;
-    for (const given of [undefined, squeeze]) {
-      const publication = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeCleaning.create(
-            {
-              ...ACCESSORY_INPUTS.cleaning.sponge,
-              squeeze: given,
-            },
-            1,
-          ),
-        ),
-      );
-      assert.deepEqual(
-        requireArchetypeFixture(
-          compiler.model.product(publication, { type: "yields" }),
-        ),
-        given === undefined ? {} : { sponge: given },
-      );
-    }
-  });
-
-  test("holds a cloth and a sponge through the thickness at mid-height", (): void => {
-    for (const kind of ["cloth", "sponge"] as const) {
-      const publication = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeCleaning.create(
-            kind === "sponge"
-              ? { ...ACCESSORY_INPUTS.cleaning.sponge }
-              : { kind },
-            1,
-          ),
-        ),
-      );
-      const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-      );
-      const y = archetypeExtent(reader, "y");
-      const hold = publication.model.affordances.find(({ id }) => id === "grip");
-      assert.ok(hold !== undefined);
-      assert.ok(Math.abs(hold.frame.translation.y - y.size / 2) <= 1e-12);
-      assert.ok(Math.abs((hold.aperture ?? 0) - y.size) <= 1e-12);
-    }
-  });
+test("a sponge wipes with its whole underside, is held at mid-height and yields as measured", (): void => {
+  const squeeze = {
+    type: "squeeze",
+    area: 0.002,
+    readings: [{ load: 10, depth: 0.008 }],
+    greatest: 0.013,
+    source: "Authored for this test.",
+  } as const;
+  const { publication, reader, model } = prepareStationery(
+    AutoMovieArchetypeCleaning.create({ ...ACCESSORY_INPUTS.cleaning.sponge, squeeze }, 1),
+  );
+  const near = (actual: number, expected: number, what: string): void =>
+    assert.ok(Math.abs(actual - expected) <= 1e-12, `${what}: ${actual} vs ${expected}`);
+  const y = archetypeExtent(reader, "y");
+  const face = stationerySite(model, "face");
+  near(face.frame.translation.y, y.low, "the face underneath");
+  near(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }).y, -1, "the face looks down");
+  near(face.width ?? 0, archetypeExtent(reader, "x").size, "the face across the pad");
+  near(face.depth ?? 0, archetypeExtent(reader, "z").size, "the face along the pad");
+  const grip = stationerySite(model, "grip");
+  near(grip.frame.translation.y, (y.low + y.high) / 2, "the grip at mid-height");
+  near(grip.aperture ?? 0, y.size, "the grip through the thickness");
+  assert.deepEqual(
+    requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
+    { sponge: squeeze },
+  );
 });

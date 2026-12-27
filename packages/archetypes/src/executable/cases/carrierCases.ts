@@ -242,7 +242,7 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "carrier-serving-tray-all-wall": {
     create: () => ownTray({ wall: 0.05 }),
-    faults: true,
+    faults: "wall",
   },
   "carrier-cargo-pod": {
     create: () =>

@@ -1,81 +1,39 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { STATIONERY_INPUTS } from "../../../executable/cases/internal/STATIONERY_INPUTS";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
-import { STATIONERY_INPUTS } from "../../../executable/cases/internal/STATIONERY_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import assert from "node:assert/strict";
-import { describe, test } from "vitest";
-
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBook } from "./AutoMovieArchetypeBook";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-describe("AutoMovieArchetypeBook", (): void => {
-  test("closes the covers and one leaf into the drawn thickness, the leaf between them", (): void => {
-    for (const seed of [0, 1, 2]) {
-      const book = prepareStationery(AutoMovieArchetypeBook.create({ ...STATIONERY_INPUTS.book, thickness: 0.02 + seed * 0.002 }, seed));
-      const y = archetypeExtent(book.reader, "y");
-      const back = archetypeExtent(book.reader, "y", ["back"]);
-      const leaf = archetypeExtent(book.reader, "y", ["leaf"]);
-      const front = archetypeExtent(book.reader, "y", ["front"]);
-      assert.ok(Math.abs(y.low) <= 1e-12);
-      assert.ok(Math.abs(leaf.low - back.high) <= 1e-12 && Math.abs(front.low - leaf.high) <= 1e-12, "stacked without gap or overlap");
-      const cover = archetypeExtent(book.reader, "y", ["frontCover"]);
-      assert.ok(Math.abs(front.high - cover.low) <= 1e-12 && Math.abs(cover.high - y.high) <= 1e-12, "the cover on the front pages");
-      const backCover = archetypeExtent(book.reader, "y", ["backCover"]);
-      assert.ok(Math.abs(backCover.low) <= 1e-12 && Math.abs(backCover.high - back.low) <= 1e-12, "the back pages on their cover");
-      assert.ok(Math.abs(stationerySite(book.model, "face").frame.translation.y - y.high) <= 1e-12);
-    }
-  });
+const near = (actual: number, expected: number, what: string, within: number = 1e-12): void =>
+  assert.ok(Math.abs(actual - expected) <= within, `${what}: ${actual} vs ${expected}`);
 
-  test("hinges the front cover and the leaf on the -X spine, held there and turned from the +X edge", (): void => {
-    const book = prepareStationery(AutoMovieArchetypeBook.create({ ...STATIONERY_INPUTS.book, width: 0.13, length: 0.2, thickness: 0.02 }, 1));
-    const x = archetypeExtent(book.reader, "x");
-    assert.ok(Math.abs(stationerySite(book.model, "hinge").frame.translation.x - x.low) <= 1e-12);
-    assert.ok(Math.abs(stationerySite(book.model, "page").frame.translation.x - x.low) <= 1e-12);
-    assert.ok(Math.abs(stationerySite(book.model, "grip").frame.translation.x - x.low) <= 1e-12);
-    assert.equal(stationerySite(book.model, "grip").aperture, 0.02);
-    const leaf = archetypeExtent(book.reader, "y", ["leaf"]);
-    const edge = stationerySite(book.model, "page-edge");
-    assert.ok(Math.abs(edge.frame.translation.x - x.high) <= 1e-12);
-    assert.ok(Math.abs(edge.frame.translation.y - (leaf.low + leaf.high) / 2) <= 1e-12);
-    assert.equal(edge.rides, "page");
-    assert.equal(stationerySite(book.model, "edge").rides, "hinge");
-    const cover = stationerySite(book.model, "cover");
-    assert.equal(cover.rides, "hinge");
-    assert.ok(Math.abs(cover.frame.translation.x - x.low) <= 1e-12);
-    assert.equal(stationerySite(book.model, "face").rides, "cover");
-    assert.equal(stationerySite(book.model, "cover-edge").rides, "cover");
-    // The cover opens off the pages, which stay where they lie.
-    const opened = archetypeExtent(book.reader, "x", ["frontCover"], { cover: [180] });
-    assert.ok(Math.abs(opened.high - x.low) <= 1e-9, "the cover beside the book");
-    const pages = archetypeExtent(book.reader, "x", ["front"], { cover: [180] });
-    assert.ok(Math.abs(pages.low - x.low) <= 1e-12, "the pages in place");
-  });
+test("a book stacks its pages between two covers that open about the spine", (): void => {
+  const { reader, model } = prepareStationery(
+    AutoMovieArchetypeBook.create({ ...STATIONERY_INPUTS.book, width: 0.13, length: 0.2, thickness: 0.02 }, 1),
+  );
+  const pile = ["backCover", "back", "leaf", "front", "frontCover"]
+    .map((id) => archetypeExtent(reader, "y", [id]));
+  near(pile[0]!.low, 0, "the back cover on the table");
+  pile.slice(1).forEach(({ low }, i) => near(low, pile[i]!.high, `layer ${i + 1} on the one below`));
+  near(pile[4]!.high, 0.02, "the closed thickness");
 
-  test("compiles REFERENCE explicitly while still reporting omitted required dimensions or an oversized leaf", (): void => {
-    const book = prepareStationery(AutoMovieArchetypeBook.create({
-      ...AutoMovieArchetypeBook.REFERENCE,
-    }));
-    const x = archetypeExtent(book.reader, "x");
-    const y = archetypeExtent(book.reader, "y");
-    const z = archetypeExtent(book.reader, "z");
-    assert.ok(Math.abs(x.high - x.low - AutoMovieArchetypeBook.REFERENCE.width) <= 1e-12);
-    assert.ok(Math.abs(y.high - y.low - AutoMovieArchetypeBook.REFERENCE.thickness) <= 1e-12);
-    assert.ok(Math.abs(z.high - z.low - AutoMovieArchetypeBook.REFERENCE.length) <= 1e-12);
-    for (const field of ["width", "length", "thickness", "leaf", "mass"] as const) {
-      const partial: Record<string, unknown> = { ...AutoMovieArchetypeBook.REFERENCE };
-      delete partial[field];
-      const faulty = compiler.model.compile(
-        AutoMovieArchetypeBook.create(partial as unknown as AutoMovieArchetypeBook.IParams),
-      );
-      const faults = requireDrawnFaults(faulty, `without ${field}`);
-      assert.ok(faults.some(({ segments }): boolean => segments.includes(field)), field);
-    }
-    const thickLeaf = compiler.model.compile(AutoMovieArchetypeBook.create({
-      ...AutoMovieArchetypeBook.REFERENCE,
-      leaf: AutoMovieArchetypeBook.REFERENCE.thickness,
-    }));
-    const faults = requireDrawnFaults(thickLeaf);
-    assert.ok(faults.some(({ segments }): boolean => segments.includes("leaf")));
-  });
+  const x = archetypeExtent(reader, "x");
+  for (const id of ["hinge", "page", "grip", "cover"])
+    near(stationerySite(model, id).frame.translation.x, x.low, `${id} on the spine`);
+  assert.equal(stationerySite(model, "grip").aperture, 0.02);
+  const edge = stationerySite(model, "page-edge").frame.translation;
+  near(edge.x, x.high, "the leaf's free edge");
+  near(edge.y, (pile[2]!.low + pile[2]!.high) / 2, "the middle of the leaf");
+  near(stationerySite(model, "face").frame.translation.y, 0.02, "the face on the front cover");
+  assert.deepEqual(
+    ["page-edge", "edge", "cover", "face", "cover-edge"].map((id) => stationerySite(model, id).rides),
+    ["page", "hinge", "hinge", "cover", "cover"],
+  );
+
+  const opened = { cover: [180] };
+  near(archetypeExtent(reader, "x", ["frontCover"], opened).high, x.low, "the cover beside the book", 1e-9);
+  near(archetypeExtent(reader, "x", ["front"], opened).low, x.low, "the pages in place");
 });

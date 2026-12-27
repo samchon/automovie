@@ -160,7 +160,7 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
   "dish-portion-morsel": portion("morsel"),
   "dish-portion-zero-width-faulty": {
     create: () => AutoMovieArchetypeFoodPortion.create({ kind: "steak", fixed: { width: 0 } }),
-    faults: true,
+    faults: "Expected a positive width.",
   },
   "dish-vessel-ashtray": dish(
     () => AutoMovieArchetypeAshtray.create({ model: "harris" }),
@@ -169,7 +169,7 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "dish-vessel-ashtray-zero-diameter-faulty": {
     create: () => AutoMovieArchetypeAshtray.create({ model: "harris", diameter: 0 }),
-    faults: true,
+    faults: "Expected a positive radius.",
   },
   "dish-vessel-bowl": dish(
     () => AutoMovieArchetypeBowl.create({ model: "sunnyDay18" }),
@@ -178,7 +178,7 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "dish-vessel-bowl-zero-diameter-faulty": {
     create: () => AutoMovieArchetypeBowl.create({ model: "sunnyDay18", diameter: 0 }),
-    faults: true,
+    faults: "Expected a positive radius.",
   },
   "dish-stationery-paper": {
     create: () => AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.paper, format: "sheet" }),

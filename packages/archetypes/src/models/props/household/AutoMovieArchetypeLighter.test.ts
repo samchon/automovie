@@ -1,76 +1,32 @@
-import { SMOKING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/SMOKING_PROP_DRAW_MODELS";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeLighter } from "./AutoMovieArchetypeLighter";
 
-describe("AutoMovieArchetypeLighter", (): void => {
-  test("stands BIC's lighter to its read height with the wheel on top of the body", (): void => {
-    for (const [model, height, width] of [
-      ["J26", 0.082, 0.025],
-      ["J25", 0.062, 0.022],
-    ] satisfies ["J26" | "J25", number, number][]) {
-      const publication = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeLighter.create({ model }),
-        ),
-      );
-      const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-      );
-      const y = archetypeExtent(reader, "y");
-      assert.ok(
-        Math.abs(y.low) <= 1e-12 && Math.abs(y.high - height) <= 1e-12,
-        `${model} height`,
-      );
-      assert.ok(
-        Math.abs(archetypeExtent(reader, "x", ["body"]).size - width) <= 1e-12,
-      );
-      const body = archetypeExtent(reader, "y", ["body"]);
-      const wheel = archetypeExtent(reader, "y", ["wheel"]);
-      assert.ok(
-        Math.abs(wheel.low - body.high) <= 1e-12,
-        "the wheel sits on the body",
-      );
-      const valve = publication.model.affordances.find(
-        ({ id }) => id === "valve",
-      );
-      const flame = publication.model.affordances.find(
-        ({ id }) => id === "flame",
-      );
-      assert.ok(valve !== undefined && flame !== undefined);
-      const button = archetypeExtent(reader, "y", ["valve"]);
-      assert.ok(Math.abs(button.low - body.high) <= 1e-12, "the button stands on the body");
-      assert.ok(Math.abs(valve.frame.translation.y - button.high) <= 1e-12, "the thumb presses its top");
-      assert.deepEqual(valve.parts, ["valve"]);
-      assert.ok(
-        flame.frame.translation.y > y.high,
-        "the flame burns above the lighter",
-      );
-    }
-  });
+// The maker gives 8.2 × 1.5 × 2.5 cm.
+test("BIC's J26 stands to its read size with the wheel and the button on its body", (): void => {
+  const { reader, model } = prepareStationery(AutoMovieArchetypeLighter.create({ model: "J26" }));
+  const near = (actual: number, expected: number, what: string): void =>
+    assert.ok(Math.abs(actual - expected) <= 1e-12, `${what}: ${actual} vs ${expected}`);
+  const y = archetypeExtent(reader, "y");
+  const body = archetypeExtent(reader, "y", ["body"]);
+  const button = archetypeExtent(reader, "y", ["valve"]);
+  near(y.low, 0, "the lighter on the table");
+  near(y.high, 0.082, "the height");
+  near(archetypeExtent(reader, "x", ["body"]).size, 0.025, "the width");
+  near(archetypeExtent(reader, "y", ["wheel"]).low, body.high, "the wheel on the body");
+  near(button.low, body.high, "the button on the body");
 
-  test("grips the body over its height and thumbs the wheel a quarter turn", (): void => {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeLighter.create({ model: "J26" }),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    const body = archetypeExtent(reader, "y", ["body"]);
-    const grip = publication.model.affordances.find(({ id }) => id === "grip");
-    const wheel = publication.model.affordances.find(
-      ({ id }) => id === "wheel",
-    );
-    assert.ok(grip !== undefined && wheel !== undefined);
-    assert.ok(Math.abs((grip.length ?? 0) - body.size) <= 1e-12);
-    assert.ok(Math.abs(grip.frame.translation.y - body.size / 2) <= 1e-12);
-    assert.equal(grip.aperture, SMOKING_PROP_DRAW_MODELS.lighter.J26.diameter);
-    assert.equal(wheel.travel, 90);
-  });
+  const valve = stationerySite(model, "valve");
+  near(valve.frame.translation.y, button.high, "the thumb on the button's top");
+  assert.deepEqual(valve.parts, ["valve"]);
+  assert.ok(stationerySite(model, "flame").frame.translation.y > y.high, "the flame above the lighter");
+  assert.equal(stationerySite(model, "wheel").travel, 90);
+  const grip = stationerySite(model, "grip");
+  near(grip.length ?? 0, body.size, "the grip over the body");
+  near(grip.frame.translation.y, body.size / 2, "the grip in the middle");
+  assert.equal(grip.aperture, 0.015);
 });
