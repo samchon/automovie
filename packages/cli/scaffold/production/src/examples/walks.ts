@@ -37,8 +37,11 @@ export function walks(props: IWalk): IAutoMovieStagingGroup {
     shared: 0.22,
     lifts: 0.055,
     on: AutoMovieMotionWalk.ROLLS,
+    // Chosen: the hands swing about a place a little ahead of the hips, and less far back than ahead.
     arms:
-      arms === null ? null : { swings: arms.swings, out: arms.out ?? 0.41 },
+      arms === null
+        ? null
+        : { swings: arms.swings, out: arms.out ?? 0.41, ahead: 0.07, back: 0.8 },
   });
 }
 
