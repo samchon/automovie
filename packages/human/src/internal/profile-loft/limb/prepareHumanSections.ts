@@ -61,8 +61,10 @@ export function prepareHumanSections(
       const rows = result.stations;
       if (rows.length !== input.length || !rows.length || !input.every((row, i) => {
         const next = rows[i]!;
-        // The diagonal multiplier is 1 + square at its largest excursion.
-        return row.place === next.place && next.ratio > 0 && next.square > -1 &&
+        // The superellipse exponent is positive only below the box diagonal.
+        // Both normalized semi-axes must survive the split of their sum.
+        return row.place === next.place && next.ratio > 0 && 2 / (1 + next.ratio) < 2 &&
+          2 * (next.ratio / (1 + next.ratio)) < 2 && next.square > -1 && 1 + next.square < Math.SQRT2 &&
           (owner !== "trunk" || row.side === next.side);
       })) {
         notes.push({

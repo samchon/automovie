@@ -124,3 +124,27 @@ test("registered sections enforce revisions before shared reads and detached loo
     shared.close();
   }
 });
+
+
+test("a section at the box diagonal has no positive superellipse exponent", (): void => {
+  const { params } = HUMAN_TEST_PEOPLE.smallWoman;
+  const measures = humanBodyAnatomyResolve(params);
+  const joints = humanCanonicalJointsOf(params);
+  let calls: number = 0;
+  for (const square of [Math.SQRT2 - 1, 0.125]) {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const result = prepareHumanSections(joints, measures, undefined, [
+      { region: "lowerArm", side: "right", factory: "studio", revision: "a" },
+    ], { sections: { studio: {
+      revision: "a",
+      prepare({ stations }) {
+        ++calls;
+        return { stations: stations.map((row) => ({ ...row, square })) };
+      },
+    } } }, 0.25, notes);
+    assert.deepEqual(result.left, {});
+    assert.equal(!!result.right?.arm, square === 0.125);
+    assert.deepEqual(notes.map(({ node }) => node), square === 0.125 ? [] : ["lowerArm.right"]);
+  }
+  assert.equal(calls, 2);
+});
