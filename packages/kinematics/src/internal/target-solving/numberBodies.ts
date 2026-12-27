@@ -69,7 +69,15 @@ export function numberBodies(
       }),
       ...(props.stays === undefined ? {} : { stays: props.stays.map(use) }),
       ...(props.passing === undefined ? {} : { passing: list(props.passing) }),
-      ...(props.reach === null ? {} : { reach: { ...props.reach, from: poseIn(props.reach.from) } }),
+      ...(props.reach === null ? {} : {
+        reach: {
+          ...props.reach,
+          from: poseIn(props.reach.from),
+          ...(props.reach.other === undefined ? {} : {
+            other: { ...props.reach.other, from: poseIn(props.reach.other.from) },
+          }),
+        },
+      }),
     },
     widen: (solved) => ({
       ...solved,

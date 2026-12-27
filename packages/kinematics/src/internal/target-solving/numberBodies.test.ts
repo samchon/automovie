@@ -55,6 +55,18 @@ describe("The numbers of the bodies in a question about one pose", (): void => {
       assert.deepEqual(widen(solved), { ...solved, pose: poseOf(ids.indexOf("bent")) });
     });
 
+  test("both neighbours follow their body and their own elapsed time", (): void => {
+    const at = (body: number, value: number): IAutoMovieResolvedPose =>
+      ({ bodies: [{ ...poseOf(body).bodies[0]!, values: Float64Array.of(value) }] });
+    const reach = (body: number) => ({
+      from: at(body, 10), over: 0.25, other: { from: at(body, 25), over: 0.75 }, jointsOnly: true,
+    });
+    const separate = { ...alone, reach: reach(0) };
+    assert.equal(numberBodies(separate, unasked).props, separate);
+    const renumbered = numberBodies({ ...ask("other", "bent"), reach: reach(1) }, unasked);
+    assert.deepEqual(renumbered.props, separate);
+  });
+
   test("stay where every body is read, and the question is the same object", (): void => {
     assert.equal(numberBodies(alone, unasked).props, alone);
   });
