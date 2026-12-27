@@ -73,6 +73,22 @@ describe.each(DRIVES)("$name that a goal brings to a solid block", (drive): void
       assert.deepEqual(impacts.map(({ second }) => second), [HIT], `one impact, ${detail}`);
       near(impacts[0]!.speed!, speedOf(meets / HIT, meets), 0.01, "speed of the impact");
     });
+
+  // The stated speed belongs to the arrival alone. What the touch throws back starts from it, and not from the movement
+  // that would have gone on into the block.
+  for (const [share, rebound] of [[0.9, 0], [0.9, 0.5], [1, 0], [1, 0.5]] as const)
+    for (const speed of [0.6, 1.2])
+      test(`arrives with a stated speed of ${speed} m/s and leaves with ${rebound} of it, where its keys lead to ${share} of the way`, (): void => {
+        const { meets, speedOf } = drive;
+        const { timed, movement: { pieces }, detail } = playRounds(stageOf(drive, share, 0,{ type: "solid", rebound, friction: 0 }, speed));
+        const curve = pieces.find(({ body }) => body === 0)!.coordinates[0]!;
+        const [[value], [left]] = curveState(curve, HIT, "left");
+        const [, [right]] = curveState(curve, HIT, "right");
+        near(value!, meets, withinOf(drive), `it comes to the block, ${detail}`);
+        near(speedOf(left!, meets), speed, 0.01, `speed of the arrival, ${detail}`);
+        near(-speedOf(right!, meets), rebound * speed, 0.01, `speed behind the touch, ${detail}`);
+        near(eventsOfImpacts(timed, pieces, 2 * HIT)[0]!.speed!, speed, 0.01, "speed of the impact");
+      });
 });
 
 /** What the tolerance of a distance is for the joint. The corner of the bar lies 1 m from its hinge. */
@@ -80,7 +96,7 @@ function withinOf({ motion }: IDrive): number {
   return TRIAL_SETTING.tolerance.distance * (motion === "turn" ? 180 / Math.PI : 1);
 }
 
-function stageOf({ motion, centre, half, height, block: at, meets }: IDrive, share: number, depth: number, law: IAutoMovieStagingMeetingLaw): IAutoMovieStaging {
+function stageOf({ motion, centre, half, height, block: at, meets, speedOf }: IDrive, share: number, depth: number, law: IAutoMovieStagingMeetingLaw, speed?: number): IAutoMovieStaging {
   const block: IAutoMovieRig = createBlockRig({ id: "block", half: { x: 0.4, y: 0.05, z: 0.4 }, mass: null, sites: [] });
   const head: IAutoMovieRigLink = {
     id: "head",
@@ -116,6 +132,11 @@ function stageOf({ motion, centre, half, height, block: at, meets }: IDrive, sha
         aim: {
           type: "frame", in: TRIAL_WORLD, frame: onBody("drive", "tip"),
           hold: { x: { type: "open" }, y: { type: "held", value: -depth }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          // A corner that a hinge brings down also goes back, because it lies below the hinge.
+          ...(speed === undefined ? {} : {
+            velocity: { linear: { x: motion === "turn" ? -height * speed / -speedOf(degrees(1), meets) : 0, y: -speed, z: 0 } },
+            speedTolerance: 0.01,
+          }),
         },
       },
       {
