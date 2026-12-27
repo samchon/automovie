@@ -63,8 +63,14 @@ describe("readHumanJointStrength", () => {
       "flexion",
     );
     assert(result);
-    assert.equal(result.toMaximum, 0);
-    assert(Math.abs(result.toMinimum - 6.5) < 1e-12);
+    assert.equal(result.toMinimum, 0);
+    assert(Math.abs(result.toMaximum - 6.5) < 1e-12);
+    for (const hand of ["leftHand", "rightHand"]) {
+      const torque = readHumanJointStrength({ male: true, height: 1.8, mass: 80, age: 30 }, hand, "flexion");
+      assert(torque);
+      assert(nclose(torque.toMaximum, 25.8, 1e-12));
+      assert(nclose(torque.toMinimum, 12.3, 1e-12));
+    }
   });
 
   test("takes the measured age group nearest to the person, and the stated age at the arm", () => {

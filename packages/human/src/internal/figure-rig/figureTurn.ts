@@ -51,7 +51,7 @@ export function figureTurn(
     by,
     at: turnAt,
     range: { least: Math.min(...turns), most: Math.max(...turns) },
-    coupling: {
+    coupling: places.length === 1 ? null : {
       type: "table",
       id: `${bone}.${id}`,
       leader: { of: bone, axis: by },

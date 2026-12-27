@@ -51,7 +51,8 @@ export function clinicalAxes({ bone, limits, order, directionOf, restOf }: {
               { at: flexed.flexion, least: flexed.min ?? range.min, most: flexed.max },
             ]
           : null;
-    const taken: number = turn ? turn.at(restOf(turn.by)) : 0;
+    const fixed = rows?.length === 1 ? rows[0] : undefined;
+    const taken: number = turn ? turn.at(fixed?.at ?? restOf(turn.by)) : 0;
     const rest: number = restOf(name) - taken;
     return [
       ...(turn
@@ -62,12 +63,12 @@ export function clinicalAxes({ bone, limits, order, directionOf, restOf }: {
         motion: "turn",
         direction,
         range: encloseRange(
-          { least: range.min, most: range.max },
+          fixed ? { least: fixed.least, most: fixed.most } : { least: range.min, most: range.max },
           rest,
           ...(rows ?? []).flatMap(({ least, most }) => [least, most]),
         ),
         rest,
-        ...(rows
+        ...(rows && rows.length > 1
           ? { rangeBy: { coordinate: { of: bone, axis: turn?.by ?? "flexion" }, rows } }
           : {}),
       },

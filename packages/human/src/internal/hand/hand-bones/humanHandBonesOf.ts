@@ -106,16 +106,19 @@ export function humanHandBonesOf(
     const second: number = web + HUMAN_HAND_PROPORTIONS.joints[index]![1] * length;
     const { spread, flexion, pip: middleBend, dip: distalBend }: IAutoMovieHumanPosture.IFinger =
       posture.fingers[KEYS[index]!];
-    const proximal: AutoMovieVector3Tuple = humanHandJointsToward(frame, spread, flexion);
+    // Keep the plane of the spread ray. Projecting the palm again after
+    // each joint reverses the bend once the finger passes the palm normal.
+    const ray = humanHandJointsToward(frame, spread, 0);
+    const proximal = turnHumanDigitTowardPalm(ray, frame.palmar, flexion);
     const middle: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
-      proximal,
+      ray,
       frame.palmar,
-      middleBend,
+      flexion + middleBend,
     );
     const distal: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
-      middle,
+      ray,
       frame.palmar,
-      distalBend,
+      flexion + middleBend + distalBend,
     );
     const mcp: AutoMovieVector3Tuple = mcps[index]!;
     const pip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
