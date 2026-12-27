@@ -238,8 +238,7 @@ test("swivels and rolls a caster until its brake holds both", (): void => {
   );
 });
 
-// Open until `compiler.parts.scene` answers: the registered service still refuses every scene.
-test.todo("lets a service wheel leave its hub as a body of its own", (): void => {
+test("lets a service wheel leave its hub as a body of its own", (): void => {
   const compiler = new AutoMovieCompiler();
   try {
     requireArchetypeFixture(
