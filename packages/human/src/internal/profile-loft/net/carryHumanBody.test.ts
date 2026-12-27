@@ -26,7 +26,7 @@ const WEARERS: Readonly<Record<string, IAutoMovieHumanParameters>> = {
  * Cells of the test over those of the skin. The crossings and their shifts are the same, and the cells are up to six
  * times as few. Toes stand three cells of the skin apart, and a join fills less than two, so wider cells would web them.
  */
-const COARSE = { body: 2.5, toes: 1.5 } as const;
+const COARSE = { body: 2.5, toes: 1 } as const;
 
 /** Turned faces of a person whose places are told. */
 const TOLD: number = 5;
