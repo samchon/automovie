@@ -25,7 +25,7 @@ export function prepareMassReaders(
   type Answer = ReturnType<IMassReader>;
   const readers: Map<string, IMassReader> = new Map();
   const prepare = (bodies: readonly number[]): IMassReader => {
-    const known: Readonly<Record<AutoMovieCompilerSide, Map<number, Answer>>> = {
+    const known: Readonly<Record<AutoMovieCompilerSide, Map<number | "-0", Answer>>> = {
       left: new Map(),
       right: new Map(),
     };
@@ -43,10 +43,11 @@ export function prepareMassReaders(
       return mass.success ? { success: true, value: { pose: pose.value, mass: mass.value } } : mass;
     };
     return (second, side) => {
-      const before: Answer | undefined = known[side].get(second);
+      const key = Object.is(second, -0) ? "-0" : second;
+      const before: Answer | undefined = known[side].get(key);
       if (before) return before;
       const answer: Answer = find(second, side);
-      known[side].set(second, answer);
+      known[side].set(key, answer);
       return answer;
     };
   };

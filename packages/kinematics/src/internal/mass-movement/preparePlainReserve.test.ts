@@ -27,3 +27,21 @@ test("inside a fixed support the sign needs no further side reads and a miss kee
       assert.equal(read({ x, z }), measureRegionReserve({ corners, sides }, { x, z }, near).reserve);
   assert.ok(reads > 4);
 });
+
+test("a shifted rectangle keeps its physical edge and corner distances after rotation", (): void => {
+  const near: number = 1 / 4294967296;
+  for (const [c, s] of [[1, 0], [0.6, 0.8], [0, -1]] as const) {
+    const point = (a: number, b: number) => ({ x: 5 + c * a - s * b, z: -3 + s * a + c * b });
+    const corners = [-2, 2].flatMap((a) => [-1, 1].map((b) => point(a, b)));
+    let reads: number = 0;
+    const sides = [-1, 1].flatMap((n) => [[n * c, n * s, 2], [-n * s, n * c, 1]] as const)
+      .map(([x, z, radius]) => ({ x, z, get most() { ++reads; return 5 * x - 3 * z + radius; } }));
+    const read = preparePlainReserve({ corners, sides }, near);
+    for (const sign of [-1, 1]) assert.equal(read(point(sign / 4, 0.25)), 0);
+    assert.equal(reads, 4);
+    assert.ok(Math.abs(read(point(2, 0))) < 1e-12);
+    assert.equal(read(point(2 + near / 2, 0)), 0);
+    assert.ok(Math.abs(read(point(2 + 2 * near, 0)) + 2 * near) < 1e-12);
+    assert.ok(Math.abs(read(point(-5, 5)) + 5) < 1e-12);
+  }
+});

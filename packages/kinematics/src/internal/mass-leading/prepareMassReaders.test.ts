@@ -5,10 +5,12 @@ import { test } from "vitest";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { firstWay } from "../leg-solving/firstWay";
+import { createContext } from "../motion-measuring/createContext";
 import { layBase } from "../root-carrying/layBase";
 import { setTimes } from "../schedule-setting/setTimes";
 import { readDeclaration } from "../staging-opening/readDeclaration";
 import { bindPasses } from "../test/bindPasses";
+import { playSquat } from "../test/playSquat";
 import { supportRig } from "../test/support/supportRig";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -25,6 +27,35 @@ import { turnBy } from "../test/trial/turnBy";
 import { layWays } from "../way-playing/layWays";
 import { ledInStep } from "./ledInStep";
 import { moveMasses } from "./moveMasses";
+import { prepareMassReaders } from "./prepareMassReaders";
+
+test("the same supports share mass readings only at the same signed time and side", (): void => {
+  const { staging, pieces } = createContext(playSquat(), null);
+  const base = bindPasses();
+  let calls: number = 0;
+  const passes: IPasses = {
+    ...base,
+    sweepTree: (props) => {
+      if (props.want.mass) ++calls;
+      return base.sweepTree(props);
+    },
+  };
+  const prepare = prepareMassReaders({ staging, passes }, pieces);
+  const read = prepare([1]);
+  assert.equal(prepare(Int32Array.of(1)), read);
+  assert.notEqual(prepare([0, 1]), prepare([1, 0]));
+  for (const second of [-0, 0, 1, -0, 1, 0])
+    for (const side of ["left", "right"] as const) {
+      const { mass } = valueOf(read(second, side));
+      assert.equal(mass.mass, 3);
+      assert.equal(mass.centre.y, second === 1 ? -0.125 : 0);
+      assert.equal(mass.velocity.y, 0);
+    }
+  assert.equal(calls, 6);
+  const next = prepareMassReaders({ staging, passes }, pieces);
+  assert.equal(valueOf(next([1])(0.5, "right")).mass.velocity.y, -0.1875);
+  assert.equal(calls, 7);
+});
 
 test("one call reads the common mass once at each second, however many supports bear it", (): void => {
   const [one, two] = [countReads(["leftSole"]), countReads(["leftSole", "rightSole"])];
