@@ -30,6 +30,7 @@ const plan = (props: {
   readonly added: readonly IAutoMovieStagingStatement[];
   readonly fixed?: boolean;
   readonly prepared?: () => void;
+  readonly opened?: readonly { start: number; end: number }[];
 }) => withTimed({
   ...TRIAL_SETTING, id: "rolls", end: atMoment("end"),
   bodies: [
@@ -40,6 +41,7 @@ const plan = (props: {
   statements: [momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4), ...props.added],
 }, (timed) => leadsOfRolling({
   ...timed,
+  ...(props.opened ? { opened: new Map([[NEXT + 2, props.opened]]) } : {}),
   passes: {
     ...timed.passes,
     prepareSurfaces: (staging) => {
@@ -68,6 +70,43 @@ describe("What leads and what follows where something rolls", (): void => {
     }]);
     assert.deepEqual(led, []);
     assert.deepEqual(written, [{ body: CART, coordinate: 0, interval: { start: 0, end: 4 } }]);
+  });
+
+  test("a lock takes over only when open and never drives the wheel it reads", (): void => {
+    for (const of of ["frontHub", "rearHub"]) {
+      const lock: IAutoMovieStagingStatement = {
+        type: "lock", id: "brake", during: whole, coordinates: [{ body: "cart", of, axis: "turn" }],
+        while: {
+          type: "within", within: { most: 1 },
+          measure: { type: "coordinate", coordinate: { body: "cart", of: "rearHub", axis: "turn" } },
+        },
+      };
+      for (const opened of [[], [{ start: 1, end: 3 }]]) {
+        const { layers, written } = plan({
+          wheels: [{ id: "rear" }, { id: "front" }],
+          added: [root(), touch("rolls", "rearTread"), lock], opened,
+        });
+        const held = opened.length > 0 && of === "rearHub";
+        assert.deepEqual(layers[0]!.taken, held ? [{ coordinate: 0, second: 1 }] : []);
+        assert.deepEqual(written.map(({ interval }) => interval),
+          held ? [{ start: 0, end: 1 }, { start: 3, end: 4 }] : [{ start: 0, end: 4 }]);
+      }
+    }
+  });
+
+  test("a later wheel in the same keys takes over at its own first turn", (): void => {
+    const key = (at: string, of: string[]) => ({
+      at: atMoment(at), values: of.map((name) => ({ of: name, axis: "turn" as const, value: 0 })),
+    });
+    const { layers, written } = plan({
+      wheels: [{ id: "rear" }, { id: "front" }],
+      added: [root(), touch("rolls", "rearTread"), {
+        type: "keys", id: "wheels", body: "cart", pace: { type: "keyed" },
+        keys: [key("begin", ["frontHub"]), key("half", ["rearHub"]), key("end", ["frontHub", "rearHub"])],
+      }],
+    });
+    assert.deepEqual(layers[0]!.taken, [{ coordinate: 0, second: 2 }]);
+    assert.deepEqual(written, [{ body: CART, coordinate: 0, interval: { start: 0, end: 2 } }]);
   });
 
   test("a body follows a wheel whose turn is stated, for as long as it is", (): void => {

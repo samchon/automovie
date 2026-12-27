@@ -31,8 +31,9 @@ export function listStated(
       );
     }
     case "keys":
-    case "lock":
       return open(coordinates);
+    case "lock":
+      return open(coordinates.slice(0, statement.coordinates.length));
     case "path":
       return statement.course.type === "rate"
         ? open(coordinates.slice(0, 1))
