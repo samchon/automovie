@@ -364,6 +364,7 @@ function listStillRamps(
   { statement, coordinates, from }: IAutoMovieResolvedStatement,
   names: Map<number, Set<string>>,
   seconds: Float64Array,
+  until: number,
 ): readonly IStillRamp[] {
   if (statement.type !== "base" || typeof statement.ramp !== "number" || statement.ramp === 0) return [];
   const { ramp, keys } = statement;
@@ -399,7 +400,7 @@ function listStillRamps(
       names.set(body, duplicates);
     }
     return [{
-      body: id, part: limit.part, start, end: start + ramp,
+      body: id, part: limit.part, start, end: Math.min(start + ramp, until),
       owner: body, axis: coordinate, unique: !duplicates.has(limit.part),
     }];
   });
@@ -453,7 +454,10 @@ function indexBodyMoments(
 
     const span = one.cuts.length ? statementInterval(one, { seconds }) : undefined;
     if (span === null) continue;
-    if (type === "base") ramps.push(...listStillRamps(staging, one, names, seconds));
+    if (type === "base") {
+      const until = span?.end ?? Math.min(seconds[one.to] ?? Infinity, seconds[1]!);
+      ramps.push(...listStillRamps(staging, one, names, seconds, until));
+    }
     recordMoment(one.from);
     if (one.to !== one.from) {
       const end = span && span.end < seconds[one.to]!

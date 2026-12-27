@@ -307,6 +307,47 @@ describe("stretchPhases indexing and disjoint phase pruning", (): void => {
       });
     });
 
+    test("a called-off base gives its remaining ramp time to the next movement", () => {
+      withTimed({
+        ...TRIAL_SETTING, id: "early-cut", end: atMoment("end"),
+        bodies: [placeBody("a", rig, {}, true)],
+        statements: [
+          momentAt("begin", 0), momentAt("cut", 0.2), momentAt("end", 0.4),
+          {
+            type: "base", id: "held", body: "a", during: spanOf(atMoment("begin"), atMoment("end")),
+            pace: { type: "keyed" }, ramp: 0.4,
+            keys: [{ at: atMoment("begin"), values: [{ ...moves, value: 9 }] }],
+          },
+          {
+            type: "base", id: "moving", body: "a", during: spanOf(atMoment("cut"), atMoment("end")),
+            pace: { type: "keyed" },
+            keys: [
+              { at: atMoment("cut"), values: [{ ...moves, value: 9 }] },
+              { at: atMoment("end"), values: [{ ...moves, value: 10 }] },
+            ],
+          },
+        ],
+      }, (timed) => {
+        const { staging } = timed;
+        const cut = momentOf(timed, "cut");
+        const statements = staging.statements.map((one) => one.statement.id === "held"
+          ? { ...one, cuts: Int32Array.of(cut) }
+          : one);
+        const clipped = { ...timed, staging: { ...staging, statements } };
+        const miss = (start: number, end: number) => ({
+          ...speedViolation(Int32Array.of(0), start, end, 2),
+          of: { type: "limit", body: "a", part: moved, field: "speed", limit: { value: 10, unit: "deg/s" } },
+        } as const);
+        const before = miss(0.05, 0.15);
+        const after = miss(0.25, 0.35);
+        assert.deepEqual(stretchPhases(clipped, [before], 0.001), []);
+        assert.deepEqual(
+          stretchPhases(clipped, [before, after], 0.001).map(({ bound: { from, to, least } }) => [from, to, least]),
+          [[cut, momentOf(timed, "end"), 0.4]],
+        );
+      });
+    });
+
     test("its ramp asks for no time, because it lasts as long in a longer phase", (): void => {
       for (const isLast of [false, true]) assert.deepEqual(asked({ isLast }), []);
     });
