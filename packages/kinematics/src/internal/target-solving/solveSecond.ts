@@ -209,8 +209,22 @@ export function solveSecond(
   });
   const solvedAt = props.solvedAt ?? solvedPrefix(props.solved).solvedAt;
   const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
+  const here = new Set<number>();
+  for (const number of active)
+    for (const { moment, of } of reads.statements[number]!.values)
+      if (of.type === "frame" && seconds[moment] === second) here.add(moment);
+  let left: IAutoMovieResolvedPose | undefined;
   for (const moment of keptMoments(timed, active)) {
-    if (seconds[moment] === second) continue;
+    if (seconds[moment] === second) {
+      if (!here.has(moment)) continue;
+      if (left === undefined) {
+        const before = read(second, "left");
+        if (!before.success) return before;
+        left = before.value;
+      }
+      kept.push({ moment, pose: left });
+      continue;
+    }
     const known: ISolvedKnot | undefined = solvedAt(seconds[moment]!);
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> =
       known === undefined

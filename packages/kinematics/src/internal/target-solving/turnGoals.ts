@@ -37,6 +37,9 @@ export function turnGoals(
     })
     .sort((a, b) => (staging.statements[a]!.rank ?? 0) - (staging.statements[b]!.rank ?? 0) || a - b);
   let turned: IAutoMovieResolvedPose = pose;
+  // A stronger request can already have its count, including zero.
+  // Its hinges are then just as committed as those that moved.
+  const settled = new Set<string>();
   for (const number of goals) {
     const second: number = heldBefore(timed, number);
     const known: ISolvedKnot | undefined = solved.find(
@@ -57,23 +60,13 @@ export function turnGoals(
       findingsOf(from).forEach((finding) => passes.tell(finding));
       continue;
     }
-    const open: ITarget["open"] = target.open.map((one) => {
-      const [first, now] = [pose, turned].map(
-        ({ bodies }) => bodies.find(({ body }) => body === one.body)!.values,
-      );
-      return {
-        ...one,
-        coordinates: one.coordinates.filter(
-          (coordinate) => first![coordinate] === now![coordinate],
-        ),
-      };
-    });
     const answer: ReturnType<typeof turnsOfTarget> = turnsOfTarget(
       timed,
       movement,
-      { second: target.second, statements: [number], open },
+      { second: target.second, statements: [number], open: target.open },
       from.value,
       turned,
+      settled,
     );
     findingsOf(answer).forEach((finding) => passes.tell(finding));
     turned = answer.value;

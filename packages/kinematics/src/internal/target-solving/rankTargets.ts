@@ -19,90 +19,63 @@ export function rankTargets(
   targets: readonly Pick<ITarget, "second" | "statements">[],
   staging?: Pick<IAutoMovieResolvedStaging, "statements">,
 ): readonly number[] {
-  // Read each target's statements array once so repeated checks stay O(N^2) with memoization.
-  const entries: readonly {
-    readonly second: number;
-    readonly statements: readonly number[];
-  }[] = targets.map(({ second, statements }) => ({ second, statements }));
-  const sets: Map<number, ReadonlySet<string>> = new Map();
-  const occurrences: { readonly statement: number; readonly second: number }[] = [];
-  for (let i: number = 0; i < entries.length; ++i) {
-    const { second, statements } = entries[i]!;
-    for (let j: number = 0; j < statements.length; ++j) {
-      const statement: number = statements[j]!;
-      occurrences.push({ statement, second });
-      if (!sets.has(statement)) {
-        sets.set(
-          statement,
-          new Set(
-            reads.statements[statement]!.may.flatMap(({ body, coordinates }) =>
-              Array.from(coordinates, (coordinate) => `${body}/${coordinate}`),
-            ),
-          ),
-        );
-      }
-    }
+  // Only two readings of the same set of joints can bracket a point.
+  // Group equal sets once. Smaller sets have their pass before a larger
+  // set reads them, so no table of pairs or recursive search is needed.
+  interface IGroup {
+    readonly joints: ReadonlySet<string>;
+    readonly times: Map<number, number>;
+    first: number;
+    last: number;
+    firstKey: number;
+    pass: number;
   }
-  const innerCache: Map<string, boolean> = new Map();
-  const isInner = (inner: number, outer: number): boolean => {
-    if (inner === outer) return false;
-    const key: string = `${inner}:${outer}`;
-    const cached: boolean | undefined = innerCache.get(key);
-    if (cached !== undefined) return cached;
-    const own: ReadonlySet<string> = sets.get(inner)!;
-    const whole: ReadonlySet<string> = sets.get(outer)!;
-    let res: boolean = own.size > 0 && own.size < whole.size;
-    if (res) {
-      for (const one of own) {
-        if (!whole.has(one)) {
-          res = false;
-          break;
+  const groups = new Map<string, IGroup>();
+  const byStatement = new Map<number, IGroup>();
+  const entries = targets.map(({ second, statements }) => ({
+    second,
+    rows: statements.map((number) => {
+      let group = byStatement.get(number);
+      if (group === undefined) {
+        const joints = new Set(reads.statements[number]!.may.flatMap(({ body, coordinates }) =>
+          Array.from(coordinates, (coordinate) => `${body}/${coordinate}`),
+        ));
+        const key = [...joints].sort().join(",");
+        group = groups.get(key);
+        if (group === undefined) {
+          group = { joints, times: new Map(), first: Infinity, last: -Infinity, firstKey: Infinity, pass: 0 };
+          groups.set(key, group);
+        }
+        byStatement.set(number, group);
+      }
+      group.first = Math.min(group.first, second);
+      group.last = Math.max(group.last, second);
+      if (staging?.statements[number]?.statement.type === "keys")
+        group.firstKey = Math.min(group.firstKey, second);
+      group.times.set(second, 0);
+      return group;
+    }),
+  }));
+  const ordered = [...groups.values()].sort((a, b) => a.joints.size - b.joints.size);
+  for (const outer of ordered) {
+    for (const inner of ordered) {
+      if (inner.joints.size >= outer.joints.size) break;
+      if (inner.joints.size === 0 || !belongs(inner.joints, outer.joints)) continue;
+      for (const [second, pass] of outer.times) {
+        if (inner.first < second && (inner.last > second || inner.firstKey < second) && !inner.times.has(second)) {
+          outer.times.set(second, Math.max(pass, inner.pass + 1));
+          outer.pass = Math.max(outer.pass, inner.pass + 1);
         }
       }
     }
-    innerCache.set(key, res);
-    return res;
-  };
-  // Memoize by `(outer, second)` so nested levels collapse from O(3^N) to O(N^2).
-  const memo: Map<string, number> = new Map();
-  const rank = (outer: number, second: number): number => {
-    const key: string = `${outer}@${second}`;
-    const cached: number | undefined = memo.get(key);
-    if (cached !== undefined) return cached;
-    let hasBefore: boolean = false;
-    let hasAfter: boolean = false;
-    let hasAt: boolean = false;
-    let hasKeyBefore: boolean = false;
-    const inner: { readonly statement: number; readonly second: number }[] = [];
-    for (let i: number = 0; i < occurrences.length; ++i) {
-      const occ = occurrences[i]!;
-      if (!isInner(occ.statement, outer)) continue;
-      inner.push(occ);
-      if (occ.second < second) {
-        hasBefore = true;
-        if (staging?.statements[occ.statement]?.statement.type === "keys")
-          hasKeyBefore = true;
-      } else if (occ.second > second) hasAfter = true;
-      else if (occ.second === second) hasAt = true;
-    }
-    let result: number = 0;
-    if (hasBefore && (hasAfter || hasKeyBefore) && !hasAt) {
-      let best: number = 0;
-      for (let i: number = 0; i < inner.length; ++i) {
-        const sub: number = rank(inner[i]!.statement, inner[i]!.second);
-        if (sub > best) best = sub;
-      }
-      result = 1 + best;
-    }
-    memo.set(key, result);
-    return result;
-  };
-  return entries.map(({ second, statements }) => {
-    let best: number = 0;
-    for (let i: number = 0; i < statements.length; ++i) {
-      const r: number = rank(statements[i]!, second);
-      if (r > best) best = r;
-    }
-    return best;
-  });
+  }
+  return entries.map(({ second, rows }) => rows.reduce(
+    (best, group) => Math.max(best, group.times.get(second)!), 0,
+  ));
+}
+
+/** Whether every joint of one point can move the other. */
+function belongs(inner: ReadonlySet<string>, outer: ReadonlySet<string>): boolean {
+  for (const joint of inner) if (!outer.has(joint)) return false;
+  return true;
 }

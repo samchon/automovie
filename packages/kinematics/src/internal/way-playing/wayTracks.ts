@@ -205,6 +205,13 @@ function prepareStops(
       },
     );
     if (!order.success) return order;
+    const initial = stand(near);
+    const held: AutoMovieKinematicsPoseSolve.IKept[] = [];
+    if (at === 0)
+      for (const number of opened.active)
+        for (const { moment, of } of reads.statements[number]!.values)
+          if (of.type === "frame" && seconds[moment] === at &&
+            !held.some((one) => one.moment === moment)) held.push({ moment, pose: initial });
     const solved: IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> = solveMoment({
       // The solve over seconds reports any problems that remain in the motion.
       passes: { ...passes, tell: () => undefined },
@@ -215,9 +222,9 @@ function prepareStops(
       side,
       seconds,
       order: order.value,
-      near: stand(near),
+      near: initial,
       guess: null,
-      kept,
+      kept: held.length > 0 ? held : kept,
       ways: waysAt([played], at, side),
       // No second is known yet, so nobody knows how far something has rolled.
       rolled: [],

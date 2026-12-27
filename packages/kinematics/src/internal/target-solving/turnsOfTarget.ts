@@ -31,6 +31,7 @@ import { missingTurns } from "./missingTurns";
  * @param movement The movement so far, for frames that no single pose tells.
  * @param from The pose from which the turns count: the last one at which something held the frame.
  * @param pose The pose that was solved for the target.
+ * @param settled Hinges claimed at this target, including by goals counted from another pose.
  */
 export function turnsOfTarget(
   timed: ITimed,
@@ -38,10 +39,10 @@ export function turnsOfTarget(
   { second, statements, open }: Pick<ITarget, "second" | "statements" | "open">,
   from: IAutoMovieResolvedPose,
   pose: IAutoMovieResolvedPose,
+  settled: Set<string> = new Set(),
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose, IAutoMovieResolvedPose> {
   const { staging } = timed;
   const findings: IPasses.IFinding[] = [];
-  const settled: Set<string> = new Set();
   let turned: IAutoMovieResolvedPose = pose;
   const goals: readonly number[] = [...statements].sort(
     (a, b) => (staging.statements[a]!.rank ?? 0) - (staging.statements[b]!.rank ?? 0) || a - b,
