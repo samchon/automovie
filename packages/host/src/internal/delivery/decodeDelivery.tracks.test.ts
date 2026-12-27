@@ -8,8 +8,10 @@ import { afterEach, beforeEach, test, vi } from "vitest";
 import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import { writeMp4Box } from "../test/mp4/writeMp4Box";
 import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
+import { auditAlphaSamples } from "../render/auditAlphaSamples";
 import { writeMp4Track } from "../test/mp4/writeMp4Track";
 import { decodeDelivery } from "./decodeDelivery";
+import { prepareMp4File } from "./mp4/prepareMp4File";
 
 const expected = { frameRate: [30_000, 1001] as const, frameCount: 1 };
 const minimumDuration = { ticks: 1, timeBase: [1, 8_000] as const };
@@ -33,6 +35,16 @@ function movie(duration: number): Buffer {
     writeMp4Track({ handler: "soun", timescale: 8000, times: [[1, 5]], name: "dialogue", language: "kor" }),
   ));
 }
+
+test("reads the boxes of a finished file once for all of its checks", async () => {
+  const boxes = prepareMp4File(file);
+  assert.equal(opened, 0);
+  const result = await decodeDelivery("ffmpeg", file, expected, thresholds, runner("both"), undefined, undefined, boxes);
+  assert.deepEqual(result.audio.map(evidence), [mix, dialogue]);
+  const checked = await auditAlphaSamples({ path: file, digests: [], boxes });
+  assert.deepEqual(checked.map(({ field }) => field), ["track", "sampleCount"]);
+  assert.deepEqual([opened, closed], [1, 1]);
+});
 
 /** Open the movie in memory. */
 async function open(path: string, flags: string) {

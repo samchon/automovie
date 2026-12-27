@@ -4,6 +4,7 @@ import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
 import type { IDeliveryDecode } from "./IDeliveryDecode";
 import { createUnlistedAudio } from "./createUnlistedAudio";
+import type { IMp4File } from "./mp4/IMp4File";
 import { planDeliveryDecode } from "./planDeliveryDecode";
 import { prepareDeliveryAudioTracks } from "./prepareDeliveryAudioTracks";
 import { readDeliveryDecode } from "./readDeliveryDecode";
@@ -13,6 +14,7 @@ import { runDeliveryAudioDecode } from "./runDeliveryAudioDecode";
  * Decode the picture and every sound track of a delivery into stream audit evidence.
  *
  * @param heard Takes the log of the picture's decode, which begins with the listing of all streams.
+ * @param boxes Gives the boxes of the file, which its other checks share.
  */
 export async function decodeDelivery(
   binary: string,
@@ -25,6 +27,7 @@ export async function decodeDelivery(
   run: typeof runFfmpeg = runFfmpeg,
   meter?: DeliveryLoudnessMeter,
   heard?: (log: string) => void,
+  boxes?: () => Promise<IMp4File>,
 ): Promise<IAutoMovieDeliveryContentAudit.IProps["streams"]> {
   try {
     const log: string = await run(
@@ -38,7 +41,7 @@ export async function decodeDelivery(
 
     // Finish shared I/O before starting the parallel decodes in listing order.
     const readTrack: Awaited<ReturnType<typeof prepareDeliveryAudioTracks>> =
-      await prepareDeliveryAudioTracks(artifact);
+      await prepareDeliveryAudioTracks(artifact, boxes);
     const audio: IAutoMovieDeliveryContentAudit.IStream[] = await Promise.all(
       decoded.audioIndices.map(
         (streamIndex: number, order: number): Promise<IAutoMovieDeliveryContentAudit.IStream> =>

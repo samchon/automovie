@@ -18,12 +18,15 @@ import { toSafeMp4Number } from "./mp4/toSafeMp4Number";
  *
  * The returned reader takes FFmpeg's input stream index, counting all tracks
  * in file order. It reports a header failure on each requested stream.
+ *
+ * @param boxes Gives the boxes of the file, which its other checks share.
  */
 export async function prepareDeliveryAudioTracks(
   path: string,
+  boxes: () => Promise<IMp4File> = (): Promise<IMp4File> => readMp4File(path),
 ): Promise<(streamIndex: number) => ITrackResult> {
   try {
-    const file: IMp4File = await readMp4File(path);
+    const file: IMp4File = await boxes();
     if (file.movie === undefined)
       return (streamIndex: number): ITrackResult =>
         unreadable(streamIndex, "The delivery has no MP4 movie box");

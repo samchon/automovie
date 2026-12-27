@@ -6,11 +6,13 @@ import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
+import { prepareMp4File } from "../delivery/mp4/prepareMp4File";
 import { writeMp4Box as boxed } from "../test/mp4/writeMp4Box";
 import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
 import { writeMp4Track } from "../test/mp4/writeMp4Track";
 import { writeMp4Words as words } from "../test/mp4/writeMp4Words";
 import { auditAlphaSamples } from "./auditAlphaSamples";
+import { digestAlphaFile } from "./digestAlphaFile";
 
 /** Three frames of distinct sizes, so a misplaced sample changes its hash. */
 const FRAMES: readonly Buffer[] = [
@@ -24,6 +26,21 @@ describe("auditAlphaSamples", () => {
     for (const layout of [oneChunk(false), chunkEach(false), chunkEach(true)])
       await withMovie(layout, FRAMES, async (props): Promise<void> => {
         assert.deepEqual(await auditAlphaSamples(props), []);
+      });
+  });
+
+  test("compares the samples that one reading of the file digested with it", async () => {
+    // The middle frame is longer than a chunk of the stream, 65,536 bytes.
+    const frames: Buffer[] = [Buffer.from("small"), Buffer.alloc(200_000, 7), Buffer.from("last")];
+    for (const layout of [oneChunk(false), chunkEach(true)])
+      await withMovie(layout, frames, async (props): Promise<void> => {
+        const { sha256: whole, samples } = await digestAlphaFile(props.path, prepareMp4File(props.path));
+        assert.equal(whole, sha256(await fs.readFile(props.path)));
+        assert.deepEqual(samples, frames.map(sha256));
+        const audited = { path: "absent.mov", boxes: prepareMp4File(props.path), samples };
+        assert.deepEqual(await auditAlphaSamples({ ...audited, digests: props.digests }), []);
+        const digests: string[] = [props.digests[0]!, props.digests[0]!, props.digests[0]!];
+        assert.deepEqual((await auditAlphaSamples({ ...audited, digests })).map(({ field }) => field), ["sample[1].sha256"]);
       });
   });
 

@@ -16,8 +16,6 @@ import type {
   IAutoMovieRenderDrawActivity,
   IAutoMovieRenderDrawnVideoProps,
 } from "@automovie/render";
-import { createHash, type Hash } from "node:crypto";
-import { createReadStream } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
@@ -32,6 +30,8 @@ import { auditDeliveryFormat } from "../delivery/auditDeliveryFormat";
 import { auditDeliveryProfile } from "../delivery/auditDeliveryProfile";
 import { createDeliveryVideoLog } from "../delivery/createDeliveryVideoLog";
 import { decodeDelivery } from "../delivery/decodeDelivery";
+import type { IMp4File } from "../delivery/mp4/IMp4File";
+import { prepareMp4File } from "../delivery/mp4/prepareMp4File";
 import { planDeliveryRawPipeDecode } from "../delivery/planDeliveryRawPipeDecode";
 import { readDeliverySoundFormat } from "../delivery/readDeliverySoundFormat";
 import { runDeliverySourceAudioDecode } from "../delivery/runDeliverySourceAudioDecode";
@@ -41,6 +41,7 @@ import { findFfmpegLog } from "../ffmpeg/findFfmpegLog";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashBytes } from "../file/hashBytes";
+import { hashFile } from "../file/hashFile";
 import { readErrorCode } from "../file/readErrorCode";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
@@ -51,6 +52,7 @@ import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult"
 import type { IRenderReport } from "./IRenderReport";
 import { RENDER_REPORT_FORMAT } from "./RENDER_REPORT_FORMAT";
 import { auditAlphaSamples } from "./auditAlphaSamples";
+import { digestAlphaFile } from "./digestAlphaFile";
 import { listReleaseFindings } from "./listReleaseFindings";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
 import { publishRenderAttempt } from "./publishRenderAttempt";
@@ -631,11 +633,12 @@ export async function renderVideoImplementation(
       ];
       phase = "audit";
       request("audit");
-      const hash: Hash = createHash("sha256");
-      for await (const chunk of createReadStream(candidate)) hash.update(chunk);
+      const boxes: () => Promise<IMp4File> = prepareMp4File(candidate);
+      const alpha: Awaited<ReturnType<typeof digestAlphaFile>> | null =
+        transparent ? await digestAlphaFile(candidate, boxes) : null;
       attempt.source = {
         file: path.relative(out, candidate).split(path.sep).join("/"),
-        sha256: hash.digest("hex"),
+        sha256: alpha?.sha256 ?? (await hashFile(candidate)),
       };
       // The film is encoded and is delivered. What its audits find goes with it.
       let unfinished: string | null = null;
@@ -699,7 +702,7 @@ export async function renderVideoImplementation(
               ? null
               : (format?.audio ??
                 (await readDeliverySoundFormat(
-                  candidate,
+                  boxes,
                   props.host.render.AutoMovieRenderMp4SrgbColour,
                 )));
           return Promise.all(
@@ -741,6 +744,7 @@ export async function renderVideoImplementation(
             run,
             createLoudnessMeter,
             (log: string): void => { listing = log; },
+            boxes,
           ),
           decodeReferencePicture(),
         ]);
@@ -761,8 +765,13 @@ export async function renderVideoImplementation(
         // The file is compared with the picture and sound profiles of its types.
         // A stated format is compared with its own order. A transparent layer
         // instead holds each drawn PNG frame as one sample.
-        attempt.profile = transparent
-          ? await auditAlphaSamples({ path: candidate, digests: alphaDigests })
+        attempt.profile = alpha !== null
+          ? await auditAlphaSamples({
+              path: candidate,
+              digests: alphaDigests,
+              boxes,
+              samples: alpha.samples,
+            })
           : format !== undefined
             ? await auditDeliveryFormat({
                 render: props.host.render.AutoMovieRenderDelivery,
@@ -781,6 +790,7 @@ export async function renderVideoImplementation(
                 audio: result.audio.length,
                 listing,
                 run,
+                boxes,
               })
             : await auditDeliveryProfile({
                 render: props.host.render,
@@ -789,6 +799,7 @@ export async function renderVideoImplementation(
                 height: session.subject.height,
                 frameRate: auditRate,
                 audio: result.audio.length,
+                boxes,
               });
       } catch (cause) {
         unfinished =
