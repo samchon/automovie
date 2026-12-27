@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -12,6 +13,9 @@ import { PRODUCTION_COLORS } from "../../../internal/production-gear/PRODUCTION_
 import { PRODUCTION_UNITS } from "../../../internal/production-gear/PRODUCTION_UNITS";
 import { createProductionGearArchetype } from "../../../internal/production-gear/createProductionGearArchetype";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import { declareBoomPolePart } from "../../../internal/stand-forms/declareBoomPolePart";
+import { declareCameraRigPart } from "../../../internal/stand-forms/declareCameraRigPart";
+import { declareClapperboardPart } from "../../../internal/stand-forms/declareClapperboardPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares the equipment of a film crew: slate, boom pole and camera rig. */
@@ -35,6 +39,40 @@ export namespace AutoMovieArchetypeProductionGear {
       detail,
       PROP_DETAILS.productionGear,
     );
+  }
+
+  /**
+   * One kind as a composable part, at the sizes of {@link REFERENCE} where the author states no
+   * other.
+   *
+   * It stands or lies as {@link create} lays it, and its places have the names of
+   * {@link Affordance}. The camera rig also has `foot0` to `foot2` on the ground. A reference
+   * mass holds for the reference sizes, and any other thing weighs by its matter unless `kg`
+   * states it.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    const build: IBuild = { ...BUILD, ...params.build };
+    switch (params.kind) {
+      case "clapperboard":
+        return declareClapperboardPart(params, REFERENCE.clapperboard, build);
+      case "boomPole":
+        return declareBoomPolePart(params, REFERENCE.boomPole, build);
+      case "tripodCameraRig":
+        return declareCameraRigPart(params, REFERENCE.tripodCameraRig, build);
+    }
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The kind and what differs from {@link REFERENCE} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly kind: Kind;
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole thing, kilograms. */
+    readonly kg?: number;
   }
 
   /** A clapperboard, a boom pole or a tripod camera rig. */

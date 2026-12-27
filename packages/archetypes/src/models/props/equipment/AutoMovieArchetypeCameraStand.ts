@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -13,6 +14,7 @@ import { CAMERA_STAND_UNITS } from "../../../internal/camera-stand/CAMERA_STAND_
 import { createCameraStandArchetype } from "../../../internal/camera-stand/createCameraStandArchetype";
 import { drawCameraStand } from "../../../internal/camera-stand/drawCameraStand";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareCameraStandPart } from "../../../internal/stand-forms/declareCameraStandPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a phone or camera tripod, plain or with a ring light. */
@@ -39,6 +41,32 @@ export namespace AutoMovieArchetypeCameraStand {
       CAMERA_STAND_DRESS,
       () => drawCameraStand(own),
     );
+  }
+
+  /**
+   * A stand as a composable part, at the sizes of {@link REFERENCE} where the author states no
+   * other.
+   *
+   * It stands as {@link create} stands it, and its places have the names of
+   * {@link Affordance}, with `foot0` to `foot2` on the ground. A reference mass holds for the reference sizes, and any other stand
+   * weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCameraStandPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** `tripod` when absent, which has no ring light's sizes. */
+    readonly kind?: Kind;
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole stand, kilograms. */
+    readonly kg?: number;
   }
 
   /** The plain tripod, or the one with a ring light round the clamp. */
