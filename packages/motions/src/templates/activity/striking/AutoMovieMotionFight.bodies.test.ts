@@ -2,7 +2,6 @@ import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/inter
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
@@ -11,8 +10,9 @@ import { assertMirrored } from "../../../internal/test/staging/assertMirrored";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
+import { initialFrames } from "../../../internal/test/staging/initialFrames";
 import { placeBox } from "../../../internal/test/staging/placeBox";
-import { placePerson } from "../../../internal/test/staging/placePerson";
+import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
@@ -28,8 +28,8 @@ useStageCompiler();
 
 /** An act of one person with the one foot ahead and with the other. */
 function onBoth(act: (lead: AutoMovieBodySide) => IAutoMovieStagingGroup) {
-  const { body, declaration } = placePerson({ id: "a", person: "m-large", at: ORIGIN });
-  const plays = (lead: AutoMovieBodySide) => playActs({ bodies: [body], declarations: [declaration], statements: [act(lead)] });
+  const body = placeAthlete("a", "m-large", "grip");
+  const plays = (lead: AutoMovieBodySide) => playActs({ bodies: [body], statements: [act(lead)] });
   return { left: plays("left"), right: plays("right") };
 }
 
@@ -57,7 +57,7 @@ describe("Blows of a person", (): void => {
   });
 
   test("a guard that goes on from another stand raises both fists before the jaw", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "m-average", at: ORIGIN });
+    const body = placeAthlete("a", "m-average", "grip");
     const floor = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
     const ground = onPart("ground", "top");
     const stood = { ...STAGE_START, offset: 0.1 };
@@ -67,7 +67,7 @@ describe("Blows of a person", (): void => {
       return join;
     }));
     const played = playActs({
-      seconds: 2, bodies: [floor, body], declarations: [declaration],
+      seconds: 2, bodies: [floor, body],
       statements: [
         AutoMovieMotionContact.bear({ id: "waits", from: STAGE_START, lasts: 0.1, balanced: ["a"], pose: UNSTATED, ends: [firstFoot!, ...otherFeet] }),
         AutoMovieMotionFight.guard({ id: "guards", from: stood, body: "a", lead: "left", ground, stood, stance: STANCE }),
@@ -85,19 +85,18 @@ describe("Blows of a person", (): void => {
   });
 
   test("a jab meets the face of a bag behind its guard and its turn", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "m-average", at: ORIGIN });
-    const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [body], declarations: [declaration], statements: [] });
-    const jawY: number = rest.frame("a", "head", 0).position.y - 0.1;
+    const body = placeAthlete("a", "m-average", "grip");
+    const jawY: number = initialFrames(body)("head").position.y - 0.1;
     const bag = placeBox({ id: "bag", half: { x: 0.12, y: 0.3, z: 0.12 }, mass: null, at: { x: 0, y: jawY, z: 0.84 } });
     const { played, errors } = drawActs({
-      seconds: 3, bodies: [body, bag], declarations: [declaration],
+      seconds: 3, bodies: [body, bag],
       statements: [AutoMovieMotionFight.strike({
         ...START, id: "jabs", lead: "left", blow: AutoMovieMotionFight.BLOWS.jab, timing: TIMING,
         against: { body: "bag", on: shifted(onPart("bag", "middle"), { z: -0.12 }) },
         speed: { value: 2.5, tolerance: 0.4 },
       })],
     });
-    assert.deepEqual(errors.map(({ reason }) => reason), [], JSON.stringify(played.report.rounds));
+    if (errors.length > 0) assert.fail(JSON.stringify({ errors, rounds: played.report.rounds }));
     const contact: number = played.second("jabs/contact");
     assert.ok(played.second("jabs/guard") < played.second("jabs/turn") && played.second("jabs/turn") < contact, "guard -> turn -> contact order");
     assertNear(distanceOf(played.frame("a", "leftKnuckles", contact).position, { x: 0, y: jawY, z: 0.72 }), 0, "jab meets bag face", 0.02);

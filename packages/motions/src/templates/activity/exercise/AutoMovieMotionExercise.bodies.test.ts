@@ -13,7 +13,7 @@ import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeModel } from "../../../internal/test/staging/placeModel";
-import { placePerson } from "../../../internal/test/staging/placePerson";
+import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
@@ -28,9 +28,9 @@ useStageCompiler();
 
 describe("Exercises of a person", (): void => {
   test("a lunge needs a side alone, and both sides are mirror images", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "floor");
     const does = (side: AutoMovieBodySide) => playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [body],
       statements: [AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "reverseLunge", side, still: 0.3 })],
     });
     // Where the foot that works stays, and where the other one has stepped back to.
@@ -40,9 +40,9 @@ describe("Exercises of a person", (): void => {
   });
 
   test("a repeated curl meets every statement at its seconds", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "grip");
     const played = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [body],
       statements: [AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", side: "right", still: 0.3, count: 2 })],
     });
     const missed = played.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
@@ -55,7 +55,7 @@ describe("Exercises of a person", (): void => {
   });
 
   test("a curl goes on from another stand with a weight in its hand", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "grip");
     const dumbbell = placeModel({
       declaration: AutoMovieArchetypeDumbbell.create({ id: "weight", handle: 0.13, diameter: 0.034, squat: 0.9, mass: 1 }, 1), at: ORIGIN,
     });
@@ -67,7 +67,7 @@ describe("Exercises of a person", (): void => {
       return join;
     }));
     const loaded = playActs({
-      bodies: [floor, body, looseDumbbell], declarations: [declaration, dumbbell.declaration],
+      bodies: [floor, body, looseDumbbell], declarations: [dumbbell.declaration],
       statements: [
         AutoMovieMotionContact.bear({ id: "waits", from: STAGE_START, lasts: 0.1, balanced: ["a"], pose: UNSTATED, ends: [firstFoot!, ...otherFeet] }),
         AutoMovieMotionContact.hold({
@@ -86,22 +86,22 @@ describe("Exercises of a person", (): void => {
   });
 
   test("a person comes down into a plank and holds it", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "floor");
     const planked = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: [body],
       statements: [AutoMovieMotionExercise.exercise({ id: "plank", from: STAGE_START, body: "a", kind: "plank", side: "right", still: 0.2 })],
     });
     assert.ok(planked.second("plank/held") > planked.second("plank/still"), "floor plank reaches held");
   });
 
   test("the back of a person who sits at a wall stays there until it is let go", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+    const body = placeAthlete("a", "f-average", "floor");
     const wall = placeModel({
       declaration: AutoMovieArchetypeWall.create({ id: "wall", kind: "full", height: 2.4, length: 1.6, thickness: 0.12, mass: 200 }),
       at: { x: 0, y: 0, z: -0.62 }, fixed: true,
     });
     const onThing = playActs({
-      bodies: [body, wall.body], declarations: [declaration, wall.declaration],
+      bodies: [body, wall.body], declarations: [wall.declaration],
       statements: [AutoMovieMotionExercise.exercise({
         id: "sit", from: STAGE_START, body: "a", kind: "wallSit", side: "right", still: 0.2,
         on: { site: onPart("wall", "face") },
