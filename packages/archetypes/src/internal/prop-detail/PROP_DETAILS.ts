@@ -117,7 +117,7 @@ export const PROP_DETAILS = {
     [/^card$/, FITTED.plate],
     // The contacts of a chip lie in two rows of four.
     [/^chip$/, framed("z", { wide: 0.12 }, false, [2, 4]), "any"],
-    [/^pin\w*Cap$/, KEYCAP, "any"],
+    [/^pin(\w*Cap)?$/, KEYCAP, "any"],
     [/^(base|deck|paperCover|tearBar)$/, JOINERY.board, "any"],
     [/^keypad$/, JOINERY.board],
     [/^chipGuide$/, FITTED.plate],
