@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderPopulationStats } from "../../scene/formation/IAutoMovieRenderPopulationStats";
 import { INSTANCE_PRECISION } from "./INSTANCE_PRECISION";
 import type { IPopulationChunk } from "./IPopulationChunk";
+import { boundPopulationMesh } from "./boundPopulationMesh";
 import { populationStretch } from "./populationStretch";
 import type { preparePopulationView } from "./preparePopulationView";
 import { updateFormationSortCenter } from "./updateFormationSortCenter";
@@ -22,7 +23,8 @@ export function showPopulationChunks(
 ): void {
   const sphere: THREE.Sphere = new THREE.Sphere();
   const scale: number = populationStretch(root.matrixWorld.elements);
-  for (const { center, radius, exceptionRadius, padding, batches } of chunks) {
+  for (const chunk of chunks) {
+    const { center, radius, exceptionRadius, padding, batches }: IPopulationChunk = chunk;
     // Culling follows the Float32 translations in the instance matrices.
     // Every origin is within reach of the double-precision centre. Its
     // distance from zero bounds relative error, with one subnormal step
@@ -36,6 +38,10 @@ export function showPopulationChunks(
     for (const batch of batches) {
       const drawn: number = batch.count - batch.removed;
       stats.removed += batch.removed;
+      // The one member of an ordered batch is sorted by the centre of what it shows.
+      if (!batch.ordered)
+        for (const mesh of batch.tiers.values())
+          boundPopulationMesh(mesh, chunk, spread, batch.mirrored);
       if (!shown) {
         for (const mesh of batch.tiers.values()) mesh.visible = false;
         stats.culled += drawn;

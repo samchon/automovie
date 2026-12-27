@@ -17,6 +17,9 @@ export interface IPopulationChunk {
   /** Reach in metres beyond a member's root, including baked motion. */
   readonly padding: number;
 
+  /** Greatest scale of a member on an axis, with the rounding of its matrix. */
+  readonly memberScale: number;
+
   /** Reach of the current arrangement, without sparse offsets and models. */
   radius: number;
 

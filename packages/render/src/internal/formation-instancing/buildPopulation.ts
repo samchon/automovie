@@ -253,6 +253,7 @@ export function buildPopulation(
             center: toThreeVector(runtime.centroid).sub(root.position),
             restRadius,
             padding,
+            memberScale: largest,
             radius: restRadius,
             exceptionRadius: 0,
             batches,
