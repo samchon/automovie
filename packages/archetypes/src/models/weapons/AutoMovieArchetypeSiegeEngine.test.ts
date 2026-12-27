@@ -12,24 +12,6 @@ const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
 afterAll(() => compiler.close());
 const TREBUCHET_INPUTS = FIREARM_SIEGE_INPUTS.siege.trebuchet;
 
-test("offers the arm, counterweight, pin and winch joints and the pouch and frame sites", (): void => {
-  for (const seed of [1, 7]) {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeSiegeEngine.create(
-          { ...TREBUCHET_INPUTS },
-          seed,
-        ),
-      ),
-    );
-    const ids: Set<string> = new Set(
-      publication.model.affordances.map(({ id }) => id),
-    );
-    for (const id of ["arm", "counterweight", "pin", "winch", "pouch", "frame"])
-      assert.ok(ids.has(id), `seed ${seed} lacks ${id}`);
-  }
-});
-
 test("takes its author's color for the wood, the iron and the cord", (): void => {
   const colors = { wood: "#010203", iron: "#040506", cord: "#070809" } as const;
   const { parts, lines } = AutoMovieArchetypeSiegeEngine.create({

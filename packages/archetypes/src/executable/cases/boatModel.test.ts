@@ -3,6 +3,8 @@ import type { IAutoMovieModelPublication } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
@@ -204,56 +206,26 @@ describe("a boat's catalogue hulls", (): void => {
     assert.equal(hull({ kind: "launch" }), undefined);
   });
 
-  for (const kind of ["rowboat", "canoe"] as const)
-    test(`draws each ${kind} as one read hull whole, over 200 seeds`, (): void => {
-      const named = new Map<string, unknown>();
-      const drawn = new Set<string>();
-      for (let seed: number = 0; seed < 200; ++seed) {
-        const boat = requireArchetypeFixture(
-          compiler.model.compile(
-            AutoMovieArchetypeBoat.create(
-              {
-                kind,
-                measurements: WATERCRAFT_INPUTS.boatMeasurements,
-              },
-              seed,
-            ),
-          ),
-        ).model;
-        const model = boat.provenance.models[
-          "model"
-        ] as AutoMovieArchetypeBoat.Model;
-        const layup = boat.provenance.models["layup"] as
-          | AutoMovieArchetypeBoat.Layup
-          | undefined;
-        const key: string = `${model}/${layup ?? ""}`;
-        if (!named.has(key))
-          named.set(
-            key,
-            requireArchetypeFixture(
-              compiler.model.compile(
-                AutoMovieArchetypeBoat.create({
-                  kind,
-                  model,
-                  measurements: WATERCRAFT_INPUTS.boatMeasurements,
-                  ...(layup === undefined ? {} : { layup }),
-                  ...(kind === "canoe"
-                    ? { seatHeight: boat.dimensions.seatHeight }
-                    : {}),
-                }),
-              ),
-            ).model.dimensions,
-          );
-        const { length, beam, depth, mass } = boat.dimensions;
-        const whole = named.get(key) as typeof boat.dimensions;
-        assert.deepEqual(
-          [length, beam, depth, mass],
-          [whole.length, whole.beam, whole.depth, whole.mass],
-          `seed ${seed}: ${key}`,
-        );
-        drawn.add(model);
-      }
-      assert.deepEqual([...drawn].sort(), [...HULLS[kind]].sort());
+  // Selway-Fisher's page of the 14 ft Thames skiff and Wenonah's of the Spirit II, inches and pounds.
+  for (const [params, length, beam, depth, ends, mass] of [
+    [{ kind: "rowboat", model: "thamesSkiff" }, 168, 50, 18, 18, 85],
+    [{ kind: "canoe", model: "spiritII", layup: "superLite" }, 204, 35, 14, 22, 36.5],
+  ] as const)
+    test(`the hull of a ${params.model} has its maker's sizes`, (): void => {
+      const { reader, model } = prepareArchetype(
+        AutoMovieArchetypeBoat.create(params, 1), { tables: ["extent"], sites: [] },
+      );
+      const bottom = archetypeExtent(reader, "y", ["bottom"]).low;
+      const rail = archetypeExtent(reader, "y", ["gunwale"]);
+      for (const [name, size, figure] of [
+        ["length", archetypeExtent(reader, "z", ["bottom"]).size, length],
+        ["beam", archetypeExtent(reader, "x", ["bottom"]).size, beam],
+        // The rail's axis lies on the side's edge.
+        ["depth", (rail.low + rail.high) / 2 - bottom, depth],
+        ["ends", archetypeExtent(reader, "y", ["side-left"]).size, ends],
+      ] as const)
+        assert.ok(Math.abs(size - figure * 0.0254) <= 1e-9, `${name}: ${size}`);
+      assert.ok(Math.abs(model.properties!.mass - mass * 0.45359237) <= 1e-9);
     });
 
   test("gives a rowboat two oars, and a canoe none", (): void => {

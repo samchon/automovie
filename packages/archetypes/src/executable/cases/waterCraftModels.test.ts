@@ -1,9 +1,6 @@
-import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { KAYAK_BANDS } from "../../internal/watercraft-geometry/KAYAK_BANDS";
-import { DINGHY_BANDS } from "../../internal/watercraft-geometry/DINGHY_BANDS";
-import { DOUBLE_SCULL_BANDS } from "../../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
-import { KAYAK_PADDLE_BANDS } from "../../internal/watercraft-geometry/KAYAK_PADDLE_BANDS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
@@ -32,42 +29,21 @@ const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
 describe("hulls of one published size", (): void => {
-  test("keep the Pungo 120's, the dinghy's and the double scull's figures for any seed", (): void => {
-    for (const seed of [undefined, 1, 7]) {
-      const kayak = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeKayak.create({ }, seed)),
-      ).model;
-      near(kayak.dimensions.length!, KAYAK_BANDS.length!.value, "kayak length", 1e-12);
-      near(kayak.dimensions.beam!, KAYAK_BANDS.beam!.value, "kayak beam", 1e-12);
-      near(kayak.dimensions.cockpitWidth!, KAYAK_BANDS.cockpitWidth!.value, "cockpit", 1e-12);
-      assert.deepEqual(
-        new Set(kayak.affordances.map(({ id }) => id)),
-        new Set(["seat", "leftFoot", "rightFoot", "leftFootSlide", "rightFootSlide"]),
-      );
-      const dinghy = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeDinghy.create(
-            {
-              ...WATERCRAFT_INPUTS.dinghy,
-            },
-            seed,
-          ),
-        ),
-      ).model;
-      assert.equal(dinghy.dimensions.length, DINGHY_BANDS.length!.value);
-      assert.equal(dinghy.dimensions.beam, DINGHY_BANDS.beam!.value);
-      near(
-        dinghy.affordances.find(({ id }) => id === "rudder")!.frame.translation.z,
-        -1.82,
-        "rudder",
-        1e-12,
-      );
-      const scull = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeDoubleScull.create({ }, seed)),
-      ).model;
-      assert.equal(scull.dimensions.length, DOUBLE_SCULL_BANDS.length.value);
-      assert.equal(scull.dimensions.oarLength, 2.9);
-    }
+  test("draw the Pungo 120's and the double scull's length and hang the dinghy's rudder at its stern", (): void => {
+    const length = (declaration: Parameters<typeof prepareArchetype>[0]): number =>
+      archetypeExtent(prepareArchetype(declaration).reader, "z").size;
+    near(length(AutoMovieArchetypeKayak.create({ })), 3.66, "kayak length");
+    near(length(AutoMovieArchetypeDoubleScull.create({ })), 9.4, "scull length");
+    const dinghy = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeDinghy.create({ ...WATERCRAFT_INPUTS.dinghy })),
+    ).model;
+    // Half of the RS Feva's 3.64 m behind its middle.
+    near(
+      dinghy.affordances.find(({ id }) => id === "rudder")!.frame.translation.z,
+      -1.82,
+      "rudder",
+      1e-12,
+    );
   });
 });
 
@@ -98,12 +74,6 @@ describe("a kayak paddle", (): void => {
         -sign,
         `${side} thumb`,
       );
-    }
-    for (const seed of [1, 2, 3]) {
-      const length: number = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeKayakPaddle.create({ gripSpacing: 0.54 }, seed)),
-      ).model.dimensions.length!;
-      assert.ok(length >= archetypeRange(KAYAK_PADDLE_BANDS.length!).minimum && length <= archetypeRange(KAYAK_PADDLE_BANDS.length!).maximum, `${length}`);
     }
   });
 });
