@@ -76,6 +76,7 @@ export function joinPoses(
 
     const free: boolean = unknown.root && !hasAttitudeBelow(base, unknown.body);
     const states: IBodyKnot[] = [];
+    let relative: Float64Array | undefined;
     let first: IAutoMovieResolvedPose.IBody | undefined;
     for (const knot of knots) {
       const read = (pose: IAutoMovieResolvedPose): IPoseState | null =>
@@ -88,10 +89,11 @@ export function joinPoses(
       const shared: IPoseState | null = after && earlier === knot.after && count === told.length
         ? { values: after.values.slice(), rates: after.rates.slice() }
         : null;
-      if (after) subtractBase(after, props, unknown, relation, knot.second, "right", told);
+      const start = after ? subtractBase(after, props, unknown, relation, knot.second, "right", told) : undefined;
       const left: IPoseState | null = shared ?? read(earlier);
-      if (left) subtractBase(left, props, unknown, relation, knot.second, "left", told);
+      if (left) subtractBase(left, props, unknown, relation, knot.second, "left", told, relative);
       if (!after) continue;
+      relative = start;
       const before: IPoseState = left ?? after;
       if (free) {
         const earlier: IPoseState | undefined = states[states.length -

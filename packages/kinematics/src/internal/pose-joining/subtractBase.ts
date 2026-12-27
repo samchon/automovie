@@ -22,7 +22,8 @@ export function subtractBase(
   second: number,
   side: AutoMovieCompilerSide,
   told: StagedFinding[],
-): void {
+  previous?: Float64Array,
+): Float64Array | undefined {
   if (!base) return;
   const id: string = staging.bodies[unknown.body]!.id;
   const ahead: number = unknown.root ? 7 : 0;
@@ -58,6 +59,7 @@ export function subtractBase(
       offset,
     );
   const apart: boolean = unknown.root && under.holder !== relation;
+  let relative: Float64Array | undefined;
   if (apart)
     told.push(tellJoin({
       kind: "conflict",
@@ -70,7 +72,7 @@ export function subtractBase(
     if (under.place) read(under.place, 0);
     if (under.attitude) {
       read(under.attitude, 3);
-      subtractAttitude(state, below);
+      relative = subtractAttitude(state, below, previous);
     }
   }
   unknown.coordinates.forEach((coordinate, index) => {
@@ -87,4 +89,5 @@ export function subtractBase(
     state.values.fill(0, 0, 7);
     state.rates.fill(0, 0, 7);
   }
+  return relative;
 }
