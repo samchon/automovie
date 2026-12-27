@@ -180,6 +180,7 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
         return [POST, POST + 1].map((body) => {
           const group = groups.find((one) => one.body === body)!;
           return {
+            touching: group.phases.find(({ interval }) => interval.start === 0.45)!,
             flights: supportFlights(timed, group).map(({ before, after }) => [before.interval.end, after.interval.start]),
             asked: valueOf(wishMass(timed, first.pieces, group, [])).filter(({ second }) => second === 0.45 || second === 0.55).map(({ second, along }) => ({
               second, held: along.length,
@@ -203,8 +204,8 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
     test("one that touches a standing body does not fly on past it", (): void => {
       const [post] = touchOf(1, false);
       assert.deepEqual(post!.flights, []);
-      assert.equal(post!.asked.length, 2);
-      for (const { x } of post!.asked) near(x, 0.05, 1e-6, "half of the way");
+      // The contact gives the root of the flying one its place, so the ground bears both as one mass and no mass has to bring them together.
+      assert.deepEqual([post!.touching.bodies, post!.touching.contacts.length, post!.asked], [[POST, POST + 1], 1, []]);
     });
   });
 
