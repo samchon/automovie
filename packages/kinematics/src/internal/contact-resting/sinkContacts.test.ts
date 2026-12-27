@@ -323,3 +323,61 @@ describe("A support normal and the remaining share of weight", (): void => {
     },
   );
 });
+
+test("the remaining patch takes the whole weight after release and reports the pressure in pascals", (): void => {
+  const limit: number = 46685.45;
+  const area: number = 1 / 256;
+  const pressed: IAutoMovieRigMaterial.IPressed = {
+    area, rows: [{ force: limit * area, depth: 0.001 }], greatest: 0.01,
+  };
+  for (const pressure of [limit - 1, 57247.853, 81249.01])
+    for (const reverse of [false, true]) {
+      const block = createBlockRig({
+        id: "block", mass: pressure * area / 9.80665, half: { x: 0.2, y: 0.1, z: 0.2 },
+        sites: [-1, 1].map((x) => ({
+          id: x < 0 ? "left" : "right",
+          frame: { position: { x: x / 8, y: -0.1, z: 0 }, rotation: turnBy("z", 180) },
+          patch: { x: 1 / 32, z: 1 / 32 },
+        })),
+      });
+      const pad = createBlockRig({
+        id: "pad", mass: null, half: { x: 0.25, y: 0.1, z: 0.25 },
+        sites: [-1, 1].map((x) => ({
+          id: x < 0 ? "left" : "right",
+          frame: { position: { x: x / 8, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation },
+          patch: { x: 1 / 16, z: 1 / 16 },
+        })),
+      });
+      const stage: IAutoMovieStaging = {
+        ...TRIAL_SETTING, id: "release", end: atMoment("end"),
+        bodies: [
+          placeBody("pad", pad, {}, true),
+          placeBody("block", { ...block, materials: [{ id: "surface", friction: 0.6, pressed }] },
+            { place: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.2, z: 0 } } }),
+        ],
+        statements: [
+          momentAt("begin", 0), momentAt("lift", 1), momentAt("end", 2),
+          ...["left", "right"].map((id) => {
+            const a = onBody("pad", id);
+            const b = onBody("block", id);
+            return meetAt(id, spanOf(atMoment("begin"), atMoment(id === "left" ? "lift" : "end")),
+              reverse ? b : a, reverse ? a : b);
+          }),
+        ],
+      };
+      withTimed(stage, (timed) => {
+        const told: IPasses.IFinding[] = [];
+        const heard = { ...timed, passes: { ...timed.passes, tell: (one: IPasses.IFinding) => { told.push(one); } } };
+        const depths = [...sinkContacts(heard, valueOf(layBase(timed)).pieces, new Map()).values()];
+        assert.equal(depths.length, 2);
+        near(depths[0]!, 0.001 * pressure / (2 * limit), 1e-12, "two contacts");
+        near(depths[1]!, 0.001 * pressure / limit, 1e-12, "one contact");
+        assert.deepEqual(told.map(({ kind }) => kind), pressure > limit ? ["range"] : []);
+        for (const { value } of told) {
+          assert.ok(Array.isArray(value));
+          near(value[0], pressure, 1e-8, "applied pressure");
+          near(value[1], limit, 1e-8, "measured pressure");
+        }
+      });
+    }
+});

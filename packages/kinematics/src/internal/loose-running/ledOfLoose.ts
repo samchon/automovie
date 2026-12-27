@@ -1,6 +1,8 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
+  IAutoMovieRigLink,
+  IAutoMovieRigMaterial,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
@@ -12,6 +14,7 @@ import { trackFrames } from "../frame-moving/trackFrames";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { joinCoordinates } from "../piece-joining/joinCoordinates";
+import { prepareNamed } from "../rig-asking/prepareNamed";
 import { linkFrame } from "../staging-reporting/linkFrame";
 import { linksLeading } from "./linksLeading";
 
@@ -33,6 +36,8 @@ export function ledOfLoose(props: {
 }): ILeading {
   const { timed, pieces, bodies, interval, moves } = props;
   const { staging, schedule: { seconds } } = timed;
+  const declared = prepareNamed<IAutoMovieRigLink>();
+  const material = prepareNamed<IAutoMovieRigMaterial>();
   const led: AutoMoviePhysicsLooseSimulation.ILed[] = [];
   const own: Map<number, IAutoMovieResolvedPieces> = new Map();
   const absent: { readonly body: number; readonly during: IAutoMovieMotionInterval }[] = [];
@@ -70,16 +75,12 @@ export function ledOfLoose(props: {
       continue;
     }
     for (const [index, link] of links.entries()) {
-      const { solids } = rig.rig.links.find(
-        (one) => one.id === rig.links[link]!.id,
-      )!;
+      const { solids } = declared(rig.rig.links, rig.links[link]!.id)!;
       const base = { body, link, move: tracks.value[index]! };
       if (solids.length === 0)
         led.push({ ...base, solid: null, material: null });
       for (const solid of solids)
-        led.push({ ...base, solid, material: rig.rig.materials?.find((
-        one,
-      ) => one.id === solid.material) ?? null });
+        led.push({ ...base, solid, material: material(rig.rig.materials, solid.material) ?? null });
     }
     // The root of a body stands first among its links and is led here.
     own.set(body, {

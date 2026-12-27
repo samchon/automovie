@@ -2,6 +2,7 @@ import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
+  IAutoMovieRigLink,
   IAutoMovieRigMass,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
@@ -11,6 +12,7 @@ import {
 } from "@automovie/physics";
 
 import { findPieces } from "../pose-joining/findPieces";
+import { prepareNamed } from "../rig-asking/prepareNamed";
 
 /**
  * Weigh each link of a body at a second, in the order of its resolved links.
@@ -32,10 +34,11 @@ export function massesOfLinks(
     second,
     "right",
   );
+  const declared = prepareNamed<IAutoMovieRigLink>();
   return AutoMoviePhysicsContentsWeighing.weigh({
     rig,
     masses: rig.links.map(({ id }) => {
-      return AutoMoviePhysicsImpact.weigh(rig.rig.links.find((link) => link.id === id)!);
+      return AutoMoviePhysicsImpact.weigh(declared(rig.rig.links, id)!);
     }),
     read: (coordinate) => {
       if (own === null)

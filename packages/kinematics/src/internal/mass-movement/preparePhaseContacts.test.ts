@@ -248,7 +248,20 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
             }
           : stmt,
       );
-      const resolvedStaging = { ...staging, statements: updatedStatements };
+      let materialNames: number = 0;
+      const bodies = staging.bodies.map((one) => {
+        const { rig } = one;
+        const face = rig.rig.materials![0]!;
+        const materials = Array.from({ length: count }, (_, i) => ({
+          ...face,
+          get id(): string {
+            ++materialNames;
+            return i === count - 1 ? face.id : "other" + i;
+          },
+        }));
+        return { ...one, rig: { ...rig, rig: { ...rig.rig, materials } } };
+      });
+      const resolvedStaging = { ...staging, bodies, statements: updatedStatements };
 
       // Stationary floor + slowly translating box over `count` segments.
       const pieces: readonly IAutoMovieResolvedPieces[] = [
@@ -317,6 +330,8 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
           bodies: Int32Array.of(1),
           phase: 0,
         });
+        // Both contacts use the last material of each rig.
+        assert.equal(materialNames, 2 * count);
         // Query all `count + 1` outer knot times in instant mode.
         for (let i: number = 0; i <= count; ++i) {
           const res = reader.readInstant(knots[i]!);

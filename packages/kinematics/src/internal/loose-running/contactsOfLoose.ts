@@ -1,11 +1,13 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedSet,
+  IAutoMovieRigLink,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 import { partOfFrame } from "../frame-owners/partOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
+import { prepareNamed } from "../rig-asking/prepareNamed";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { reachedSpans } from "../span-correcting/reachedSpans";
@@ -28,6 +30,12 @@ export function contactsOfLoose(
   moves: (part: IPart) => boolean,
 ): readonly IContact[] {
   const { staging, schedule: { seconds } } = timed;
+  const declared = prepareNamed<IAutoMovieRigLink>();
+  const solidNames = (body: number, link: number, solids: readonly number[]): readonly string[] => {
+    const { rig, links } = staging.bodies[body]!.rig;
+    const own = declared(rig.links, links[link]!.id)!.solids;
+    return solids.map((solid) => own[solid]!.id);
+  };
   const joined: IContact[] = [];
   const stated: IContact[] = [];
   for (const [statement, resolved] of staging.statements.entries()) {
@@ -78,7 +86,7 @@ export function contactsOfLoose(
                   body,
                   link,
                   loose: null,
-                  ...(solids === null ? {} : { solids: solidNames(timed, body, link!, solids) }),
+                  ...(solids === null ? {} : { solids: solidNames(body, link!, solids) }),
                 })),
         );
         if (![...a!, ...b!].some(moves)) continue;
@@ -141,18 +149,6 @@ export function contactsOfLoose(
 type IPart = AutoMoviePhysicsLooseSimulation.IPart;
 
 type IContact = AutoMoviePhysicsLooseSimulation.IContact;
-
-/** Ids of some solids of a link, by their numbers in its declaration. */
-function solidNames(
-  { staging }: Pick<ITimed, "staging">,
-  body: number,
-  link: number,
-  solids: readonly number[],
-): readonly string[] {
-  const { rig, links } = staging.bodies[body]!.rig;
-  const own = rig.links.find(({ id }) => id === links[link]!.id)!.solids;
-  return solids.map((solid) => own[solid]!.id);
-}
 
 /** The links and the loose parts of what a statement names. */
 function partsOf(

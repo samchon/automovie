@@ -13,7 +13,6 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IBodyPlacing } from "./IBodyPlacing";
@@ -59,6 +58,8 @@ export function placeRelationSites(
   relation: number,
   sides: readonly [IRelationSide, IRelationSide],
   borne: 0 | 1,
+  sites: readonly [IAutoMovieRigSite | null, IAutoMovieRigSite | null],
+  solids: readonly (IAutoMovieRigSolid | undefined)[],
 ): IAutoMovieStagingResult<readonly [ISitePlace, ISitePlace]> {
   const { staging, schedule, pieces } = source;
   const placeSide = (
@@ -93,11 +94,6 @@ export function placeRelationSites(
   const { statement, from, rests }: IAutoMovieResolvedStatement = staging.statements[relation]!;
   if (statement.type !== "relation")
     throw new Error(`Statement ${relation} of a phase is no relation.`);
-  const sites: readonly (IAutoMovieRigSite | null)[] = sides.map(
-    ({ body, site }) => (body < 0 || site < 0
-      ? null
-      : (staging.bodies[body]!.rig.rig.sites?.[site] ?? null)),
-  );
   const hold = statement.hold ?? sites[0]?.holds ?? sites[1]?.holds ?? {};
   const surfaces: boolean = statement.meet === "surfaces";
   const half: IAutoMovieRigidTransform = surfaces ? FACING : LINKED;
@@ -135,9 +131,7 @@ export function placeRelationSites(
       Reading.DIRECTION_NAMES.some((name) => hold[name]?.type === "rested")
     ) {
       // What is not met by a place is told by the pass that places the contacts.
-      const place: Float64Array | undefined = (source.resting?.() ?? AutoMovieKinematicsContactPlacing.place({ staging, schedule, pieces }).value).find(
-        (one) => one.statement === relation,
-      )?.values;
+      const place: Float64Array | undefined = source.resting?.(relation);
       if (place)
         values.forEach((value, index) => { if (Number.isNaN(value))
         values[index] = place[index]!; });
@@ -207,17 +201,12 @@ export function placeRelationSites(
         Rigid.inverse(between),
       );
   const give = (index: number, world: IAutoMovieRigidTransform): ISitePlace => {
-    const { body, link, at, place }: IRelationSide = sides[index]!;
+    const { at, place }: IRelationSide = sides[index]!;
     const site: IAutoMovieRigSite | null = sites[index]!;
     const own: IAutoMovieRigidTransform = at === place
       ? world
       : Rigid.prepareCompose(world)(Rigid.prepareRelative(at)(place));
-    if (site?.surface.type !== "solid") return { at: own, site, solid: null };
-    const { solid: named } = site.surface;
-    const { rig } = staging.bodies[body]!;
-    const solid: IAutoMovieRigSolid | undefined = rig.rig.links.find((one) => one.id === rig.links[link]!.id)!.solids.find(
-      (one) => one.id === named,
-    );
+    const solid = solids[index];
     // A ground is stated in the world, and every other solid in its link.
     return {
       at: own,

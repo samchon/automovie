@@ -4,7 +4,6 @@ import type {
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
-import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 
 /** What is known of the bodies in one phase. */
@@ -25,5 +24,5 @@ export interface IMovementSource {
   readonly carriers?: () => readonly AutoMovieKinematicsFrameReading.IRelation[];
 
   /** Where each contact of the staging came to rest, for the same reader. */
-  readonly resting?: () => readonly AutoMovieKinematicsContactPlacing.IPlace[];
+  readonly resting?: (statement: number) => Float64Array | undefined;
 }

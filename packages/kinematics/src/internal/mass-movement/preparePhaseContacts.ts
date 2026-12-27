@@ -11,7 +11,9 @@ import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStatement,
+  IAutoMovieRigLink,
   IAutoMovieRigMaterial,
+  IAutoMovieRigSolid,
   IAutoMovieRigSite,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
@@ -25,6 +27,7 @@ import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKi
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
+import { prepareNamed } from "../rig-asking/prepareNamed";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { takeStaged } from "../staged-answers/takeStaged";
@@ -98,6 +101,15 @@ export function preparePhaseContacts(
 
   // Prepare immutable relation topology, materials, load curves, knots, and finding-freedom once.
   const entries: IPhaseEntry[] = [];
+  const declared = prepareNamed<IAutoMovieRigLink>();
+  const material = prepareNamed<IAutoMovieRigMaterial>();
+  const solid = prepareNamed<IAutoMovieRigSolid>();
+  const solidOf = ({ body, link }: IRelationSide, site: IAutoMovieRigSite | null) => {
+    if (site?.surface.type !== "solid") return undefined;
+    const { rig } = staging.bodies[body]!;
+    const own = declared(rig.rig.links, rig.links[link]!.id);
+    return solid(own?.solids, site.surface.solid);
+  };
   for (const relation of relations) {
     const resolved: IAutoMovieResolvedStatement = staging.statements[relation]!;
     const { statement, frames }: IAutoMovieResolvedStatement = resolved;
@@ -154,9 +166,7 @@ export function preparePhaseContacts(
       site: IAutoMovieRigSite | null,
     ): IAutoMovieRigMaterial | undefined =>
       site
-        ? staging.bodies[sideObj.body]!.rig.rig.materials?.find(
-            ({ id }) => id === site.material,
-          )
+        ? material(staging.bodies[sideObj.body]!.rig.rig.materials, site.material)
         : undefined;
     const one: IAutoMovieRigMaterial | undefined = matOf(a, siteA);
     const two: IAutoMovieRigMaterial | undefined = matOf(b, siteB);
@@ -234,6 +244,8 @@ export function preparePhaseContacts(
       relation,
       staticFindings,
       sides,
+      sites: [siteA, siteB],
+      solids: [solidOf(a, siteA), solidOf(b, siteB)],
       borne,
       order,
       distanceTolerance: statement.tolerance?.distance ?? tolerance.distance,
@@ -274,12 +286,19 @@ export function preparePhaseContacts(
   );
 
   let carriers: ReturnType<typeof listCarriers> | undefined;
-  let resting: ReturnType<NonNullable<IMovementSource["resting"]>> | undefined;
+  let resting: Map<number, Float64Array> | undefined;
   /** Neither of both changes over the seconds of the phase. */
   const source: IMovementSource = {
     staging, schedule, pieces, phase,
     carriers: () => (carriers ??= listCarriers(props)),
-    resting: () => (resting ??= AutoMovieKinematicsContactPlacing.place({ staging, schedule, pieces }).value),
+    resting: (statement) => {
+      if (!resting) {
+        resting = new Map();
+        for (const one of AutoMovieKinematicsContactPlacing.place({ staging, schedule, pieces }).value)
+          if (!resting.has(one.statement)) resting.set(one.statement, one.values);
+      }
+      return resting.get(statement);
+    },
   };
 
   function placePair(
@@ -351,6 +370,8 @@ export function preparePhaseContacts(
           relation,
           sides,
           borne,
+          entry.sites,
+          entry.solids,
         ),
         findings,
       );
@@ -871,6 +892,8 @@ type IPhaseEntry =
       readonly relation: number;
       readonly staticFindings: readonly StagedFinding[];
       readonly sides: readonly [IRelationSide, IRelationSide];
+      readonly sites: readonly [IAutoMovieRigSite | null, IAutoMovieRigSite | null];
+      readonly solids: readonly (IAutoMovieRigSolid | undefined)[];
       readonly borne: 0 | 1;
       readonly order: readonly [IRelationSide, IRelationSide];
       readonly distanceTolerance: number;
