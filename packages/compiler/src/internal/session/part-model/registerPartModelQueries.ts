@@ -8,6 +8,7 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
+  IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieModelReader,
   IAutoMoviePartUse,
@@ -38,6 +39,26 @@ export function registerPartModelQueries(
 ): IPartModelQueries {
   type Finding = IAutoMovieModelReader.Finding;
   type Relative = IAutoMovieCompilerRegistry.IRelative<Finding>;
+
+  // Equal shapes and equal drawings share one answer, whichever models hold them.
+  const formsQuery = registry.register<
+    Parameters<Build>[0],
+    NonNullable<ReturnType<Build>["value"]>,
+    Finding,
+    ReturnType<Build>["value"]
+  >({
+    name: "partModel.forms",
+    execute: (_context, { input }) => AutoMovieGeometryModel.buildForms(input),
+  });
+  const drawingQuery = registry.register<
+    Parameters<Draw>[0],
+    IAutoMovieMesh,
+    Finding,
+    null
+  >({
+    name: "partModel.drawing",
+    execute: (_context, { input }) => AutoMovieGeometryModel.drawForm(input),
+  });
 
   const compileQuery = registry.register<
     IPartModelKey,
@@ -178,7 +199,10 @@ export function registerPartModelQueries(
   ): {
     readonly models: IPartModelSource;
     readonly readers: Required<
-      Pick<IAutoMovieGeometryPartInput, "resolve" | "resolveCompiled" | "resolveCopy">
+      Pick<
+        IAutoMovieGeometryPartInput,
+        "resolve" | "resolveCompiled" | "resolveCopy" | "formsOf"
+      >
     >;
     readonly told: ITold;
   } {
@@ -199,6 +223,7 @@ export function registerPartModelQueries(
       },
       readers: {
         resolve,
+        formsOf: (input) => formsQuery(context, { input }),
         resolveCopy: (path) => occurrences.copyAt(path) ?? null,
         resolveCompiled: (id, path) => {
           if (id === own || context.member("part-model", id, scope) === undefined)
@@ -266,6 +291,7 @@ export function registerPartModelQueries(
         };
       const realized = AutoMovieGeometryModel.realizePartAppearance(
         compiled.value,
+        { drawingOf: (form) => drawingQuery(context, { input: form }) },
       );
       const errors: Relative[] = [
         ...(compiled.success ? [] : compiled.errors),
@@ -293,6 +319,9 @@ export function registerPartModelQueries(
     space: (context, key) => spaceQuery(context, { input: key }),
   };
 }
+
+type Build = typeof AutoMovieGeometryModel.buildForms;
+type Draw = typeof AutoMovieGeometryModel.drawForm;
 
 /** Findings that go along with an answer. */
 interface ITold {

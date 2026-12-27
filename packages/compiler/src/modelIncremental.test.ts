@@ -867,6 +867,78 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
     }
   });
 
+  test("equal shapes and drawings of unrelated part models are made once", (): void => {
+    const executes: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe(event) {
+        if (event.type === "execute") executes.push(event.name);
+      },
+    });
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    /** How many shapes, drawings and models were made since the last call. */
+    const made = (): readonly number[] => {
+      const names: readonly string[] = executes.splice(0);
+      return ["partModel.forms", "partModel.drawing", "partModel.compile"].map(
+        (name) => names.filter((one) => one === name).length,
+      );
+    };
+    /** A bar with a name and a mass of its own. */
+    const named = (id: string, kg: number, top: number = 0.05): IAutoMoviePartModel => {
+      const { root } = barPart("bar", "last", top);
+      assert.ok(root.part.type === "leaf");
+      return {
+        type: "part-model",
+        id,
+        root: {
+          detail: "high",
+          part: {
+            ...root.part,
+            element: { ...root.part.element!, weight: { type: "measured", kg } },
+          },
+        },
+      };
+    };
+    const submit = (model: IAutoMoviePartModel): void => {
+      for (const session of [compiler, fresh]) assert.ok(session.parts.update(model).success);
+    };
+    const look = (id: string) => {
+      const drawn = compiler.parts.appearance(id);
+      assert.ok(drawn.success, JSON.stringify(drawn));
+      assert.deepEqual(drawn, fresh.parts.appearance(id));
+      const masses = compiler.model.product(
+        { type: "reference", target: "part-model", id },
+        { type: "masses" },
+      );
+      assert.ok(masses.success);
+      return { drawn, masses };
+    };
+    try {
+      const all = [named("a", 1), named("b", 2), named("c", 3)];
+      for (const session of [compiler, fresh]) assert.ok(session.parts.replace(all).success);
+      const first = look("a");
+      assert.deepEqual(made(), [1, 1, 1]);
+      look("b");
+      look("c");
+      assert.deepEqual(made(), [0, 0, 2]);
+
+      // A mass is no part of a shape, so only what weighs the bar is made again.
+      submit(named("a", 5));
+      assert.notDeepEqual(look("a").masses, first.masses);
+      assert.deepEqual(made(), [0, 0, 1]);
+
+      // Another drawing over the same shape, and then the way back.
+      submit(named("a", 5, 0.04));
+      assert.notDeepEqual(look("a").drawn, first.drawn);
+      assert.deepEqual(made(), [0, 1, 1]);
+      submit(named("a", 1));
+      assert.deepEqual(look("a"), first);
+      assert.deepEqual(made().slice(0, 2), [0, 0]);
+    } finally {
+      compiler.close();
+      fresh.close();
+    }
+  });
+
   test("appearance-only material edits skip model.draw, model.form, model.contentProduct, and rigReading.rig while updating scene", (): void => {
     const executes: string[] = [];
     const session = createSession(
