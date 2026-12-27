@@ -7,9 +7,9 @@ import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBo
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
 import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
-import { layHumanTrunk } from "../limb/layHumanTrunk";
 import type { IHumanHead } from "./IHumanHead";
 import { layHumanHead } from "./layHumanHead";
 
@@ -32,7 +32,7 @@ test.each(["smallWoman", "largeMan"] as const)(
         } },
       },
     };
-    const { neck } = layHumanTrunk(joints, measures);
+    const neck = layHumanTestNeck(joints, measures, identity);
     const head: IHumanHead = layHumanHead(joints, measures, identity, neck, [], form);
     const control: IHumanHead = layHumanHead(joints, measures, identity, neck, []);
     assert.deepEqual(head.landmarks, control.landmarks);

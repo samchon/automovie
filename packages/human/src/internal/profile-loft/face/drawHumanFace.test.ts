@@ -8,7 +8,7 @@ import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBo
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
-import { layHumanTrunk } from "../limb/layHumanTrunk";
+import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { drawHumanFace } from "./drawHumanFace";
 
 test.each(["smallWoman", "largeMan"] as const)("external ear profiles draw both sides and share each section once on %s", (name) => {
@@ -16,7 +16,7 @@ test.each(["smallWoman", "largeMan"] as const)("external ear profiles draw both 
   const measures = humanBodyAnatomyResolve(params);
   const joints = humanCanonicalJointsOf(params);
   const head = humanHeadAnatomyResolve(params, measures);
-  const { neck } = layHumanTrunk(joints, measures);
+  const neck = layHumanTestNeck(joints, measures, head);
   const baseline = drawHumanFace(joints, measures, head, neck, []);
   const calls: string[] = [];
   const notes: IAutoMovieConstructionDiagnostic[] = [];

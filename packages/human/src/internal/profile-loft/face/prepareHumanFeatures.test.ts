@@ -20,7 +20,7 @@ import { humanHeadJointsOf } from "../../head/head-joints/humanHeadJointsOf";
 import { resolveHumanDesign } from "../../parameter-resolution/resolveHumanDesign";
 import { registerHumanSkinFace } from "../../skin-rig/registerHumanSkinFace";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
-import { layHumanTrunk } from "../limb/layHumanTrunk";
+import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { drawHumanFace } from "./drawHumanFace";
 import { prepareHumanFeatures } from "./prepareHumanFeatures";
 import { prepareHumanHeadForm } from "./prepareHumanHeadForm";
@@ -172,7 +172,7 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
 
   /** The plain face, and the one with a builder for each opening of its right side and for the mouth. */
   beforeAll((): void => {
-    const { neck } = layHumanTrunk(joints, measures);
+    const neck = layHumanTestNeck(joints, measures, head);
     calls.length = 0;
     const features: ReturnType<typeof prepare> = prepare([choose("lids", "right"), choose("socket", "right"), choose("nostril", "right"),
       choose("lips"), choose("mouth"), choose("tongue")]);
@@ -241,7 +241,7 @@ test.each(["smallWoman", "largeMan"] as const)("facial builders place the jaw, c
   assert.deepEqual(head.face.eyeGlobe!.left, params.head.face.eyeGlobe?.left ?? {});
   assert.equal(head.face.mouth.dentition!.intermolarWidth, 50);
   const bind: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(resolved);
-  const drawn: ReturnType<typeof drawHumanFace> = drawHumanFace(bind, measures, head, layHumanTrunk(bind, measures).neck, []);
+  const drawn: ReturnType<typeof drawHumanFace> = drawHumanFace(bind, measures, head, layHumanTestNeck(bind, measures, head), []);
   const { mouth } = registerHumanSkinFace(drawn, bind, measures.sex, 0.00025, head.face.mouth.dentition);
   assert.deepEqual(mouth.jaw, [bind.jaw![2], bind.jaw![1]]);
   assert.deepEqual(mouth.teeth.filter(({ crown }: typeof mouth.teeth[number]): boolean | undefined => crown.missing).map(({ name }: typeof mouth.teeth[number]): string => name), ["lower.right.canine"]);
@@ -268,7 +268,7 @@ describe("a facial builder that moves its part off the eye", (): void => {
     const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(params);
     const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(params, measures);
     const selected: ReturnType<typeof prepareHumanFeatures> = prepareHumanFeatures(features, factories, joints, measures, head, 0.25, notes);
-    const result: ReturnType<typeof drawHumanFace> = drawHumanFace(joints, measures, head, layHumanTrunk(joints, measures).neck, notes, undefined, undefined, factories, 0.00025,
+    const result: ReturnType<typeof drawHumanFace> = drawHumanFace(joints, measures, head, layHumanTestNeck(joints, measures, head), notes, undefined, undefined, factories, 0.00025,
       selected);
     assert.deepEqual(result.sketches["lids.right"], result.sketches.lids);
     assert.deepEqual(notes.filter(({ contract }: IAutoMovieConstructionDiagnostic): boolean => contract === "compatible facial joins")

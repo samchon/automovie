@@ -17,7 +17,7 @@ import { prepareHumanTusk } from "../../head/mouth-construction/prepareHumanTusk
 import { humanMouthAccuracy } from "../../head/mouth/humanMouthAccuracy";
 import { registerHumanSkinFace } from "../../skin-rig/registerHumanSkinFace";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
-import { layHumanTrunk } from "../limb/layHumanTrunk";
+import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { applyHumanEarPlate } from "./applyHumanEarPlate";
 import { layHumanFace } from "./layHumanFace";
 import { prepareHumanFeatures } from "./prepareHumanFeatures";
@@ -106,7 +106,7 @@ test("traits of every kind on one person keep their own dimensions and attachmen
     assert.equal(identity.face.mouth.dentition?.intermolarWidth, identity.mandibularWidth * 0.45);
 
     const features: ReturnType<typeof prepareHumanFeatures> = prepareHumanFeatures(parts.features, factories, joints, measures, identity, accuracy * 1000, []);
-    const laid: ReturnType<typeof layHumanFace> = layHumanFace(joints, measures, identity, layHumanTrunk(joints, measures).neck, [], undefined, features);
+    const laid: ReturnType<typeof layHumanFace> = layHumanFace(joints, measures, identity, layHumanTestNeck(joints, measures, identity), [], undefined, features);
     for (const side of ["left", "right"] as const) {
       const { plate }: IAutoMovieHumanParts.IEar = design.parts!.ears![side]!;
       const shell: ReturnType<typeof applyHumanEarPlate> = applyHumanEarPlate(shapeHumanEar(laid.head, identity.earPair[side]), plate!);

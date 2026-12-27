@@ -10,7 +10,7 @@ import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/huma
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
-import { layHumanTrunk } from "../limb/layHumanTrunk";
+import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { HUMAN_EAR_FACTORIES } from "./HUMAN_EAR_FACTORIES";
 import { drawHumanEar } from "./drawHumanEar";
 import { layHumanFace } from "./layHumanFace";
@@ -26,7 +26,7 @@ test.each(["smallWoman", "largeMan"] as const)("an ear follows each knot of its 
   const body = humanBodyAnatomyResolve(params);
   const identity = humanHeadAnatomyResolve(params, body);
   const joints = humanCanonicalJointsOf(params);
-  const { head } = layHumanFace(joints, body, identity, layHumanTrunk(joints, body).neck, []);
+  const { head } = layHumanFace(joints, body, identity, layHumanTestNeck(joints, body, identity), []);
   const measurements = identity.earPair.right;
   const draw = (reach: readonly number[]) => {
     const notes: IAutoMovieConstructionDiagnostic[] = [];
