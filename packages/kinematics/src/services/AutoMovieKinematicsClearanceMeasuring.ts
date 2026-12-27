@@ -121,6 +121,9 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
   export interface ILast extends Pick<IProps, "schedule" | "pieces" | "moving" | "later"> {
     /** What was found. */
     readonly measured: readonly IMeasured[];
+
+    /** Findings that accompany this answer when the same look is used again. */
+    readonly findings?: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
   }
 
   /** What was found of two links over a time, with what may be done about it. */

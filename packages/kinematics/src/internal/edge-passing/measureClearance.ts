@@ -47,7 +47,7 @@ export function measureClearance(
     ? []
     : laterStretches(timed, step);
   if (last !== null && last.schedule === schedule && last.pieces === pieces && isSame(last.moving, moving) && isSame(last.later, later))
-    return { success: true, value: last };
+    return last.findings ? answerWith(last, last.findings) : { success: true, value: last };
   const measured = passes.measureClearances(staging.staging.id, {
     staging,
     schedule,
@@ -55,11 +55,14 @@ export function measureClearance(
     prepared: prepareSolids(timed).prepared,
     moving,
     later,
-    last,
+    // A finding belongs to the whole look. A different look must establish
+    // its own answer before using any part of an incomplete measurement.
+    last: last?.findings ? null : last,
   });
+  const findings = findingsOf(measured);
   return answerWith(
-    { schedule, pieces, moving, later, measured: measured.value ?? [] },
-    findingsOf(measured),
+    { schedule, pieces, moving, later, measured: measured.value ?? [], ...(findings.length && { findings }) },
+    findings,
   );
 }
 
