@@ -6,10 +6,14 @@ import { enclosePeriodicCubicSpan } from "./enclosePeriodicCubicSpan";
 import { periodicCubicCell } from "./periodicCubicCell";
 
 /**
- * Prepare the periodic cubic's cyclic curvatures by Jacobi sweeps, then read
- * its value at a phase or enclose its range outward. The diagonal is twice the
- * sum of its row, so each sweep at least halves the error and 64 sweeps end
- * below binary64 rounding.
+ * Prepare the periodic cubic's cyclic curvatures, then read its value at a phase
+ * or enclose its range outward.
+ *
+ * Every row of their equations is `1, 4, 1`. With the root `z = √3 - 2` of
+ * `z² + 4 z + 1` that is `-(1 - z S⁻¹)(1 - z S) / z` for the step `S` to the next
+ * knot, so one run forward and one run back solve them.
+ *
+ * @reference [Unser 1999, Splines: a perfect fit for signal and image processing](https://doi.org/10.1109/79.799930): the two recursions of the cubic spline's inverse filter.
  */
 export function createPeriodicCubic(
   values: readonly number[],
@@ -24,12 +28,9 @@ export function createPeriodicCubic(
     (_: number, j: number): number =>
       (6 * (y(j + 1) - 2 * y(j) + y(j - 1))) / (h * h),
   );
-  let M: number[] = new Array<number>(m).fill(0);
-  for (let sweep: number = 0; sweep < 64; ++sweep)
-    M = M.map(
-      (_: number, j: number): number =>
-        (right[j]! - M[(j - 1 + m) % m]! - M[(j + 1) % m]!) / 4,
-    );
+  const M: number[] = runRoundCycle(runRoundCycle(right, 1), -1).map(
+    (value: number): number => -ROOT * value,
+  );
 
   /** Read the value at a phase, through its rounded phase cell. */
   function at(psi: number): number {
@@ -76,4 +77,27 @@ export function createPeriodicCubic(
     }
   }
   return { at, range };
+}
+
+/** Root of `z² + 4 z + 1` within the unit circle. */
+const ROOT: number = Math.sqrt(3) - 2;
+
+/** Solve `u[j] - ROOT u[j - step] = values[j]` round a cycle. */
+function runRoundCycle(values: readonly number[], step: 1 | -1): number[] {
+  const m: number = values.length;
+  const last: number = step > 0 ? m - 1 : 0;
+  // What comes round to the first knot is the sum of all values, each fainter by the way it came.
+  let power: number = 1;
+  let come: number = 0;
+  for (let k: number = 0; k < m; ++k) {
+    come += power * values[last - step * k]!;
+    power *= ROOT;
+  }
+  const result: number[] = new Array<number>(m);
+  let before: number = come / (1 - power);
+  for (let j: number = m - 1 - last; j >= 0 && j < m; j += step) {
+    before = values[j]! + ROOT * before;
+    result[j] = before;
+  }
+  return result;
 }
