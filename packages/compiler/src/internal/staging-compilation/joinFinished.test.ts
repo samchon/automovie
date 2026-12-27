@@ -162,10 +162,15 @@ describe("Finished movement in the numbers of another reading", (): void => {
   test("an impact follows the numbers of its bodies, and goes with one that is gone", (): void => {
     const part = (body: number) => ({ body, link: null, loose: null });
     const event = { second: 1, statement: -1, kind: "impact" as const, a: part(0), b: part(1), point: ORIGIN, impulse: ORIGIN, normal: ORIGIN, speed: 1 };
-    const run: AutoMovieKinematicsLooseStopping.ILooseRun = { ...runOf(0, 0, 4), events: [event, { ...event, b: part(BOX) }, { ...event, b: null }] };
+    const run: AutoMovieKinematicsLooseStopping.ILooseRun = {
+      ...runOf(0, 0, 4),
+      simulated: [0, 1, BOX].map((body) => ({ body, part: "line", interval: { start: 0, end: 4 } })),
+      events: [event, { ...event, b: part(BOX) }, { ...event, b: null }],
+    };
     const course = { bodies: Int32Array.of(0, 1, BOX), leaders: Int32Array.of(BOX, 1), members: "", before: null, runs: [run], stopped: [] };
     const statements: Int32Array = new Int32Array(before.staging.statements.length).fill(-1);
     const moved = renumberFinished(finishedOf([], { loose: [course] }), { bodies: Int32Array.of(1, 0, -1), statements }, after.schedule.phases);
+    assert.deepEqual(moved.loose[0]!.runs[0]!.simulated?.map(({ body }) => body), [1, 0]);
     assert.deepEqual(moved.loose[0]!.runs[0]!.events.map(({ a, b }) => [a.body, b?.body ?? null]), [[1, 0], [1, null]]);
     assert.deepEqual([moved.loose[0]!.bodies, moved.loose[0]!.leaders], [Int32Array.of(0, 1), Int32Array.of(0)]);
   });

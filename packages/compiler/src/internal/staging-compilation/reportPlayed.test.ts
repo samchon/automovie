@@ -1,4 +1,4 @@
-import type { IAutoMovieStagedMotion } from "@automovie/interface";
+import type { IAutoMovieRig, IAutoMovieStagedMotion, IAutoMovieStaging } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -7,6 +7,11 @@ import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerReco
 import { createDatabase } from "../records/createDatabase";
 import { createRidingBarrier } from "../test/createRidingBarrier";
 import { read } from "../test/read";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
+import { momentAt } from "../test/trial/momentAt";
+import { placeBody } from "../test/trial/placeBody";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import { compileStagingMotion } from "./compileStagingMotion";
 import { registerPasses } from "./registerPasses";
@@ -63,3 +68,55 @@ function liftOf(motion: IAutoMovieStagedMotion): number {
   assert.ok(barrier?.type === "present");
   return barrier.values[0]!;
 }
+
+test("only the requested simulation survives in the report when a cord changes how it follows", (): void => {
+  const rig: IAutoMovieRig = {
+    ...createBlockRig({ id: "block", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 2, sites: [] }),
+    loose: [{
+      type: "cord", id: "line", material: "surface", closed: false, radius: 0.01,
+      density: 0.2, stretch: null, bend: 0, twist: 0, damping: 0.5,
+      rest: Float64Array.of(0, -0.1, 0, 0, -0.6, 0, 0, -1.1, 0),
+      fixed: [{ link: "blockBody", points: Uint32Array.of(0) }],
+    }],
+  };
+  const post = placeBody("post", rig, {}, true);
+  const db = createDatabase();
+  try {
+    const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+    read(db, (context) => {
+      const passes = register(context);
+      let before: IPlayedStaging | null = null;
+      for (const strong of [false, true, false]) {
+        const staging: IAutoMovieStaging = {
+          ...TRIAL_SETTING, id: "cord", end: atMoment("end"),
+          bodies: [strong ? { ...post, simulates: ["line"] } : post],
+          statements: [momentAt("begin", 0), momentAt("end", 1)],
+        };
+        const calls: string[] = [];
+        const played: ReturnType<typeof compileStagingMotion> = compileStagingMotion({
+          staging, before, continues: null, rig: () => assert.fail("The rig is inline."),
+          passes: {
+            ...passes,
+            simulateLoose: (unit, props) => {
+              calls.push("simulation");
+              return passes.simulateLoose(unit, props);
+            },
+            followLoose: (unit, props) => {
+              calls.push("lag");
+              return passes.followLoose(unit, props);
+            },
+          },
+        });
+        assert.ok(played.success, played.success ? "" : JSON.stringify(played.errors));
+        before = played.value;
+        const { report } = reportPlayed(passes, before);
+        assert.deepEqual(calls, [strong ? "simulation" : "lag"]);
+        assert.deepEqual(report.simulated, strong
+          ? [{ body: "post", part: "line", interval: { start: 0, end: 1 } }]
+          : undefined);
+      }
+    });
+  } finally {
+    db.close();
+  }
+});
