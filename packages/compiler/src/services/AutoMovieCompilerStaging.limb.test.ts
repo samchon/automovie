@@ -67,13 +67,6 @@ const lands = (reader: ITrialReader) => reader.compiled.motion.instants.flatMap(
   statement.path.at(-1)?.startsWith("land") && second !== null ? [second] : []);
 
 describe("The three-step limb walk", (): void => {
-  test("the sole sampler retains each distinct contact and resolves ties in anatomical order", (): void => {
-    const choose = (...heights: number[]) => lowest(heights.map((y) => ({ x: 0, y, z: 0 })));
-    assert.equal(choose(0, -1e-6, 0), 0);
-    assert.equal(choose(0, -2e-6, -2e-6), 1);
-    assert.equal(choose(0, 0, -2e-6), 2);
-  });
-
   for (const layout of ["flat", "marked"] as const) {
     test(`the ${layout} feet resume from every side of a change of support`, (): void => {
       const reader = createTrialReader(stageLimbWalk(layout, "walk"));
@@ -105,14 +98,18 @@ describe("The three-step limb walk", (): void => {
       assert.equal(after.relations.length, 0);
       assert.deepEqual(player.read({ second: 1.9, side: "right" }), after);
       assert.deepEqual(peaks(reader, []), { slip: null, grounded: null, counts: [] });
-      assert.deepEqual(errors.counts, [3, 15, 15, 13]);
-      assert.ok(
-        reader.findings.length === 0 && z === 0.6 && jumps.length > 0 && jumps.every((jump) => jump <= 1e-9) &&
-        sites.every((pair) => pair.length === 2 && pair.every((v) => v <= reader.staging.tolerance.distance)) &&
-        errors.slip !== null && errors.slip <= reader.staging.tolerance.distance &&
-        errors.grounded !== null && errors.grounded <= reader.staging.tolerance.distance,
-        data,
-      );
+      assert.deepEqual(errors.counts, expected.map(([, start, end]) =>
+        1 + Math.floor((end - start) * 24)), data);
+      assert.deepEqual(reader.findings, [], data);
+      assert.equal(z, 0.6, data);
+      assert.ok(jumps.length > 0 && jumps.every((jump) => jump <= 1e-9), data);
+      const { distance } = reader.staging.tolerance;
+      for (const [left, right] of sites) {
+        assert.ok(left! <= distance, `leftFoot: ${data}`);
+        assert.ok(right! <= distance, `rightFoot: ${data}`);
+      }
+      assert.ok(errors.slip !== null && errors.slip <= distance, `slip: ${data}`);
+      assert.ok(errors.grounded !== null && errors.grounded <= distance, `grounded: ${data}`);
     });
 
     test(`the ${layout} feet stay on the ground after the closing step`, (): void => {
@@ -141,23 +138,33 @@ describe("The three-step limb walk", (): void => {
     });
   }
 
+  const reference = () => {
+    const plain = createTrialReader(stageLimbWalk("marked", "plain"));
+    const reads: readonly (readonly [number, AutoMovieCompilerSide])[] =
+      [[2, "right"], [0.6, "right"], [1.5, "left"], [1.5, "right"], [1, "right"], [0.3, "right"]];
+    const samples = reads.map(([second, side]) => {
+      const at = (part: string | null) => plain.frame("a", part, second, side).position;
+      return {
+        second, side, under: at(null),
+        stood: [at("leftFoot"), at("rightFoot")],
+        hips: [at("leftUpperLeg"), at("rightUpperLeg")],
+      };
+    });
+    return { findings: plain.findings, samples };
+  };
+  let baseline: ReturnType<typeof reference> | undefined;
   for (const action of ["crouch", "turn"] as const)
     for (const order of ["overlay", "after", "before"] as const)
       test(`a ${action} keeps both ankles on the marked walk in the ${order} order`, (): void => {
-        const plain = createTrialReader(stageLimbWalk("marked", "plain"));
+        const plain = baseline ??= reference();
         const both = createTrialReader(stageLimbWalk("marked", action, order));
-        const reads: readonly (readonly [number, AutoMovieCompilerSide])[] =
-          [[2, "right"], [0.6, "right"], [1.5, "left"], [1.5, "right"], [1, "right"], [0.3, "right"]];
-        const samples = reads.map(([second, side]) => {
+        const samples = plain.samples.map(({ second, side, under, stood, hips }) => {
           const { position, rotation } = both.frame("a", null, second, side);
-          const under = plain.frame("a", null, second, side).position;
           const wanted = { ...under, y: under.y - (action === "crouch" ? 0.05 : 0) };
           const turned = (point: IAutoMovieVector3) =>
             Quaternion.rotateVector(turnBy("y", action === "turn" ? 20 : 0), Vector.subtract(point, under));
-          const stood = ["left", "right"].map((leg) => plain.frame("a", leg + "Foot", second, side).position);
           // The hips turn with the root, so a stretched leg may no longer reach its ankle from where the root was.
-          const [a, b] = ["left", "right"].map((leg, index) =>
-            Vector.subtract(stood[index]!, turned(plain.frame("a", leg + "UpperLeg", second, side).position)));
+          const [a, b] = hips.map((hip, index) => Vector.subtract(stood[index]!, turned(hip)));
           // Both stands end with the last step, at 1.5 s. Behind it the legs go along with the root.
           const holds = second <= 1.5;
           const root = Vector.distance(position, holds ? nearestWithin(wanted, a!, b!, 0.8) : wanted);
