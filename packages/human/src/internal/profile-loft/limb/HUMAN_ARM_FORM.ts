@@ -31,7 +31,7 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     { place: 0.815, girth: { axillaryArmCircumference: 1.48 }, ratio: 0.66, square: 0.04, side: 0.26, front: -0.2 },
     // Behind the joint lie half the head of the humerus, the tendons on it, the deltoid and the fat. ESTIMATE: at least 21, 9, 12 and 6 mm on a
     // woman and 24, 9, 12 and 6 on a man. The section holds them, so the back runs from the blade over the joint to the deltoid without a pit.
-    { place: 1.004, girth: { axillaryArmCircumference: 1.32 }, ratio: 0.85, square: 0.06, side: 0.12, front: -0.2 },
+    { place: 1.004, girth: { axillaryArmCircumference: 1.32 }, ratio: 0.85, square: 0.06, side: 0.12, front: -0.22 },
     // Where the deltoid stands out farthest. ESTIMATE: between the joint and the armpit, whose depth it keeps.
     { place: 1.092, girth: { axillaryArmCircumference: 1.15 }, ratio: 1.1, square: 0.02, side: -0.11, front: -0.08 },
     // At the armpit the arm is far deeper than broad, for its folds run into the chest and the back. Source: 113.6 of depth at a girth of
