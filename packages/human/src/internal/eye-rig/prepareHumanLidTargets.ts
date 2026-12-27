@@ -34,9 +34,9 @@ import type { IHumanLidSurface } from "./IHumanLidSurface";
 import type { IHumanLidTargetInput } from "./IHumanLidTargetInput";
 import { conformHumanLid } from "./conformHumanLid";
 import { listHumanLidGroups } from "./listHumanLidGroups";
-import { listHumanLidKeyRows } from "./listHumanLidKeyRows";
 import { listHumanLidMotions } from "./listHumanLidMotions";
 import { listHumanLidShares } from "./listHumanLidShares";
+import { listHumanLidStops } from "./listHumanLidStops";
 import { matchHumanLidSides } from "./matchHumanLidSides";
 import { nameHumanLidGroup } from "./nameHumanLidGroup";
 
@@ -55,7 +55,7 @@ import { nameHumanLidGroup } from "./nameHumanLidGroup";
  * place beyond. Read the surface in the turned eye's frame.
  *
  * Pose space deformation keys that move (Lewis, Cordner and Fong 2000):
- * sample the channels of `listHumanLidKeyRows` at their own weights, with both
+ * sample the channels of `listHumanLidStops` at their own weights, with both
  * lids placed together, and each way of the gaze. Then sample the motions that act
  * together (`listHumanLidGroups`), pairs first, and keep the groups whose sum misses
  * the lids by more than the accuracy of the skin. A larger group is sampled where
@@ -686,10 +686,9 @@ export function prepareHumanLidTargets(
         : matchHumanShapes(other, own, input.partners!, leastShift);
     })) twin = undefined;
 
-    const motions: readonly HumanLidMotion[] = listHumanLidMotions(side.eye, [
-      ...rig.expressionJoints,
-      ...input.gaze,
-    ]);
+    const channels = [...rig.expressionJoints, ...input.gaze];
+    const rows = listHumanLidStops(side.eye === "leftEye" ? "left" : "right", channels, side.contact);
+    const motions: readonly HumanLidMotion[] = listHumanLidMotions(side.eye, channels, rows);
     /** The lids and the eye under some motions at full strength, each channel at its own weight. */
     function together(moving: readonly HumanLidMotion[], share: number = 1): IHumanPlacedRig {
       return placeRig(moving.map((motion: HumanLidMotion): IAutoMovieRigPose.IValue =>
@@ -711,21 +710,30 @@ export function prepareHumanLidTargets(
       return at * end > 0 ? at : 0;
     }
 
-    for (const row of listHumanLidKeyRows()) {
+    for (const row of rows) {
       const channel: string = `${row.channel}${suffix}`;
       const own: HumanLidMotion | undefined = motions.find(({ name }): boolean => name === channel);
       if (own === undefined) continue;
       const bone: string = side[row.lid];
-      const { levels }: typeof row = row;
-      const poses: IHumanPlacedRig[] = levels.map((level: number): IHumanPlacedRig => keyPose(own, level));
-      const angles: number[] = poses.map((pose: IHumanPlacedRig): number => angle(pose, bone));
+      const last: number = angle(alone.get(own)!, bone);
       // The way of a channel begins where a channel of the other lid leaves this one, so
       // that one alone does not start it.
       const start: number = motions.reduce((far: number, motion: HumanLidMotion): number => {
         if (!("lid" in motion) || motion.lid === row.lid) return far;
-        const at: number = onTheWay(angle(alone.get(motion)!, bone), angles.at(-1)!);
+        const at: number = onTheWay(angle(alone.get(motion)!, bone), last);
         return Math.abs(at) > Math.abs(far) ? at : far;
       }, 0);
+      const poses: IHumanPlacedRig[] = [];
+      const levels: number[] = [];
+      const angles: number[] = [];
+      for (const level of row.levels) {
+        const pose: IHumanPlacedRig = keyPose(own, level);
+        const at: number = angle(pose, bone);
+        if ((at - (angles.at(-1) ?? start)) * last <= 0) continue;
+        poses.push(pose);
+        levels.push(level);
+        angles.push(at);
+      }
       for (let n: number = 0; n < poses.length; ++n) {
         store(
           `${bone}_${angles[n]! > 0 ? "plus" : "minus"}_${n + 1}`,

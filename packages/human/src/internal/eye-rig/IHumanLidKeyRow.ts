@@ -7,6 +7,6 @@ export interface IHumanLidKeyRow {
 
   readonly lid: keyof IHumanFaceMotion.ILids;
 
-  /** Levels of the channel at the keys, rising to one. */
+  /** Increasing strengths up to full strength or the lid's stop, whichever comes first. */
   readonly levels: readonly number[];
 }

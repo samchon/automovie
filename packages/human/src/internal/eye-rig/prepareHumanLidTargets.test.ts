@@ -19,7 +19,9 @@ import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import { deriveHumanLidRig } from "./deriveHumanLidRig";
 import { humanGazeJoints } from "./humanGazeJoints";
+import { listHumanLidStops } from "./listHumanLidStops";
 import { prepareHumanLidTargets } from "./prepareHumanLidTargets";
+import { readHumanLidChannels } from "./readHumanLidChannels";
 
 test("a face at rest wakes none of its driven shapes, while active lid poses wake them", (): void => {
   const rig: IHumanDerivedSkinRig = deriveHumanTubeRig();
@@ -136,6 +138,31 @@ test("a face at rest wakes none of its driven shapes, while active lid poses wak
       weights[base + 2] = l;
     }
   });
+
+  const custom = deriveHumanLidRig({
+    positions, eyes, upper: Float64Array.from(upper), lower: Float64Array.from(lower),
+    gains: { eyeBlinkLeft: 0, eyeSquintLeft: 0, eyeWideLeft: 8, eyeWideRight: 2 },
+  })!;
+  const selected = stateHumanSkinRig({
+    skeleton: { ...rig.skeleton, helpers: custom.helpers, floors: [] },
+    jointAxes: rig.jointAxes, restFrames: rig.restFrames,
+    expressionJoints: [...custom.expressionJoints, ...humanGazeJoints()], channels: [],
+  });
+  const measured = prepareHumanSkinPoser(selected);
+  const keys = prepareHumanLidTargets({
+    rig: custom, skin: measured, accuracy: HUMAN_SKIN_ACCURACY, positions,
+    palette, boneIndices, weights, carried: [], gaze: humanGazeJoints(),
+    shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices }),
+  });
+  assert.ok(keys.some(({ name }) => name.startsWith("leftUpperLid_minus")));
+  for (const { weight } of keys) for (const { curve } of weight?.factors ?? [])
+    assert.ok(curve.points.every(({ source }, i) => !i || source > curve.points[i - 1]!.source));
+  for (const side of ["left", "right"] as const) {
+    const contact = custom.sides.find(({ eye }) => eye === side + "Eye")!.contact;
+    const declared = listHumanLidStops(side, readHumanLidChannels(side, selected.rig), contact);
+    assert.deepEqual(declared, listHumanLidStops(side, custom.expressionJoints, contact));
+    assert.equal(declared.find(({ channel }) => channel === "eyeWide")!.levels.at(-1), side === "left" ? 0.5 : 1);
+  }
 
   let restReads: number = 0;
   let shading: boolean = false;
