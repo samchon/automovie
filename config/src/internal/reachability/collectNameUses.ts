@@ -12,7 +12,7 @@ import type { INameUses } from "./INameUses";
  * @param program Whether it is a program, whose comments go.
  */
 export function collectNameUses(
-  uses: INameUses,
+  uses: INameUses<{ add(name: string): void }>,
   text: string,
   program: boolean,
 ): void {

@@ -7,10 +7,8 @@ import type { ISdkPackage } from "../surface/ISdkPackage";
 import { readSdkPackage } from "../surface/readSdkPackage.ts";
 import type { IWorkspaceMember } from "../workspace/IWorkspaceMember";
 import { readWorkspaceMembers } from "../workspace/readWorkspaceMembers.ts";
-import type { INameUses } from "./INameUses";
-import { collectNameUses } from "./collectNameUses.ts";
 import { listPublicNames } from "./listPublicNames.ts";
-import { selectUnusedNames } from "./selectUnusedNames.ts";
+import { unusedByPackage } from "./unusedByPackage.ts";
 
 /** Print the public names of the packages that nothing outside their package uses. */
 export function reportUnusedNames(args: readonly string[]): void {
@@ -63,27 +61,6 @@ export function reportUnusedNames(args: readonly string[]): void {
     }
   }
 
-  /** The texts of each folder, by the package that owns it. */
-  const texts: { owner: string | null; file: string; text: string }[] =
-    folders.flatMap(([owner, folder]: [string | null, string]) =>
-      fs
-        .readdirSync(path.join(root, folder), {
-          recursive: true,
-          encoding: "utf8",
-        })
-        .filter(
-          (file: string): boolean =>
-            (PROGRAM.test(file) || PAGE.test(file)) &&
-            !/(?:^|[\\/])node_modules(?:[\\/]|$)/u.test(file) &&
-            fs.statSync(path.join(root, folder, file)).isFile(),
-        )
-        .map((file: string) => ({
-          owner,
-          file,
-          text: fs.readFileSync(path.join(root, folder, file), "utf8"),
-        })),
-    );
-
   const names: Map<string, string[]> = readSdkProject(
     root,
     "tsconfig.sdk.json",
@@ -108,19 +85,24 @@ export function reportUnusedNames(args: readonly string[]): void {
         }),
       ),
   );
+  const unusedNames = unusedByPackage(names, sources());
   for (const [folder, own] of names) {
-    const uses: INameUses = {
-      words: new Set(),
-      whole: new Set(),
-      members: new Set(),
-    };
-    for (const { owner, file, text } of texts)
-      if (owner !== folder) collectNameUses(uses, text, PROGRAM.test(file));
-    const unused: string[] = selectUnusedNames(own, uses);
+    const unused = unusedNames.get(folder)!;
     console.log(
       `\n== ${folder}: ${unused.length} of ${own.length} public names without a use outside`,
     );
     for (const line of unused) console.log(line);
+  }
+  /** Keep one folder listing and only read a file that another package can use. */
+  function* sources() {
+    for (const [owner, folder] of folders)
+      for (const file of fs.readdirSync(path.join(root, folder), { recursive: true, encoding: "utf8" })) {
+        const program: boolean = PROGRAM.test(file);
+        if ((!program && !PAGE.test(file)) || /(?:^|[\\/])node_modules(?:[\\/]|$)/u.test(file)) continue;
+        const full: string = path.join(root, folder, file);
+        if (fs.statSync(full).isFile())
+          yield { owner, program, get text(): string { return fs.readFileSync(full, "utf8"); } };
+      }
   }
 }
 
