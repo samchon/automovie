@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieStagingGoal,IAutoMovieStagingValue } from "@automovie/interface";
+import type { IAutoMovieStagingGoal, IAutoMovieStagingValue } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -12,6 +12,7 @@ import { supportRig } from "../test/support/supportRig";
 import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
 import type { ISolvedSteps } from "./ISolvedSteps";
+import { comparePoses } from "./comparePoses";
 import { searchPose } from "./searchPose";
 import { stateProblem } from "./stateProblem";
 
@@ -145,4 +146,37 @@ describe("A wish of a later rank never keeps an earlier one from being met", ():
       assert.ok(both.earlier <= 1, both.told);
       assert.equal(both.all <= 1, one.agrees, both.told);
     });
+});
+
+
+test("an exhausted search keeps the better posture in rank order, including the one it began at", (): void => {
+  const carriage = rail();
+  const at = (value: number): ICase => ({
+    ...carriage,
+    body: { ...carriage.body, values: ["joint-1", "joint-2"].map((of) => ({ of, axis: "along", value })) },
+  });
+  // The upper arm stands at 30 degrees and the lower at 60 in the world.
+  // A straight step toward the bend follows the tangent and loses the held height.
+  const arm: ICase = {
+    name: "a bent arm holding its height", agrees: true,
+    body: { rig: drawChain("arm", [{ length: 0.5 }, { length: 0.5 }]), fixed: true,
+      values: ["joint-1", "joint-2"].map((of) => ({ of, axis: "turn", value: 30 })) },
+    strong: [wishFrame({ id: "height", rank: STRONG, of: onBody("arm", "tip"), hold: { y: (Math.sqrt(3) + 1) / 4 } })],
+    weak: [wishValue("arm", { of: "joint-2", axis: "turn", value: 50 }, 0.1)],
+  };
+  let improved: number = 0;
+  const losses: string[] = [];
+  for (const one of [arm, at(0), at(0.875), squat(true), fourLegged(false), fourLegged(true)]) {
+    const start = searchPose(state(one, true, 0)).state;
+    for (const limit of [1, 2, 3, 4]) {
+      const answer = searchPose(state(one, true, limit));
+      if (answer.stopped !== "rounds") continue;
+      assert.equal(answer.rounds, limit);
+      if (comparePoses(answer.state, start, 0)) ++improved;
+      if (comparePoses(start, answer.state, 0))
+        losses.push(`${one.name} after ${limit} rounds from ${missed(start)} to ${missed(answer.state)}`);
+    }
+  }
+  assert.ok(improved > 0);
+  assert.deepEqual(losses, []);
 });

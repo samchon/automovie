@@ -34,11 +34,22 @@ import { warmPose } from "./warmPose";
  * ranges.
  */
 export function searchPose(problem: IPoseProblem): ISolvedSteps {
-  const { props, freedoms, ranks } = problem;
+  const start: IPoseState = readState(problem, beginPose(problem), undefined, true);
+  if (problem.freedoms.length === 0 || problem.props.rounds <= 0)
+    return { state: start, rounds: 0, stopped: "settled", eased: true };
+
+  const found: ISolvedSteps = searchFrom(problem, start);
+  // A gathered step may give up a stronger wish while seeking a pose that meets them all.
+  // With no round left to restore it, judge both poses by the original ranks.
+  return found.stopped === "rounds" && comparePoses(start, found.state, 0)
+    ? { ...found, state: start, eased: false }
+    : found;
+}
+
+function searchFrom(problem: IPoseProblem, start: IPoseState): ISolvedSteps {
+  const { props, ranks } = problem;
   const { rounds: limit, solids } = props;
-  let begun: IPoseState = readState(problem, beginPose(problem), undefined, true);
-  if (freedoms.length === 0 || limit <= 0)
-    return { state: begun, rounds: 0, stopped: "settled", eased: true };
+  let begun: IPoseState = start;
 
   // A start that was led to the contacts, or a former answer, stands in them already.
   const from: IPoseState["misses"] | null = props.former === undefined ? begun.misses : null;
