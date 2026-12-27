@@ -84,6 +84,41 @@ describe("projectParallelSections", (): void => {
     }
   });
 
+  test("meets bit for bit at a vertex on the cut", (): void => {
+    // A closed sheared prism of height 49: 49 * (1 / 49) rounds below one.
+    const prism: readonly number[] = [
+      0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0,
+      1, 1, 49, 2, 1, 49, 2, 2, 49, 1, 2, 49,
+    ];
+    const quads: number[][] = [
+      [0, 3, 2, 1],
+      [4, 5, 6, 7],
+      [0, 1, 5, 4],
+      [1, 2, 6, 5],
+      [2, 3, 7, 6],
+      [3, 0, 4, 7],
+    ];
+    const top = projectParallelSections(prism, quads, [49]);
+    assert.deepEqual(top.firstAxis, [[{ left: 1, right: 2 }]]);
+    assert.deepEqual(top.secondAxis, [[{ left: 1, right: 2 }]]);
+
+  });
+
+  test("meets bit for bit along a shared edge", (): void => {
+    // Edge 0-1 is the long edge of the first triangle and a short edge of the second.
+    const pair: readonly number[] = [
+      0, 0, 0, 49, 49, 49, -10, -10, 0, 10, 10, 0,
+    ];
+    const cuts: readonly number[] = Array.from({ length: 48 }, (_, i): number => i + 1);
+    const met = projectParallelSections(pair, [[0, 2, 1], [3, 0, 1]], cuts);
+    for (const [i, cut] of cuts.entries()) {
+      const share: number = cut / 49;
+      const run = { left: -10 + share * 59, right: 10 + share * 39 };
+      assert.deepEqual(met.firstAxis[i], [run], `cut ${cut}`);
+      assert.deepEqual(met.secondAxis[i], [run], `cut ${cut}`);
+    }
+  });
+
   test("work-count guard: skips triangles outside cut spans in O(V log K + crossings)", (): void => {
     // 64 thin bands stacked along Z; query only 2 cuts inside band 32.
     const bands: number = 64;

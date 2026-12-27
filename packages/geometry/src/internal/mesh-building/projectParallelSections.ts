@@ -86,7 +86,6 @@ export function projectParallelSections(
     const high: number = 3 * c;
     const zLow: number = vertices[low + axis]!;
     const zHigh: number = vertices[high + axis]!;
-    const invLong: number = 1 / (zHigh - zLow);
     const binEnd: number = bins[c]!;
     const binMid: number = bins[b]!;
 
@@ -94,7 +93,8 @@ export function projectParallelSections(
       const z: number = cuts[i]!;
       const from: number = i < binMid ? low : midV;
       const to: number = i < binMid ? midV : high;
-      const t: number = (z - zLow) * invLong;
+      // An edge that is long in one face and short in its neighbour takes the same quotient in both.
+      const t: number = (z - zLow) / (zHigh - zLow);
       const zFrom: number = vertices[from + axis]!;
       const zTo: number = vertices[to + axis]!;
       const u: number = (z - zFrom) / (zTo - zFrom);
