@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanPreparedSkin, IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanHairBody } from "./IHumanHairBody";
@@ -42,9 +43,9 @@ export function prepareHumanHairBody(
     }
     if (!inside) continue;
     const size: number = Math.max(
-      Math.hypot(corner[3]! - corner[0]!, corner[4]! - corner[1]!, corner[5]! - corner[2]!),
-      Math.hypot(corner[6]! - corner[0]!, corner[7]! - corner[1]!, corner[8]! - corner[2]!),
-      Math.hypot(corner[6]! - corner[3]!, corner[7]! - corner[4]!, corner[8]! - corner[5]!),
+      AutoMovieGeometryMath.hypot(corner[3]! - corner[0]!, corner[4]! - corner[1]!, corner[5]! - corner[2]!),
+      AutoMovieGeometryMath.hypot(corner[6]! - corner[0]!, corner[7]! - corner[1]!, corner[8]! - corner[2]!),
+      AutoMovieGeometryMath.hypot(corner[6]! - corner[3]!, corner[7]! - corner[4]!, corner[8]! - corner[5]!),
     );
     const steps: number = Math.ceil(2 * size / CELL);
     for (let a: number = 0; a <= steps; ++a)

@@ -35,7 +35,7 @@ export function curlHumanHair(
   const count: number = line.length / 3;
   const arcs: Float64Array = new Float64Array(count);
   for (let k: number = 1; k < count; ++k)
-    arcs[k] = arcs[k - 1]! + Math.hypot(
+    arcs[k] = arcs[k - 1]! + AutoMovieGeometryMath.hypot(
       line[3 * k]! - line[3 * k - 3]!, line[3 * k + 1]! - line[3 * k - 2]!, line[3 * k + 2]! - line[3 * k - 1]!,
     );
   const open: number = Math.max(
@@ -51,7 +51,7 @@ export function curlHumanHair(
     const turn: number = 2 * Math.PI * arcs[k]! / helix.pitch + phase;
     const wide: number = helix.radius * U.smoothstepBetween(0, open, arcs[k]!);
     const room: number = y! > shell.base
-      ? Math.max(0, Math.hypot(x!, y!, z!) - shell.radius(x!, y!, z!) - 0.001)
+      ? Math.max(0, AutoMovieGeometryMath.hypot(x!, y!, z!) - shell.radius(x!, y!, z!) - 0.001)
       : wide;
     const a: number = wide * AutoMovieGeometryMath.cos(turn);
     const b: number = Math.min(helix.pitch > HUMAN_HAIR_WAVE ? 0.4 * wide : wide, room) *

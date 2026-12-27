@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /**
  * Carry two axes along a line without twist.
  *
@@ -14,13 +16,13 @@ export function frameHumanHair(path: Float64Array): Float64Array {
     let tx: number = path[b]! - path[a]!;
     let ty: number = path[b + 1]! - path[a + 1]!;
     let tz: number = path[b + 2]! - path[a + 2]!;
-    const size: number = Math.hypot(tx, ty, tz) || 1;
+    const size: number = AutoMovieGeometryMath.hypot(tx, ty, tz) || 1;
     tx /= size;
     ty /= size;
     tz /= size;
     if (k === 0) {
       // The first axis lies across the head, level.
-      const flat: number = Math.hypot(path[0]!, path[2]!) || 1;
+      const flat: number = AutoMovieGeometryMath.hypot(path[0]!, path[2]!) || 1;
       ax = -path[2]! / flat;
       az = path[0]! / flat;
     }
@@ -34,7 +36,7 @@ export function frameHumanHair(path: Float64Array): Float64Array {
     ax! -= dot * tx;
     ay! -= dot * ty;
     az! -= dot * tz;
-    const across: number = Math.hypot(ax!, ay!, az!) || 1;
+    const across: number = AutoMovieGeometryMath.hypot(ax!, ay!, az!) || 1;
     ax! /= across;
     ay! /= across;
     az! /= across;

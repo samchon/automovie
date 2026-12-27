@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { HUMAN_HAIR_WAYS as WAYS } from "./HUMAN_HAIR_WAYS";
 import type { IHumanHairGuide } from "./IHumanHairGuide";
 import type { IHumanHairLead } from "./IHumanHairLead";
@@ -96,7 +98,7 @@ export function blendHumanHairGuides(
         (axis === 3 ? 0 : apart * (at[axis]! - mix((
           guide: IHumanHairGuide,
         ): number => guide.root[axis]!)));
-    const size: number = Math.hypot(ways[4 * k]!, ways[4 * k + 1]!, ways[4 * k + 2]!) ||
+    const size: number = AutoMovieGeometryMath.hypot(ways[4 * k]!, ways[4 * k + 1]!, ways[4 * k + 2]!) ||
       1;
     for (let axis: number = 0; axis < 3; ++axis) ways[4 * k + axis]! /= size;
   }

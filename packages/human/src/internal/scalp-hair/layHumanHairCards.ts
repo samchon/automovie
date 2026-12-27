@@ -335,7 +335,7 @@ function shape(
     const width: number = halves[2 * j + major]!;
     const depth: number = halves[2 * j + 1 - major]!;
     // One chord over 48 mm of a head cuts almost 3 mm into it.
-    if (width > 0.024 && !curled && Math.hypot(
+    if (width > 0.024 && !curled && AutoMovieGeometryMath.hypot(
       middle[3 * j]! - centre[0], middle[3 * j + 1]! - centre[1], middle[3 * j + 2]! - centre[2],
     ) < 0.125) return [{ deep, columns: 3 }];
     for (const [aside, ahead] of SIDES) {
@@ -351,7 +351,7 @@ function shape(
       }
       const x: number = Math.abs(dx);
       const y: number = Math.abs(dy);
-      const wanted: number = 0.5 * Math.hypot(x, y) + 0.25 * (high - low);
+      const wanted: number = 0.5 * AutoMovieGeometryMath.hypot(x, y) + 0.25 * (high - low);
       flat += (wanted - x) ** 2 / 8;
       arched += (wanted - Math.max(x, (x + 1.18 * y) / 2)) ** 2 / 8;
       crossed += (wanted - Math.max(x, y)) ** 2 / 8;
@@ -441,7 +441,7 @@ function lay(
       const x: number = middle[3 * j]! - centre[0];
       const y: number = middle[3 * j + 1]! - centre[1];
       const z: number = middle[3 * j + 2]! - centre[2];
-      const r: number = Math.hypot(x, y, z);
+      const r: number = AutoMovieGeometryMath.hypot(x, y, z);
       if (r >= 0.125 || r < 0.07) continue;
       const chord: number = 2 * halves[2 * j + axis]! * NARROW / (columns - 1);
       const rise: number = Math.min(0.0025, chord * chord / (8 * r)) * Math.min(1, (0.125 - r) / 0.015, j / 2) / r;
@@ -476,7 +476,7 @@ function turn(middle: Float64Array, centre: AutoMovieVector3Tuple): IFrame {
     if (before === null) {
       const [x, y, z]: AutoMovieVector3Tuple = outward(middle, at, centre);
       width = [y * tz - z * ty, z * tx - x * tz, x * ty - y * tx];
-      if (Math.hypot(...width) < 1e-6) width = Math.abs(tz) < 0.9 ? [-ty, tx, 0] : [tz, 0, -tx];
+      if (AutoMovieGeometryMath.hypot(width[0], width[1], width[2]) < 1e-6) width = Math.abs(tz) < 0.9 ? [-ty, tx, 0] : [tz, 0, -tx];
     } else {
       const d: number = 1 + before[0] * tx + before[1] * ty + before[2] * tz;
       if (d > 1e-6) {

@@ -40,7 +40,7 @@ export function layHumanHairTail(
       aim[1] - (1 - aim[1]),
       aim[2],
     ]);
-    const size: number = Math.hypot(heading[0]!, heading[1]!, heading[2]!) || 1;
+    const size: number = AutoMovieGeometryMath.hypot(heading[0]!, heading[1]!, heading[2]!) || 1;
     for (let axis: number = 0; axis < 3; ++axis) heading[axis]! /= size;
     const out: number = Math.min(
       points,
@@ -55,7 +55,7 @@ export function layHumanHairTail(
     return path;
   }
   // Two axes of the bun's plane.
-  const flat: number = Math.max(1e-6, Math.hypot(aim[0], aim[2]));
+  const flat: number = Math.max(1e-6, AutoMovieGeometryMath.hypot(aim[0], aim[2]));
   const across: AutoMovieVector3Tuple = [-aim[2] / flat, 0, aim[0] / flat];
   const up: AutoMovieVector3Tuple = [
     aim[1] * across[2] - aim[2] * across[1],

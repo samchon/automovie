@@ -286,7 +286,7 @@ export function prepareHumanSkinMarks(
 
 /** Radius of the disc that filters and blurs one mark, millimetres. */
 function blur(texel: number, softness: number, radius: number): number {
-  return softness === 0 ? texel : Math.hypot(texel, softness * radius);
+  return softness === 0 ? texel : AutoMovieGeometryMath.hypot(texel, softness * radius);
 }
 
 /** Address every triangle that some field may populate and sort them by it. */

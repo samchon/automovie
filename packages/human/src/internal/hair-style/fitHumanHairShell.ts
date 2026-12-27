@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
 
 /**
@@ -16,7 +18,7 @@ export function fitHumanHairShell(
   root: ArrayLike<number>,
   length: number,
 ): IHumanHairShell {
-  const own: number = Math.hypot(root[0]!, root[1]!, root[2]!);
+  const own: number = AutoMovieGeometryMath.hypot(root[0]!, root[1]!, root[2]!);
   if (length >= CLIMB * (shell.radius(root[0]!, root[1]!, root[2]!) -
     own))
     return shell;
@@ -35,7 +37,7 @@ export function fitHumanHairShell(
       ];
       const grow: number = Math.max(
         1,
-        (radius(x!, y!, z!) + margin) / Math.max(1e-6, Math.hypot(x!, y!, z!)),
+        (radius(x!, y!, z!) + margin) / Math.max(1e-6, AutoMovieGeometryMath.hypot(x!, y!, z!)),
       );
       for (let axis: number = 0; axis < 3; ++axis) points[at + axis]! *= grow;
     },

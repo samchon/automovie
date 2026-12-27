@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { HUMAN_HAIR_WAYS as WAYS } from "./HUMAN_HAIR_WAYS";
 import type { IHumanHairLead } from "./IHumanHairLead";
 
@@ -13,8 +15,8 @@ export function measureHumanHairWay(
 ): { readonly distance: number; readonly along: number } {
   const { root, ways }: typeof lead = lead;
   if (!lead.row)
-    return { distance: Math.hypot(at[0]! - root[0]!, at[1]! - root[1]!, at[2]! - root[2]!), along: 0 };
-  let distance: number = Infinity;
+    return { distance: AutoMovieGeometryMath.hypot(at[0]! - root[0]!, at[1]! - root[1]!, at[2]! - root[2]!), along: 0 };
+  let square: number = Infinity;
   let along: number = 0;
   for (let k: number = 1; k < WAYS; ++k) {
     const a: number = 4 * k - 4;
@@ -26,14 +28,14 @@ export function measureHumanHairWay(
       size += way * way;
     }
     const t: number = size === 0 ? 0 : Math.min(1, Math.max(0, dot / size));
-    const gap: number = Math.hypot(
-      at[0]! - ways[a]! - t * (ways[a + 4]! - ways[a]!),
-      at[1]! - ways[a + 1]! - t * (ways[a + 5]! - ways[a + 1]!),
-      at[2]! - ways[a + 2]! - t * (ways[a + 6]! - ways[a + 2]!),
-    );
-    if (gap >= distance) continue;
-    distance = gap;
+    const x: number = at[0]! - ways[a]! - t * (ways[a + 4]! - ways[a]!);
+    const y: number = at[1]! - ways[a + 1]! - t * (ways[a + 5]! - ways[a + 1]!);
+    const z: number = at[2]! - ways[a + 2]! - t * (ways[a + 6]! - ways[a + 2]!);
+    // The squares have the order of the distances.
+    const gap: number = x * x + y * y + z * z;
+    if (gap >= square) continue;
+    square = gap;
     along = (k - 1 + t) / (WAYS - 1);
   }
-  return { distance, along };
+  return { distance: Math.sqrt(square), along };
 }

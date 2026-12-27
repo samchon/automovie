@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -23,9 +23,9 @@ function reach(
   from: AutoMovieVector3Tuple,
   to: AutoMovieVector3Tuple,
 ): number {
-  const ends: number = Math.min(apart(at, from), apart(at, to));
+  const ends: number = Math.min(V.distance(at, from), V.distance(at, to));
   const axis: AutoMovieVector3Tuple = V.cross(from, to);
-  const size: number = Math.hypot(...axis);
+  const size: number = V.norm(axis);
   if (size < 1e-9) return ends;
   // The nearest place of the whole circle counts when it lies between the ends.
   const off: number = V.dot(at, axis) / size;
@@ -35,9 +35,5 @@ function reach(
   const flat: AutoMovieVector3Tuple = [x!, y!, z!];
   if (V.dot(V.cross(from, flat), axis) < 0 || V.dot(V.cross(flat, to), axis) < 0)
     return ends;
-  return Math.hypot(off, 1 - Math.hypot(...flat));
-}
-
-function apart(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  return AutoMovieGeometryMath.hypot(off, 1 - V.norm(flat));
 }
