@@ -1,5 +1,6 @@
 export * from "./AutoMovieGeometryContourSlit64";
 export * from "./AutoMovieGeometryMetaball";
+export * from "./AutoMovieGeometryPatchNetwork";
 export * from "./AutoMovieGeometryViewAxis";
 export * from "./AutoMovieGeometryViewAxisJet";
 export * from "./AutoMovieGeometryViewJointedPath";

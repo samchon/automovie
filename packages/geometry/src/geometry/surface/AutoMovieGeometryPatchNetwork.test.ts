@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { cosBinary64, hypotBinary64, powBinary64, sinBinary64 } from "../../internal/binary64/binary64Operations";
+import { AutoMovieGeometryPatchNetwork as Network } from "./AutoMovieGeometryPatchNetwork";
+
+function ring(counts: number[]): Network.IInput {
+  const n = counts.length;
+  return {
+    corners: counts.map((_, i) => ({
+      position: [cosBinary64(2 * Math.PI * i / n), sinBinary64(2 * Math.PI * i / n), 0],
+      weights: counts.map((_, j) => Number(i === j)),
+    })),
+    curves: counts.map((count, i) => ({ from: i, to: (i + 1) % n, count })),
+    patches: [counts.map((_, curve) => ({ curve }))],
+  };
+}
+
+function build(input: Network.IInput): Network.IMesh {
+  const result = Network.build(input);
+  assert.ok(result.success, JSON.stringify(result));
+  const mesh = result.value;
+  const edges = new Map<string, number>();
+  for (const face of mesh.faces) {
+    assert.equal(face.length, 4);
+    assert.equal(new Set(face).size, 4);
+    face.forEach((a, i) => {
+      assert.ok(mesh.vertices[a]);
+      const b = face[(i + 1) % face.length]!;
+      const key = [a, b].join("/");
+      assert.ok(!edges.has(key));
+      edges.set(key, 1);
+    });
+  }
+  for (const point of mesh.vertices) {
+    // These fixtures fit in the two-metre cube about the origin.
+    assert.ok(point.position.every((coordinate) => Math.abs(coordinate) <= 1 + 1e-12));
+    if (point.weights.length)
+      assert.ok(Math.abs(point.weights.reduce((sum, value) => sum + value, 0) - 1) < 1e-12);
+  }
+  for (const [i, curve] of mesh.curves.entries()) {
+    const count = input.curves[i]!.count + Number(mesh.raised.includes(i));
+    assert.equal(curve.length, 1 + count * powBinary64(2, input.levels ?? 0));
+    const users = input.patches.flat().filter((side) => side.curve === i);
+    for (const { reverse } of users)
+      for (let j = 1; j < curve.length; ++j) {
+        const edge = [curve[j - 1]!, curve[j]!];
+        assert.ok(edges.has((reverse ? edge.reverse() : edge).join("/")));
+      }
+  }
+  return mesh;
+}
+
+test("unequal patch sides preserve every interval and share one normalized joint table", () => {
+  for (const counts of [
+    [3, 4, 7, 2, 6], [8, 1, 1], [1, 5, 1, 1], [1, 1, 3, 7], [4, 4, 1, 1],
+    [2, 1, 1, 1, 1], [4, 3, 1, 1, 1], [8, 1, 1, 1, 1], [8, 3, 1, 1, 1],
+    [3, 1, 1, 3, 1, 1], [3, 3, 1, 1, 1, 1], [5, 1, 1, 3, 1, 1], [7, 3, 1, 1, 1, 1],
+    [4, 1, 1, 1, 1, 1, 1],
+  ]) {
+    const mesh = build(ring(counts));
+    assert.deepEqual(mesh.raised, []);
+    const rim = counts.reduce((a, b) => a + b, 0);
+    assert.equal(mesh.faces.length, mesh.vertices.length - rim / 2 - 1);
+    for (const vertex of mesh.vertices) {
+      assert.equal(vertex.weights.length, counts.length);
+      assert.equal(vertex.position[2], 0);
+    }
+  }
+});
+
+test("a saddle interpolates its centre and refines beyond two levels", () => {
+  const input = ring([2, 2, 2, 2]);
+  const corners: Network.IPoint[] = input.corners.map(({ position: [x, y], weights }, i) =>
+    ({ position: [x, y, i % 2 ? -1 : 1], weights }));
+  const mesh = build({ ...input, corners });
+  assert.equal(mesh.faces.length, 4);
+  const centre = mesh.vertices.filter(({ kind }) => kind === "interior");
+  assert.equal(centre.length, 1);
+  assert.ok(centre[0]!.position.every((x) => Math.abs(x) < 1e-12));
+  assert.ok(centre[0]!.weights.every((w) => Math.abs(w - 0.25) < 1e-12));
+  assert.equal(build({ ...input, corners, levels: 3 }).faces.length, 4 * 64);
+});
+
+/** A closed belt of panels, meeting at one upper corner for a tent. */
+function belt(tent: boolean): Network.IInput {
+  const base = ring([2, 2, 2, 2, 2, 2]);
+  const top: Network.IPoint[] = base.corners.slice(0, tent ? 1 : 6).map(({ position: [x, y], weights }) =>
+    ({ position: [tent ? 0 : x / 2, tent ? 0 : y / 2, 1], weights }));
+  const upright = base.curves.map((_, i) => ({ from: i, to: tent ? 6 : 6 + i, count: 2 }));
+  const cap = tent ? [] : base.curves.map(({ from, to, count }) => ({ from: from + 6, to: to + 6, count }));
+  return {
+    corners: [...base.corners, ...top], curves: [...base.curves, ...upright, ...cap],
+    patches: base.curves.map((_, i) => [
+      { curve: i }, { curve: 6 + (i + 1) % 6 },
+      ...(tent ? [] : [{ curve: 12 + i, reverse: true }]), { curve: 6 + i, reverse: true },
+    ]),
+  };
+}
+
+test("a tent of six panels and a torso retain their seams through refinement", () => {
+  for (const tent of [true, false]) {
+    const mesh = build({ ...belt(tent), levels: 1 });
+    assert.equal(mesh.vertices.filter((p) => p.kind === "corner").length, tent ? 7 : 12);
+  }
+});
+
+test("a free common seam changes once for two odd panels and fixed odd counts fail", () => {
+  const input = belt(false);
+  const curves = input.curves.map((side, i) => i === 6 ? { ...side, count: 3 } : side);
+  assert.equal(Network.build({ ...input, curves }).success, false);
+  curves[6] = { ...curves[6]!, free: true };
+  assert.deepEqual(build({ ...input, curves }).raised, [6]);
+});
+
+test("two held paths reach 0.60 and 0.85 metres together while conflicting lengths fail", () => {
+  const input = belt(false);
+  const holds = [0.60, 0.85].map((metres, i) => ({
+    metres, path: Array.from({ length: i ? 5 : 6 }, (_, j) => ({ curve: j + i * 12 })),
+  }));
+  const mesh = build({ ...input, holds, levels: 1 });
+  for (const { metres, path } of holds) {
+    let length = 0;
+    for (const { curve } of path) {
+      const ids = mesh.curves[curve]!;
+      for (let i = 1; i < ids.length; ++i) {
+        const a = mesh.vertices[ids[i - 1]!]!.position;
+        const b = mesh.vertices[ids[i]!]!.position;
+        length += hypotBinary64(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      }
+    }
+    assert.ok(Math.abs(length - metres) <= 1e-9);
+  }
+  assert.equal(Network.build({ ...input, holds: [...holds, { ...holds[0]!, metres: 1 }] }).success, false);
+});
