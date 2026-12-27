@@ -52,7 +52,8 @@ import { wholeBody } from "./wholeBody";
  * Test in every phase with a contact whether the bodies stay on what bears them.
  *
  * A reserve of 0 is the best that one corner can give, so it is asked for less the
- * tolerance, as everything else is. A phase in which nothing bears a body is a flight and
+ * tolerance, as everything else is. The curves are fitted to the moment of the weight over that tolerance, so where the
+ * contacts press with less than the weight, a miss counts by its moment. A phase in which nothing bears a body is a flight and
  * asks nothing. Unknown masses and frictions leave the balance untested with their reason, and
  * so does a push whose force is not given, for its seconds. What is missing has no end where no
  * force could hold the bodies at all. A miss names the declared way that holds a root in its place,
@@ -426,6 +427,7 @@ function testGroup(
         contacts: contacts.value,
         applied,
         tolerance: RESOLUTION * near,
+        shift: near,
         moved: applied.length === 0 && bodies.every((body) =>
           staging.bodies[body]!.rig.links.every(({ count }) => count === 0),
         ),

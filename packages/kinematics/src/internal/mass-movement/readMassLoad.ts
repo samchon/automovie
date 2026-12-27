@@ -16,7 +16,7 @@ import { needsMassRates } from "./needsMassRates";
  * at both ends. In a step so short that its square loses half the digits, the rounding of the
  * places would count as an acceleration, so there the rates alone tell it, with one inside the step.
  * A step without a length has no acceleration. In free flight only the rounding of the sum is left,
- * which counts as no load.
+ * which counts as no load. The bound of that rounding is told with the load.
  *
  * Streams each cubic second derivative inline after the centre pass without allocating a
  * `12 * parts.length` temporary array, preserving exact declared order and parenthesization.
@@ -182,15 +182,26 @@ export function readMassLoad(
       { x: mx, y: my, z: mz },
       { x: loose, y: loose, z: loose },
     ),
+    rounding: {
+      force: Math.max(shaking.x, shaking.y, shaking.z) * mass,
+      moment: loose,
+    },
     centre: { x: cx, y: cy, z: cz },
   };
 }
 
-/** What is no more than its own rounding is nothing. Its direction would be arbitrary, and no contact that only pushes would give it. */
-function withoutRounding(vector: Vector, most: Vector): Vector {
-  return Math.abs(vector.x) <= most.x && Math.abs(vector.y) <= most.y && Math.abs(vector.z) <= most.z
-    ? { x: 0, y: 0, z: 0 }
-    : vector;
+/**
+ * Take each component that is no more than its own rounding for nothing.
+ *
+ * A real one beside it makes it no more real. Its direction would be arbitrary, and a contact that only pushes or
+ * that touches at one point would not give it.
+ */
+function withoutRounding({ x, y, z }: Vector, most: Vector): Vector {
+  return {
+    x: Math.abs(x) <= most.x ? 0 : x,
+    y: Math.abs(y) <= most.y ? 0 : y,
+    z: Math.abs(z) <= most.z ? 0 : z,
+  };
 }
 
 /** Rounding of a place or a rate that comes from a few products. */

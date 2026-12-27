@@ -155,11 +155,39 @@ test("the load taken from a lighter part of the push stays within what it bears"
 
 test("a push that already bears the full correction keeps all five pieces", () => {
   const { read, eased } = leave(-2);
-  const correction = 3 * 9.81 + 2 - (2 * (9.81 + 2)) / 8192;
+  // The rise ends with 2 * 9.81 + 2 m/s² upward, all of which and the weight the flight lacks.
+  const correction = 3 * 9.81 + 2;
   // At two fifths from the edge the displacement is 4/225 and its rate is zero.
   const point = eased.read(0.12, "right");
   assert.ok(Math.abs(point.place.y - read(0.12).place.y + correction * (0.2 * 0.2) * 4 / 225) < 1e-12);
   assert.ok(Math.abs(point.rate.y - read(0.12).rate.y) < 1e-12);
+});
+
+test.each([-2, -4.62, 12])("a release has no force and no shear left at its edge, whatever way the push goes (%s m/s² at rest)", (first) => {
+  const { read: rise, stretches } = leave(first);
+  // A level way whose acceleration changes too: 1.5 + 4 t ahead and -(1 + 6 t) aside, up to 0.2 s and none behind it.
+  const read = (second: number): IMassPoint => {
+    const { place, rate } = rise(second);
+    const t = Math.min(second, 0.2);
+    const [x, z] = [t * t * (0.75 + (2 * t) / 3), -t * t * (0.5 + t)];
+    const [u, w] = [t * (1.5 + 2 * t), -t * (1 + 3 * t)];
+    return { place: { x: x + u * (second - t), y: place.y, z: z + w * (second - t) }, rate: { x: u, y: rate.y, z: w } };
+  };
+  const eased = easeLoads(
+    { stretches, wants: [], end: null, base: null }, { fall: 9.81, near: 1e-9, tolerance: 0.001 },
+    [[], []], { seconds: [0, 0.2, 0.6], read }, [false, false],
+  );
+  const zero = { x: 0, y: 0, z: 0 };
+  const [record] = writeMassRecords(
+    Int32Array.of(0), stretches, { ...eased, seconds: sortSeconds(eased.seconds, 1e-9) },
+    { frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }), gravity: { x: 0, y: -9.81, z: 0 }, near: 1e-9, tolerance: 0.001 },
+    () => ({ force: zero, moment: zero }),
+  );
+  const value = new Float64Array(3);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(record!.load!.force, 0.2, "left", value, null);
+  // The mass has 20 kg. Half of the change over 1/4096 of the push would leave up to 0.06 N.
+  for (const [axis, force] of value.entries())
+    assert.ok(Math.abs(force) <= 1e-8, `${force} N along axis ${axis}`);
 });
 
 test("a falling push uses the one-sided force at release", () => {

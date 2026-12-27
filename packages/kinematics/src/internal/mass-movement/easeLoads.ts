@@ -167,9 +167,10 @@ export function easeLoads(
       !wants.some(({ second }) => second - edge > near);
     const desired: number = braking ? change.y + fall * BORNE : change.y;
     if (desired >= 0) return [];
-    const [length, y, landing] = braking
+    const [length, y, closing] = braking
       ? [span, desired, undefined] as const
-      : roomForPush(edge, span, -desired, sign);
+      // Another force on the borne mass holds a part of the weight, so a release then lacks no more than its flight tells.
+      : roomForPush(edge, span, sign < 0 && stretches[index]!.source.applied.length ? -desired : Infinity, sign);
     // A load that is less than nothing at the edge is no push, and nobody sees what stays within the tolerance.
     if (y >= 0 || !(length > near)) return [];
     const adjusted = !braking && y !== change.y && !leans[index]
@@ -182,8 +183,8 @@ export function easeLoads(
       return [];
     const lack: Vector = leans[index]
       ? beside()
-      : landing && !stretches[index]!.source.applied.length
-        ? landing
+      : closing && !stretches[index]!.source.applied.length
+        ? closing
         : braking
           ? V.scale(change, y / change.y)
           : adjusted;
@@ -192,16 +193,16 @@ export function easeLoads(
     /**
      * Keep the reaction parallel at both ends of the first cubic over a leaning support.
      *
-     * A lean is no cubic, so `landing` misses its acceleration by the change of its jerk. With no
+     * A lean is no cubic, so `closing` misses its acceleration by the change of its jerk. With no
      * normal force left at the edge, even that small shear would lie outside every friction cone.
      */
     function beside(): Vector {
       const { inner, applied } = stretches[index]!.source;
       // A separate push can require a change of direction unrelated to lift.
       if (applied.length) return { x: 0, y, z: 0 };
-      const plain: Vector = landing ?? { x: 0, y, z: 0 };
-      // So can a turn, but not where the reaction starts from nothing.
-      if (!landing && V.length(readInnerRate(inner, edge, borne!)) > 0)
+      const plain: Vector = closing ?? { x: 0, y, z: 0 };
+      // So can a turn, but not where the reaction is nothing at the edge.
+      if (!closing && V.length(readInnerRate(inner, edge, borne!)) > 0)
         return plain;
       let step: number = length / PIECES;
       for (const second of seconds) {
@@ -231,7 +232,7 @@ export function easeLoads(
       const fraction: number = 1 + (ADDED[1]![2] - 1) * PIECES * step / length;
       const over: number = b.y - fraction * a.y;
       if (!(over > 0 && b.y + fraction * y > 0))
-        return landing ? { x: -a.x, y, z: -a.z } : plain;
+        return closing ? { x: -a.x, y, z: -a.z } : plain;
       const along = (axis: "x" | "z"): number =>
         ((a.y + y) * b[axis] - (b.y + fraction * y) * a[axis]) / over;
       return { x: along("x"), y, z: along("z") };
@@ -240,26 +241,30 @@ export function easeLoads(
 
   /**
    * Read from the free edge into the support, backwards at release and
-   * forwards at landing. The mean over a short interval can exceed the
-   * one-sided push. At release keep the smaller correction when it
-   * already fits. At landing start the reaction at zero. Farther from the
-   * edge the last positive lobe of ADDED takes up to a third of the
-   * outgoing push from an earlier, often lighter load. Give it only the time
-   * over which that much push is available. Shortening the whole curve keeps
-   * both its displacement and its impulse zero.
+   * forwards at landing. The mean over a short interval misses the
+   * one-sided push by half of its change there, and a reaction that is not
+   * quite nothing at the edge still needs friction. So take the push at the
+   * edge itself on both kinds of edges. Farther from the edge the last
+   * positive lobe of ADDED takes up to a third of the outgoing push from an
+   * earlier, often lighter load. Give it only the time over which that much
+   * push is available. Shortening the whole curve keeps both its displacement
+   * and its impulse zero.
    *
    * On a cubic the load per kilogram is linear. The mean on each half
    * gives its value at that quarter, so two differences of rates locate the
    * first crossing exactly, even when the acceleration jumps at a key.
+   *
+   * @param most Greatest correction at the edge.
+   * @returns Its length, the upright acceleration that is lacking at the edge, and all three axes of that one.
    */
   function roomForPush(
     edge: number,
     span: number,
-    wanted: number,
+    most: number,
     sign: 1 | -1,
-  ): readonly [length: number, change: number, landing?: Vector] {
-    let push: number = wanted;
-    let landing: Vector | undefined;
+  ): readonly [length: number, change: number, closing?: Vector] {
+    let push: number = most;
+    let closing: Vector | undefined;
     let length: number = span;
     const start: number = edge + sign * span;
     const cuts = sortSeconds([start, ...seconds.filter((second) =>
@@ -282,18 +287,16 @@ export function easeLoads(
       const last = late + (late - early) * share;
       const first = early + (early - late) * (1 - share);
       if (end === edge) {
-        push = sign > 0 ? last : Math.min(wanted, last);
-        if (sign > 0) {
-          // A zero normal reaction admits no shear. Recover the acceleration
-          // at the edge from the same two velocity means in all three axes.
-          // A short secant alone still includes half a step of jerk.
-          const cancel = (axis: "x" | "z"): number => {
-            const after = (atEnd[axis] - middle[axis]) / (end - mid);
-            const before = (middle[axis] - atBegin[axis]) / (mid - begin);
-            return -after - (after - before) * share;
-          };
-          landing = { x: cancel("x"), y: -last, z: cancel("z") };
-        }
+        push = Math.min(most, last);
+        // A zero normal reaction admits no shear. Recover the acceleration
+        // at the edge from the same two velocity means in all three axes.
+        // A short secant alone still includes half a step of jerk.
+        const cancel = (axis: "x" | "z"): number => {
+          const after = (atEnd[axis] - middle[axis]) / (end - mid);
+          const before = (middle[axis] - atBegin[axis]) / (mid - begin);
+          return -after - (after - before) * share;
+        };
+        closing = { x: cancel("x"), y: -last, z: cancel("z") };
       }
       if (!(push > 0)) return [0, 0];
       const needed: number = push * ADDED[PIECES - 1]![2];
@@ -319,7 +322,7 @@ export function easeLoads(
       limitAt(begin, first);
       end = begin;
     }
-    return landing ? [length, -push, landing] : [length, -push];
+    return closing ? [length, -push, closing] : [length, -push];
 
     // Up to the first fifth, the correction takes push * (1 - slope * distance / length).
     // Both it and the original load are linear between keys. Check each side

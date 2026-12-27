@@ -137,9 +137,12 @@ function lead(
     const { centre, load } = value.groups[0]!.masses.find(({ interval }) => second <= interval.end)!;
     const [, y, z] = evaluateStagedCurve(centre, second);
     const force = load && evaluateStagedCurve(load.force, second);
-    return [y!, z!, force && z! - (y! * force[2]!) / force[1]!];
+    return [y!, z!, force && Math.abs(force[1]!) > UNLOADED ? z! - (y! * force[2]!) / force[1]! : null];
   };
 }
+
+/** Newtons up to which a force on these masses is only the rounding of its own reading, and presses nowhere. */
+const UNLOADED: number = 1e-9;
 
 test("a mass that goes aside on its way is never higher than its legs reach", (): void => {
   const [span, hip]: readonly [number, number] = [0.875, 0.125];
@@ -199,6 +202,27 @@ test.each([0.32, 0.5])("a mass that walks with steps of %s m presses on its sole
     }
   }
   assert.ok(most <= tolerance! / 2, `${most} m beside the soles at ${at} s`);
+});
+
+test("a mass that sinks in little time rests on its sole with a third of its weight all the way", (): void => {
+  const [mass, way, stands]: readonly [number, number, number] = [60, 0.180997, 1.5];
+  const { value } = Movement.move({
+    gravity: { x: 0, y: -9.81, z: 0 }, tolerance: 1e-3, holds: [],
+    groups: [{
+      bodies: Int32Array.of(0), end: null, start: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
+      phases: [{ phase: 0, interval: { start: 0, end: stands }, mass, applied: [], inner: null, contacts: [SOLE] }],
+      wishes: [{ second: 0.3, statement: 0, rank: 1000, weight: 1, along: [{ direction: { x: 0, y: 1, z: 0 }, place: 1 - way }] }],
+    }],
+  });
+  const [{ centre, load }] = value.groups[0]!.masses as [(typeof value.groups)[number]["masses"][number]];
+  for (const second of [0.3, stands])
+    assert.ok(Math.abs(evaluateStagedCurve(centre, second)[1]! - 1 + way) < 1e-9);
+  // One cubic would ask for 6 * 0.180997 / 0.09 = 12.07 m/s² at first and pull the mass down.
+  for (let index: number = 0; index <= 150; ++index) {
+    const second: number = (stands * index) / 150;
+    const push: number = evaluateStagedCurve(load!.force, second)[1]!;
+    assert.ok(push > (mass * 9.81) / 3 - 1e-6, `${push} N at ${second} s`);
+  }
 });
 
 test.each([0.2, 1])("a mass that lands with little room under it is stopped where its legs fold, %s s before its contacts change", (until): void => {
@@ -275,19 +299,17 @@ test("a sole under a travelling mass releases and catches it without a sideways 
     const [, lift, ahead] = evaluateStagedCurve(centre, second, 2);
     const speed = evaluateStagedCurve(centre, second, 1);
     const free = evaluateStagedCurve(flight!.centre, second, 1);
-    // The sole takes over from no reaction at all, so where it presses first is
-    // the limit just behind the landing, the ratio of the rates of the force.
+    // The sole gives no reaction at all at either edge, so where it presses beside that is
+    // the limit just before the release and just behind the landing, the ratio of the rates of the force.
     const [, more, aside] = evaluateStagedCurve(load!.force, second, 1);
-    const slant = index === 0 ? on! / up! : aside! / more!;
-    const bears = index === 0
-      ? up! > 0 && Math.abs(on!) <= up!
-      : up === 0 && on === 0 && more! > 0 && Math.abs(aside!) <= more!;
-    return { second, up: up!, on: on!, more: more!, aside: aside!, press: z! - y! * slant, bears,
+    const rise = index === 0 ? -more! : more!;
+    const bears = Math.abs(up!) <= UNLOADED && Math.abs(on!) <= UNLOADED && rise > 0 && Math.abs(aside!) <= rise;
+    return { second, up: up!, on: on!, more: more!, aside: aside!, press: z! - (y! * aside!) / more!, bears,
       force: nrows([[up!, on!]], [[60 * (lift! + 9.81), 60 * ahead!]], 1e-8),
       continuous: nrows([speed], [free], 1e-8) };
   });
-  assert.ok(edges.every(({ up, press, bears, force, continuous }) =>
-    force && continuous && bears && up < 60 * 9.81 * 1e-3 && press > -0.127 && press < 0.202,
+  assert.ok(edges.every(({ press, bears, force, continuous }) =>
+    force && continuous && bears && press > -0.127 && press < 0.202,
   ), JSON.stringify(edges));
 });
 

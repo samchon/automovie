@@ -22,6 +22,7 @@ import type { IMultiLevelGroup } from "./IMultiLevelGroup";
 import type { IRegionReserve } from "./IRegionReserve";
 import { boundLoadPlaces } from "./boundLoadPlaces";
 import { certifyMultiLevelSupport } from "./certifyMultiLevelSupport";
+import { clearTwist } from "./clearTwist";
 import { isLimitedContact } from "./isLimitedContact";
 import { listRayContacts } from "./listRayContacts";
 import { listRoundContacts } from "./listRoundContacts";
@@ -293,18 +294,18 @@ export function prepareBearingReader(
   } | null = null;
 
   function ask(
-    { force, moment }: IMassLoad,
+    { force, moment, rounding }: IMassLoad,
     about: Vector,
     exact: boolean,
   ): IAutoMovieStagingResult<number> {
     const length: number = V.length(force);
     if (length > 0) {
       const along: Vector = V.scale(force, 1 / length);
-      const twist: number = V.dot(force, moment) / length;
       const shift: Vector = V.scale(
         V.cross(force, moment),
         1 / (length * length),
       );
+      const twist: number = clearTwist(V.dot(force, moment) / length, rounding, V.length(shift));
       const frame: ILevelFrame = V.dot(force, up) <= ROUNDING * length
         ? prepareLevelFrame(along)
         : level;
@@ -464,9 +465,7 @@ export function prepareBearingReader(
             if (lean > sub.minRough * push.y) continue;
             const awayX: number = ((y - sub.height) * push.x - turn.z) / push.y;
             const awayZ: number = ((y - sub.height) * push.z + turn.x) / push.y;
-            const twist: number = turn.x === 0 && turn.z === 0
-              ? Math.abs(turn.y)
-              : Math.abs(turn.y + awayZ * push.x - awayX * push.z);
+            const twist: number = twistAbout(load, push, turn, { x: awayX, y: y - sub.height, z: awayZ });
             if (twist > sub.maxTwistFactor * push.y) continue;
             const place: ILevelPoint = { x: x - awayX, z: z - awayZ };
             const reserve: IRegionReserve = measureRegionReserve(
@@ -510,11 +509,7 @@ export function prepareBearingReader(
     const { x, y, z }: Vector = centre;
     const awayX: number = ((y - height) * push.x - turn.z) / push.y;
     const awayZ: number = ((y - height) * push.z + turn.x) / push.y;
-    // A force through the centre contributes no twist. Subtracting the two
-    // rounded lever products can invent one even when the moment is zero.
-    const twist: number = turn.x === 0 && turn.z === 0
-      ? Math.abs(turn.y)
-      : Math.abs(turn.y + awayZ * push.x - awayX * push.z);
+    const twist: number = twistAbout(load, push, turn, { x: awayX, y: y - height, z: awayZ });
     const place: ILevelPoint = { x: x - awayX, z: z - awayZ };
     if (twist > maxTwistFactor * push.y)
       return { success: true, value: -Infinity };
@@ -559,6 +554,30 @@ export function prepareBearingReader(
     return spread(place);
   }
   return { read };
+}
+
+/**
+ * The size of the twist about the upright through the place where a load presses on a level plane.
+ *
+ * A force through the centre contributes no twist. Subtracting the two rounded lever products can invent one even
+ * when the moment is zero.
+ *
+ * @param push The force of the load in level axes.
+ * @param turn Its moment in level axes.
+ * @param away From the place where it presses to the centre.
+ */
+function twistAbout(
+  { rounding }: IMassLoad,
+  push: Vector,
+  turn: Vector,
+  away: Vector,
+): number {
+  return Math.abs(clearTwist(
+    turn.x === 0 && turn.z === 0 ? turn.y : turn.y + away.z * push.x - away.x * push.z,
+    rounding,
+    V.length(away),
+    V.length(push) / push.y,
+  ));
 }
 
 /** Whether two vectors have the same bits. */
