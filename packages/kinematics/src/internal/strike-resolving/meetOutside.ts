@@ -6,6 +6,7 @@ import type { IOutside } from "../outside-influence/IOutside";
 import type { IStrike } from "./IStrike";
 import { impactsAt } from "./impactsAt";
 import { pushesOfStop } from "./pushesOfStop";
+import type { prepareIncoming } from "./prepareIncoming";
 import { strikesAt } from "./strikesAt";
 
 /**
@@ -17,6 +18,7 @@ import { strikesAt } from "./strikesAt";
  * @param pieces The movement with the speeds of now.
  * @param step The step that works. What an impact misses is told by the step that finishes its last side.
  * @param onRates Lay the outgoing rates before reading any later impact on these curves.
+ * @param incoming Earlier impacts whose incoming flight this mass solve has already found.
  */
 export function meetOutside(
   timed: ITimed,
@@ -27,11 +29,13 @@ export function meetOutside(
     second: number,
     changed: ReadonlyMap<number, ReadonlyMap<number, number>>,
   ) => readonly IAutoMovieResolvedPieces[],
+  incoming?: ReturnType<typeof prepareIncoming>,
 ): IOutside {
   const pushes: IOutside.IPush[] = [];
   let current: readonly IAutoMovieResolvedPieces[] = pieces;
-  for (const [second, strikes] of strikesAt(timed)) {
-    const found: ReturnType<typeof impactsAt> = impactsAt(
+  const read = incoming?.read ?? impactsAt;
+  for (const [second, strikes] of incoming?.strikes ?? strikesAt(timed)) {
+    const found: ReturnType<typeof impactsAt> = read(
       timed,
       current,
       strikes,
