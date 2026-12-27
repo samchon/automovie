@@ -17,6 +17,8 @@ import { listOpenLids } from "./listOpenLids";
  * The lids narrow both. The pupil follows the turn of the eye, `twist` toward the left of the
  * person and `flexion` down, and its way up or down shrinks with the opening. All lengths are
  * shares of the drawn head.
+ *
+ * Own: those shares are a convention of the drawing that was measured on nobody.
  */
 export function eyeMarks(
   { size, eyes, turning }: IFaceFrame,

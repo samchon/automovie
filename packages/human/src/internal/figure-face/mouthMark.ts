@@ -12,6 +12,9 @@ import { strokeColumns } from "./strokeColumns";
  * The line keeps its width round the opening, so parting lips never thin it. Each corner moves by
  * the weights of its own side. A closed mouth stays closed whatever the jaw does, since
  * `mouthClose` takes its share of every opening. All lengths are shares of the drawn head.
+ *
+ * Own: those shares are a convention of the drawing that was measured on nobody, except the ways
+ * of the jaw.
  */
 export function mouthMark({ size, eyes, mouth }: IFaceFrame): IFaceMark {
   const line: number = LINE * size.y;
@@ -131,8 +134,8 @@ const PART: number = 0.045;
 const EYE_HEIGHT: number = 0.082;
 
 /**
- * Greatest way of the jaw to a side and ahead: 10.35 mm on a head 149 mm broad and 8 mm on one
- * 193 mm long, the means of `HUMAN_HEAD_ANATOMY_FACE` over both sexes.
+ * Derived: greatest way of the jaw to a side and ahead, 10.35 mm on a head 149 mm broad and 8 mm
+ * on one 193 mm long, the means of `HUMAN_HEAD_ANATOMY_FACE` over both sexes.
  */
 const ASIDE: number = 0.069;
 const AHEAD: number = 0.041;

@@ -57,7 +57,11 @@ export function frameFace(
   }
 }
 
-/** Usual places from the middle of the head, as shares of its breadth and height. */
+/**
+ * Usual places from the middle of the head, as shares of its breadth and height.
+ *
+ * Own: a convention of the drawing that was measured on nobody.
+ */
 const EYE = { aside: 0.235, up: 0.115 } as const;
 const NOSE: number = -0.045;
 const MOUTH: number = -0.235;

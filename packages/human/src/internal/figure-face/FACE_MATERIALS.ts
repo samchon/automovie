@@ -6,6 +6,8 @@ import type { IAutoMovieMaterial } from "@automovie/interface";
  *
  * Ink and white look alike under every light, as print does: they send out their colour and
  * reflect nothing. The nose is a solid in the light of the scene.
+ *
+ * Own: the colours in which the face of the polygon man has always been drawn.
  */
 export const FACE_MATERIALS: Readonly<Record<"ink" | "white" | "nose", IAutoMovieMaterial>> = {
   ink: print("face.ink", "#15202A"),

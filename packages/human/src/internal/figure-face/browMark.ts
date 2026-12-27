@@ -13,6 +13,8 @@ import { strokeColumns } from "./strokeColumns";
  *
  * A raise lifts an end by one width of the stroke. A greater one would shorten the stroke at the
  * tapered forehead. All lengths are shares of the drawn head.
+ *
+ * Own: those shares are a convention of the drawing that was measured on nobody.
  */
 export function browMark(
   { size, eyes }: IFaceFrame,

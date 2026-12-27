@@ -5,6 +5,8 @@ import type { IFaceMark } from "./IFaceMark";
  * Draw the nose as a flat-sided pyramid that stands on the head. No weight moves it.
  *
  * Each side has corners of its own, so that light tells the sides apart.
+ *
+ * Own: its lengths are a convention of the drawing that was measured on nobody.
  */
 export function noseMark({ size, nose }: IFaceFrame): IFaceMark {
   const half: number = HALF * size.x;
