@@ -8,7 +8,7 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
  * `notch`. From there the lapel goes straight on to its `point` and the collar to its
  * `tip`, both by the length of the notch.
  *
- * The points read the figures `front.rise` and `front.neck` of the shirt's block.
+ * The points read the figures `front.shoulderRise` and `front.neck` of the shirt's block.
  *
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the roll line, the
  *   level seam and the notch of its jacket
@@ -43,7 +43,7 @@ export function coatGorge(props: {
   return [
     // The front's own neckline, whose slope the level seam meets.
     { type: "point", id: id("break"), x: -lap, y: { at: 0, plus: { "front.neck": 1 } } },
-    { type: "point", id: id("side"), x: halfNeck, y: { at: torso, plus: { "front.rise": 1 } } },
+    { type: "point", id: id("side"), x: halfNeck, y: { at: torso, plus: { "front.shoulderRise": 1 } } },
     { type: "point", id: id("gorge"), x: start, y: 0 },
     { type: "shift", id: id("level"), from: id("gorge"), degrees: turn(0), length: lapel },
     {

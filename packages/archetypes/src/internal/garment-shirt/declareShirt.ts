@@ -270,7 +270,7 @@ function figures(
     { id: "tipLength", value: { type: "product", values: [depth, 1 / 2 / 5] } },
     // How far the neck lies above the shoulders' tips, on each face by its own slope. The two sides meet at the lower one.
     ...FACES.flatMap((face): IAutoMovieGarmentDeclaration.IFigure[] => [
-      { id: `${face}.rise`, value: {
+      { id: `${face}.shoulderRise`, value: {
         type: "product", values: [
           { type: "tan", degrees: params.slope[face] },
           { type: "least", values: SIDES.map((side) => below((params[side] ?? params.left).shoulder, 1, params.halfNeck)) },
@@ -278,7 +278,7 @@ function figures(
       } },
       { id: `${face}.slopeTurn`, value: below(180, 1, params.slope[face]) },
       // The height of the neck's side, from which its depth goes down.
-      { id: `${face}.neckSide`, value: { type: "sum", values: [torso, `${face}.rise`] } },
+      { id: `${face}.neckSide`, value: { type: "sum", values: [torso, `${face}.shoulderRise`] } },
     ]),
     typeof frontDrop === "number"
       ? { id: "front.neck", value: below("front.neckSide", 1, frontDrop) }
@@ -538,7 +538,7 @@ function pieces(
           points: [
             ...collar.points,
             ...(isFront && gorge !== undefined ? [{
-              type: "cross" as const, id: "gorge", curve: collar.curve, y: { at: params.torso - gorge, plus: { "front.rise": 1 } },
+              type: "cross" as const, id: "gorge", curve: collar.curve, y: { at: params.torso - gorge, plus: { "front.shoulderRise": 1 } },
             }] : []),
             ...shirtArmhole({ side, face, depth }),
             ...(params.breastPocket && id === "left.front"
@@ -713,7 +713,7 @@ function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimi
       },
       {
         path,
-        value: { at: drop, plus: { [path === "backDrop" ? "back.rise" : "front.rise"]: -1 } },
+        value: { at: drop, plus: { [path === "backDrop" ? "back.shoulderRise" : "front.shoulderRise"]: -1 } },
         below: depth,
         reason: "the neck ends above the armhole",
       },
