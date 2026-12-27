@@ -5,6 +5,5 @@ export type * from "./IAutoMovieStagingPredicateAfter";
 export type * from "./IAutoMovieStagingPredicateAll";
 export type * from "./IAutoMovieStagingPredicateAny";
 export type * from "./IAutoMovieStagingPredicateNot";
-export type * from "./IAutoMovieStagingPredicateOuter";
 export type * from "./IAutoMovieStagingPredicateTaken";
 export type * from "./IAutoMovieStagingPredicateWithin";

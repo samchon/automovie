@@ -32,8 +32,12 @@ export interface IAutoMovieStagingApproach {
    * coordinates is reached, from 0 to one half. The earlier wish is still met at its
    * second, but nothing comes to a dead stop there. With 0 it does. A coordinate that
    * turns back at the earlier wish comes to rest exactly there and does not pass it,
-   * whatever is stated here. Absent, 0.2, which is a choice and no measurement. Where a
-   * relation or a hold keeps the coordinates, nothing overlaps.
+   * whatever is stated here. Where a relation or a hold keeps the coordinates, nothing
+   * overlaps.
+   *
+   * Stated together with `from`, a coordinate whose earlier wish is met at `from` sets off
+   * by this share before it, and every other one at `from`. Absent, 0.2 without a `from`,
+   * which is a choice and no measurement, and 0 with one.
    */
   readonly overlap?: IAutoMovieStagingNumber;
 

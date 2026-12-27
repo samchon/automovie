@@ -58,15 +58,6 @@ export interface IAutoMovieStagingRelation
   readonly hold?: IAutoMovieDirections;
 
   /**
-   * Number of enclosing scopes to leave before resolving moment references
-   * carried inside `hold` (such as `kept.at`). Absent, 0.
-   *
-   * @minimum 1
-   * @multipleOf 1
-   */
-  readonly holdOuter?: number;
-
-  /**
    * How it begins. Absent, both frames have already met with equal speeds, and
    * a difference beyond the tolerance is reported.
    */
@@ -117,41 +108,28 @@ export interface IAutoMovieStagingRelation
   readonly tolerance?: IAutoMovieStagingTolerance;
 
   /**
-   * Sub-intervals within `during` during which this relation does not hold.
-   *
-   * The compiler splits `during` into the complementary active spans between
-   * these exclusions, applying `begin` and `end` at each exclusion boundary.
-   * Inside a cycle, an exclusion whose `to` lies in the next pass wraps across
-   * the pass boundary. Absent or empty, the relation holds continuously across
-   * `during`.
+   * Times within `during` in which it does not hold, such as each lift of a foot that
+   * otherwise bears. What lies outside `during` takes nothing away, and exclusions that
+   * overlap or share a moment are one. Absent, it holds all through `during`.
    */
-  readonly except?: readonly IAutoMovieStagingInterval[];
-
-  /**
-   * Membership in an ordered relation chain within the enclosing scope.
-   *
-   * Among relations sharing `chain.key` in declaration order, each relation's
-   * interval ends at the next relation's `chain.leave` (or its `during.from`
-   * when `leave` is absent) if earlier than its own `during.to`. The last
-   * relation in the chain keeps its declared `during.to`. Absent, independent.
-   */
-  readonly chain?: IAutoMovieStagingRelation.IChain;
+  readonly except?: readonly IAutoMovieStagingRelation.IExclusion[];
 }
 export namespace IAutoMovieStagingRelation {
-  /** Ordered chain link that bounds the preceding relation with the same key. */
-  export interface IChain {
-    /**
-     * Scope-local chain identifier shared by successive relations of one end.
-     *
-     * @minLength 1
-     */
-    readonly key: string;
+  /**
+   * A time in which the relation does not hold.
+   *
+   * The `begin` and the `end` of the relation belong to the edges of its `during` and are
+   * not read where an exclusion covers that edge.
+   */
+  export interface IExclusion extends IAutoMovieStagingInterval {
+    /** How the relation ends at `from`. Absent, at once and without a push. */
+    readonly end?: IAutoMovieStagingRelationEdge;
 
     /**
-     * Moment at which the preceding relation in the chain ends. Absent, this
-     * relation's `during.from`.
+     * How the relation begins again at `to`. Absent, both frames have already met with
+     * equal speeds, and a difference beyond the tolerance is reported.
      */
-    readonly leave?: IAutoMovieStagingInterval["from"];
+    readonly begin?: IAutoMovieStagingRelationEdge;
   }
 
   /** A place along a cord that is held. */

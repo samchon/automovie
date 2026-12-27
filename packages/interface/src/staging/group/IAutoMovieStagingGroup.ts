@@ -21,6 +21,13 @@ import type { IAutoMovieStagingTracks } from "./IAutoMovieStagingTracks";
  * although the group has one of its own. It holds for every id that a statement
  * names. With more of them than there are scopes the id names nothing.
  *
+ * A group or a cycle with a `label` is closed to plain names, so statements from elsewhere
+ * can stand in it and never meet one of its ids by chance. A reference inside it, however
+ * deep, finds an id of it as `@label/end`, in the innermost scope of that label that has
+ * the id. A plain name passes by every labelled scope around it, and `../` counts none of
+ * them. What stands inside does not take the label over. From outside `first/end` leads into
+ * it as into any other. An id itself does not begin with `@`, and a label has no slash.
+ *
  * A statement that names something that is not there is left out, and so is what can
  * only be read through it. A finding names each. Everything else is played.
  */
@@ -56,18 +63,10 @@ export interface IAutoMovieStagingGroup extends IAutoMovieCompilerNode {
   readonly until?: IAutoMovieInstantReference;
 
   /**
-   * When `true`, this group keeps its own id path and local declarations but does
-   * not count as a scope hop for `outer` wrappers inside it. Absent or `false`,
-   * the group counts as one scope.
-   */
-  readonly transparent?: boolean;
-
-  /**
-   * Number of enclosing scopes to skip after searching this group's own declared
-   * statements before continuing outward. Absent, 0.
+   * Label of the group, by which alone a reference inside it finds the ids of the group.
+   * Absent, a reference finds them by their plain names.
    *
-   * @minimum 1
-   * @multipleOf 1
+   * @minLength 1
    */
-  readonly outer?: number;
+  readonly label?: string;
 }

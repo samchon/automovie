@@ -31,8 +31,8 @@ export interface IAutoMovieRenderContent {
    * hair, the surface of a pond, a bed of ferns, a crowd of another program. The mask paints
    * each in its own colour without knowing its kind.
    *
-   * `AutoMovieFilmRenderNode` gives those of the flames, the surface graphics and the
-   * particles of a film.
+   * `AutoMovieRenderNode` gives those of the flames, the surface graphics and the particles
+   * of a film.
    */
   drawables?: readonly IAutoMovieRenderDrawable[];
 }

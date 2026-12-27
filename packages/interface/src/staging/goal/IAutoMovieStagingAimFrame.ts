@@ -20,15 +20,6 @@ export interface IAutoMovieStagingAimFrame {
   readonly hold?: IAutoMovieDirections;
 
   /**
-   * Number of enclosing scopes to leave before resolving moment references
-   * carried inside `hold` (such as `kept.at`). Absent, 0.
-   *
-   * @minimum 1
-   * @multipleOf 1
-   */
-  readonly holdOuter?: number;
-
-  /**
    * Its speed relative to `in` and in the axes of `in`, in all directions together.
    * Absent, any. A speed along one line alone leaves the joints far more freedom. It
    * is a wish on the measure `rate` of the distance along that line, whose bounds are

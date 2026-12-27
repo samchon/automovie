@@ -40,17 +40,6 @@ export interface IAutoMovieStagingKeys
    * metres. An absent member is the staging's.
    */
   readonly tolerance?: IAutoMovieStagingTolerance;
-
-  /**
-   * How a coordinate behaves across keys that omit it after an earlier key named it.
-   *
-   * - `interpolate` (default, and when absent): interpolate directly between keys
-   *   that name the coordinate; after its last key the coordinate is open.
-   * - `carry`: hold the last declared value of each coordinate at every later key
-   *   that omits it, through the end of the statement, until a later key gives a new
-   *   value or releases it.
-   */
-  readonly hold?: "interpolate" | "carry";
 }
 export namespace IAutoMovieStagingKeys {
   /** The values at one moment. */
@@ -64,11 +53,5 @@ export namespace IAutoMovieStagingKeys {
      * @minItems 1
      */
     readonly values: readonly IAutoMovieStagingValue[];
-
-    /**
-     * Coordinates to release from being carried from this key onward when `hold`
-     * is `"carry"`. Absent or empty, none.
-     */
-    readonly release?: readonly Pick<IAutoMovieStagingValue, "of" | "axis">[];
   }
 }
