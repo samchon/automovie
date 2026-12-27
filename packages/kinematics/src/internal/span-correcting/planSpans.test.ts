@@ -5,10 +5,11 @@ import type {
   IAutoMovieResolvedViolation,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { foldMotion } from "../least-work/foldMotion";
+import { watchHost } from "../test/watchHost";
 import type { ISpanWork } from "./ISpanWork";
 import { planSpans } from "./planSpans";
 import { uniteSpans } from "./uniteSpans";
@@ -24,18 +25,13 @@ describe("Choosing the next solves of one step", (): void => {
       const seen: number[] = [];
       // Only violation indices use this range. Rebuilding a set from its
       // predecessors visits every earlier index once per later span.
-      const visits: number[] = [];
-      const add = vi.spyOn(Set.prototype, "add");
-      try {
+      const { calls } = watchHost(Set.prototype, "add", () =>
         planSpans([known], spans, checked, true, IDS, [], [], undefined, (_statement, _gap, worst) => {
           seen.push(worst);
           return [];
-        });
-        for (const [index] of add.mock.calls)
-          if (typeof index === "number" && index >= count && index < 2 * count) visits.push(index);
-      } finally {
-        add.mockRestore();
-      }
+        }));
+      const visits = calls.map(([index]) => index).filter((index) =>
+        typeof index === "number" && index >= count && index < 2 * count);
       assert.deepEqual(visits, indices.flatMap((index) => [index, index]));
       assert.deepEqual(seen, indices.map((index) => checked.violations[index]!.worst));
       assert.deepEqual(known.between, []);

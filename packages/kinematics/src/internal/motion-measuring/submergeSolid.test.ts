@@ -1,8 +1,9 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple, IAutoMovieRigSolid, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
+import { readWords } from "../test/readWords";
 import type { ISubmergible } from "./ISubmergible";
 import { commonArea } from "./commonArea";
 import { cutOutline } from "./cutOutline";
@@ -87,27 +88,32 @@ describe("The volume of a solid below a plane", (): void => {
   });
 
   test("cylinder and capsule reuse ring directions across inner and outer solids", (): void => {
-    const cosSpy = vi.spyOn(AutoMovieGeometryMath, "cos");
-    const sinSpy = vi.spyOn(AutoMovieGeometryMath, "sin");
-    try {
-      cosSpy.mockClear();
-      sinSpy.mockClear();
-      const tin: ISubmergible = submerge({ ...PLAIN, kind: "cylinder", radius: 1, halfLength: 2 });
-      assert.ok(cosSpy.mock.calls.length + sinSpy.mock.calls.length <= 129);
-      const [cLow, cHigh] = tin.below(0, 1, 0, 0);
-      assert.ok(cLow <= 2 * Math.PI && cHigh >= 2 * Math.PI);
+    const { cos, sin } = AutoMovieGeometryMath;
+    const step: number = Math.PI / 16;
+    // Each cosine and sine reads words, so a solid that evaluates one ring for both of its
+    // shells reads no more of them than these lists of what it needs.
+    const ring: readonly (() => number)[] = Array.from({ length: 64 }, (_, side) => (2 * Math.PI * side) / 64)
+      .flatMap((angle) => [() => cos(angle), () => sin(angle)]);
+    const chord = (): number => cos(Math.PI / 64);
+    const meridian: readonly (() => number)[] = Array.from({ length: 16 }, (_, at) => step * (at < 8 ? at - 7 : at - 8))
+      .flatMap((angle) => [() => cos(angle), () => sin(angle)]);
+    const needed = (count: number, asked: readonly (() => number)[]): number => {
+      assert.equal(asked.length, count);
+      return readWords(() => asked.map((one) => one())).words.length;
+    };
 
-      cosSpy.mockClear();
-      sinSpy.mockClear();
-      const pill: ISubmergible = submerge({ ...PLAIN, kind: "capsule", radius: 1, halfLength: 2 });
-      assert.ok(cosSpy.mock.calls.length + sinSpy.mock.calls.length <= 162);
-      const whole: number = 4 * Math.PI + (4 * Math.PI) / 3;
-      const [pLow, pHigh] = pill.below(0, 1, 0, 0);
-      assert.ok(pLow <= whole / 2 && pHigh >= whole / 2);
-    } finally {
-      cosSpy.mockRestore();
-      sinSpy.mockRestore();
-    }
+    const { value: tin, words: tinWords } = readWords(() =>
+      submerge({ ...PLAIN, kind: "cylinder", radius: 1, halfLength: 2 }));
+    assert.ok(tinWords.length > 0 && tinWords.length <= needed(129, [chord, ...ring]));
+    const [cLow, cHigh] = tin.below(0, 1, 0, 0);
+    assert.ok(cLow <= 2 * Math.PI && cHigh >= 2 * Math.PI);
+
+    const { value: pill, words: pillWords } = readWords(() =>
+      submerge({ ...PLAIN, kind: "capsule", radius: 1, halfLength: 2 }));
+    assert.ok(pillWords.length > 0 && pillWords.length <= needed(162, [chord, () => cos(step / 2), ...ring, ...meridian]));
+    const whole: number = 4 * Math.PI + (4 * Math.PI) / 3;
+    const [pLow, pHigh] = pill.below(0, 1, 0, 0);
+    assert.ok(pLow <= whole / 2 && pHigh >= whole / 2);
   });
 });
 
