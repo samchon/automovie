@@ -34,7 +34,7 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     { place: 0.957, girth: { lowerThighCircumference: 1 }, usual: 0.2275, ratio: 1.115, square: 0.065, side: -0.023, front: -0.045 },
     // Surveyed knees are 0.310 of their girth broad and 0.323 deep (women), 0.304 and 0.331 (men). The marks of the bones stand on all four
     // sides, so the section under them fills its corners. As an ellipse it took the girth into its depth and stood out behind the calf.
-    { place: 1.015, girth: { kneeCircumference: 1 }, usual: 0.2222, ratio: 1.149, square: 0.08, side: -0.01, front: -0.076 },
+    { place: 1.015, girth: { kneeCircumference: 1 }, usual: 0.2222, ratio: 1.158, square: 0.08, side: -0.01, front: -0.071 },
     // The leg is least between the knee and the calf. Without this station it was least at the knee itself, and both sides of a heavy knee turned
     // there in one edge. ESTIMATE: 0.94 of the greatest calf, as the average woman and man were drawn, for no survey takes it.
     { place: 1.17, girth: { calfCircumference: 0.94 }, usual: 0.203, ratio: 1.06, square: 0.04, side: -0.12, front: -0.21 },
@@ -64,10 +64,13 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     vastusMedialis: { place: 0.85, direction: 26.6, tissue: "muscle", height: 0.15, above: 0.33, below: 0.14, width: 34 },
     // Their bellies are thickest near half the femur and run down to the hollow of the knee. A short mark at 0.615 turned the back of the thigh in at a corner.
     hamstrings: { place: 0.52, direction: 264.1, tissue: "muscle", height: 0.115, above: 0.25, below: 0.33, width: 67.2 },
-    // The tendon of the quadriceps leaves the kneecap over some 75 mm. Below, the bone ends 22 mm under its middle. With 0.103 the
-    // section under it had to go in by a third as far as the tuberosity, and the line of the front carried that slope up over the kneecap.
-    // A shorter end than this turns the front by more than an edge has.
-    patella: { place: 1.016, direction: 90.5, tissue: "bone", bone: "kneeBreadth", height: 0.2, above: 0.18, below: 0.085, width: 35.6 },
+    // Three forms stand before the knee. The retinacula and the pads of fat beside the kneecap lead the whole front from the thigh to the shin.
+    // The kneecap itself is about as high as broad, 0.47 of the knee's breadth, and the tendon of the quadriceps, as broad as the upper border of
+    // the bone, runs up from it over some 75 mm. One mark as wide as the first and as high as all three stood out as a level band over
+    // the knee and one under it. ESTIMATE for adults and minors of both sexes: together they hold the median line of that one mark within 2 mm.
+    retinacula: { place: 1.016, direction: 90.5, tissue: "bone", bone: "kneeBreadth", height: 0.1, above: 0.18, below: 0.13, width: 36 },
+    patella: { place: 1.016, direction: 90.5, tissue: "bone", bone: "kneeBreadth", height: 0.087, above: 0.065, below: 0.075, width: 22 },
+    quadricepsTendon: { place: 0.951, direction: 90.5, tissue: "bone", bone: "kneeBreadth", height: 0.06, above: 0.12, below: 0.05, width: 18 },
     medialCondyle: { place: 0.977, direction: 349.4, tissue: "bone", bone: "kneeBreadth", height: 0.09, above: 0.12, below: 0.11, width: 24 },
     // The iliotibial band comes down to the outer condyle straight from the thigh.
     lateralCondyle: { place: 1.053, direction: 165.2, tissue: "bone", bone: "kneeBreadth", height: 0.09, above: 0.165, below: 0.136, width: 39.6 },
@@ -75,7 +78,8 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     fibularHead: { place: 1.1, direction: 192, tissue: "bone", bone: "kneeBreadth", height: 0.05, above: 0.07, below: 0.15, width: 36 },
     // The joint line lies 24.4 mm under the epicondyle (doi 10.1186/s40634-023-00621-z), and the tuberosity 27.6 (women) and 30.7 (men) under
     // that line (The Knee 2018, S0968-0160(18)30109-1). At 1.084 the front came down from the kneecap within 25 mm and ended in a crease.
-    tibialTuberosity: { place: 1.128, direction: 102, tissue: "bone", bone: "kneeBreadth", height: 0.072, above: 0.055, below: 0.107, width: 32 },
+    // ESTIMATE: as broad as the ligament of the kneecap that ends on it, since a wider one closed a level hollow under the knee.
+    tibialTuberosity: { place: 1.128, direction: 102, tissue: "bone", bone: "kneeBreadth", height: 0.055, above: 0.06, below: 0.107, width: 22 },
     bicepsTendon: { place: 0.975, direction: 202, tissue: "muscle", height: 0.198, above: 0.132, below: 0.096, width: 28.8 },
     // ESTIMATE (all builds, sexes, ages): moderated from 0.352 to 0.25 so the medial calf tapers smoothly into the lower shin.
     gastrocnemiusMedial: { place: 1.28, direction: 328, tissue: "muscle", height: 0.25, above: 0.204, below: 0.28, width: 57.6 },
@@ -93,6 +97,7 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     { place: 1.4, female: 0.9, male: 0.5 },
     { place: 1.95, female: 0.4, male: 0.3 },
   ],
-  // The root lies at the seat, wherever the person has it.
-  reach: { from: -0.236, root: -0.071, to: 2.16, depth: 0.6, upright: true },
+  // The root lies at the seat, wherever the person has it. Above it the end is as deep under the trunk after 30 mm as the trunk is under the
+  // thigh as far below (`sinkHumanFloor`). ESTIMATE for adults and minors of both sexes.
+  reach: { from: -0.171, root: -0.071, to: 2.16, depth: 0.6, upright: true },
 };

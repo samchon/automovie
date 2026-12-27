@@ -51,15 +51,13 @@ test.each(["averageWoman", "averageMan"] as const)("the thighs of %s are round i
 
 describe.each(PEOPLE)("the hip of %s", (_, params): void => {
   // All cases read the same drawing.
-  let drawn: readonly [IHumanTestBody, IHumanTestHip] | undefined;
+  let drawn: IHumanTestBody | undefined;
+  let hip: IHumanTestHip | undefined;
   afterAll((): void => {
-    drawn = undefined;
+    drawn = hip = undefined;
   });
-  const drawOnce = (): readonly [IHumanTestBody, IHumanTestHip] => {
-    if (drawn) return drawn;
-    const body: IHumanTestBody = drawHumanTestBody(params, undefined, "leg");
-    return (drawn = [body, readHumanTestHip(body)]);
-  };
+  const drawBody = (): IHumanTestBody => (drawn ??= drawHumanTestBody(params, undefined, "leg"));
+  const drawOnce = (): readonly [IHumanTestBody, IHumanTestHip] => [drawBody(), hip ??= readHumanTestHip(drawBody())];
 
   test("stands out farthest behind at the height of the seat", (): void => {
     const [body, hip] = drawOnce();
@@ -82,7 +80,7 @@ describe.each(PEOPLE)("the hip of %s", (_, params): void => {
   });
 
   test("ends inside both thighs and not as a blade in the gap between them", (): void => {
-    const [{ sketches: { trunk, leg, "leg.right": right } }] = drawOnce();
+    const { sketches: { trunk, leg, "leg.right": right } } = drawBody();
     const leftDepth = AutoMovieGeometryLoftAssembly.prepareDistance(leg!);
     const rightDepth = right && right !== leg ? AutoMovieGeometryLoftAssembly.prepareDistance(right) : leftDepth;
     for (const side of [1, -1]) {
@@ -91,6 +89,27 @@ describe.each(PEOPLE)("the hip of %s", (_, params): void => {
       const blend: number = 0.1836 * (side === 1 ? leg! : (right ?? leg)!).half!;
       assert.ok(depth < -0.8 * blend, `side ${side} depth ${depth} at ${widest} for a join of ${blend}`);
     }
+  });
+
+  test("has only the thighs for its skin beside the floor below the seat", (): void => {
+    const { body: { buttockHeight }, sketches: { trunk, leg, "leg.right": right } } = drawBody();
+    const shallow: string[] = [];
+    let read: number = 0;
+    for (const side of [1, -1]) {
+      const own = side === 1 ? leg! : (right ?? leg)!;
+      const depthOf = AutoMovieGeometryLoftAssembly.prepareDistance(own);
+      const blend: number = 0.1836 * own.half!;
+      // Nearer to the skin than the two are joined, the end of the trunk lifts the thigh in a step round the hip.
+      // It leaves the seat evenly, so it has gone that deep a third of a thigh's radius lower.
+      for (const row of trunk!.rows) for (const [x, y, z] of row) {
+        if (y > buttockHeight - own.half! / 3 || side * x < 3 * blend) continue;
+        ++read;
+        const depth: number = -depthOf([side * x, y, z]);
+        if (depth < blend) shallow.push(`${depth.toFixed(1)} for ${blend.toFixed(1)} at ${[x, y, z].map((one) => one.toFixed(0)).join(", ")}`);
+      }
+    }
+    assert.ok(read > 0);
+    assert.deepEqual(shallow, []);
   });
 
   test("has its girth, breadth and depth at the seat", (): void => {

@@ -28,7 +28,7 @@ const ROUND: number = Math.PI / 2;
  * The hip is one section of both thighs, so a thigh is its half first: the skin of the trunk outside, and the plane
  * between the thighs inside. Outside the bone the skin runs down from the hip as it is, so it has no edge even on a heavy
  * person, whose fold lies close under the seat. Inside, where the other thigh covers it, a thigh of its own is an oval, and
- * the tape tells how much of the flat side is left. The outer side and the front go out from there (`broadenHumanThigh`),
+ * the tape tells how much of the flat side is left. The outer side goes out from there (`broadenHumanThigh`),
  * and what the tape still lacks goes in at the three outer sides (`sizeHumanThigh`).
  *
  * @param seat Point of the thigh's bone at the height of the seat.
@@ -106,12 +106,11 @@ export function shapeHumanFold(
     hip.outside,
     clear,
     way,
-    girth,
   );
-  // What the side and the front go out makes the tape longer, and the inner side takes that first.
+  // What the side goes out makes the tape longer, and the inner side takes that first.
   const { flat, points, bounds: own, fitTo, lessWith, excess } = flattenSection(
     section,
-    ROUND * (out.side + out.front),
+    ROUND * out.side,
   );
   const [side, fore, aft]: readonly [number, number, number] = sizeHumanThigh(
     out,

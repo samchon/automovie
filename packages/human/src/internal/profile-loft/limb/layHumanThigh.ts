@@ -71,7 +71,7 @@ export function layHumanThigh(
     );
     return V.add(
       origin,
-      V.scale(out, roundHumanLess(skin, wall, HUMAN_WALL_CORNER * thigh.girdle)),
+      V.scale(out, roundHumanLess(skin, wall, HIP_CORNER * thigh.girdle)),
     );
   };
   const samples = new Map<number, AutoMovieVector3Tuple>();
@@ -189,7 +189,7 @@ export function layHumanThigh(
       Math.min(excess, HUMAN_WALL_CORNER * thigh.girdle),
     );
     return [
-      bone - led - U.smoothstepBetween(0, LED, excess) * (cut - led),
+      bone - led - U.smoothstepBetween(0, LED * thigh.girdle, excess) * (cut - led),
       point[1],
       point[2],
     ];
@@ -255,8 +255,21 @@ export function layHumanThigh(
   };
 }
 
-/** Way past the plane in millimetres from which the thigh is cut off there. Own: less than this is no breadth that a tape reads. */
-const LED: number = 1;
+/**
+ * At the seat the half of the hip passes this round, as a share of the thigh's mean radius, into the plane beside the other thigh.
+ *
+ * The trunk covers that corner at the seat and leaves it on the way to the crotch, where the inside of a thigh is an oval. With
+ * `HUMAN_WALL_CORNER` the inner side came out of the trunk as a flat wall with an upright edge in front and behind. ESTIMATE for
+ * adults and minors of both sexes: the greatest round that still leaves the thigh at the plane in the middle of its inner side.
+ */
+const HIP_CORNER: number = 1.2;
+
+/**
+ * Way past the plane from which the thigh is wholly cut off there, as a share of its mean radius. ESTIMATE for adults and minors of both
+ * sexes: the inside of a thigh that would pass the plane by less, 7.5 mm on an average man, goes in as a whole and stays an oval. Cut off
+ * from 1 mm on, his thigh ran 44 mm along the plane below the fold of the buttock, where an oval of its size runs 29.
+ */
+const LED: number = 0.08;
 
 /** The ends of both thighs lie side by side inside the trunk, where the plane between them runs together. They keep this share of the way at the tape. ESTIMATE */
 const APART: number = 0.25;
