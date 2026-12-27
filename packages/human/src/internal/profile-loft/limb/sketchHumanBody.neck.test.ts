@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters, IAutoMovieVector3,
 } from "@automovie/interface";
@@ -259,7 +259,7 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
       const gap: number = Math.max(above.back - below.front, below.back - above.front);
       return gap > 0 ? [`${gap.toFixed(2)} mm of air at ${level.toFixed(1)}`] : [];
     });
-    assert.deepEqual(gaps, [], tell(neck));
+    assert.deepEqual(gaps, [], gaps.length ? tell(neck) : undefined);
   });
 
   test("narrows from the shoulders and widens to the head in one sweep", (): void => {
@@ -270,7 +270,7 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
       turnsOf(levelsOf(from, atlas![1], 32), (level) => read(around(neck, level)));
     const sides: string[] = sweep(body.sideNeckPointHeight, ({ side }) => side);
     const nape: string[] = sweep(body.cervicaleHeight, ({ back }) => -back);
-    assert.ok(sides.length <= 1 && nape.length <= 1, `sides turn at ${sides.join(", ")}; nape turns at ${nape.join(", ")}\n${tell(neck)}`);
+    assert.ok(sides.length <= 1 && nape.length <= 1, sides.length <= 1 && nape.length <= 1 ? undefined : `sides turn at ${sides.join(", ")}; nape turns at ${nape.join(", ")}\n${tell(neck)}`);
   });
 
   test("carries no roll before or behind its sides", (): void => {
@@ -297,13 +297,13 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
       });
       return [`${turn} degrees: ${turns.join(", ")}\n${details.join("\n")}`];
     });
-    assert.deepEqual(rolls, [], tell(neck));
+    assert.deepEqual(rolls, [], rolls.length ? tell(neck) : undefined);
   });
 
   test("has no shelf in the nape", (): void => {
     const neck: INeck = drawOnce();
     const { level, step }: IStep = stepOf(neck);
-    assert.ok(step <= SHELF, `the back runs ${step.toFixed(1)} mm in ${RISE} mm of height at ${level.toFixed(1)}\n${tell(neck)}`);
+    assert.ok(step <= SHELF, step <= SHELF ? undefined : `the back runs ${step.toFixed(1)} mm in ${RISE} mm of height at ${level.toFixed(1)}\n${tell(neck)}`);
   });
 
   test("runs the throat straight up from the notch", (): void => {
@@ -318,29 +318,42 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
       return Math.abs(front - straight) > BUDGET || front < Math.min(from, to) - HIDDEN
         ? [`${(front - straight).toFixed(1)} at ${level.toFixed(1)}`] : [];
     });
-    assert.deepEqual(off, [], tell(neck));
+    assert.deepEqual(off, [], off.length ? tell(neck) : undefined);
   });
 
   test("buries each end of the join more than two of its radii deep", (): void => {
     const { trunk, head } = drawOnce();
     // The two skins pass into each other over one radius on either side. A shallower end would show in the seam.
     const asked: number = 2 * widthOf(head);
-    const shallow: string[] = ([["trunk", trunk.rows.at(-1)!, head.rows], ["head", head.rows[0]!, trunk.rows]] as const).flatMap(([part, ring, rows]) => {
-      const least: number = Math.min(...ring.map((point) => wayTo(point, rows)));
-      return least > asked ? [] : [`${part} ${least.toFixed(1)}`];
-    });
+    const shallow: string[] = [];
+    for (const [part, ring, tip, neighbour] of [
+      ["trunk", trunk.rows.at(-1)!, trunk.end, head], ["head", head.rows[0]!, head.start, trunk],
+    ] as const) {
+      assert.ok(tip && ring.length);
+      const signed = AutoMovieGeometryLoftAssembly.prepareDistance(neighbour);
+      const least: number = Math.min(...ring.map((point) => wayTo(point, neighbour.rows)));
+      const outside: number = Math.max(...ring.map((point) => signed(point)));
+      const end: number = signed(tip);
+      if (least > asked && outside < -asked && end < -asked) continue;
+      shallow.push(`${part} grid ${least}, signed ring ${outside}, signed cap ${end} mm`);
+    }
     assert.deepEqual(shallow, [], `for ${asked.toFixed(1)}`);
   });
 
   test("turns no face over where the head joins the trunk", (): void => {
     const { joints: { neck: root, atlas }, body, skin, describeFace } = drawOnce();
     const turned: string[] = [];
+    const crossing: string[] = [];
     for (let i = 0; i < skin.indices.length / 3; ++i) {
       const { points, sign } = skin.face(i);
-      if (points.some(([, y]) => y < body.suprasternaleHeight || y > atlas![1])) continue;
+      if (points.some(([, y]) => y < body.suprasternaleHeight || y > atlas![1])) {
+        if (points.some(([, y]) => y >= body.suprasternaleHeight) && points.some(([, y]) => y <= atlas![1]) && !(sign > 0))
+          crossing.push(describeFace(i));
+        continue;
+      }
       if (!(sign > 0)) turned.push(`${points[0]![1] >= root![1] ? "over" : "under"} the root: ${describeFace(i)}`);
     }
-    assert.equal(turned.length, 0, `faces turned over, ${turned.join("\n")}`);
+    assert.deepEqual({ turned, crossing }, { turned: [], crossing: [] });
   });
 
   test("has the stated girth of its base", (): void => {
@@ -357,7 +370,7 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
       sideNeckCenter: { x: 0, y: sideNeckPointHeight, z: (back + Math.min(front, throat)) / 2 },
     }).girth;
     assert.ok(Math.abs(girth - neckBaseCircumference) <= Math.max(BUDGET, 0.005 * neckBaseCircumference),
-      `${girth.toFixed(1)} mm for ${neckBaseCircumference.toFixed(1)}\n${tell(neck)}`);
+      Math.abs(girth - neckBaseCircumference) <= Math.max(BUDGET, 0.005 * neckBaseCircumference) ? undefined : `${girth.toFixed(1)} mm for ${neckBaseCircumference.toFixed(1)}\n${tell(neck)}`);
   });
 
   test("passes through the back and the front neck point", (): void => {
@@ -371,7 +384,8 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
       ["cervicale", around(neck, body.cervicaleHeight).back - body.cervicaleForward],
       ["suprasternale", around(neck, body.suprasternaleHeight).front - ahead],
     ];
-    assert.deepEqual(errors.filter(([, error]) => Math.abs(error) > BUDGET)
-      .map(([point, error]) => `${point} ${error.toFixed(1)} mm`), [], tell(neck));
+    const misses = errors.filter(([, error]) => Math.abs(error) > BUDGET)
+      .map(([point, error]) => `${point} ${error.toFixed(1)} mm`);
+    assert.deepEqual(misses, [], misses.length ? tell(neck) : undefined);
   });
 });

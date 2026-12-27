@@ -84,3 +84,30 @@ test("the root of the head leaves the skin of the neck without a slope", (): voi
   }
   for (const [i, point] of on!.entries()) assert.ok(V.norm(V.sub(point, at(TIP, TURNS[i]!))) < 1e-9);
 });
+
+
+test.each([12, 24])("a missing root stops after the first %s points and an exterior root seats inside", (n): void => {
+  const ring: AutoMovieVector3Tuple[] = Array.from({ length: n }, (_, i) => {
+    const turn: number = 2 * Math.PI * i / n;
+    return [80 * AutoMovieGeometryMath.cos(turn), 600, 80 * AutoMovieGeometryMath.sin(turn)];
+  });
+  const head = { detail: 1, rows: [ring, ring.map(([x, , z]): AutoMovieVector3Tuple => [x, 700, z])] };
+  let projections: number = 0;
+  let reads: number = 0;
+  const cylinder: typeof TRUNK = {
+    ...TRUNK,
+    at(place, turn) {
+      ++reads;
+      const angle: number = turn * Math.PI / 180;
+      return [40 * AutoMovieGeometryMath.cos(angle), BONE * place, 40 * AutoMovieGeometryMath.sin(angle)];
+    },
+    over: ([x, , z]) => AutoMovieGeometryMath.hypot(x, z) - 40,
+  };
+  assert.equal(seatHumanHead(head, { ...cylinder, placeOf: () => { ++projections; return null; } }, 40, 40), head);
+  assert.equal(projections, n);
+  assert.equal(reads, 0);
+  const { rows, start } = seatHumanHead(head, cylinder, 40, 40);
+  assert.equal(reads, 25 * 13);
+  for (const point of [...rows[0]!, start!]) assert.ok(cylinder.over(point, 3) < -28.552);
+  assert.deepEqual(rows[1], head.rows[1]);
+});
