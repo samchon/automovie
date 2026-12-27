@@ -1,5 +1,5 @@
 import type { IAutoMovieFrameBody } from "../term/IAutoMovieFrameBody";
-import type { IAutoMovieNumberSum } from "./IAutoMovieNumberSum";
+import type { IAutoMovieStagingNumber } from "./IAutoMovieStagingNumber";
 
 /** A multiple of the distance between two frames of one body at rest, metres. */
 export interface IAutoMovieNumberLength {
@@ -12,6 +12,10 @@ export interface IAutoMovieNumberLength {
   /** The other frame of the same body. */
   readonly to: IAutoMovieFrameBody;
 
-  /** The factor. */
-  readonly share: number | IAutoMovieNumberSum;
+  /**
+   * The dimensionless factor, stated outright or by a staging number such as
+   * a sum, table or draw. When `share` has no value, the length has no value
+   * and reports that finding.
+   */
+  readonly share: IAutoMovieStagingNumber;
 }

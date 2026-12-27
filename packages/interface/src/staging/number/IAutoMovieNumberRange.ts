@@ -1,4 +1,5 @@
 import type { IAutoMovieCoordinateReference } from "../term/IAutoMovieCoordinateReference";
+import type { IAutoMovieStagingNumber } from "./IAutoMovieStagingNumber";
 
 /**
  * A place within the range of a coordinate, in its unit: the least value plus
@@ -15,5 +16,5 @@ export interface IAutoMovieNumberRange {
   readonly coordinate: IAutoMovieCoordinateReference;
 
   /** 0 is the least value and 1 the greatest. */
-  readonly share: number;
+  readonly share: IAutoMovieStagingNumber;
 }
