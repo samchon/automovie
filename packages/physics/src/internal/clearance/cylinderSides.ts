@@ -8,9 +8,13 @@ export function cylinderSides(out: (sides: number) => number, spread: number) {
   let low = 2;
   let excess = out(sides);
   while (excess > spread) {
+    const next = sides * 2;
+    const nextExcess = out(next);
+    // Stop when doubling no longer reduces the rounded overhang (e.g. spread below binary64 ULP).
+    if (!(nextExcess < excess)) break;
     low = sides;
-    sides *= 2;
-    excess = out(sides);
+    sides = next;
+    excess = nextExcess;
   }
   while (sides - low > 2) {
     const middle = 2 * Math.floor((low + sides) / 4);

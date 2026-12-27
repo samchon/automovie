@@ -1,6 +1,7 @@
 import type { ILooseContact } from "./ILooseContact";
 import type { ILooseRule } from "./ILooseRule";
 import { prepareLayers } from "./prepareLayers";
+import { prepareSides } from "./prepareSides";
 
 /**
  * Find with which force two things push each other that overlap by a depth.
@@ -24,9 +25,9 @@ import { prepareLayers } from "./prepareLayers";
  *   depth between opposing surfaces according to their relative compliance
  */
 export function pressMatter(
-  { give, layers, sides, preparedLayers }: Pick<
+  { give, layers, sides, preparedLayers, preparedSides }: Pick<
     ILooseRule,
-    "give" | "layers" | "sides" | "preparedLayers"
+    "give" | "layers" | "sides" | "preparedLayers" | "preparedSides"
   >,
   firm: number,
   { area, part }: Pick<ILooseContact, "area" | "part">,
@@ -34,25 +35,27 @@ export function pressMatter(
   prepared?: ReturnType<typeof prepareLayers>,
 ): IPress {
   if (layers.length === 0) {
-    if (give === null || !sides)
+    if (give === null || (!preparedSides && !sides))
       return { force: depth / (give ?? firm), give: give ?? firm, first: depth / 2 };
-    const ends: readonly number[] = sides.flatMap(({ compliance, most }) => (compliance > 0 && most < Infinity ? [most / compliance] : [])).sort(
-      (a, b) => a - b,
-    );
-    let [from, low]: [number, number] = [0, 0];
-    for (const end of [...ends, Infinity]) {
+    const { ends, compliances, firstCompliance, firstMost } =
+      preparedSides ?? prepareSides(sides!);
+    let from: number = 0;
+    let low: number = 0;
+    for (let i: number = 0; i < ends.length; ++i) {
+      const end: number = ends[i]!;
       // What still gives way under more than this force.
-      const own: number = sides.reduce((sum, { compliance, most }) => sum + (compliance > 0 && most / compliance > from ? compliance : 0), 0) ||
-        firm;
-      if (depth <= low + own * (end - from)) {
+      const own: number = compliances[i]! || firm;
+      const nextLow: number = low + own * (end - from);
+      if (depth <= nextLow) {
         const force: number = from + (depth - low) / own;
         return {
           force,
           give: own,
-          first: Math.min(sides[0].compliance * force, sides[0].most),
+          first: Math.min(firstCompliance * force, firstMost),
         };
       }
-      [from, low] = [end, low + own * (end - from)];
+      from = end;
+      low = nextLow;
     }
   }
   if (area <= 0)

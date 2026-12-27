@@ -8,6 +8,7 @@ import type { ILooseRule } from "./ILooseRule";
 import type { ILooseSide } from "./ILooseSide";
 import { namesPart } from "./namesPart";
 import { prepareLayers } from "./prepareLayers";
+import { prepareSides } from "./prepareSides";
 import { readDampingRatio } from "./readDampingRatio";
 import { readMaterialPair } from "./readMaterialPair";
 import { readSlidingPair } from "./readSlidingPair";
@@ -97,7 +98,11 @@ export function readLooseRule(
         stated,
         ratio: readDampingRatio(restitution),
         ...soft,
-        ...(soft.layers.length > 0 ? { preparedLayers: prepareLayers(soft.layers) } : {}),
+        ...(soft.layers.length > 0
+          ? { preparedLayers: prepareLayers(soft.layers) }
+          : soft.give !== null && soft.sides !== null
+            ? { preparedSides: prepareSides(soft.sides) }
+            : {}),
         rolling,
         still,
         resists: 0,
@@ -172,7 +177,11 @@ export function readLooseRule(
     stated,
     ratio: readDampingRatio(restitution),
     ...soft,
-    ...(soft.layers.length > 0 ? { preparedLayers: prepareLayers(soft.layers) } : {}),
+    ...(soft.layers.length > 0
+      ? { preparedLayers: prepareLayers(soft.layers) }
+      : soft.give !== null && soft.sides !== null
+        ? { preparedSides: prepareSides(soft.sides) }
+        : {}),
     // The time in which a compression runs out does not know of the work that stays in it.
     ...(returned !== null && soft.sides
       ? { sides: [{ ...soft.sides[0], damping: null }, { ...soft.sides[1], damping: null }] as const }

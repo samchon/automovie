@@ -2,6 +2,7 @@ import type { ILooseGuess } from "./ILooseGuess";
 import type { ILooseLayer } from "./ILooseLayer";
 import type { ILooseSide } from "./ILooseSide";
 import type { prepareLayers } from "./prepareLayers";
+import type { prepareSides } from "./prepareSides";
 
 /** What two parts do where they meet, for a while. */
 export interface ILooseRule {
@@ -40,6 +41,9 @@ export interface ILooseRule {
 
   /** What the material of each side tells, or `null` when a statement or nobody tells how both give way. */
   readonly sides: readonly [ILooseSide, ILooseSide] | null;
+
+  /** Precomputed saturation tables for unlayered {@link sides}, built once when the rule is read. */
+  readonly preparedSides?: ReturnType<typeof prepareSides>;
 
   /** Metres by which the force that bears a rolling body lies ahead of the touch. */
   readonly rolling: number;

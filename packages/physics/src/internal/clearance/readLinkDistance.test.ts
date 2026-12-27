@@ -9,13 +9,14 @@ import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { cylinderSides } from "./cylinderSides";
+import { cylinderSpread } from "./cylinderSpread";
 import { gatherClearanceSolids } from "./gatherClearanceSolids";
 import { prepareClearancePart } from "./prepareClearancePart";
 import { prepareClearanceReader } from "./prepareClearanceReader";
 import { readLinkDistance } from "./readLinkDistance";
 
 test("the least even prism is found on both sides of a spread boundary", () => {
-  const out = (n: number) => 1 / AutoMovieGeometryMath.cos(Math.PI / n) - 1;
+  const out = (n: number) => cylinderSpread(1, n);
   const bodies = AutoMoviePhysicsClearancePreparing.prepare({
     links: [{ parent: -1, line: null, solids: [{
       kind: "cylinder", radius: 1, halfLength: 1, id: "tube", material: "stone",

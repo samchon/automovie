@@ -8,6 +8,7 @@ import type { ISurfaceFrontier } from "./ISurfaceFrontier";
 import type { ISurfaceWitness } from "./ISurfaceWitness";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { carryPoint } from "./carryPoint";
+import { centreDifference } from "./centreDifference";
 import { copyReadout } from "./copyReadout";
 import { placePoint } from "./placePoint";
 import { readBallDistanceToSurface } from "./readBallDistanceToSurface";
@@ -567,15 +568,23 @@ export function readSurfaceDistance(
     const poses: Float64Array = new Float64Array(14);
     poses.set(places.subarray(atA, atA + 7));
     poses.set(places.subarray(atB, atB + 7), 7);
+    // Express the trial translation relative to B's origin so a large common world shift
+    // cannot swallow small `shift * normal` displacements.
+    poses[7] = 0;
+    poses[8] = 0;
+    poses[9] = 0;
+    const relX: number = places[atA]! - places[atB]!;
+    const relY: number = places[atA + 1]! - places[atB + 1]!;
+    const relZ: number = places[atA + 2]! - places[atB + 2]!;
     const last: number = 4 * edge - out.near;
     for (
       let shift: number = Math.max(-depth, cut ? -least : 0, radius) - radius +
       2 * edge;;
       shift *= 2
     ) {
-      poses[0] = places[atA]! - shift * normal.x;
-      poses[1] = places[atA + 1]! - shift * normal.y;
-      poses[2] = places[atA + 2]! - shift * normal.z;
+      poses[0] = centreDifference(0, relX, shift * normal.x, 0);
+      poses[1] = centreDifference(0, relY, shift * normal.y, 0);
+      poses[2] = centreDifference(0, relZ, shift * normal.z, 0);
       // No distance grows by more than the way, so nothing lies beyond this limit.
       const limit: number = depth + shift + 2 * edge;
       const free: number = Math.min(limit, search(poses, 0, 7, limit));

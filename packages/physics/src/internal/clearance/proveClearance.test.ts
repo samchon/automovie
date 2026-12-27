@@ -11,7 +11,10 @@ import type { IClearancePart } from "./IClearancePart";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { centreDifference } from "./centreDifference";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
+import { cylinderSides } from "./cylinderSides";
+import { encloseCylinder } from "./encloseCylinder";
 import { prepareClearanceGrounds } from "./prepareClearanceGrounds";
+import { prepareClearancePart } from "./prepareClearancePart";
 import { proveClearance } from "./proveClearance";
 import { readBallDistance } from "./readBallDistance";
 
@@ -584,7 +587,10 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     });
     assert.equal(infTravel.value[0]!.type, "untested");
     assert.equal(infTravel.value[1]!.type, "clear");
-    assert.ok(Number.isFinite(infTravel.value[1]!.least) && infTravel.value[1]!.least <= 1e308, `least=${infTravel.value[1]!.least}`);
+    assert.ok(
+      infTravel.value[1]!.least >= -1e308 && infTravel.value[1]!.least <= 1e308,
+      `least=${infTravel.value[1]!.least}`,
+    );
 
     // 4. Invalid closed loop (+Infinity read or negative slide bound on loop link) must yield undecided, never drop span.
     for (const dims of [1, 2] as const) {
@@ -742,5 +748,142 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     // One that may leave its even way has to be looked at more often.
     assert.ok(pass(1, 1) > 3);
     assert.ok(pass(1, 1, 0.125) > 3);
+  });
+
+  test("containment preserves exact margin and witness under a large common trial translation", (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        {
+          parent: -1,
+          line: null,
+          solids: [{
+            id: "inner",
+            kind: "box",
+            material: "wood",
+            halfExtents: { x: 0.2, y: 0.2, z: 0.2 },
+            transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          }],
+        },
+        {
+          parent: -1,
+          line: null,
+          solids: [{
+            id: "outer",
+            kind: "box",
+            material: "wood",
+            halfExtents: { x: 0.5, y: 0.5, z: 0.5 },
+            transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          }],
+        },
+      ],
+    });
+    assert.equal(prepared.success, true);
+    const pair: AutoMoviePhysicsClearanceProof.IPair = { type: "inside", a: 0, b: 1, gap: 0.35 };
+    for (const shift of [0, 1_099_511_627_776, Number.MAX_SAFE_INTEGER + 1]) {
+      const places = Float64Array.of(
+        shift, shift, shift, 0, 0, 0, 1,
+        shift, shift, shift, 0, 0, 0, 1,
+      );
+      // Inner box of half-extent 0.2 inside outer box of half-extent 0.5 leaves exact 0.3 m margin
+      // (below the requested 0.35 m gap), even when 0.2 is below a world-space ULP at 2^53.
+      const read = AutoMoviePhysicsClearanceReading.read({
+        bodies: prepared.value,
+        pairs: [pair],
+        places,
+      });
+      assert.equal(read.success, true);
+      assert.ok(
+        Math.abs(read.value[0]!.distance - 0.3) <= 1e-12,
+        `shift=${shift}: read distance ${read.value[0]!.distance} expected 0.3`,
+      );
+      const proof = AutoMoviePhysicsClearanceProof.prove({
+        bodies: prepared.value,
+        pairs: [pair],
+        domain: [{ from: 0, to: 0 }],
+        resolution: Float64Array.of(0.1),
+        slack: 0.001,
+        until: "whole",
+        most: 16,
+        place: (_at, out) => { out.set(places); },
+        vary: (_f, _t, out) => { out.fill(0); },
+      });
+      assert.equal(proof.success, true);
+      assert.equal(proof.value[0]!.type, "below", `shift=${shift}: expected below containment breach`);
+      assert.ok(
+        Math.abs(proof.value[0]!.least - 0.3) <= 1e-12,
+        `shift=${shift}: proof least ${proof.value[0]!.least} expected 0.3`,
+      );
+      assert.ok(
+        proof.value[0]!.spans[0]!.worst !== null &&
+        Math.abs(proof.value[0]!.spans[0]!.worst.distance - 0.3) <= 1e-12,
+        `shift=${shift}: witness distance expected 0.3`,
+      );
+    }
+  });
+
+  test("cylinder enclosure avoids overhang cancellation and strictly encloses the cylinder across scales", (): void => {
+    for (const radius of [1 / 256, 1, 256]) {
+      const cylinder: IAutoMovieRigSolid = {
+        id: "cyl",
+        kind: "cylinder",
+        material: "wood",
+        radius,
+        halfLength: radius,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      };
+      const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+        links: [{ parent: -1, line: null, solids: [cylinder] }],
+      });
+      assert.equal(prepared.success, true);
+      // 1. Check strict enclosure and certified overhang for prepared and refined prisms.
+      for (const slack of [8 * 1e-4 * radius, 8 * 1.2433480066080907e-5 * radius]) {
+        const part = prepareClearancePart(prepared.value, 0, slack);
+        const solid = part.solids[0]!;
+        assert.equal(solid.type, "convex");
+        const verts = solid.corners.vertices;
+        const sides: number = solid.corners.count / 2;
+        const exactLowerOverhang: number = radius * ((Math.PI / sides) * (Math.PI / sides) / 2);
+        assert.ok(
+          solid.spread >= exactLowerOverhang,
+          `radius=${radius}, sides=${sides}: spread ${solid.spread} < exact lower bound ${exactLowerOverhang}`,
+        );
+        for (let i: number = 0; i < sides; ++i) {
+          const aIdx: number = 3 * (2 * i);
+          const bIdx: number = 3 * (2 * ((i + 1) % sides));
+          const vx: number = verts[aIdx]!;
+          const vz: number = verts[aIdx + 2]!;
+          const vr: number = AutoMovieGeometryMath.hypot(vx, vz);
+          assert.ok(
+            vr - radius <= solid.spread + 2 * Number.EPSILON * radius,
+            `radius=${radius}, sides=${sides}: vertex overhang ${vr - radius} > spread ${solid.spread}`,
+          );
+          const mx: number = 0.5 * (vx + verts[bIdx]!);
+          const mz: number = 0.5 * (vz + verts[bIdx + 2]!);
+          const mr: number = AutoMovieGeometryMath.hypot(mx, mz);
+          assert.ok(
+            mr >= radius - 2 * Number.EPSILON * radius,
+            `radius=${radius}, sides=${sides}: face midpoint ${mr} < radius ${radius}`,
+          );
+        }
+      }
+      // 2. Verify encloseCylinder midpoint distance is >= radius for n = 64 and n = 630.
+      for (const sides of [64, 630]) {
+        const core = encloseCylinder(cylinder, sides);
+        const vx0: number = core.vertices[0]!;
+        const vz0: number = core.vertices[2]!;
+        const vx1: number = core.vertices[6]!;
+        const vz1: number = core.vertices[8]!;
+        const midR: number = AutoMovieGeometryMath.hypot(0.5 * (vx0 + vx1), 0.5 * (vz0 + vz1));
+        assert.ok(midR >= radius, `radius=${radius}, sides=${sides}: midpoint ${midR} undercut radius ${radius}`);
+      }
+    }
+    // 3. Verify cylinderSides terminates cleanly on a non-decreasing floor (spread <= 0).
+    let calls: number = 0;
+    const floored = cylinderSides((n) => {
+      ++calls;
+      return Math.max(1e-12, 1 / (n * n));
+    }, 0);
+    assert.ok(calls < 100, `cylinderSides must terminate when excess stops decreasing (calls=${calls})`);
+    assert.equal(floored.excess, 1e-12);
   });
 });
