@@ -17,10 +17,19 @@ const LANDED: number = 0.01;
 /** Most steps that bring a vertex onto the skin. A blend is steeper or flatter than a distance by a part only, so each leaves a part of the way. */
 const STEPS: number = 4;
 
-/** Most times that a crossing is looked for. ESTIMATE: the shift spreads far with each, so what stays lost after a few does not meet. */
+/** Most times that the crossings are looked for. ESTIMATE: the shift spreads far with each, so what stays lost after a few does not meet. */
 const PASSES: number = 8;
 
+/** Share of the finest cell by which the shifts change at most once the crossings stay. ESTIMATE: landing closes a far wider gap. */
+const SETTLED: number = 0.1;
+
 type Vector = [number, number, number];
+
+/** Shifts of the vertices, and the crossings that are not found from there. */
+interface IShifted {
+  readonly shifts: Float64Array;
+  readonly left: readonly ILoftSkinNet.ICrossing[];
+}
 
 const inner = ([a, b, c]: Readonly<Vector>, [x, y, z]: Readonly<Vector>): number => a * x + b * y + c * z;
 
@@ -58,29 +67,28 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
   feet.forEach(({ at }, id) => positions.set(at, 3 * id));
   reflect();
 
-  /** Shifts that the crossings found so far ask of the vertices beside them, summed by weight. */
-  const asked: Float64Array = new Float64Array(3 * count);
-  const sums: Float64Array = new Float64Array(count);
-  const times: Uint32Array = new Uint32Array(count);
-  const lost: ILoftSkinNet.ICrossing[] = [];
   /**
-   * Shift the vertices beside the crossings of so many parts, and spread the shifts that are known
-   * so far. A crossing that is not found goes with those beside it, and is looked for again from there.
+   * Shift the vertices beside some crossings, and look for the crossings again from there until they
+   * stay. A crossing that is not found goes with those beside it meanwhile.
    */
-  const shift = (size: number, ahead: Float64Array | null): Float64Array => {
-    let open: readonly ILoftSkinNet.ICrossing[] = crossings.filter(({ on, meets }) => meets && on.length === size);
+  const settle = (known: readonly ILoftSkinNet.ICrossing[], start: Float64Array | null): IShifted => {
+    let ahead: Float64Array | null = start;
     for (let round: number = 1;; ++round) {
-      const left: ILoftSkinNet.ICrossing[] = [];
-      const next: Float64Array = pass(open, ahead, left);
-      if (left.length === 0 || left.length === open.length || round === PASSES) {
-        lost.push(...left);
-        return next;
-      }
-      [open, ahead] = [left, next];
+      const next: IShifted = pass(known, ahead);
+      const change: number = next.shifts.reduce((most, v, i) => Math.max(most, Math.abs(v - (ahead ? ahead[i]! : 0))), 0);
+      if (change <= SETTLED * unit || round === PASSES) return next;
+      ahead = next.shifts;
     }
   };
-  const pass = (open: readonly ILoftSkinNet.ICrossing[], ahead: Float64Array | null, left: ILoftSkinNet.ICrossing[]): Float64Array => {
-    for (const crossing of open) {
+  /** Spread the shifts that some crossings ask of the vertices beside them, and tell which are not found. */
+  const pass = (known: readonly ILoftSkinNet.ICrossing[], ahead: Float64Array | null): IShifted => {
+    const left: ILoftSkinNet.ICrossing[] = [];
+    // All are summed by weight.
+    const asked: Float64Array = new Float64Array(3 * count);
+    const holds: Float64Array = new Float64Array(6 * count);
+    const sums: Float64Array = new Float64Array(count);
+    const times: Uint32Array = new Uint32Array(count);
+    for (const crossing of known) {
       const { vertices, on, meets } = crossing;
       const own: ILoftStand[] = on.map(({ part }) => stands[part]!);
       const before: ILoftPlace[] = on.map(({ station, turn }, i) => placeOnStand(own[i]!, station, turn));
@@ -106,24 +114,34 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition): {
         const now: Readonly<Vector> = (found ? found.places[i]! : walkOnStand(own[i]!, before[i]!.cell, ...from)).at;
         const [x, y, z]: Readonly<Vector> = before[i]!.at;
         const move: Vector = [now[0] - x, now[1] - y, now[2] - z];
+        // Two skins meet along a line, and a vertex beside it can go anywhere along that.
+        const line: Readonly<Vector> = found?.line ?? [0, 0, 0];
+        const along: number = inner(move, line);
         ++times[id]!;
         sums[id]! += weight;
+        let entry: number = 6 * id;
+        for (let a: number = 0; a < 3; ++a)
+          for (let b: number = a; b < 3; ++b) holds[entry++]! += weight * ((a === b ? 1 : 0) - line[a]! * line[b]!);
         // The net knows a crossing to this on either part, so a smaller way is none.
         if (hypotBinary64(...move) > 2 * LANDED * unit) move.forEach((v, a) => {
-          asked[3 * id + a]! += weight * v;
+          asked[3 * id + a]! += weight * (v - along * line[a]!);
         });
       }
     }
-    return spreadLoftShifts({
-      indices, owners, positions, count, least: LANDED * unit,
+    const shifts: Float64Array = spreadLoftShifts({
+      indices, owners, positions, count, least: LANDED * unit, start: ahead,
       wishes: asked.map((v, i) => v / (sums[Math.floor(i / 3)]! || 1)),
+      holds: holds.map((v, i) => v / (sums[Math.floor(i / 6)]! || 1)),
       weights: sums.map((sum, id) => sum / (times[id]! || 1)),
     });
+    return { shifts, left };
   };
   // A place where three parts meet moves along the crossings that end in it. Those of two
   // parts are looked for where its shift has carried them, so they do not crowd before it.
   // What lies on another part takes the skin below along at last, once it has its own shift.
-  const shifts: Float64Array = pass(crossings.filter(({ meets }) => !meets), shift(2, shift(3, null)), []);
+  const meeting: readonly ILoftSkinNet.ICrossing[] = crossings.filter(({ meets }) => meets);
+  const { shifts: met, left: lost } = settle(meeting, settle(meeting.filter(({ on }) => on.length === 3), null).shifts);
+  const shifts: Float64Array = meeting.length === crossings.length ? met : pass(crossings, met).shifts;
 
   /** Vertices that leave the place that the net knows, by a shift or because the join beside them has become another. */
   const moved: Uint8Array = Uint8Array.from({ length: count }, (_, id) => (shifts[3 * id] || shifts[3 * id + 1] || shifts[3 * id + 2] ? 1 : 0));

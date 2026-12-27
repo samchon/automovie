@@ -16,8 +16,10 @@ const INDICES: Uint32Array = Uint32Array.from(Array.from({ length: (SIDE - 1) **
   return [a, b, c, a, c, d, c, b, a, d, c, a];
 }).flat());
 
-/** Shifts along x that these vertices of the net end up with, where some wish for one. */
-function spread(wished: Readonly<Record<number, readonly [shift: number, weight: number]>>, owners: Int32Array = new Int32Array(COUNT)): number[] {
+/** Shifts along x that these vertices of the net end up with, where some wish for one, and some leave x free. */
+function spread(
+  wished: Readonly<Record<number, readonly [shift: number, weight: number]>>, owners: Int32Array = new Int32Array(COUNT), free: readonly number[] = [],
+): number[] {
   const wishes: Float64Array = new Float64Array(3 * COUNT);
   const weights: Float64Array = new Float64Array(COUNT);
   for (const [id, [shift, weight]] of Object.entries(wished)) {
@@ -25,7 +27,8 @@ function spread(wished: Readonly<Record<number, readonly [shift: number, weight:
     weights[Number(id)] = weight;
   }
   const shifts: Float64Array = spreadLoftShifts({
-    indices: INDICES, owners, count: COUNT, wishes, weights, least: 1e-3,
+    indices: INDICES, owners, count: COUNT, wishes, weights, least: 1e-3, start: null,
+    holds: Float64Array.from({ length: 6 * COUNT }, (_, i) => [free.includes(Math.floor(i / 6)) ? 0 : 1, 0, 0, 1, 0, 1][i % 6]!),
     positions: Float64Array.from({ length: 3 * COUNT }, (_, i) => [Math.floor(i / 3 / SIDE), 0, Math.floor(i / 3) % SIDE][i % 3]!),
   });
   for (let i: number = 0; i < shifts.length; ++i) if (i % 3) assert.equal(shifts[i], 0);
@@ -54,6 +57,22 @@ test("a row that wishes for one shift gets it, and it dies away on both sides", 
     assert.ok(shifts[at(x + 1, MIDDLE)]! < shifts[at(x, MIDDLE)]!);
     assert.ok(Math.abs(shifts[at(x, MIDDLE)]! - shifts[at(2 * MIDDLE - x, MIDDLE)]!) < 1e-3);
   }
+});
+
+test("a wish for a place on a line goes along it as if it wished for nothing", (): void => {
+  const beside: number[] = [-2, -1, 1, 2].map((z) => at(MIDDLE, MIDDLE + z));
+  const alone: Record<number, [number, number]> = { [at(MIDDLE, MIDDLE)]: [1, 1] };
+  const wished: Record<number, [number, number]> = { ...alone };
+  for (const id of beside) wished[id] = [0, 1];
+  const [held, freed, none]: [number[], number[], number[]] = [spread(wished), spread(wished, undefined, beside), spread(alone)];
+  for (let id: number = 0; id < COUNT; ++id) assert.ok(Math.abs(freed[id]! - none[id]!) < 1e-3, `${freed[id]} instead of ${none[id]}`);
+  for (const id of beside) assert.ok(held[id]! < freed[id]!, `${held[id]} and ${freed[id]}`);
+});
+
+test("a single vertex gets a shift of many lengths, and the net round it goes along without a fold", (): void => {
+  const shifts: number[] = spread({ [at(MIDDLE, MIDDLE)]: [4, 1] });
+  assert.ok(steepest(shifts) <= 0.5 + 1e-3, `${steepest(shifts)}`);
+  assert.ok(shifts[at(MIDDLE, MIDDLE)]! > 3, `${shifts[at(MIDDLE, MIDDLE)]}`);
 });
 
 test("a weak wish gives way to the firm ones beside it, and a part without a wish stays", (): void => {

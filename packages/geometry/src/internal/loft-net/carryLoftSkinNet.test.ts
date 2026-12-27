@@ -69,8 +69,7 @@ function carry(from: ILoftComposition, to: ILoftComposition, symmetric: boolean 
   const reference = judge(mesh, mesh.indices);
   const now = judge(carried, net.indices);
   const left: number = miss(to, carried);
-  const allowed: number = miss(to, contourLoftComposition(to, symmetric));
-  assert.deepEqual(carried.lost, []);
+  const allowed: number = miss(to, contourLoftComposition(to, symmetric));  assert.deepEqual(carried.lost, []);
   assert.equal(reference.turned, 0, "the contour turns faces over that the net then keeps");
   assert.equal(now.turned, 0);
   assert.ok(now.sharpest >= reference.sharpest / 2, `${now.sharpest} instead of ${reference.sharpest} degrees`);
@@ -119,6 +118,13 @@ test("a rod that comes out of a flat skin at two degrees turns no face over wher
   const tree = (raised: number): ILoftComposition => union(1,
     rod("trunk", 15, [-14, 0, 0], [14, 0, 0]), rod("vein", 3, [-10, 11.65 + raised, 0], [10, 12.35 + raised, 0]));
   carry(tree(0), tree(0.1));
+});
+
+test("the pit under a limb that hangs beside a trunk moves down along both where the trunk is thicker", () => {
+  // They part at 20 degrees, so the pit goes 2.7 times as far down as the trunk grows.
+  const tree = (radius: number): ILoftComposition => union(1,
+    rod("trunk", radius, [0, -26, 0], [0, 10, 0]), rod("limb", 2.5, [2, 8, 0], [14, -24, 0]));
+  carry(tree(5), tree(8));
 });
 
 test("the web between two rods that stand closer than the cells follows them to another gap", () => {

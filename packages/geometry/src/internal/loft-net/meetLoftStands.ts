@@ -35,6 +35,8 @@ export function meetLoftStands({ stands, cells, from }: {
   readonly places: readonly ILoftPlace[];
   /** Volume that the normals span, for two parts the sine between them. An error of a height moves the place by itself over this. */
   readonly volume: number;
+  /** Way of the line in which two parts meet, along which nothing tells one place from the next. Null for three. */
+  readonly line: Vector | null;
 } | null {
   const near: number = MET * Math.min(...stands.map(({ part }) => part.solid.detail));
   let at: Vector = from;
@@ -47,7 +49,7 @@ export function meetLoftStands({ stands, cells, from }: {
     const across: Vector = three?.normal ?? unit(along);
     const off: number = three?.distance ?? 0;
     const volume: number = inner(along, across);
-    if (places.every(({ distance }) => Math.abs(distance) <= near)) return { at, places, volume: Math.abs(volume) };
+    if (places.every(({ distance }) => Math.abs(distance) <= near)) return { at, places, volume: Math.abs(volume), line: three ? null : across };
     if (Math.abs(volume) < SPANNED) return null;
     const [p, q]: [Vector, Vector] = [cross(two.normal, across), cross(across, one.normal)];
     const move = (a: 0 | 1 | 2): number =>
