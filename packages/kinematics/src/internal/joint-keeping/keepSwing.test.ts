@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieRigJointBall, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -8,6 +8,7 @@ import { readKnot } from "../least-work/readKnot";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { near } from "../test/trial/near";
 import { keepSwing } from "./keepSwing";
+import { swingSize } from "./swingSize";
 
 const freedom = { range: { least: -40, most: 40 }, rest: 0 };
 const bounds = { x: freedom.range, y: freedom.range };
@@ -18,7 +19,7 @@ const ball: IAutoMovieRigJointBall = {
 const measured: IAutoMovieRigJointBall = {
   ...ball,
   border: {
-    pole: { x: 0, y: -Math.cos(0.2), z: Math.sin(0.2) }, from: { x: 1, y: 0, z: 0 },
+    pole: { x: 0, y: -AutoMovieGeometryMath.cos(0.2), z: AutoMovieGeometryMath.sin(0.2) }, from: { x: 1, y: 0, z: 0 },
     rows: [{ at: 20, most: 45 }, { at: 140, most: 50 }, { at: 250, most: 35 }],
   },
 };
@@ -56,4 +57,36 @@ test.each([["the ellipses", ball], ["a measured border", measured]] as const)("t
 test("a swing within its border stays bit for bit, and one that a wish asks for is left to the solve", (): void => {
   assert.equal(keep(ball, [way([0, 0], [0.5, 30], [1, 0]), way([0, 0], [1, 30])]), null);
   assert.equal(keep(ball, [way([0, 0], [0.5, 38], [1, 0]), way([0, 0], [1, 38])], () => true), null);
+});
+
+test("the swing towards an offset pole measures the far edge even before it reaches the pole", () => {
+  const radians = AutoMovieGeometryMath.radians(12);
+  const range = { least: -80, most: 80 };
+  const cone: IAutoMovieRigJointBall = {
+    ...ball, x: { range, rest: 0 }, y: { range, rest: 0 },
+    border: {
+      pole: { x: 0, y: -AutoMovieGeometryMath.cos(radians), z: AutoMovieGeometryMath.sin(radians) },
+      from: ball.side, rows: [{ at: 0, most: 40 }],
+    },
+  };
+  const limits = { x: range, y: range };
+  for (const edge of [-52, 28]) {
+    for (const distance of [1e-6, 6, 12, 24, 60]) {
+      const x = Math.sign(edge) * distance;
+      const { size, slope } = swingSize(cone, limits, x, 0);
+      near(size, x / edge, 1e-9, "fraction of the way to the edge");
+      near(slope.x, 1 / edge, 1e-9, "change per degree");
+      near(slope.y, 0, 1e-9, "change across the swing");
+    }
+    const curves = [way([0, 0], [0.5, Math.sign(edge) * 60], [1, 0]), way([0, 0], [1, 0])] as const;
+    const kept = keepSwing(cone, limits, curves, () => false, NEAR, 1e-6, 1e-4);
+    assert.ok(kept);
+    near(read(kept[0], 0.5), edge, NEAR, "the actual stop");
+    near(readKnot(kept[0], 0.5, "left").rate[0]!, 0, 1e-8, "at rest");
+    for (let i = 0; i <= 200; ++i) {
+      const x = read(kept[0], i / 200);
+      assert.ok(AutoMovieGeometryRigRoomOperations.swingOf(cone, limits, x, 0).share <= 1 + NEAR / 40);
+    }
+    assert.equal(keepSwing(cone, limits, curves, () => true, NEAR, 1e-6, 1e-4), null);
+  }
 });

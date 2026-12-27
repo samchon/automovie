@@ -67,16 +67,23 @@ export function keepSwing(
     while (last + 1 < pieces.length && !pieces[last + 1]!.isWithin) ++last;
     const run: readonly number[] = knots.slice(first, last + 2);
     first = last;
-    const widest: number = Math.max(near, ...run.map((second): number => {
+    let widest = near;
+    for (const second of run) {
       const [x, y] = swingAt(second, second === run[0] ? "right" : "left");
-      return AutoMovieGeometryMath.hypot(x.value[0]!, y.value[0]!);
-    }));
+      widest = Math.max(widest, AutoMovieGeometryMath.hypot(x.value[0]!, y.value[0]!));
+    }
     const size: IAutoMovieStagedCurve | string = fitCurve("scalar", sizeAt, run, near / widest / 2, shortest);
     // A swing that jumps through the middle has no direction there, and the check tells what is left of it.
     if (typeof size === "string") continue;
     const rested: IAutoMovieStagedCurve = keepRange(size, -Infinity, 1, isRead, slack);
     if (rested === size) continue;
+    const cuts = [...new Set([...run, ...rested.times])].sort((a, b) => a - b);
+    let next = 0;
     for (const span of changedSpans(size, rested)) {
+      while (next < cuts.length && cuts[next]! <= span.start) ++next;
+      const interior = next;
+      while (next < cuts.length && cuts[next]! < span.end) ++next;
+      const seconds = [span.start, ...cuts.slice(interior, next), span.end];
       const both: readonly (IAutoMovieStagedCurve | string)[] = [0, 1].map((slot) => fitCurve("scalar", (second, side) => {
         const own: ICurveKnot = swingAt(second, side)[slot]!;
         const from: ICurveKnot = sizeAt(second, side);
@@ -88,22 +95,31 @@ export function keepSwing(
           value: [own.value[0]! * share],
           rate: [own.rate[0]! * share + (own.value[0]! * (to.rate[0]! - share * from.rate[0]!)) / from.value[0]!],
         };
-      }, secondsIn(span, [...run, ...rested.times]), near, shortest));
+      }, seconds, near, shortest));
       if (both.every((curve): curve is IAutoMovieStagedCurve => typeof curve !== "string"))
         kept.push({ ...span, curves: both as IKept["curves"] });
     }
   }
   if (kept.length === 0) return null;
-  const compose = (slot: 0 | 1): IAutoMovieStagedCurve => chainCurves([
-    ...kept.map((one) => one.curves[slot]),
-    ...secondsIn({ start: knots[0]!, end: knots.at(-1)! }, [...knots, ...kept.flatMap(({ start, end }) => [start, end])])
-      .flatMap((end, index, all): readonly IAutoMovieStagedCurve[] => {
-        const start: number | undefined = all[index - 1];
-        if (start === undefined || kept.some((one) => one.start <= start && end <= one.end)) return [];
+  const cuts = [...new Set([...knots, ...kept.flatMap(({ start, end }) => [start, end])])].sort((a, b) => a - b);
+  const compose = (slot: 0 | 1): IAutoMovieStagedCurve => {
+    const parts: IAutoMovieStagedCurve[] = [];
+    let next = 0;
+    for (let i = 1; i < cuts.length; ++i) {
+      const start = cuts[i - 1]!;
+      const end = cuts[i]!;
+      const stop = kept[next];
+      if (stop && start === stop.start) {
+        parts.push(stop.curves[slot]);
+        ++next;
+        while (cuts[i]! < stop.end) ++i;
+      } else {
         const { coefficients } = curveStretch(curves[slot], { start, end })!;
-        return [{ kind: "scalar", width: 1, times: Float64Array.of(start, end), coefficients }];
-      }),
-  ].sort((a, b) => a.times[0]! - b.times[0]!));
+        parts.push({ kind: "scalar", width: 1, times: Float64Array.of(start, end), coefficients });
+      }
+    }
+    return chainCurves(parts);
+  };
   return [compose(0), compose(1)];
 
   /** Whether no swing between both ranges lies beyond the border. */
@@ -151,14 +167,6 @@ function changedSpans(
     else spans.push({ start, end });
   }
   return spans;
-}
-
-/** Both ends of a span and those of some seconds that lie inside, each once and rising. */
-function secondsIn(
-  { start, end }: IAutoMovieMotionInterval,
-  seconds: readonly number[],
-): readonly number[] {
-  return [...new Set([start, ...seconds.filter((one) => one > start && one < end), end])].sort((a, b) => a - b);
 }
 
 /** The values between which a number stays. */
