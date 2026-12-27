@@ -41,17 +41,24 @@ describe("buildGeometry", (): void => {
   });
 
   test("uploads the triangles of a primitive", (): void => {
-    const geometry: THREE.BufferGeometry = build({ type: "primitive", shape: { type: "plane", width: 2, depth: 4 } });
-    const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = geometry.getAttribute("position");
-    const corners: THREE.Vector3[] = array(geometry.getIndex()!).map((at: number): THREE.Vector3 => new THREE.Vector3().fromBufferAttribute(position, at));
-    assert.deepEqual([...new Set(corners.map(({ x, y, z }: THREE.Vector3): string => [x, Math.abs(y), z].join()))].sort((a, b) => a.localeCompare(b)),
-      ["-1,0,-2", "-1,0,2", "1,0,-2", "1,0,2"].sort((a, b) => a.localeCompare(b)));
-    // Two triangles of 4 square metres each, both up.
-    const [a, b, c, d, e, f] = corners as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
-    assert.equal(corners.length, 6);
-    assert.equal(b.clone().sub(a).cross(c.clone().sub(a)).y, 8);
-    assert.equal(e.clone().sub(d).cross(f.clone().sub(d)).y, 8);
-    assert.ok(array(geometry.getAttribute("normal")).every((value: number, i: number): boolean => value === (i % 3 === 1 ? 1 : 0)));
+    const geometry: THREE.BufferGeometry = build({ type: "primitive", shape: { type: "box", width: 2, height: 4, depth: 6 } });
+    function read(name: "position" | "normal", at: number): THREE.Vector3 {
+      return new THREE.Vector3().fromBufferAttribute(geometry.getAttribute(name), at);
+    }
+    // Twice the area that the triangles show to each side, by the normal of their corners.
+    const shown: Record<string, number> = {};
+    const index: number[] = array(geometry.getIndex()!);
+    for (let at: number = 0; at < index.length; at += 3) {
+      const [a, b, c] = index.slice(at, at + 3) as [number, number, number];
+      const corner: THREE.Vector3 = read("position", a);
+      assert.deepEqual([Math.abs(corner.x), Math.abs(corner.y), Math.abs(corner.z)], [1, 2, 3]);
+      const twice: THREE.Vector3 = read("position", b).sub(corner).cross(read("position", c).sub(corner));
+      const side: string = read("normal", a).toArray().join();
+      shown[side] = (shown[side] ?? 0) + twice.dot(read("normal", a));
+    }
+    assert.deepEqual(shown, {
+      "1,0,0": 48, "-1,0,0": 48, "0,1,0": 24, "0,-1,0": 24, "0,0,1": 16, "0,0,-1": 16,
+    });
     geometry.dispose();
   });
 
