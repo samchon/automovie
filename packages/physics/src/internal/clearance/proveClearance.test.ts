@@ -182,6 +182,9 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     const visits: number[] = [];
     for (const n of [32, 64, 128]) {
       let reads: number = 0;
+      let poses = 0;
+      let variations = 0;
+      const counts = new Uint32Array(n);
       const pairs: AutoMoviePhysicsClearanceProof.IMeasured[] = Array.from({ length: n }, (_, idx) => ({
         type: "measured",
         a: 0,
@@ -189,7 +192,7 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
         gap: 0,
         ballA: ball,
         ballB: ball,
-        read: () => { ++reads; return 0.1 + idx * 0.01; },
+        read: () => { ++reads; ++counts[idx]!; return 0.1 + idx * 0.01; },
       }));
       const res = AutoMoviePhysicsClearanceProof.prove({
         bodies,
@@ -199,11 +202,15 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
         slack: 0.01,
         until: "whole",
         most: 16,
-        place: (_at, out) => { out.set(places); },
-        vary: (_f, _t, out) => { out.fill(0); },
+        place: (_at, out) => { ++poses; out.set(places); },
+        vary: (_f, _t, out) => { ++variations; out.fill(0); },
       });
       assert.equal(res.value.length, n);
+      assert.equal(poses, 2);
+      assert.equal(variations, 1);
+      assert.equal(reads, 2 * n);
       for (let i: number = 0; i < n; ++i) {
+        assert.equal(counts[i], 2);
         assert.equal(res.value[i]!.pair, i);
         assert.equal(res.value[i]!.type, "clear");
       }

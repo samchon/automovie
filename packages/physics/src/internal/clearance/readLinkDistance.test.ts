@@ -8,11 +8,20 @@ import type { IClearanceConvex } from "./IClearanceConvex";
 import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
-import { cylinderSides, gatherClearanceSolids } from "./gatherClearanceSolids";
+import { cylinderSides } from "./cylinderSides";
+import { gatherClearanceSolids } from "./gatherClearanceSolids";
+import { prepareClearancePart } from "./prepareClearancePart";
 import { readLinkDistance } from "./readLinkDistance";
 
 test("the least even prism is found on both sides of a spread boundary", () => {
   const out = (n: number) => 1 / AutoMovieGeometryMath.cos(Math.PI / n) - 1;
+  const bodies = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [{ parent: -1, line: null, solids: [{
+      kind: "cylinder", radius: 1, halfLength: 1, id: "tube", material: "stone",
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    }] }],
+  });
+  assert.ok(bodies.success);
   for (const count of [4, 6, 64, 630]) {
     const edge = out(count);
     for (const limit of [AutoMovieGeometryMath.adjacentFloat64(edge, false), edge, AutoMovieGeometryMath.adjacentFloat64(edge, true)]) {
@@ -25,6 +34,13 @@ test("the least even prism is found on both sides of a spread boundary", () => {
       const expected = limit < edge ? count + 2 : count;
       assert.deepEqual(actual, { sides: expected, excess: out(expected) });
       assert.ok(seen.size <= 17);
+      const part = prepareClearancePart(bodies.value, 0, 8 * limit);
+      const solid = part.solids[0]!;
+      assert.ok(solid.type === "convex");
+      assert.equal(solid.corners.count, 2 * expected);
+      assert.equal(solid.spread, out(expected));
+      assert.equal(part.hull?.length, 8 * expected);
+      assert.equal(solid.corners === bodies.value.cores[0]![0], expected === 64);
     }
   }
 });
@@ -60,8 +76,41 @@ test("a containment row stops as soon as a wall reaches the cutoff or ties the w
     if (within > 3) assert.equal(work.best.distance, 3);
   }
   const best = structuredClone(work.best);
+  reads = 0;
   assert.ok(readLinkDistance("inside", counted.reverse(), 0, walls.reverse(), 7, places, 10, work));
+  assert.equal(reads, 6);
   assert.deepEqual(work.best, best);
+});
+
+test("equal margins retain the first witness in either order", () => {
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [[[1, -0.5], [1, 0.5]], [[5, 0], [4, 0], [3, 0]]].map((row) => ({
+      parent: -1, line: null, solids: row.map(([radius, x]): IAutoMovieRigSolid => ({
+        kind: "sphere", id: `${radius}:${x}`, material: "stone", radius: radius!,
+        transform: { position: { x: x!, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      })),
+    })),
+  });
+  assert.ok(prepared.success);
+  const inner = gatherClearanceSolids(prepared.value, 0) as IClearanceConvex[];
+  const walls = gatherClearanceSolids(prepared.value, 1);
+  const work = createClearanceWorkspace([...inner, ...walls]);
+  const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+  const witnesses = new Set<number>();
+  for (const first of [0, 1]) {
+    assert.ok(readLinkDistance("inside", [inner[first]!], 0, walls, 7, places, 10, work));
+    const best = structuredClone(work.best);
+    assert.equal(best.distance, 3.5);
+    witnesses.add(best.pointA.x);
+    let reads = 0;
+    const both = [inner[first]!, inner[1 - first]!].map((one) => ({
+      ...one, get corners() { ++reads; return one.corners; },
+    }));
+    assert.ok(readLinkDistance("inside", both, 0, walls, 7, places, 10, work));
+    assert.deepEqual(work.best, best);
+    assert.equal(reads, 4);
+  }
+  assert.equal(witnesses.size, 2);
 });
 
 test("of several walls the one that holds a solid best gives its witness, and each wall is read once", (): void => {
