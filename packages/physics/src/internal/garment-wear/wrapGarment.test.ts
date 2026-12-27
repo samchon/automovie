@@ -77,6 +77,9 @@ function wrap(
   const rings: ReadonlyMap<string, IGarmentRing> =
     new Map(Object.entries(wearer.rings).map(([name, ring]) => [name, prepareGarmentRing(ring)!]));
   const places: Float64Array = placeGarment({ flat, panels }, placements, { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, rings);
+  let reads: number = 0;
+  const first = indices[0]!;
+  if (indices.length) Object.defineProperty(indices, 0, { get() { ++reads; return first; } });
   wrapGarment({
     topology: {
       flat, panels, indices,
@@ -97,6 +100,7 @@ function wrap(
     surfaces: [wearer], places, shut: [], ...clearance,
     held: new Set(Object.entries(pieces).flatMap(([id, { xs, held }]) => held === undefined ? [] : [...xs.keys()].map((column) => drawOf(id, held, column)))),
   });
+  assert.equal(reads, indices.length && Object.values(placements).some(({ around }) => around !== undefined) ? 1 : 0);
   return {
     at: (id, row, column) => {
       const draw: number = 3 * drawOf(id, row, column);

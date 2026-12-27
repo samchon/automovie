@@ -46,14 +46,36 @@ export function wrapGarment(props: {
 }): boolean {
   const { topology, placements, rings, surfaces, places, shut, held, gap, apart } = props;
   const { flat, indices, panels } = topology;
-  const names: string[] = [...new Set(Object.values(placements).flatMap(({ around }) => around === undefined ? [] : [around]))];
+  const groups = new Map<string, string[]>();
+  const rows = new Map<string, { draws: number[]; faces: number[] }>();
+  for (const [id, { around }] of Object.entries(placements)) {
+    if (around === undefined) continue;
+    const group = groups.get(around);
+    if (group) group.push(id);
+    else groups.set(around, [id]);
+    rows.set(id, { draws: [], faces: [] });
+  }
+  const names = [...groups.keys()];
   if (!names.length) return false;
+  for (let draw: number = 0; draw < flat.length; ++draw)
+    rows.get(panels[draw]!)?.draws.push(draw);
+  for (let i: number = 0; i < indices.length; i += 3) {
+    const first = indices[i]!;
+    rows.get(panels[first]!)?.faces.push(first, indices[i + 1]!, indices[i + 2]!);
+  }
   let wrapped: boolean = false;
   const { ownerOf, beside } = claimGarmentRings(rings, names);
   const spots: IAutoMovieVector3[] = pointsOf(places);
   const bodies = surfaces.map(({ positions, indices: corners }) => {
     const points: IAutoMovieVector3[] = pointsOf(positions);
-    return { places: points, corners, owners: points.map(ownerOf) };
+    const owners = points.map(ownerOf);
+    const faces = names.map((): number[] => []);
+    for (let i: number = 0; i + 2 < corners.length; i += 3) {
+      const a = corners[i]!, b = corners[i + 1]!, c = corners[i + 2]!;
+      const owner = owners[a]!;
+      if (owners[b] === owner && owners[c] === owner) faces[owner]?.push(a, b, c);
+    }
+    return { places: points, faces };
   });
   const seams: (readonly [number, number])[] = [
     ...topology.seams.flatMap(({ a, b }) => a.map((draw, i): [number, number] => [draw, b[i]!])),
@@ -62,12 +84,11 @@ export function wrapGarment(props: {
   ];
   for (const [owner, name] of names.entries()) {
     const ring: IGarmentRing = rings.get(name)!;
-    const read = Object.entries(placements).flatMap(([id, { around, layer = 0 }]) => {
-      if (around !== name) return [];
-      const draws: number[] = [...flat.keys()].filter((i) => panels[i] === id);
-      const faces: number[] = facesOf(id);
+    const read = groups.get(name)!.flatMap((id) => {
+      const { layer = 0 } = placements[id]!;
+      const { draws, faces } = rows.get(id)!;
       if (!faces.length) return [];
-      const [a, b, c] = faces.map((i) => spots[i]!) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
+      const a = spots[faces[0]!]!, b = spots[faces[1]!]!, c = spots[faces[2]!]!;
       const normal: IAutoMovieVector3 = V.normalize(V.cross(V.subtract(b, a), V.subtract(c, a)));
       const strip = readGarmentStrip(ring, spots, draws, normal);
       return strip ? [{ ...strip, id, layer, faces }] : [];
@@ -100,7 +121,7 @@ export function wrapGarment(props: {
       strips,
       sections: cutGarmentRing(
         ring,
-        bodies.map(({ places: points, corners, owners }) => ({ places: points, faces: ownedFaces(corners, owners, owner) })),
+        bodies.map(({ places, faces }) => ({ places, faces: faces[owner]! })),
         Array.from({ length: count + 1 }, (_, i) => low + i * step),
       ),
       low,
@@ -119,10 +140,6 @@ export function wrapGarment(props: {
   }
 
   return wrapped;
-
-  function facesOf(id: string): number[] {
-    return indices.filter((_, k) => panels[indices[k - k % 3]!] === id);
-  }
 }
 
 /** Least number of sections along a part for as far as it is thick. The source cuts a trunk so finely. */
@@ -136,34 +153,43 @@ function pointsOf(positions: ArrayLike<number>): IAutoMovieVector3[] {
     ({ x: positions[3 * i]!, y: positions[3 * i + 1]!, z: positions[3 * i + 2]! }));
 }
 
-function ownedFaces(corners: ArrayLike<number>, owners: readonly number[], owner: number): number[] {
-  const faces: number[] = [];
-  for (let f: number = 0; f + 2 < corners.length; f += 3) {
-    const [a, b, c] = [corners[f]!, corners[f + 1]!, corners[f + 2]!];
-    if (owners[a] === owner && owners[b] === owner && owners[c] === owner) faces.push(a, b, c);
-  }
-  return faces;
-}
-
 /** Metres of cloth of each layer that lie past its closures. */
 function readLaps(
   strips: readonly IGarmentStrip[],
   shut: readonly (readonly [number, number])[],
 ): Map<number, number> {
-  const found: Map<number, number[]> = new Map();
+  const laps = new Map<number, number>();
+  if (!shut.length) return laps;
+  const byDraw = new Map<number, IGarmentStrip>();
+  for (const strip of strips)
+    for (const draw of strip.ways.keys())
+      if (!byDraw.has(draw)) byDraw.set(draw, strip);
+  const bounds = new Map<IGarmentStrip, readonly [number, number]>();
+  const counts = new Map<number, number>();
   /** How far a piece goes on past a closure, to its nearer edge. */
-  const past = ({ ways }: IGarmentStrip, draw: number): number => {
-    const way: number = ways.get(draw)!;
-    let [least, most] = [way, way];
-    for (const other of ways.values()) [least, most] = [Math.min(least, other), Math.max(most, other)];
-    return Math.min(way - least, most - way);
-  };
-  for (const [left, right] of shut) {
-    const [a, b] = [left, right].map((draw) => strips.find(({ ways }) => ways.has(draw)));
-    if (!a || !b || a.layer !== b.layer) continue;
-    found.set(a.layer, [...found.get(a.layer) ?? [], past(a, left) + past(b, right)]);
+  function past(strip: IGarmentStrip, draw: number): number {
+    const way = strip.ways.get(draw)!;
+    let span = bounds.get(strip);
+    if (!span) {
+      let least = way, most = way;
+      for (const other of strip.ways.values()) {
+        least = Math.min(least, other);
+        most = Math.max(most, other);
+      }
+      span = [least, most];
+      bounds.set(strip, span);
+    }
+    return Math.min(way - span[0], span[1] - way);
   }
-  return new Map([...found].map(([layer, all]) => [layer, all.reduce((sum, lap) => sum + lap, 0) / all.length]));
+  for (const [left, right] of shut) {
+    const a = byDraw.get(left), b = byDraw.get(right);
+    if (!a || !b || a.layer !== b.layer) continue;
+    const lap = past(a, left) + past(b, right);
+    laps.set(a.layer, (laps.get(a.layer) ?? 0) + lap);
+    counts.set(a.layer, (counts.get(a.layer) ?? 0) + 1);
+  }
+  for (const [layer, total] of laps) laps.set(layer, total / counts.get(layer)!);
+  return laps;
 }
 
 /**

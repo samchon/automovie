@@ -3,6 +3,7 @@ import type { IAutoMovieGarmentCut, IAutoMovieGarmentTopology } from "@automovie
 
 import type { IGarmentLevel } from "./IGarmentLevel";
 import type { IGarmentRing } from "./IGarmentRing";
+import { firstGarmentRow } from "./firstGarmentRow";
 import { frameGarmentPart } from "./frameGarmentPart";
 
 /**
@@ -25,13 +26,20 @@ export function levelGarment(
   level: number,
   around?: { readonly rings: ReadonlyMap<string, IGarmentRing>; readonly places: Float64Array },
 ): IGarmentLevel[] {
+  const frames = new Map<IGarmentRing, IGarmentRing.IFrame>();
+  const row = firstGarmentRow(topology.particles);
   return AutoMovieGeometryGarment.heldParticles(cut, topology).flatMap(({ particle, below, hold }): IGarmentLevel[] => {
     if (hold.around === undefined) return [{ particle, height: level - below }];
     const ring: IGarmentRing | undefined = around?.rings.get(hold.around);
     if (!ring) return [];
-    const { origin, along: up } = frameGarmentPart(ring);
+    let frame = frames.get(ring);
+    if (!frame) {
+      frame = frameGarmentPart(ring);
+      frames.set(ring, frame);
+    }
+    const { origin, along: up } = frame;
     const rim: number = V.dot(origin, up) + (hold.level ?? 0);
-    const first: number = 3 * topology.particles.indexOf(particle);
+    const first: number = 3 * row(particle);
     const start: number = V.dot(
       { x: around!.places[first]!, y: around!.places[first + 1]!, z: around!.places[first + 2]! }, up);
     return [{ particle, height: start < rim ? rim - below : rim + below, up }];

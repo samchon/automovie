@@ -67,7 +67,7 @@ export function raiseSurface(
   for (let at: number = 0; at < sums.length; at += 3) {
     const [x, y, z]: readonly number[] = [sums[at]!, sums[at + 1]!, sums[at + 2]!];
     const length: number = Math.sqrt(x! * x! + y! * y! + z! * z!);
-    if (!(length > 0)) continue;
+    if (length === 0) continue;
     sums[at] = x! / length;
     sums[at + 1] = y! / length;
     sums[at + 2] = z! / length;

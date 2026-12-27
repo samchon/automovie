@@ -22,14 +22,18 @@ export function prepareGarmentRing(
   const ways: IAutoMovieVector3[] = [];
   for (let i: number = 1; i < line.length; ++i) {
     const way: IAutoMovieVector3 = V.subtract(line[i]!, line[i - 1]!);
-    starts.push(starts[i - 1]! + V.length(way));
+    const along: number = starts[i - 1]! + V.length(way);
+    // Detect overflow of the accumulated line length before normalizing the edge.
+    if (along === Infinity) return null;
+    starts.push(along);
     ways.push(V.normalize(way));
   }
   const total: number = starts.at(-1)!;
   const middle: IAutoMovieVector3 = V.scale(points.reduce((sum, point) => V.add(sum, point)), 1 / points.length);
   const zero: number = measure(middle, false).along;
   const radius: number = points.reduce((sum, point) => sum + measure(point, false).distance, 0) / points.length;
-  if (!(radius > 0) || !Number.isFinite(radius + total)) return null;
+  // Detect overflow of the far end of the spread used by frame.
+  if (radius <= 0 || radius + total === Infinity) return null;
 
   return {
     points,

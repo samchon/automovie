@@ -1,5 +1,7 @@
 import type { IAutoMovieGarmentTopology } from "@automovie/interface";
 
+import { firstGarmentRow } from "./firstGarmentRow";
+
 /**
  * List the overlays whose piece does not start on the stated face of the piece
  * below. Contact keeps the two on the sides where they start, so the stitches
@@ -11,9 +13,11 @@ export function findMisplacedOverlays(
   { overlays = [], indices }: Pick<IAutoMovieGarmentTopology, "overlays" | "indices">,
   positions: ArrayLike<number>,
 ): IAutoMovieGarmentTopology.IOverlay[] {
+  if (!overlays.length) return [];
+  const row = firstGarmentRow(indices);
   return overlays.filter(({ side, above, below }) => {
     // A flat piece has one normal, which any face at its first station gives.
-    const at: number = indices.indexOf(below[0]!);
+    const at: number = row(below[0]!);
     const face: number = at - at % 3;
     const [a, b, c] = [0, 1, 2].map((k) => 3 * indices[face + k]!) as [number, number, number];
     const edge = (to: number, k: number): number => positions[to + k]! - positions[a + k]!;

@@ -44,9 +44,9 @@ export function fitGarmentOutline(
     // The perimeter sums one rounded length per lane.
     if (Math.abs(length - width) <= GARMENT_LANES * Number.EPSILON * width) return offset;
     if (length > width) upper = offset;
-    if (!(slope > 0)) return offset;
+    if (slope <= 0) return offset;
     const next: number = offset + (width - length) / slope;
-    if (!(next > minimum && next < upper) || next === offset) return offset;
-    offset = next;
+    if (next > minimum && next < upper && next !== offset) offset = next;
+    else return offset;
   }
 }

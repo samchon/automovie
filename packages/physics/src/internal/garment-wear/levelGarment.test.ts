@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGarmentCut, IAutoMovieGarmentTopology } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -24,13 +25,20 @@ test("an opening round a part is held across its line, and its band on the side 
   for (const way of [1, -1]) {
     const cut = { pattern, holds: [{ opening: "mouth", around: "limb", level: 0.05, depth: 0.01 }] };
     const places: Float64Array = Float64Array.from(flat.flatMap(({ x, y }) => [0.55 + way * y, 2.1, x]));
-    const levels = levelGarment(cut, topology, 9, { rings: new Map([["limb", limb]]), places });
+    let frames: number = 0;
+    const counted: IGarmentRing = {
+      ...limb,
+      frame(level) { ++frames; return limb.frame(level); },
+    };
+    const levels = levelGarment(cut, topology, 9, { rings: new Map([["limb", counted]]), places });
+    assert.equal(frames, 1);
     assert.deepEqual(levels.map(({ particle }) => particle).sort(), [0, 1, 2, 3]);
     for (const { particle, height, up } of levels) {
-      assert.ok(Math.hypot(up!.x - 1, up!.y, up!.z) < 1e-12);
+      assert.ok(AutoMovieGeometryMath.hypot(up!.x - 1, up!.y, up!.z) < 1e-12);
       assert.ok(Math.abs(height - (particle < 2 ? 0.55 : 0.55 + way * 0.01)) < 1e-12, `${particle} at ${height}`);
     }
     assert.deepEqual(levelGarment(cut, topology, 9, { rings: new Map(), places }), []);
+    assert.equal(frames, 1);
   }
 });
 
