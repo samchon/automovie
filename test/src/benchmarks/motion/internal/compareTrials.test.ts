@@ -221,6 +221,49 @@ test("formation controls check both deliveries before reporting any counted work
   }
 });
 
+test("formation controls accept runner probe metadata on counted rows and reject it on clean controls", () => {
+  const plan = [{ input: { count: "12", variant: "turn" }, labels: [undefined] }];
+  const phases = { exact: true, required: () => ["inputHash", "outputHash", "deliveryHash"] };
+  function pair(counted: boolean, marked?: unknown) {
+    return groupCases("formations", plan, (["base", "head"] as const).map((version) => ({
+      version,
+      repeat: 1,
+      rows: [{
+        workload: "formations",
+        input: plan[0]!.input,
+        outcome: "measured" as const,
+        inputHash: "scene",
+        outputHash: "matrices",
+        deliveryHash: "uploaded",
+        expectedDeliveryHash: "uploaded",
+        findings: [],
+        repeatVersions: version === "base" ? 181 : 0,
+        ...(counted && { work: { writes: version === "base" ? 182 : 1 } }),
+        ...(marked !== undefined && { marked }),
+      }],
+    })), 1);
+  }
+  const clean = pair(false);
+  const markedCounted = pair(true, { formations: true });
+  const ok = compareTrials(phases, markedCounted, clean, false, read, true)[0]!;
+  assert.deepEqual(ok.verdict, { status: "equal", faults: [] });
+  assert.equal(ok.ratios["work.writes"]?.median, 1 / 182);
+
+  const markedClean = pair(false, { formations: true });
+  const badClean = compareTrials(phases, markedCounted, markedClean, false, read, true)[0]!;
+  assert.equal(badClean.verdict.status, "fault");
+  for (const side of ["base", "head"])
+    assert.ok(badClean.verdict.faults.some((fault) =>
+      fault.startsWith(side + ", trial 1 against clean") && fault.includes("marked")));
+
+  const wrongMarker = pair(true, { formations: false });
+  const badMarker = compareTrials(phases, wrongMarker, clean, false, read, true)[0]!;
+  assert.equal(badMarker.verdict.status, "fault");
+  for (const side of ["base", "head"])
+    assert.ok(badMarker.verdict.faults.some((fault) =>
+      fault.startsWith(side + ", trial 1 against clean") && fault.includes("marked")));
+});
+
 test("requested frame counters cannot disappear from both revisions", () => {
   const cases = groupCases("formations", requests, [
     trial("base", 1, false), trial("head", 1, false),
