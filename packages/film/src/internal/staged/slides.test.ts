@@ -6,7 +6,6 @@ import { test, vi } from "vitest";
 import { scrapeSound } from "../sound-planning/scrapeSound";
 import { pairMotion } from "../test/staged/pairMotion";
 import { postMotion } from "../test/staged/postMotion";
-import { prepareTestScene } from "../test/staged/prepareTestScene";
 import { slides } from "./slides";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -27,9 +26,7 @@ function pass(speed: number, material: Partial<IAutoMovieRigMaterial>): IAutoMov
 }
 
 function heard(motion: IAutoMovieStagedMotion): ReturnType<typeof slides> {
-  const scene: ReturnType<typeof prepareTestScene> = prepareTestScene(motion);
-  assert.ok(scene.success);
-  return slides(scene.value, { start: 0, end: 2 }, 1 / 24);
+  return slides({ motion, tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 } }, { start: 0, end: 2 }, 1 / 24);
 }
 
 test("what slides is heard with its speed, as long as it slides in the shot", (): void => {
@@ -50,7 +47,10 @@ test("only the bodies that slide on each other are read", (): void => {
     prepare.mockClear();
     const [slide] = heard(beside);
     assert.deepEqual(slide, alone[0]);
-    assert.deepEqual(prepare.mock.calls.at(-1)![0].bodies, Int32Array.of(0, 1));
+    assert.deepEqual(prepare.mock.calls.map(([props]) => props.bodies), [Int32Array.of(0, 1)]);
+    prepare.mockClear();
+    assert.deepEqual(heard(pass(2, {})), []);
+    assert.equal(prepare.mock.calls.length, 0);
   } finally {
     prepare.mockRestore();
   }
