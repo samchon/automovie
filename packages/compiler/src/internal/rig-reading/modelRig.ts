@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRigLink,
   IAutoMovieRigLoose,
@@ -13,7 +14,6 @@ import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { assumedBorders } from "./assumedBorders";
-import { chartSymmetries } from "./chartSymmetries";
 import { coupledJoints } from "./coupledJoints";
 import { errorsOf } from "./errorsOf";
 import { layStated } from "./layStated";
@@ -27,7 +27,6 @@ import { modelSheets } from "./modelSheets";
 import { modelSites } from "./modelSites";
 import { modelSprings } from "./modelSprings";
 import { modelStrengths } from "./modelStrengths";
-import { modelTree } from "./modelTree";
 import { modelWheels } from "./modelWheels";
 import { ownSurface } from "./ownSurface";
 import { partCords } from "./partCords";
@@ -45,7 +44,7 @@ export function modelRig(
   products: IModelSource,
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   const whole: IModelSource = ownSurface(products);
-  const tree: IModelTree = modelTree(whole, coupledJoints(whole));
+  const tree: IModelTree = AutoMovieGeometryRigReadingOperations.modelTree(whole, coupledJoints(whole));
   const report: IRigFinding[] = [...assumedBorders(tree.joints)];
   const contacts: readonly IAutoMovieRigSite[] = modelSites(
     whole,
@@ -90,7 +89,7 @@ export function modelRig(
     ...ropes.loose,
     ...cords,
   ];
-  const rig = chartSymmetries(
+  const rig = AutoMovieGeometryRigReadingOperations.chartSymmetries(
     source,
     layStated(
       {

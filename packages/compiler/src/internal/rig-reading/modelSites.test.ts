@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieModelPlace, IAutoMovieRigSite } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -8,7 +8,6 @@ import { modelSource } from "../test/modelSource";
 import type { IModelSource } from "./IModelSource";
 import type { IRigFinding } from "./IRigFinding";
 import { modelSites } from "./modelSites";
-import { modelTree } from "./modelTree";
 
 const upright = { x: 0, y: 0, z: 0, w: 1 };
 const frame = { translation: { x: 0, y: 1, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } };
@@ -18,7 +17,7 @@ function read(
 ): readonly IAutoMovieRigSite[] {
   const spot = { id: "spot", frame, extent: null, ...contact } as IAutoMovieModelPlace;
   const source = modelSource({ affordances: [spot], ...given });
-  return modelSites(source, modelTree(source), report);
+  return modelSites(source, AutoMovieGeometryRigReadingOperations.modelTree(source), report);
 }
 
 /** The contact lies on the upper face of a box of 0.6 by 0.5 by 0.4 m. */

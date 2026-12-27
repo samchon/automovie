@@ -1,10 +1,10 @@
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieRigCoupling } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IModelSource } from "./IModelSource";
 import { coupledJoints } from "./coupledJoints";
-import { modelTree } from "./modelTree";
 
 const place = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 const [key, bolt] = [{ of: "key" }, { of: "bolt" }];
@@ -18,7 +18,7 @@ function coordinates(held: string, ...couplings: readonly IAutoMovieRigCoupling[
     ] })),
     entity: null,
   };
-  return modelTree(source, coupledJoints(source)).joints.flatMap(({ id, motion }) =>
+  return AutoMovieGeometryRigReadingOperations.modelTree(source, coupledJoints(source)).joints.flatMap(({ id, motion }) =>
     motion.type === "axes" ? motion.axes.map(({ range }) => [id, range] as const) : []);
 }
 

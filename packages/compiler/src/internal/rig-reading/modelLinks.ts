@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
@@ -10,7 +9,6 @@ import type {
   IAutoMovieRigLink,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-
 import { AutoMoviePhysicsLinkInertia } from "@automovie/physics";
 
 import type { IModelSource } from "./IModelSource";
@@ -117,29 +115,12 @@ export function modelLinks(
         ? []
         : [...parts].reverse().flatMap(([link, those]) => those.map((part): [string, string] => [part, link])),
     );
-    for (const { part, share, channels, rows } of source.fills) {
+    for (const fill of source.fills) {
+      const { part, share, channels, rows } = fill;
       const link: string = carriers.get(part) ?? tree.root;
       const from: ISeen = seenFrom(link);
-      const full: number = channels.reduce(
-        (sum, { id, factor }) => sum + factor * (rests.get(id) ?? 0),
-        share,
-      );
-      // Between two shares the contents are a mixture of both, as in every pose.
-      const next: number = rows.findIndex((row) => row.share > full);
-      const above: number = next < 0 ? rows.length - 1 : next;
-      const below: number = next < 0 ? above : Math.max(0, next - 1);
-      const way: number = above === below
-        ? 1
-        : (full - rows[below]!.share) / (rows[above]!.share - rows[below]!.share);
-      for (const [row, amount] of [[below, 1 - way], [above, way]] as const) {
-        const { mass } = rows[row]!;
-        if (amount > 0)
-          listOf(masses, link).push(from.weigh({
-            ...mass,
-            mass: amount * mass.mass,
-            inertia: AutoMovieGeometryVector3.scale(mass.inertia, amount),
-          }));
-      }
+      for (const mass of AutoMoviePhysicsLinkInertia.atRest({ fill, rests }))
+        listOf(masses, link).push(from.weigh(mass));
       listOf(own, link).push({
         share,
         channels,

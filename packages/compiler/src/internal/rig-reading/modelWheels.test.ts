@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieModelPlace,
   IAutoMovieModelProducts,
@@ -14,7 +14,6 @@ import { describe, test } from "vitest";
 
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
-import { modelTree } from "./modelTree";
 import { modelWheels } from "./modelWheels";
 
 const upright = { x: 0, y: 0, z: 0, w: 1 };
@@ -40,7 +39,7 @@ const affordances: readonly IAutoMovieModelPlace[] = joints.map(({ id, rest }) =
 }));
 
 describe("The wheels of a model", (): void => {
-  const tree = modelTree({ joints, entity: null });
+  const tree = AutoMovieGeometryRigReadingOperations.modelTree({ joints, entity: null });
 
   test("only the last turning axis fixed in the link can carry its tread", (): void => {
     const slide: IAutoMovieRigAxis = {
@@ -50,7 +49,7 @@ describe("The wheels of a model", (): void => {
       id: "spin", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0,
     };
     const motions: IAutoMovieRigAxis[][] = [[slide], [turn, slide], [slide, turn], []];
-    const actual: IModelTree = modelTree({
+    const actual: IModelTree = AutoMovieGeometryRigReadingOperations.modelTree({
       entity: null,
       joints: joints.map((joint: IAutoMovieModelProducts.IJoint, i: number): IAutoMovieModelProducts.IJoint => ({
         ...joint, motion: { type: "axes", axes: motions[i]! },
@@ -134,10 +133,10 @@ test("rolling joints and links are indexed once and keep the first match", () =>
   for (const count of [8, 16]) {
     let children = 0;
     let ids = 0;
-    const wheel = modelTree({ joints, entity: null }).joints[0]!;
+    const wheel = AutoMovieGeometryRigReadingOperations.modelTree({ joints, entity: null }).joints[0]!;
     const names = Array.from({ length: count }, (_, index) => "wheel" + index);
     const tree: IModelTree = {
-      ...modelTree({ joints, entity: null }),
+      ...AutoMovieGeometryRigReadingOperations.modelTree({ joints, entity: null }),
       joints: names.map((name) => ({ ...wheel, get child() { ++children; return name; } })),
     };
     const entries = names.map((name) => ({ ...links(true)[1]!, get id() { ++ids; return name; } }));

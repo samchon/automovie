@@ -252,7 +252,9 @@ describe("A line of a model with matter and a length", (): void => {
     const folded = modelRig({ ...crane, lines: [{ ...line, length: 1, from: eye, to: eye }] });
     assert.ok(!folded.success);
     assert.deepEqual([folded.errors.map(({ kind }) => kind), folded.value.loose], [["conflict"], undefined]);
-    assert.ok(read(short(8000, 1)).cord !== undefined);
+    const stretched = read(short(8000, 1)).cord;
+    assert.ok(stretched !== undefined);
+    assert.ok(nclose(stretched.density, 0.5, 1e-12));
     assert.ok(read(short(null, 1.2)).cord !== undefined);
   });
 });

@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySurfaceClearanceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigReadingOperations,
+  AutoMovieGeometrySurfaceClearanceOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieModelPart,
   IAutoMovieRigLink,
@@ -8,7 +11,6 @@ import type {
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import { linkParts } from "./linkParts";
-import { modelTree } from "./modelTree";
 
 /**
  * Measure for each link how far its drawn surface stands outside its solids, metres.
@@ -22,7 +24,7 @@ export function modelDrawn(
   drawing: readonly IAutoMovieModelPart[],
   skinRig: IAutoMovieSkinRig | null = null,
 ): Readonly<Record<string, number>> {
-  const tree: IModelTree = modelTree(source);
+  const tree: IModelTree = AutoMovieGeometryRigReadingOperations.modelTree(source);
   const partsByLink: ReadonlyMap<string, readonly string[]> = linkParts(
     source,
     tree,

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieModelPlace, IAutoMovieModelProducts, IAutoMovieRigStrength } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -6,7 +7,6 @@ import { modelSource } from "../test/modelSource";
 import type { IRigFinding } from "./IRigFinding";
 import { layStated } from "./layStated";
 import { modelStrengths } from "./modelStrengths";
-import { modelTree } from "./modelTree";
 
 const frame = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 const axis = (channel: string, x: number, y: number): IAutoMovieModelProducts.IAxis => ({ channel, direction: { x, y, z: 0 }, unit: "deg", range: null });
@@ -24,14 +24,14 @@ const strengthsOf = (joints: ReturnType<typeof modelStrengths>) =>
 describe("What drives the joints of a model", (): void => {
   test("the coordinate of a joint takes it, and a free axle has none in both directions", (): void => {
     const report: IRigFinding[] = [];
-    assert.deepEqual(strengthsOf(modelStrengths(source, modelTree(source).joints, report)), [
+    assert.deepEqual(strengthsOf(modelStrengths(source, AutoMovieGeometryRigReadingOperations.modelTree(source).joints, report)), [
       ["axle", [push(0)]], ["winch", [push(40, 90)]], ["knuckle", [undefined, undefined]], ["idle", [undefined]],
     ]);
     assert.deepEqual(report.map(({ severity, value }) => [severity, value]), [["warning", "knuckle, rail"]]);
   });
 
   test("a strength in the rig of the model counts in its place", (): void => {
-    const joints = modelStrengths(source, modelTree(source).joints, []);
+    const joints = modelStrengths(source, AutoMovieGeometryRigReadingOperations.modelTree(source).joints, []);
     const report: IRigFinding[] = [];
     const laid = layStated(
       { type: "rig", id: "cart", links: [], joints, ends: [] },

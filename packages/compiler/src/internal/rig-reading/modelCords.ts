@@ -37,12 +37,6 @@ import { siteId } from "./siteId";
  */
 const ROUNDING: number = 1e-9;
 
-/**
- * Minimum number of pieces (2 segments / 3 vertices) between two fixed anchors on a free cord
- * so at least one interior vertex is free to deflect under gravity (`AutoMoviePhysicsCordMechanics`).
- */
-const MIN_FREE_CORD_PIECES: number = 2;
-
 /** The axes of the model. */
 const UPRIGHT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -125,13 +119,9 @@ export function modelCords(
     if (from === null || to === null)
       return "A line that is made fast to no rigid part is drawn between its ends only.";
     const apart: number = AutoMovieGeometryVector3.distance(from.at, to.at);
-    const left: number = length - from.beyond - to.beyond;
-    const short: boolean = left <= 0 ||
-      (matter.stretch === null &&
-      left < apart * (1 -
-      ROUNDING));
-    const free: number = short ? apart : left;
-    const whole: number = short ? from.beyond + apart + to.beyond : length;
+    const { left, short, free, whole } = AutoMoviePhysicsCordMechanics.fitLength({
+      length, before: from.beyond, after: to.beyond, apart, stretchable: matter.stretch !== null,
+    });
     if (short)
       report.push(rigFinding({
         kind: "conflict",
@@ -142,7 +132,7 @@ export function modelCords(
         fix: "State its true length, bring the holds together, or state how its matter stretches.",
       }));
     if (free <= 0) return null;
-    const density: number = mass / whole;
+    const density: number = AutoMoviePhysicsCordMechanics.density({ mass, spread: 0, length: whole });
     // A stretched line hangs taut at the anchor separation. Its mass still
     // belongs to the unstretched length.
     const curvature: number | null = read(AutoMoviePhysicsCordMechanics.catenaryCurvature({
@@ -163,11 +153,13 @@ export function modelCords(
       ? line.radius
       : read(AutoMoviePhysicsCordMechanics.equivalentCircularRadius(line.section));
     if (curvature === null || bending === null || limit === null || radius === null) return null;
-    const piece: number = Math.min(bending, limit);
-    const before: number = Math.ceil(from.beyond / piece);
-    const inside: number = Math.max(MIN_FREE_CORD_PIECES, Math.ceil(free / piece));
-    const after: number = Math.ceil(to.beyond / piece);
-    if (!cordPointsFit(before + inside + after + 1, report, ["lines", index])) return null;
+    const { counts, points } = AutoMoviePhysicsCordMechanics.divide({
+      lengths: [from.beyond, free, to.beyond], bending, limit, type: "line",
+    });
+    if (!cordPointsFit(points, report, ["lines", index])) return null;
+    const before: number = counts[0]!;
+    const inside: number = counts[1]!;
+    const after: number = counts[2]!;
     const error: number | null = read(AutoMoviePhysicsCordMechanics.chordError({
       curvature, piece: free / inside,
     }));

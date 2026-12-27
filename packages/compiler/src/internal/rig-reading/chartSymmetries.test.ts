@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IOpenRig } from "./IOpenRig";
-import { chartSymmetries } from "./chartSymmetries";
 
 const jointMotion = AutoMovieGeometryRigReadingOperations.resolveJointMotion;
 
@@ -34,7 +33,7 @@ const read = (reach: number, middle: 1 | -1) => {
     }],
   };
   const joints = ["leftArm", "rightArm"].map((id) => ({ id, axes })) as unknown as IAutoMovieModelProducts["joints"];
-  return { motion: rig.joints![0]!.motion.type, symmetry: chartSymmetries({ joints }, rig).symmetries![0]! };
+  return { motion: rig.joints![0]!.motion.type, symmetry: AutoMovieGeometryRigReadingOperations.chartSymmetries({ joints }, rig).symmetries![0]! };
 };
 
 describe("The symmetries that a declaration states", (): void => {

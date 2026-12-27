@@ -13,6 +13,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMoviePhysicsSheetMechanics } from "@automovie/physics";
 
 import type { ILaidSheet } from "./ILaidSheet";
 import type { ILimpPart } from "./ILimpPart";
@@ -150,11 +151,9 @@ export function modelSheets(
         ...(carries.length === 0 ? {} : { carries }),
         triangles: sheet.triangles,
         thickness: Math.max(...sheet.pieces.map(({ form }) => form.thickness)),
-        density: (sheet.mass + spread) /
-          AutoMovieGeometrySheetMeshOperations.measureSheetArea(
-            sheet.points,
-            sheet.triangles,
-          ),
+        density: AutoMoviePhysicsSheetMechanics.density({
+          mass: sheet.mass, spread, points: sheet.points, triangles: sheet.triangles,
+        }),
         stretch: fabric.warp ?? null,
         across: fabric.weft ?? null,
         shear: fabric.shear ?? null,
@@ -196,13 +195,14 @@ export function modelSheets(
     const [form] = forms;
     if (form === undefined || forms.length < solids.length)
       return "A limp part without a plane in which its first thread runs stays rigid.";
-    const area: number = forms.reduce((sum, one) => sum + one.area, 0);
-    // It bends under all that hangs on it, so what it carries makes its cells shorter too.
-    const cell: number = AutoMovieGeometrySheetMeshOperations.bendingCellLength(
-      give.fabric.bending,
-      (bare + weigh(carriedBy({ parts: own, give }))) / area,
-      AutoMovieGeometryGravity.STANDARD,
-    );
+    // What the sheet carries also contributes to its bending load.
+    const cell: number = AutoMoviePhysicsSheetMechanics.cellLength({
+      bend: give.fabric.bending,
+      mass: bare,
+      carried: weigh(carriedBy({ parts: own, give })),
+      forms,
+      gravity: AutoMovieGeometryGravity.STANDARD,
+    });
     if (forms.some((one) => one.thickness > cell))
       return "A limp part that is thicker than half the length at which it bends under its own weight stays rigid.";
     const laid: Pick<ILaidSheet, "points" | "pieces"> | null =

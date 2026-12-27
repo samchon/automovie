@@ -130,7 +130,9 @@ export function partCords(
     // What the cord carries contributes to its bending load.
     const bending: number | null = read(AutoMoviePhysicsCordMechanics.pieceLengthForBending({
       bend: give.matter.bend,
-      density: (own + weigh(carried)) / way.length,
+      density: AutoMoviePhysicsCordMechanics.density({
+        mass: own, spread: weigh(carried), length: way.length,
+      }),
       gravity: AutoMovieGeometryGravity.STANDARD,
       whole: way.length,
     }));
@@ -140,11 +142,9 @@ export function partCords(
           curvature, deviation: give.deviation,
         }));
     if (curvature === null || bending === null || limit === null) return null;
-    const longest: number = Math.min(bending, limit);
-    // A ring needs three points, and any other cord two pieces to bend.
-    const least: number = Math.ceil((closed ? 3 : 2) / spans.length);
-    const counts: readonly number[] = spans.map(({ length }) => Math.max(least, Math.ceil(length / longest)));
-    const total: number = counts.reduce((sum, count) => sum + count, closed ? 0 : 1);
+    const { counts, points: total } = AutoMoviePhysicsCordMechanics.divide({
+      lengths: spans.map(({ length }) => length), bending, limit, type: closed ? "closed" : "open",
+    });
     if (!cordPointsFit(total, report, ["yields", parts[0]!])) return null;
     const ways: number[] = [];
     for (const [index, { from, length }] of spans.entries()) {
@@ -205,7 +205,7 @@ export function partCords(
         ...(carries.length === 0 ? {} : { carries }),
         radius: course.radius,
         ...(give.ends === undefined ? {} : { ends: give.ends }),
-        density: (own + spread) / whole,
+        density: AutoMoviePhysicsCordMechanics.density({ mass: own, spread, length: whole }),
         stretch: give.matter.stretch,
         bend: give.matter.bend,
         twist: give.matter.twist,
