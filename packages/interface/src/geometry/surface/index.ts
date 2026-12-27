@@ -7,6 +7,5 @@ export type * from "./IAutoMovieImplicitRegion";
 export type * from "./IAutoMovieMetaball";
 export type * from "./IAutoMoviePrepareBicubicAtlasBoundary64";
 export type * from "./IAutoMoviePreparedSurface";
-export type * from "./IAutoMoviePreparedSurfaceFrame";
 export type * from "./IAutoMovieRealizeBicubicAtlas64";
 export type * from "./IAutoMovieSurfaceFrame";

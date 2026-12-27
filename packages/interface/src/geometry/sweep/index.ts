@@ -2,7 +2,6 @@ export type * from "./IAutoMovieMeshSweep";
 export type * from "./IAutoMovieParameterizeSweepSection";
 export type * from "./IAutoMovieRevolveProfile";
 export type * from "./IAutoMovieSweep";
-export type * from "./IAutoMovieSweepPath";
 export type * from "./IAutoMovieSweepSection";
 export type * from "./IAutoMovieSweepSectionBSpline";
 export type * from "./IAutoMovieSweepSectionBezier";

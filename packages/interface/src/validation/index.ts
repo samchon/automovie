@@ -29,6 +29,5 @@ export type * from "./IAutoMovieTextureImageFacts";
 export type * from "./IAutoMovieUnavailableCollisionPair";
 export type * from "./IAutoMovieValidateModel";
 export type * from "./IAutoMovieViolationAppendItemsSink";
-export type * from "./IAutoMovieViolationAppendRangeTextSink";
 export type * from "./IAutoMovieViolationAppendSink";
 export type * from "./IAutoMovieViolationCollector";
