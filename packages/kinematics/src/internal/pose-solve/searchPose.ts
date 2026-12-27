@@ -96,7 +96,6 @@ function fixedMassMiss(problem: IPoseProblem, start: IPoseState): boolean {
   let missed = false;
   for (const rank of start.rows) for (const row of rank) {
     const error = Math.abs(rowError(row));
-    if (!Number.isFinite(error)) return false;
     if (row.statement < 0 && row.limit?.field === "mass") {
       if (row.change.some((value) => value !== 0)) return false;
       if (error > 1) missed = true;

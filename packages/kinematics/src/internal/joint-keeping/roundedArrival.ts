@@ -18,5 +18,5 @@ export function roundedArrival(
   if (Cubic.cubicValue(coefficients, i, seconds) !== read) return false;
   const size = Math.abs(coefficients[i]!) + seconds * (Math.abs(coefficients[i + 1]!) +
     seconds * (Math.abs(coefficients[i + 2]!) + seconds * Math.abs(coefficients[i + 3]!)));
-  return Number.isFinite(size) && Math.abs(read - solved) <= 8 * Number.EPSILON * size;
+  return Math.abs(read - solved) <= 8 * Number.EPSILON * size;
 }

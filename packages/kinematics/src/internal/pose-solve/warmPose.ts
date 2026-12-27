@@ -203,8 +203,7 @@ export function warmPose(
     const shift = rootShifts.get(index);
     if (hands.size < 2 || !shift || added.has(index) ||
         problem.speeds.length > 0 || problem.masses.length > 0) continue;
-    const distance = V.length(shift);
-    if (!Number.isFinite(distance) || distance === 0) continue;
+    if (V.length(shift) === 0) continue;
     const { first } = bodies[index]!;
     if (freedoms[first]!.habit && freedoms[first + 1]!.habit && freedoms[first + 2]!.habit)
       targetsByBody.set(index, []);
