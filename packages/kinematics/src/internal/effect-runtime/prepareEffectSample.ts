@@ -89,8 +89,6 @@ export function prepareEffectSample(
   }
 
   function sampleAt(time: number): IAutoMovieEffectSample {
-    if (!Number.isFinite(time))
-      return { time: 0, active: false, intensity: 0, particles: [], omitted: 0 };
     const stepTime: number = snapFloor(Math.max(0, time), 1 / step) * step;
     if (time < effect.start || time >= effect.end)
       return { time: stepTime, active: false, intensity: 0, particles: [], omitted: 0 };
@@ -128,7 +126,8 @@ export function prepareEffectSample(
     let first: number = safeBurst + earliestRegular;
     if (!Number.isSafeInteger(rawStop)) {
       onUnrepresentable?.(rawStop);
-      const boundedRegular: number = Number.isFinite(regularSpawned) && regularSpawned >= 0
+      // Emission time times rate can overflow before the count can be rounded.
+      const boundedRegular: number = regularSpawned !== Infinity && regularSpawned >= 0
         ? Math.min(Math.floor(regularSpawned), recipe.budget.maxParticles)
         : 0;
       stop = Math.min(Number.MAX_SAFE_INTEGER, safeBurst + boundedRegular);
@@ -192,7 +191,7 @@ export function prepareEffectSample(
             ? ballistic!.floor
             : initial.y +
               velocity.y * travel -
-              0.5 * (ballistic?.gravity ?? 0) * travel ** 2,
+              0.5 * (ballistic?.gravity ?? 0) * (travel * travel),
           z: initial.z + velocity.z * travel,
         },
         size: size * (settled ? (ballistic?.stainSizeMultiplier ?? 1) : 1),

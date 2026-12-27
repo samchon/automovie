@@ -1,7 +1,9 @@
-import type { IAutoMovieFluidDomain, IAutoMovieFluidFeature } from "@automovie/interface";
+import { nclose } from "@automovie/config";
+import type { IAutoMovieDrivenCurve, IAutoMovieFluidDomain, IAutoMovieFluidFeature } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { sprayRecipe } from "../test/engine/sprayRecipe";
 import { presentation } from "./presentation";
 
 /** A walled dam of two cells with ten steps of a tenth of a second. */
@@ -32,4 +34,92 @@ test("a fluid stands at its last step from there on, and that is told", (): void
 
 test("a fluid that never moves is known at every second", (): void => {
   assert.deepEqual(read(dam, "static", 5), { step: 0, told: [] });
+});
+
+test("presentation.effect returns a playable stream beside findings for invalid clock, budget or huge ordinal", () => {
+  const base = sprayRecipe();
+  const compiled = presentation.effects({
+    type: "film",
+    seedOwner: { production: "test", film: "mended" },
+    world: {
+      effectRecipes: [base],
+      effectZones: [{ id: "jet", recipe: base.id, seed: 7, bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } } }],
+    },
+    fixedStepSeconds: 1 / 60,
+    cues: [{ id: "start", zone: "jet", start: 0, end: 2, intensity: { from: 1, to: 1 } }],
+  });
+  assert.ok(compiled.success);
+  const broken = structuredClone(compiled.value[0]!);
+  broken.fixedStepDuration = 0;
+  broken.recipe.budget.maxParticles = 0;
+  broken.recipe.emission.burst = -2;
+  const bound = presentation.effect(broken);
+  assert.equal(bound.success, false);
+  assert.deepEqual(bound.errors.map(({ kind, segments }) => [kind, ...segments]), [
+    ["parameter", "fixedStepDuration"],
+    ["parameter", "recipe", "emission", "burst"],
+    ["parameter", "recipe", "budget", "maxParticles"],
+  ]);
+  assert.ok(bound.value !== null);
+  const sampled = bound.value.read({ time: 0.5 });
+  assert.equal(sampled.success, true);
+  assert.equal(sampled.value.active, true);
+
+  const overflowed = structuredClone(compiled.value[0]!);
+  overflowed.recipe.emission = { rate: 1e18, burst: 0, duration: 10 };
+  const boundHuge = presentation.effect(overflowed);
+  assert.equal(boundHuge.success, true);
+  const hugeSample = boundHuge.value.read({ time: 1 });
+  assert.equal(hugeSample.success, false);
+  assert.ok(hugeSample.value !== null);
+  assert.equal(hugeSample.errors[0]?.kind, "range");
+});
+
+test("a particle fades along the curve of its recipe, or as half a sine without one", () => {
+  function opacity(fade: IAutoMovieDrivenCurve | undefined, time: number): number {
+    const base = sprayRecipe();
+    const spray = { ...base, particle: { ...base.particle, opacity: { min: 0.8, max: 0.8, fade } } };
+    const effects = presentation.effects({
+      type: "film", seedOwner: { production: "test", film: "smoke" },
+      world: { effectRecipes: [spray], effectZones: [{ id: "jet", recipe: spray.id, seed: 7,
+        bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } } }] },
+      fixedStepSeconds: 1 / 120,
+      cues: [{ id: "start", zone: "jet", start: 0, end: 2, intensity: { from: 1, to: 1 } }],
+    });
+    assert.ok(effects.success);
+    const bound = presentation.effect(effects.value[0]!);
+    assert.ok(bound.success);
+    return bound.value.read({ time }).value!.particles[0]!.opacity;
+  }
+  // The one particle lives from 0 to 1 second.
+  const smoke: IAutoMovieDrivenCurve = {
+    points: [{ source: 0, output: 0 }, { source: 0.5, output: 1 }, { source: 1, output: 0.5 }],
+  };
+  assert.ok(nclose(opacity(smoke, 0.25), 0.8 * 0.5, 1e-9));
+  assert.ok(nclose(opacity(smoke, 0.75), 0.8 * 0.75, 1e-9));
+  assert.ok(nclose(opacity(undefined, 0.25), 0.8 * Math.SQRT1_2, 1e-9));
+});
+
+test("compiled cue reads retain their stream and reject ambiguous dependencies", () => {
+  const spray = sprayRecipe();
+  const zone = { id: "jet", recipe: spray.id, seed: 7,
+    bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } } };
+  const input = {
+    type: "film" as const, seedOwner: { production: "test", film: "pond" },
+    world: { effectRecipes: [spray], effectZones: [zone] }, fixedStepSeconds: 1 / 120,
+    cues: [{ id: "start", zone: "jet", start: 0, end: 1, intensity: { from: 1, to: 1 } }],
+  };
+  const result = presentation.effects(input);
+  assert.ok(result.success);
+  const bound = presentation.effect(result.value[0]!);
+  assert.ok(bound.success);
+  const samples = bound.value.batch([{ time: 0 }, { time: 1 }, { time: 0 }]);
+  assert.equal(samples[0]?.value?.particles.length, 1);
+  assert.equal(samples[1]?.value?.active, false);
+  assert.deepEqual(samples[0], samples[2]);
+  input.world.effectZones.push(zone);
+  assert.equal(presentation.effects(input).success, false);
+  input.world.effectZones.length = 0;
+  assert.equal(presentation.effects(input).success, false);
+  assert.deepEqual(bound.value.read({ time: 0 }), samples[0]);
 });

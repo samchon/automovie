@@ -44,30 +44,30 @@ export function admitEffectTransport(
   const { burst, rate, duration } = recipe.emission;
   if (!Number.isSafeInteger(burst) || burst < 0) {
     const fixed: number =
-      Number.isFinite(burst) && burst > 0
+      burst > 0
         ? Math.min(Number.MAX_SAFE_INTEGER, Math.round(burst))
         : 0;
     tell(
       ["emission", "burst"],
-      Number.isFinite(burst) ? burst : null,
+      burst,
       "a non-negative safe integer burst count",
       `Effect burst ${burst} is invalid; clamped to ${fixed}.`,
     );
     edit().emission.burst = fixed;
   }
-  if (!(rate >= 0 && rate < Infinity)) {
+  if (rate < 0) {
     tell(
       ["emission", "rate"],
-      Number.isFinite(rate) ? rate : null,
+      rate,
       "a finite non-negative emission rate",
       `Effect emission rate ${rate} is invalid; clamped to 0.`,
     );
     edit().emission.rate = 0;
   }
-  if (!(duration >= 0 && duration < Infinity)) {
+  if (duration < 0) {
     tell(
       ["emission", "duration"],
-      Number.isFinite(duration) ? duration : null,
+      duration,
       "a finite non-negative emission duration",
       `Effect emission duration ${duration} is invalid; clamped to 0.`,
     );
@@ -77,12 +77,12 @@ export function admitEffectTransport(
   const { maxParticles } = recipe.budget;
   if (!Number.isSafeInteger(maxParticles) || maxParticles < 1) {
     const fixed: number =
-      Number.isFinite(maxParticles) && maxParticles >= 1
+      maxParticles >= 1
         ? Math.min(Number.MAX_SAFE_INTEGER, Math.round(maxParticles))
         : 1;
     tell(
       ["budget", "maxParticles"],
-      Number.isFinite(maxParticles) ? maxParticles : null,
+      maxParticles,
       "a positive safe integer particle budget",
       `Effect particle budget ${maxParticles} is invalid; clamped to ${fixed}.`,
     );
@@ -95,8 +95,7 @@ export function admitEffectTransport(
       fade.points.length > 0 &&
       fade.points.every(
         ({ source }, index: number): boolean =>
-          Number.isFinite(source) &&
-          (index === 0 || source > fade.points[index - 1]!.source),
+          index === 0 || source > fade.points[index - 1]!.source,
       );
     if (!ordered) {
       tell(
@@ -107,7 +106,7 @@ export function admitEffectTransport(
       );
       delete edit().particle.opacity.fade;
     } else if (
-      fade.points.some(({ output }): boolean => !(output >= 0 && output <= 1))
+      fade.points.some(({ output }): boolean => output < 0 || output > 1)
     ) {
       tell(
         ["particle", "opacity", "fade"],
@@ -119,49 +118,43 @@ export function admitEffectTransport(
         ...fade,
         points: fade.points.map((point) => ({
           ...point,
-          output: Number.isFinite(point.output)
-            ? Math.min(1, Math.max(0, point.output))
-            : 0,
+          output: Math.min(1, Math.max(0, point.output)),
         })),
       };
     }
   }
 
   const size: IAutoMovieEffectRecipe["particle"]["size"] = recipe.particle.size;
-  if (size.end !== undefined && !(size.end >= size.max && size.end < Infinity)) {
+  let widest = size.end ?? size.max;
+  if (size.end !== undefined && size.end < size.max) {
     tell(
       ["particle", "size", "end"],
-      Number.isFinite(size.end) ? size.end : null,
+      size.end,
       "a finite final particle extent at least its maximum initial size",
       `Effect final particle extent ${size.end} is invalid; clamped to ${size.max}.`,
     );
     edit().particle.size.end = size.max;
+    widest = size.max;
   }
 
   const ballistic: IAutoMovieEffectRecipe["motion"]["ballistic"] =
     recipe.motion.ballistic;
   if (ballistic !== undefined) {
-    if (!(ballistic.gravity >= 0 && ballistic.gravity < Infinity)) {
+    if (ballistic.gravity < 0) {
       tell(
         ["motion", "ballistic", "gravity"],
-        Number.isFinite(ballistic.gravity) ? ballistic.gravity : null,
+        ballistic.gravity,
         "a finite non-negative gravity",
         `Effect ballistic gravity ${ballistic.gravity} is invalid; clamped to 0.`,
       );
       edit().motion.ballistic!.gravity = 0;
     }
-    if (
-      ballistic.stainSizeMultiplier !== undefined &&
-      !(
-        ballistic.stainSizeMultiplier > 0 &&
-        ballistic.stainSizeMultiplier < Infinity
-      )
-    ) {
+    // The widest stain is the landing extent times the multiplier. Detect product overflow.
+    if (ballistic.stainSizeMultiplier !== undefined &&
+      (ballistic.stainSizeMultiplier <= 0 || widest * ballistic.stainSizeMultiplier === Infinity)) {
       tell(
         ["motion", "ballistic", "stainSizeMultiplier"],
-        Number.isFinite(ballistic.stainSizeMultiplier)
-          ? ballistic.stainSizeMultiplier
-          : null,
+        ballistic.stainSizeMultiplier <= 0 ? ballistic.stainSizeMultiplier : null,
         "a finite positive stain size multiplier",
         `Effect stain size multiplier ${ballistic.stainSizeMultiplier} is invalid; set to 1.`,
       );
@@ -170,10 +163,15 @@ export function admitEffectTransport(
     if (ballistic.velocitySpread !== undefined) {
       for (const axis of ["x", "y", "z"] as const) {
         const spread: number = ballistic.velocitySpread[axis];
-        if (!(spread >= 0 && spread < Infinity)) {
+        const wind = recipe.motion.wind[axis];
+        const speed = axis === "y"
+          ? Math.abs(wind + recipe.motion.rise)
+          : Math.abs(wind) + recipe.motion.turbulence;
+        // The fastest particle combines this speed with the spread. Detect sum overflow.
+        if (spread < 0 || (speed !== Infinity && speed + spread === Infinity)) {
           tell(
             ["motion", "ballistic", "velocitySpread", axis],
-            Number.isFinite(spread) ? spread : null,
+            spread < 0 ? spread : null,
             "a finite non-negative velocity spread",
             `Effect ballistic velocitySpread.${axis} ${spread} is invalid; clamped to 0.`,
           );

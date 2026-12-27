@@ -154,7 +154,7 @@ export function prepareEffectParticleState(
             : ballistic.gravity > 0
               ? (vy +
                   Math.sqrt(
-                    vy ** 2 + 2 * ballistic.gravity * (iy - ballistic.floor),
+                    vy * vy + 2 * ballistic.gravity * (iy - ballistic.floor),
                   )) /
                 ballistic.gravity
               : vy < 0
