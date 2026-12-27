@@ -122,6 +122,22 @@ describe("decodeTrueTypeFont", (): void => {
     assert.notEqual(font.glyphs[0]!.contours[0], font.glyphs[1]!.contours[0]);
   });
 
+  test("places a glyph by the bearing of its full metric or of the list behind them, and tells a list cut off", (): void => {
+    const left = (metrics: number, hmtx: readonly number[]): [number, string[]] => {
+      const entries: Record<string, Uint8Array> = tables();
+      new DataView(entries.hhea!.buffer).setUint16(34, metrics);
+      // The box of glyph 1 starts at 3.
+      new DataView(entries.glyf!.buffer).setInt16(2, 3);
+      entries.hmtx = table(hmtx.length * 2, (view: DataView): void =>
+        hmtx.forEach((word: number, index: number): void => view.setInt16(index * 2, word)));
+      const { glyphs, findings }: IAutoMovieFont = decodeTrueTypeFont(sfnt(entries));
+      return [glyphs[0]!.contours[0]![0]!.start[0], (findings ?? []).map(({ path }): string => path)];
+    };
+    assert.deepEqual(left(2, [500, 0, 500, 40]), [37, []]);
+    assert.deepEqual(left(1, [500, 0, -20]), [-23, []]);
+    assert.deepEqual(left(1, [500, 0]), [0, ["hmtx"]]);
+  });
+
   test("reads the glyphs and the kerning of the wanted characters alone", (): void => {
     const whole: IAutoMovieFont = decodeTrueTypeFont(sfnt(tables()));
     assert.deepEqual(decodeTrueTypeFont(sfnt(tables()), { characters: "Bé" }), {

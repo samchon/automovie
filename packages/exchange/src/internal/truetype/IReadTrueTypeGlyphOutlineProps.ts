@@ -26,6 +26,11 @@ export interface IReadTrueTypeGlyphOutlineProps {
   loca: readonly number[];
 
   /**
+   * Left side bearing of a glyph in font units, or null where the font holds none.
+   */
+  bearing: (glyph: number) => number | null;
+
+  /**
    * Glyph index to read.
    */
   glyph: number;

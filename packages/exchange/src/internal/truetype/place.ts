@@ -52,4 +52,5 @@ export function place(
     });
   for (const end of source.ends) outline.ends.push(first + end);
   outline.depth = Math.max(outline.depth, source.depth + 1);
+  if (component.metrics) outline.origin = source.origin;
 }

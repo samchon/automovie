@@ -255,7 +255,10 @@ function clipOf(clip: IOtioClip, markers: object[]): object {
               name: "",
               available_range: clip.available === null ? null : otioRange(clip.available),
               available_image_bounds: null,
-              target_url: encodeURI(clip.path),
+              // The marks of a query and a fragment belong to the name of the file.
+              target_url: encodeURI(clip.path)
+                .replaceAll("#", "%23")
+                .replaceAll("?", "%3F"),
             },
     },
     active_media_reference_key: "DEFAULT_MEDIA",

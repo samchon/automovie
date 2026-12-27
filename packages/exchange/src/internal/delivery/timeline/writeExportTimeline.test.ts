@@ -215,6 +215,16 @@ describe("AutoMovieExport.timeline", (): void => {
     );
   });
 
+  test("addresses a file whose name holds the marks of a query, a fragment and an escape", (): void => {
+    const { video } = write(
+      propsOf([{ shot: "a", frames: 24 }], { type: "delivered", path: "takes/shot #1? 50%.mp4" }),
+    );
+    assert.equal(
+      video[0].media_references.DEFAULT_MEDIA.target_url,
+      "takes/shot%20%231%3F%2050%25.mp4",
+    );
+  });
+
   test("leaves the baked blends, retimes and covered entries out of the delivered film", (): void => {
     const { video } = write(
       propsOf(

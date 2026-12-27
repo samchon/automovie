@@ -68,13 +68,14 @@ export function decodeTrueTypeFont(
       reason: `The table states ${formatCount(stated, "horizontal metric")} for ${formatCount(glyphCount, "glyph")}. The surplus ones were ignored.`,
     });
 
-  // Glyphs past the last full metric repeat its advance.
+  // Glyphs past the last full metric repeat its advance and list their bearings behind.
   const hmtx: ITrueTypeBytes = table("hmtx", 0);
+  const full: number = Math.min(stated, glyphCount);
   const metrics: number = fitTrueTypeRecords({
     source: hmtx,
     at: 0,
     size: 4,
-    count: Math.min(stated, glyphCount),
+    count: full,
     what: "horizontal metric",
     findings,
   });
@@ -82,8 +83,26 @@ export function decodeTrueTypeFont(
     throw new Error(
       "The TrueType font has no horizontal metric, so no glyph has an advance",
     );
+  // The list starts behind the stated metrics, so it is lost where one of them is cut off.
+  const bearings: number =
+    metrics < full
+      ? 0
+      : fitTrueTypeRecords({
+          source: hmtx,
+          at: metrics * 4,
+          size: 2,
+          count: glyphCount - metrics,
+          what: "left side bearing",
+          findings,
+        });
   function advance(glyph: number): number {
     return readTrueTypeUint16(hmtx, Math.min(glyph, metrics - 1) * 4, "hmtx");
+  }
+  function bearing(glyph: number): number | null {
+    if (glyph < metrics) return readTrueTypeInt16(hmtx, glyph * 4 + 2, "hmtx");
+    return glyph < metrics + bearings
+      ? readTrueTypeInt16(hmtx, metrics * 4 + (glyph - metrics) * 2, "hmtx")
+      : null;
   }
 
   // loca: one offset per glyph and one past the last. Each glyph judges its own.
@@ -128,6 +147,7 @@ export function decodeTrueTypeFont(
       reader,
       glyf: tables.get("glyf")!,
       loca,
+      bearing,
       glyph,
       outlines,
       cache,

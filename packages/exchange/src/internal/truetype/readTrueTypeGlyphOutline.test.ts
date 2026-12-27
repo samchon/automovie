@@ -30,7 +30,7 @@ function font(composite: { flags: number; component: number } = { flags: 0x000b,
   view.setInt16(47, 0.5 * 16384);
   return {
     reader: openTrueTypeBytes(bytes), glyf: { offset: 0, length: 49 }, loca: [0, 29, 49, 49], glyph: 0,
-    outlines: new Map(), cache: new Map(), findings: [],
+    bearing: (): number => 0, outlines: new Map(), cache: new Map(), findings: [],
   };
 }
 
@@ -70,7 +70,7 @@ function outlines(): Props {
   view.setInt16(117, 16384);
   return {
     reader: openTrueTypeBytes(bytes), glyf: { offset: 0, length: 119 }, loca: [0, 29, 85, 119], glyph: 0,
-    outlines: new Map(), cache: new Map(), findings: [],
+    bearing: (): number => 0, outlines: new Map(), cache: new Map(), findings: [],
   };
 }
 
@@ -142,6 +142,24 @@ describe("readTrueTypeGlyphOutline", (): void => {
         { start: [10, 21.5], control: [10, 20.75], end: [10, 20] },
       ],
     ]);
+  });
+
+  test("puts the left edge of a glyph at its side bearing, and at that of the component whose metrics it uses", (): void => {
+    // The box of glyph 0 starts at 1 and that of glyph 1 at 10, whatever their points say.
+    const left = (glyph: number, flags: number, bearing: Props["bearing"]): number => {
+      const props: Props = { ...font({ flags, component: 0 }), glyph, bearing };
+      props.reader.bytes[3] = 1;
+      props.reader.bytes[32] = 10;
+      return readTrueTypeGlyphOutline(props)[0]![0]!.start[0];
+    };
+    const bearings: Props["bearing"] = (glyph: number): number => glyph === 0 ? 4 : 12;
+    assert.equal(left(0, 0x000b, bearings), 3);
+    // The component is placed at 10 without the shift of its own.
+    assert.equal(left(1, 0x000b, bearings), 12);
+    // USE_MY_METRICS.
+    assert.equal(left(1, 0x020b, bearings), 13);
+    // A glyph without a bearing stays where its points are.
+    assert.equal(left(1, 0x000b, (): null => null), 10);
   });
 
   test("reads an empty loca span as no contours", (): void => {
@@ -236,6 +254,6 @@ function composites(glyphs: readonly (readonly IPlacement[])[]): Props {
   }
   return {
     reader: openTrueTypeBytes(Uint8Array.from(bytes)), glyf: { offset: 0, length: bytes.length }, loca, glyph: 0,
-    outlines: new Map(), cache: new Map(), findings: [],
+    bearing: (): number => 0, outlines: new Map(), cache: new Map(), findings: [],
   };
 }

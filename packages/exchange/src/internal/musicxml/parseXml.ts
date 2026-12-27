@@ -18,10 +18,8 @@ export function parseXml(text: string): IXmlElement {
     else stack[stack.length - 1]!.children.push(element);
     stack.push(element);
   });
-  parser.on("text", (chunk: string): void => {
-    const top: IDraft | undefined = stack[stack.length - 1];
-    if (top !== undefined) top.text += chunk;
-  });
+  parser.on("text", append);
+  parser.on("cdata", append);
   parser.on("closetag", (): void => {
     stack.pop();
   });
@@ -29,6 +27,12 @@ export function parseXml(text: string): IXmlElement {
   if (root === undefined)
     throw new Error("The MusicXML document has no root element.");
   return root;
+
+  /** Adds character data, in a CDATA section or not, to the open element. */
+  function append(chunk: string): void {
+    const top: IDraft | undefined = stack[stack.length - 1];
+    if (top !== undefined) top.text += chunk;
+  }
 }
 
 /** An element whose content is still being read. */
