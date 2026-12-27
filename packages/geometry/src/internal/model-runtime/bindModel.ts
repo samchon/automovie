@@ -180,7 +180,9 @@ export function bindModel(
     id: member.id,
     name: member.field("name")!.value,
     family: member.field("draw")!.value.family,
-    stands: member.field("stands")?.value ?? false,
+    stands: detachModelData<IModelInput["stands"]>(
+      member.field("stands")?.value ?? false,
+    ),
     materials: detachModelData<IModelInput["materials"]>(
       member.field("materials")?.value ?? [],
     ),

@@ -5,21 +5,20 @@ import { test } from "vitest";
 
 import { modelForms } from "../model-form/modelForms";
 import type { IModelInput } from "./IModelInput";
+import { ModelIssues } from "./ModelIssues";
 import { modelResult } from "./modelResult";
 import { placeModel } from "./placeModel";
 
-
-
 const cube = (id: string): IAutoMovieModelElement => ({ id, shape: { type: "box", width: 2, height: 2, depth: 2 } });
 
-function placed(input: Partial<IModelInput>): ReturnType<typeof placeModel> {
+const model = (input: Partial<IModelInput>): IModelInput => ({
+  id: "named", name: "named", family: "named", dimensions: {}, stands: false, physics: null,
+  provenance: { models: {}, bands: {}, figures: {}, units: {} },
+  parts: [], connections: [], sites: [], joints: [], lines: [], images: [], materials: [], fragments: [], ...input,
+});
 
-  const model: IModelInput = {
-    id: "named", name: "named", family: "named", dimensions: {}, stands: false, physics: null,
-    provenance: { models: {}, bands: {}, figures: {}, units: {} },
-    parts: [], connections: [], sites: [], joints: [], lines: [], images: [], materials: [], fragments: [], ...input,
-  };
-  const result = modelResult("model.assembly", (issues) => placeModel(model, (shape, physical, index) =>
+function placed(input: Partial<IModelInput>): ReturnType<typeof placeModel> {
+  const result = modelResult("model.assembly", (issues) => placeModel(model(input), (shape, physical, index) =>
     issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), issues));
   assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
   return result.value;
@@ -66,6 +65,33 @@ test("a site follows the unknown measure that places its part", (): void => {
   });
   assert.ok(nclose(model.anchor({ part: "trunk" }).translation.y, 4, 1e-9));
   assert.ok(nclose(model.anchor({ part: null, contact: "top" }).translation.y, 5, 1e-9));
+});
+
+/**
+ * 1. The whole model takes the shift of the named parts, so the lower one goes below the floor.
+ * 2. An unknown name is told and the known ones still count. Without a known one all parts do.
+ */
+test("a model stands on the parts that it names", (): void => {
+  const issues = new ModelIssues();
+  const heights = (stands: IModelInput["stands"]): readonly number[] => {
+    const { anchor } = placeModel(model({
+      stands, parts: [cube("body"), cube("fin")],
+      connections: [
+        { parent: { part: null, offset: { y: 5 } }, child: { part: "body" } },
+        { parent: { part: null, offset: { y: 4.5 } }, child: { part: "fin" } },
+      ],
+    }), (shape, physical, index) => issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), issues);
+    return ["body", "fin"].map((part) => anchor({ part }).translation.y);
+  };
+  assert.deepEqual(heights(false), [5, 4.5]);
+  assert.deepEqual(heights(true), [1.5, 1]);
+  assert.deepEqual(heights(["body"]), [1, 0.5]);
+  assert.deepEqual(heights(["fin", "body"]), [1.5, 1]);
+  assert.equal(issues.errors.length, 0);
+  assert.deepEqual(heights(["ghost", "body"]), [1, 0.5]);
+  assert.deepEqual(heights(["ghost"]), [1.5, 1]);
+  assert.deepEqual(issues.errors.map(({ kind, segments, value }) => [kind, segments, value]),
+    [["reference", ["stands"], "ghost"], ["reference", ["stands"], "ghost"]]);
 });
 
 test("a site goes up with the group that a clearance lifts, though a member has read it before", (): void => {

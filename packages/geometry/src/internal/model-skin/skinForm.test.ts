@@ -147,6 +147,21 @@ test("a coat moves with its parts where the model stands on the floor about its 
   sameFrame(moved.skin.binds[0]!, record.model.parts.find(({ id }) => id === "limb")!.transform!);
 });
 
+test("a coat goes below the floor where the model stands on a part inside it", (): void => {
+  const tubes: IAutoMovieModelShapeSkin["tubes"] = [{
+    type: "chain", sides: 8, bars: [{ part: "limb", across: 0.5, along: 0.25 }],
+  }];
+  const parts = [bar("limb", { y: 1 }, { y: 1, z: 2 })];
+  const still = drawing(build(tubes, parts).model.parts);
+  const record = build(tubes, parts, [], { stands: ["limb"] });
+  const moved = drawing(record.model.parts);
+  // The bar of 0.1 m radius lies at a height of 1, so all goes down by 0.9.
+  for (let i: number = 1; i < still.positions.length; i += 3)
+    assert.ok(nclose(moved.positions[i]!, still.positions[i]! - 0.9, 1e-3));
+  assert.ok(moved.positions.some((y, i) => i % 3 === 1 && y < -0.1));
+  sameFrame(moved.skin.binds[0]!, record.model.parts.find(({ id }) => id === "limb")!.transform!);
+});
+
 test("unequal spans bisect the turn and a second tube reuses the same rigid joint", (): void => {
   const section = { across: 0.5, along: 0.25 };
   const record = build([

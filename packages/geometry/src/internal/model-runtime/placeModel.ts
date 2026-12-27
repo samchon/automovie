@@ -252,10 +252,11 @@ export function placeModel(
   if (input.origin || input.stands || mount) {
     const origin: IAutoMovieVector3 = (input.origin &&
       issues.attempt("model.assembly", ["origin"], () => anchor(input.origin!).translation)) ?? { x: 0, y: 0, z: 0 };
+    const support: readonly IModelPlacement[] = standing(input.stands);
     const shift: IAutoMovieVector3 = {
       x: -origin.x,
-      y: input.stands && ordered.size
-        ? -placementExtent(ordered.values()).min.y
+      y: support.length
+        ? -placementExtent(support).min.y
         : 0,
       z: -origin.z,
     };
@@ -282,6 +283,20 @@ export function placeModel(
     };
   }
   return { input: compiled, images, placed: ordered, anchor, path, partPath };
+
+  /** The parts whose lowest point comes to the floor. Where no named one is there, all of them. */
+  function standing(stands: IModelInput["stands"]): readonly IModelPlacement[] {
+    if (stands === false) return [];
+    const named: IModelPlacement[] = [];
+    if (stands !== true)
+      for (const name of stands) {
+        const item: IModelPlacement | undefined = ordered.get(name);
+        if (item) named.push(item);
+        else if (!issues.blocked.has(name))
+          issues.tell("model.assembly", "reference", ["stands"], `The model has no part "${name}" to stand on.`, name);
+      }
+    return named.length ? named : [...ordered.values()];
+  }
 
   function anchor(
     a: IAutoMovieModelAnchor,
