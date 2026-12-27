@@ -1,5 +1,6 @@
 import {
   AutoMovieArchetypeDrinkware,
+  AutoMovieArchetypePart,
   AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
 import {
@@ -63,31 +64,33 @@ export function mugBeat(): IStaged {
     people: [{ human: adult("ana", WOMAN), at: { x: 0, z: -1.6, facing: 0 } }],
     things: [
       {
-        model: AutoMovieArchetypeTable.create(
-          {
-            id: "bench",
-            kind: "workbench",
-            height: HEIGHT,
-            depth: DEPTH,
-            mass: 52,
-          },
-          1,
+        model: AutoMovieArchetypePart.model(
+          "bench",
+          AutoMovieArchetypePart.use(
+            AutoMovieArchetypeTable.part({
+              kind: "workbench",
+              height: HEIGHT,
+              depth: DEPTH,
+              mass: 52,
+            }),
+          ),
         ),
         at: { x: 0, y: 0, z: EDGE + DEPTH / 2, facing: 0 },
         fixed: true,
       },
       {
-        model: AutoMovieArchetypeDrinkware.create(
-          {
-            id: "mug",
-            kind: "mug",
-            wall: 0.004,
-            handleLoop: 0.052,
-            handleOpening: 0.03,
-            handleDiameter: 0.012,
-            mass: 0.31,
-          },
-          1,
+        model: AutoMovieArchetypePart.model(
+          "mug",
+          AutoMovieArchetypePart.use(
+            AutoMovieArchetypeDrinkware.part({
+              kind: "mug",
+              wall: 0.004,
+              handleLoop: 0.052,
+              handleOpening: 0.03,
+              handleDiameter: 0.012,
+              kg: 0.31,
+            }),
+          ),
         ),
         at: { x: -0.24, y: HEIGHT, z: EDGE + 0.06, facing: 180 },
         fixed: false,

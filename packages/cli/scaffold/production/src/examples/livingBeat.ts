@@ -1,4 +1,7 @@
-import { AutoMovieArchetypePhone } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypePart,
+  AutoMovieArchetypePhone,
+} from "@automovie/archetypes";
 import {
   AutoMovieMotionContact,
   AutoMovieMotionPosture,
@@ -62,9 +65,11 @@ export function livingBeat(): IStaged {
     people: [{ human: adult("ana", WOMAN), at: { x: 0, z: 0, facing: 0 } }],
     things: [
       {
-        model: AutoMovieArchetypePhone.create(
-          { id: "phone", model: "iphone16" },
-          1,
+        model: AutoMovieArchetypePart.model(
+          "phone",
+          AutoMovieArchetypePart.use(
+            AutoMovieArchetypePhone.part({ model: "iphone16" }),
+          ),
         ),
         at: null,
         fixed: false,

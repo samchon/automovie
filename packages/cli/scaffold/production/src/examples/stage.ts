@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanInput,
   IAutoMovieInstantReference,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartModel,
   IAutoMovieRigidTransform,
   IAutoMovieStaging,
   IAutoMovieStagingBody,
@@ -108,7 +109,7 @@ export interface IPerson {
 
 /** A thing and where it lies at first. */
 export interface IThing {
-  readonly model: IAutoMovieModelDeclaration;
+  readonly model: IAutoMovieModelDeclaration | IAutoMoviePartModel;
 
   /** Its origin. `null`, an act holds it from the first moment on. */
   readonly at: (ISpot & { readonly y: number }) | null;
@@ -139,7 +140,7 @@ function standing({ human, at }: IPerson): IAutoMovieStagingBody {
 function lying({ model, at, fixed }: IThing): IAutoMovieStagingBody {
   return {
     id: model.id,
-    rig: { type: "reference", target: "model", id: model.id },
+    rig: { type: "reference", target: model.type, id: model.id },
     ...(at === null
       ? {}
       : {
