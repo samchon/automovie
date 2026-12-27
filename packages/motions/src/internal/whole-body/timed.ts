@@ -7,7 +7,7 @@ export function timed<
 >(
   positions: readonly Position[],
   seconds: timed.ISeconds<Duration> = {},
-): readonly Position[] {
+): readonly (Omit<Position, "arrives"> & { readonly arrives: Duration })[] {
   return positions.map((position) => ({
     ...position,
     arrives: seconds[position.name] ?? position.arrives,

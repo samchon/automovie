@@ -58,6 +58,11 @@ describe("Exercises by their names", (): void => {
     assert.deepEqual(findStatement(odd, "way/reps/way/pass", "cycle").until, { type: "passes", count: 1 });
   });
 
+  test("the time that a body stands before an exercise may differ by the performer", (): void => {
+    const still = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.6 }, { at: 1, value: 0.2 }] };
+    assert.deepEqual(supportsOf({ ...START, kind: "plank", still }).delay("still"), still);
+  });
+
   test.each([3, 32, 64])("the clock of %i curls states each duration once, including a numbered exception", (count): void => {
     for (const changed of [false, true]) {
       const act = AutoMovieMotionExercise.exercise({

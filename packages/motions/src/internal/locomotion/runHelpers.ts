@@ -247,7 +247,7 @@ export namespace runHelpers {
           const armBendsAt = armsAt(index);
           // In a sprint each foot pivots about the pads. Lead both pads clear
           // between the two pivots without fixing the pitch of either foot.
-          const air = !heels && flies > 0 ? sum({ value: flies, factor: 0.5 }) : null;
+          const air = heels || flies === 0 ? null : sum({ value: flies, factor: 0.5 });
           return [
             beat(`leaves${index}`, index === 1 ? stands : sum({ value: stands, factor: 0.5 }), {
               root: hipsTurn(index - 1, sign, pelvis),

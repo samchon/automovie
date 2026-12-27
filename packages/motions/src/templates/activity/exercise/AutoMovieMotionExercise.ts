@@ -157,8 +157,8 @@ export namespace AutoMovieMotionExercise {
     /** The side that works, or that begins where both take turns. The other one is its mirror image. */
     readonly side: AutoMovieBodySide;
 
-    /** Seconds of standing before the first position sets out. */
-    readonly still: number;
+    /** When standing ends and the first position sets out, counted from the begin. */
+    readonly still: AutoMovieMotionWhen;
 
     /**
      * Repetitions, or pairs of them where the sides alternate. Those of the exercise when absent.

@@ -18,10 +18,10 @@ const FORM = { ...AutoMovieMotionRun.FORM, first: "right" } as const;
 const START = { ...FORM, from: STAGE_START, body: "a", by: "leg", leans: 0.35 } as const;
 const { HALT } = AutoMovieMotionRun;
 const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
-const STEPS: readonly [AutoMovieMotionRun.IStep, ...AutoMovieMotionRun.IStep[]] = [
+const STEPS = [
   { z: 0.9, stands: 0.22, flies: 0.12 },
   { z: 1.8, stands: 0.22, flies: 0.12 },
-];
+] as const satisfies readonly AutoMovieMotionRun.IStep[];
 
 describe("Running and running to a stop", (): void => {
   test("a sprint starts from whole feet and then stands on the pads of one foot at a time and on neither in the air", (): void => {
@@ -46,6 +46,17 @@ describe("Running and running to a stop", (): void => {
     const landed = [`${first}Heel`, `${first}ToePads`];
     assert.deepEqual(beats.map(sites), [FEET, [`${other}ToePads`], [], landed, landed, FEET, FEET, FEET]);
     assert.deepEqual(["slows", "closes", "stands"].map(delay), [0.3, 0.4, 0.6]);
+  });
+
+  test("each time of a run and of its stop may differ by the performer", (): void => {
+    const tabled = (slow: number, fast: number) => ({ type: "table" as const, by: "skill", rows: [{ at: 0, value: slow }, { at: 1, value: fast }] });
+    const [leans, stands, flies, slows, closes, still] = [tabled(0.5, 0.3), tabled(0.3, 0.2), tabled(0.08, 0.14), tabled(0.4, 0.2), tabled(0.5, 0.3), tabled(0.8, 0.4)];
+    const { beats, delay } = readSupports(AutoMovieMotionRun.runAndStop({
+      ...START, id: "halts", leans, steps: [{ z: 0.9, stands, flies }], heels: false, halt: { slows, closes, stands: still, up: -0.01 },
+    }), "a");
+    assert.deepEqual(beats, ["begin", "leans", "leaves1", "air1", "land1", "slows", "closes", "stands", "end"]);
+    const half = sum({ value: flies, factor: 0.5 });
+    assert.deepEqual(beats.slice(1, -1).map(delay), [leans, stands, half, half, slows, closes, still]);
   });
 
   test("the hips, the swinging foot and the arms go as far as the stated form", (): void => {

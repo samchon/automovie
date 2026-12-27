@@ -100,8 +100,9 @@ describe("Declared supports during changes of stance", (): void => {
       }
       const tabled = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.5 }, { at: 1, value: 0.2 }] };
       const downCustomStill = supports(AutoMovieMotionFloor.down({
-        ...START, id: "downStill", onto: "seat", ground: GROUND, side, still: tabled,
+        ...START, id: "downStill", onto: "seat", ground: GROUND, side, still: tabled, seconds: { seated: tabled },
       }));
+      assert.deepEqual(downCustomStill.delay("seated"), tabled);
       const upCustomStill = supports(AutoMovieMotionFloor.up({
         ...START, id: "upStill", off: "seat", ground: GROUND, side, from: at("downStill/end"), stood: START.from, still: tabled,
       }));

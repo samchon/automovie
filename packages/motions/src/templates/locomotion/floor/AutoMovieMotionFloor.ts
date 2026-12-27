@@ -46,8 +46,8 @@ export namespace AutoMovieMotionFloor {
     /** Opening hold duration before the first beat sets out. */
     readonly still: AutoMovieMotionWhen;
 
-    /** Seconds from the moment before to single ones, by their names, such as `folds`, `steps` and `plank`, or `crouches`, `props` and `seated`. Those of the usual way when absent. */
-    readonly seconds?: timed.ISeconds;
+    /** When single moments come, counted from the one before, by their names, such as `folds`, `steps` and `plank`, or `crouches`, `props` and `seated`. The seconds of the usual way when absent. */
+    readonly seconds?: timed.ISeconds<AutoMovieMotionWhen>;
   }
 
   /**

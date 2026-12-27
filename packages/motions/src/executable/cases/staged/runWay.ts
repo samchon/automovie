@@ -7,11 +7,17 @@ import { AutoMovieMotionRun } from "../../../templates/locomotion/walking/AutoMo
 
 /** `AutoMovieMotionRun` for the person `a`, whose places count from the begin of the staging. */
 export namespace runWay {
-  export type IStep = AutoMovieMotionRun.IStep;
+  /** A footfall in plain seconds, which tell how long a case has to be. */
+  export interface IStep extends AutoMovieMotionRun.IStep {
+    readonly stands: number;
+    readonly flies: number;
+  }
   export type IParts = runHelpers.IParts;
 
   /** A run in `AutoMovieMotionRun.FORM`, with the right foot first, but for what it states. */
-  export interface IRun extends Omit<AutoMovieMotionRun.IRun, "body" | "first" | keyof AutoMovieMotionRun.IForm>, Partial<Pick<AutoMovieMotionRun.IRun, "first" | keyof AutoMovieMotionRun.IForm>> {
+  export interface IRun extends Omit<AutoMovieMotionRun.IRun, "body" | "first" | "steps" | keyof AutoMovieMotionRun.IForm>, Partial<Pick<AutoMovieMotionRun.IRun, "first" | keyof AutoMovieMotionRun.IForm>> {
+    readonly steps: readonly [IStep, ...IStep[]];
+    readonly leans?: number;
     readonly person?: string;
   }
 

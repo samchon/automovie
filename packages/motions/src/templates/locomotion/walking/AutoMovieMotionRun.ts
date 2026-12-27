@@ -1,12 +1,14 @@
 import type {
   AutoMovieBodySide,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import { runHelpers } from "../../../internal/locomotion/runHelpers";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import type { IArm } from "../../../internal/whole-body/IArm";
 import { RUN_TRUNK } from "../../../internal/whole-body/RUN_TRUNK";
+import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
@@ -34,9 +36,12 @@ export namespace AutoMovieMotionRun {
     readonly z: number;
     readonly turn?: number;
 
-    /** Seconds for which the foot before it bears, and seconds in the air. */
-    readonly stands: number;
-    readonly flies: number;
+    /**
+     * Seconds for which the foot before it bears, and seconds in the air, more than 0. A drawn number
+     * is drawn anew for each half of either, so a run can be uneven.
+     */
+    readonly stands: IAutoMovieStagingNumber;
+    readonly flies: IAutoMovieStagingNumber;
 
     /** Which sides swing an arm along with this step, where they differ from the run. */
     readonly swings?: readonly AutoMovieBodySide[];
@@ -47,8 +52,8 @@ export namespace AutoMovieMotionRun {
 
   /** How the body runs, in legs of whoever does. */
   export interface IForm {
-    /** Seconds in which the hips go ahead before the first foot leaves. */
-    readonly leans: number;
+    /** When the hips have gone ahead and the first foot leaves, counted from the begin. */
+    readonly leans: AutoMovieMotionWhen;
 
     /** By which the hips are higher and ahead by then, and higher over each foot that bears. Negative when lower. */
     readonly hips: { readonly leans: { readonly up: number; readonly ahead: number }; readonly stands: number };
@@ -65,7 +70,7 @@ export namespace AutoMovieMotionRun {
    * A form for {@link IRun}, chosen and not measured. In less time than it leans, the two feet do not
    * bear hips that go a tenth of a leg ahead and stop there.
    */
-  export const FORM: IForm = {
+  export const FORM: IForm & { readonly leans: number } = {
     leans: 0.6,
     hips: { leans: { up: -0.05, ahead: 0.1 }, stands: -0.06 },
     lifts: 0.32,
@@ -75,10 +80,10 @@ export namespace AutoMovieMotionRun {
 
   /** How a run stops behind its last landing. */
   export interface IHalt {
-    /** Seconds until the hips are over the last foot, from then until the other foot is beside it, and from then until the body stands. */
-    readonly slows: number;
-    readonly closes: number;
-    readonly stands: number;
+    /** When the hips are over the last foot, when the other foot is beside it and when the body stands, each counted from the one before. */
+    readonly slows: AutoMovieMotionWhen;
+    readonly closes: AutoMovieMotionWhen;
+    readonly stands: AutoMovieMotionWhen;
 
     /** Legs by which the hips are higher as the other foot comes down, negative when lower. */
     readonly up: number;
