@@ -134,3 +134,75 @@ test("the shorter the tape, the rounder the fold is beside the other thigh", ():
   });
   assert.ok(flats[0]! > flats[1]! && flats[1]! >= flats[2]! && flats[2]! < 60, flats.join());
 });
+
+
+test("the fold reads the original tape once per direction, including its centre and inner wall", (): void => {
+  const reads: number[] = [];
+  let foldReads: number = 0;
+  const counted = layHumanThigh({ ...own, at(place, turn) {
+    if (place === TAPE) reads.push(turn);
+    return own.at(place, turn);
+  } }, trunk, { ...fold, at(turn) {
+    ++foldReads;
+    return fold.at(turn);
+  } }, [SEAT, TAPE, FREE], () => CLEAR);
+  for (const place of [SEAT, FREE]) assert.deepEqual(counted.at(place, 0), thigh.at(place, 0));
+  assert.equal(foldReads, 0);
+  assert.equal(reads.length, 0);
+  for (const turn of [0, 90, 120, 359, 0]) assert.deepEqual(counted.at(TAPE, turn), thigh.at(TAPE, turn));
+  assert.equal(reads.length, 360);
+  assert.equal(new Set(reads).size, 360);
+  assert.deepEqual(counted.at(TAPE, 0.25), thigh.at(TAPE, 0.25));
+  assert.deepEqual(counted.at(TAPE, 0.25), thigh.at(TAPE, 0.25));
+  assert.equal(reads.length, 361);
+  assert.equal(foldReads, 360);
+});
+
+test("the buried medial wall stays apart while the outer seat keeps its tangent", (): void => {
+  const plane = (height: number): number => CLEAR - 0.062 * (height - 750);
+  const leaning = layHumanThigh(own, trunk, fold, [SEAT, TAPE, FREE], plane);
+  for (const step of [0.001, 0.0005]) {
+    const [inner, height] = leaning.at(-step, 0);
+    assert.ok(Math.abs(inner - 0.8) < 1e-9 && inner > plane(height));
+    const [left, , ahead] = trunk.at(1.5, 0);
+    assert.ok(inner < AutoMovieGeometryMath.hypot(left, ahead));
+    for (const turn of [135, 180, 225]) {
+      const before = leaning.at(-step, turn);
+      const at = leaning.at(SEAT, turn);
+      const after = leaning.at(step, turn);
+      assert.ok(apart(V.sub(at, before), V.sub(after, at)) < 4e-3 * step / 0.001);
+    }
+  }
+});
+
+test.each([680, 718, 731, 758, 771])("the outer arc has absolute support at a %d mm fold", (girth): void => {
+  const [x, , z] = trunk.at(1.5, 0);
+  const radius: number = AutoMovieGeometryMath.hypot(x, z);
+  const depth: number = Math.sqrt(radius * radius - 95 * 95);
+  for (const way of [0, 100]) {
+    const section = foldOf(girth, way);
+    assert.ok(Math.abs(tapeOf(section) - girth) < 0.02);
+    const { at, outside, front, back, flat } = section;
+    const samples = Array.from({ length: 42 }, (_, i) => at(360 * i / 42));
+    assert.ok(Math.abs(Math.max(...samples.map(([left]) => left)) - outside) < 1e-3);
+    assert.ok(Math.abs(Math.max(...samples.map(([, ahead]) => ahead)) - front) < 1e-3);
+    assert.ok(Math.abs(Math.min(...samples.map(([, ahead]) => ahead)) - back) < 1e-3);
+    // At zero drop only a tape outside the range of the inside rounding
+    // can move the outer side. At 100 mm the two parabolas allow 62.5 mm
+    // and the side can take its 1.03 breadth and 7 mm clearance.
+    if (way === 100) assert.ok(Math.abs(outside - (1.03 * radius + CLEAR)) < 1e-3);
+    else if (flat === 0) assert.ok(outside <= radius + 1e-3);
+    else if (flat === 1) assert.ok(outside >= radius - 1e-3);
+    else assert.ok(Math.abs(outside - radius) < 1e-3);
+    // Undo the three measured stretches about the bone. Every point
+    // outside the bone must recover the original round hip in mm.
+    const fore: number = at(90)[1];
+    const aft: number = -at(270)[1];
+    for (const turn of TURNS.filter((one) => one >= 90 && one <= 270)) {
+      const [left, ahead] = at(turn);
+      const across: number = 95 + (left - 95) * (radius - 95) / (outside - 95);
+      const along: number = ahead * depth / (ahead > 0 ? fore : aft);
+      assert.ok(Math.abs(AutoMovieGeometryMath.hypot(across, along) - radius) < 1e-3, `${way} mm at ${turn}`);
+    }
+  }
+});

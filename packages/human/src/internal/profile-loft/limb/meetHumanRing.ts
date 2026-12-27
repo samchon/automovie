@@ -13,13 +13,19 @@ export function meetHumanRing(
   const angle: number = turn * Math.PI / 180;
   const [outX, outZ]: [number, number] = [-AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
   let far: number = 0;
-  ring.forEach(([x, z], i) => {
-    const [nextX, nextZ]: readonly [number, number] = ring[(i + 1) % ring.length]!;
-    // How far both ends of the chord lie beside the way out, and along it.
-    const [aside, nextAside]: [number, number] = [(x - left) * outZ - (z - ahead) * outX, (nextX - left) * outZ - (nextZ - ahead) * outX];
-    if (aside < 0 === nextAside < 0) return;
-    const share: number = aside / (aside - nextAside);
-    far = Math.max(far, (x + share * (nextX - x) - left) * outX + (z + share * (nextZ - z) - ahead) * outZ);
-  });
+  if (!ring.length) return [left, height, ahead];
+  const project = ([x, z]: readonly [number, number]): number => (x - left) * outZ - (z - ahead) * outX;
+  const first: number = project(ring[0]!);
+  let aside: number = first;
+  for (let i: number = 0; i < ring.length; ++i) {
+    const next: number = i + 1 === ring.length ? first : project(ring[i + 1]!);
+    if ((aside < 0) !== (next < 0)) {
+      const [x, z] = ring[i]!;
+      const [nextX, nextZ] = ring[(i + 1) % ring.length]!;
+      const share: number = aside / (aside - next);
+      far = Math.max(far, (x + share * (nextX - x) - left) * outX + (z + share * (nextZ - z) - ahead) * outZ);
+    }
+    aside = next;
+  }
   return [left + far * outX, height, ahead + far * outZ];
 }

@@ -5,7 +5,7 @@ import { HUMAN_WALL_CORNER } from "./HUMAN_WALL_CORNER";
 import type { IHumanFold } from "./IHumanFold";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { bendHumanThigh } from "./bendHumanThigh";
-import { meetHumanRing } from "./meetHumanRing";
+import { prepareHumanRing } from "./prepareHumanRing";
 import { reachHumanHalf } from "./reachHumanHalf";
 import { roundHumanLess } from "./roundHumanLess";
 import { runHumanFold } from "./runHumanFold";
@@ -55,31 +55,51 @@ export function layHumanThigh(
     const { out, skin, wall }: ReturnType<typeof reachHumanHalf> = reachHumanHalf(trunk, origin, clear, turn);
     return V.add(origin, V.scale(out, roundHumanLess(skin, wall, HUMAN_WALL_CORNER * thigh.girdle)));
   };
-  const ring: readonly (readonly [left: number, ahead: number])[] = RING.map((turn) => fold.at(turn));
-  const inside: AutoMovieVector3Tuple = middle(tape);
-  /** Skin of the fold at the level of the tape, less the thigh's own skin, by direction. */
-  const more: Map<number, AutoMovieVector3Tuple> = new Map();
+  const samples = new Map<number, AutoMovieVector3Tuple>();
+  const atTape = (turn: number): AutoMovieVector3Tuple => {
+    const known = samples.get(turn);
+    if (known) return known;
+    const point = thigh.at(tape, turn);
+    samples.set(turn, point);
+    return point;
+  };
+  let meet: ReturnType<typeof prepareHumanRing>;
+  const more = new Map<number, AutoMovieVector3Tuple>();
   const moreAt = (turn: number): AutoMovieVector3Tuple => {
     const known = more.get(turn);
     if (known) return known;
-    const own: AutoMovieVector3Tuple = V.sub(meetHumanRing(ring, inside, turn), thigh.at(tape, turn));
+    const own = V.sub(meet(turn), atTape(turn));
     more.set(turn, own);
     return own;
   };
   const between = (place: number, turn: number): AutoMovieVector3Tuple =>
-    V.add(thigh.at(place, turn), V.scale(moreAt(turn), 1 - U.smoothstepBetween(0, 1, (place - tape) / (free - tape))));
+    V.add(place === tape ? atTape(turn) : thigh.at(place, turn), V.scale(moreAt(turn), 1 - U.smoothstepBetween(0, 1, (place - tape) / (free - tape))));
   let level: number | undefined;
   let past: number = 0;
-  /** Direction in which the fold lies on the plane. */
-  const inmost: number = RING.reduce((best, turn) => (moreAt(turn)[0] + thigh.at(tape, turn)[0] < moreAt(best)[0] + thigh.at(tape, best)[0] ? turn : best));
-  /**
-   * The fold is flatter on the plane than the thigh, so on the way between them the skin would pass it. It is led in with its whole inner
-   * side first, and cut off at the plane where it would pass it farther.
-   */
+  let inmost: number = 0;
+  // Only a point between the seat and the free thigh needs the outline.
+  // The floor of the trunk uses the fitted clearance without any such point.
+  const prepare = (): void => {
+    meet = prepareHumanRing(RING.map((turn) => fold.at(turn)), [atTape(90)[0], atTape(90)[1], atTape(0)[2]]);
+    let least: number = Infinity;
+    for (const turn of RING) {
+      const x: number = moreAt(turn)[0] + atTape(turn)[0];
+      if (x < least) [least, inmost] = [x, turn];
+    }
+  };
   const below = (place: number, turn: number): AutoMovieVector3Tuple => {
     const point: AutoMovieVector3Tuple = between(place, turn);
     const clear: number = clearAt(place);
-    if (place !== level) [level, past] = [place, Math.max(0, ...ROUND.map((one) => clear - between(place, one)[0]), clear - between(place, inmost)[0])];
+    if (place !== level) {
+      level = place;
+      past = 0;
+      const check = (one: number): void => {
+        const x: number = one === turn ? point[0] : between(place, one)[0];
+        past = Math.max(past, clear - x);
+      };
+      for (const one of ROUND) check(one);
+      if (!ROUND.includes(inmost)) check(inmost);
+    }
     const [bone]: AutoMovieVector3Tuple = thigh.frame(place).origin;
     if (past === 0 || point[0] >= bone) return point;
     const [own, wall]: [number, number] = [bone - point[0], bone - clear];
@@ -93,14 +113,14 @@ export function layHumanThigh(
   const wayAt = (turn: number): IWay => {
     const known: IWay | undefined = ways.get(turn);
     if (known) return known;
-    const [x, , z]: AutoMovieVector3Tuple = V.add(thigh.at(tape, turn), moreAt(turn));
+    const [x, , z]: AutoMovieVector3Tuple = V.add(atTape(turn), moreAt(turn));
     const { rise, held }: ReturnType<typeof runHumanFold> = runHumanFold(fold, [x, z], ahead);
     const foot: number = tape - rise * (tape - seat);
     const [from, to]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [half(seat, turn), below(foot, turn)];
     const span: number = (foot - seat) / NEAR;
     // Inside it leaves along the plane. The ends in the trunk stay apart from each other, and their upright way would open a gap below.
-    const [start, over]: AutoMovieVector3Tuple[] = [seat, seat - NEAR].map((place) => half(place, turn, planeAt(place)));
-    const [leave, reach]: AutoMovieVector3Tuple[] = [V.scale(V.sub(start!, over!), span), V.scale(V.sub(below(foot + NEAR, turn), to), span)];
+    const over: AutoMovieVector3Tuple = half(seat - NEAR, turn, gap > 0 ? planeAt(seat - NEAR) : clearAt(seat - NEAR));
+    const [leave, reach]: AutoMovieVector3Tuple[] = [V.scale(V.sub(from, over), span), V.scale(V.sub(below(foot + NEAR, turn), to), span)];
     const own: IWay = { foot, ...bendHumanThigh(from, to, leave!, reach!, held) };
     ways.set(turn, own);
     return own;
@@ -109,8 +129,9 @@ export function layHumanThigh(
     ...thigh,
     at: (place, turn) => {
       if (place >= free) return thigh.at(place, turn);
-      if (place >= tape) return below(place, turn);
       if (place <= seat) return half(place, turn);
+      if (!meet) prepare();
+      if (place >= tape) return below(place, turn);
       const { foot, bend, from, leave, to, reach, upper, lower }: IWay = wayAt(turn);
       if (place >= foot) return below(place, turn);
       const t: number = (place - seat) / (foot - seat);
