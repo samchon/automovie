@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -11,7 +12,7 @@ test("a measured turn brings one direction onto the other, also over an axis of 
   ];
   for (const [from, to] of rays) {
     const turned: AutoMovieVector3Tuple = turnHumanLidRay(from, ...measureHumanLidTurn(from, to));
-    const scale: number = Math.hypot(...to) / Math.hypot(...from);
+    const scale: number = AutoMovieGeometryMath.hypot(...to) / AutoMovieGeometryMath.hypot(...from);
     turned.forEach((value: number, k: number): void => assert.ok(Math.abs(scale * value - to[k]!) < 1e-12));
   }
 });

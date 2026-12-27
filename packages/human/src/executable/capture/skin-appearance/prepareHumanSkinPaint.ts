@@ -158,6 +158,8 @@ export function prepareHumanSkinPaint(
       throw new Error("Another paint layer holds the skin colours; dispose it before changing skin appearance.");
   }
 
+  // Linear light cannot be negative. Conversion to Float32 can overflow.
+  const factor = (value: number): boolean => value >= 0 && value !== Infinity;
   return {
     apply(paint: IHumanSkinPaint | undefined): void {
       if (disposed || instance.disposed)
@@ -168,8 +170,8 @@ export function prepareHumanSkinPaint(
           throw new RangeError("Skin paint belongs to a different skin.");
         // Arrays are immutable once issued, so only a new one is scanned.
         if (paint.factors.length !== 3 * paint.vertices.length ||
-            (paint.factors !== active?.factors && !paint.factors.every(Number.isFinite)))
-          throw new RangeError("Missing or non-finite skin factors.");
+            (paint.factors !== active?.factors && !paint.factors.every(factor)))
+          throw new RangeError("Missing or invalid skin factors.");
         if (
           paint.base !== null && !paint.base.every((value: number): boolean => value >= 0 && value <= 1)
         )
@@ -182,7 +184,7 @@ export function prepareHumanSkinPaint(
           paint.specularIntensity !== null && !(paint.specularIntensity >= 0 && paint.specularIntensity <= 1)
         )
           throw new RangeError("Skin reflection outside the material contract.");
-        if (paint.ior !== null && !(paint.ior >= 1))
+        if (paint.ior !== null && paint.ior < 1)
           throw new RangeError("Skin refraction outside the material contract.");
       }
       if (!collected) collect();
@@ -192,7 +194,7 @@ export function prepareHumanSkinPaint(
       ) {
         const entry: IHumanSkinPiece | undefined = eyes.get(globe.name);
         if (entry === undefined || globe.factors.length !== entry.original.length ||
-            !globe.factors.every(Number.isFinite))
+            !globe.factors.every(factor))
           throw new RangeError(`Iris paint does not match the globe ${globe.name}.`);
       }
       const bodyShown: boolean = (active?.vertices.length ?? 0) > 0;

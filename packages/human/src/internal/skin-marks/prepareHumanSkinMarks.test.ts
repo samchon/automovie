@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -237,7 +238,7 @@ function sameTable(a: IHumanSkinMarkTable, b: IHumanSkinMarkTable): boolean {
 
 /** Rest distance between two marks' centres or a mark and a point, metres. */
 function distance(a: ArrayLike<number>, at: number, b: ArrayLike<number>, bt: number): number {
-  return Math.hypot(a[at]! - b[bt]!, a[at + 1]! - b[bt + 1]!, a[at + 2]! - b[bt + 2]!);
+  return AutoMovieGeometryMath.hypot(a[at]! - b[bt]!, a[at + 1]! - b[bt + 1]!, a[at + 2]! - b[bt + 2]!);
 }
 
 const ONE: () => number = (): number => 1;
@@ -289,13 +290,13 @@ test("integrates density over a curved, seamed patch by its rest area", () => {
     nv: 8,
     wrap: true,
     at: (s: number, t: number): [number, number, number] => [
-      20 * Math.cos(2 * Math.PI * s),
+      20 * AutoMovieGeometryMath.cos(2 * Math.PI * s),
       40 * t,
-      20 * Math.sin(2 * Math.PI * s),
+      20 * AutoMovieGeometryMath.sin(2 * Math.PI * s),
     ],
     freckle: ONE,
   });
-  const area: number = (n * 2 * 20 * Math.sin(Math.PI / n) * 40) / 100;
+  const area: number = (n * 2 * 20 * AutoMovieGeometryMath.sin(Math.PI / n) * 40) / 100;
   const seeds: number = 100;
   let total: number = 0;
   for (let seed: number = 0; seed < seeds; ++seed)
@@ -394,16 +395,16 @@ test("spreads diameters log-uniformly across the authored range", () => {
       for (let m: number = 0; m < table.count; ++m) {
         const diameter: number = 2 * table.radiusMm[m]!;
         assert.ok(diameter >= largest / 3 && diameter <= largest, `${name} diameter ${diameter}`);
-        logs.push(Math.log(diameter / largest));
+        logs.push(AutoMovieGeometryMath.log(diameter / largest));
       }
     }
     const mean: number = logs.reduce((x: number, y: number): number => x + y, 0) / logs.length;
     assert.ok(logs.length >= 800, `${name} draws ${logs.length}`);
     assert.ok(
-      nclose(mean, -Math.log(3) / 2, (4 * Math.log(3)) / Math.sqrt(12) / Math.sqrt(logs.length)),
+      nclose(mean, -AutoMovieGeometryMath.log(3) / 2, (4 * AutoMovieGeometryMath.log(3)) / Math.sqrt(12) / Math.sqrt(logs.length)),
       `${name} mean log ${mean}`,
     );
-    assert.ok(Math.min(...logs) < Math.log(1 / 3) + 0.02, `${name} smallest`);
+    assert.ok(Math.min(...logs) < AutoMovieGeometryMath.log(1 / 3) + 0.02, `${name} smallest`);
     assert.ok(Math.max(...logs) > -0.02, `${name} largest`);
   }
 });
@@ -532,7 +533,7 @@ test("refuses weights and meshes outside their contracts", () => {
     [{ ...input(f, { freckles: { density: 1, diameterMm: 3, contrast: 1 } }), freckleWeights: [1] }, "one value per vertex"],
     [{ ...input(f, { moles: { count: 1, diameterMm: 3, contrast: 1 } }), indices: [...f.indices.slice(0, -1), 99] }, "names no vertex"],
     [{ ...input(f, { moles: { count: 1, diameterMm: 3, contrast: 1 } }), coordinates: f.coordinates.map((x: number, i: number): number => (i % 3 === 0 ? 7 : x)) }, "surface owner"],
-    [{ ...input(f, { moles: { count: 1, diameterMm: 3, contrast: 1 } }), positions: [Number.NaN, ...f.positions.slice(1)] }, "not finite"],
+    [{ ...input(f, { moles: { count: 1, diameterMm: 3, contrast: 1 } }), positions: [Number.MAX_VALUE, ...f.positions.slice(1)] }, "overflows the squared distance"],
     [{ ...input(f, { moles: { count: 1, diameterMm: 3, contrast: 1 } }), coordinates: f.coordinates.slice(3) }, "misaligned"],
   ];
   for (const [request, fragment] of cases)
@@ -581,9 +582,9 @@ test("ignores vertex numbering, triangle order and corner rotation", () => {
     nv: 4,
     wrap: true,
     at: (s: number, t: number): [number, number, number] => [
-      100 + 10 * Math.cos(2 * Math.PI * s),
+      100 + 10 * AutoMovieGeometryMath.cos(2 * Math.PI * s),
       20 * t,
-      10 * Math.sin(2 * Math.PI * s),
+      10 * AutoMovieGeometryMath.sin(2 * Math.PI * s),
     ],
     freckle: (s: number): number => 0.5 + 0.5 * s,
     mole: ONE,
@@ -660,9 +661,9 @@ test("carries a mark across a welded seam once and stops at a declared slit", ()
     nv: 6,
     wrap: true,
     at: (s: number, t: number): [number, number, number] => [
-      radius * Math.cos(2 * Math.PI * s),
+      radius * AutoMovieGeometryMath.cos(2 * Math.PI * s),
       30 * t,
-      radius * Math.sin(2 * Math.PI * s),
+      radius * AutoMovieGeometryMath.sin(2 * Math.PI * s),
     ],
     freckle: ONE,
   });
@@ -770,7 +771,7 @@ test("binds every centre to its triangle so posed corners carry it", () => {
     wrap: true,
     at: (s: number, t: number): [number, number, number] => {
       const polar: number = 0.5 * Math.PI * t;
-      return [30 * Math.cos(polar) * Math.cos(2 * Math.PI * s), 30 * Math.sin(polar), 30 * Math.cos(polar) * Math.sin(2 * Math.PI * s)];
+      return [30 * AutoMovieGeometryMath.cos(polar) * AutoMovieGeometryMath.cos(2 * Math.PI * s), 30 * AutoMovieGeometryMath.sin(polar), 30 * AutoMovieGeometryMath.cos(polar) * AutoMovieGeometryMath.sin(2 * Math.PI * s)];
     },
     freckle: ONE,
     mole: ONE,

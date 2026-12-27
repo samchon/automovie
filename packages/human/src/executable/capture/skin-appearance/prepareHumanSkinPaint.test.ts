@@ -130,7 +130,8 @@ test("skin and iris paint reach every drawn copy, refuse edits beneath another l
     skin.apply(recoloured);
     assert.ok(near(rgb(a, 1), [1.3, 1.1, 1]) && near(rgb(b, edge), [1.3, 1.1, 1]));
     assert.throws((): void => skin.apply({ ...paint, bodyMesh: { ...bodyMesh } }), /different skin/u);
-    assert.throws((): void => skin.apply({ ...paint, factors: Float32Array.of(Number.NaN, 1, 1, 1, 1, 1) }), /non-finite/u);
+    assert.throws((): void => skin.apply({ ...paint, factors: Float32Array.of(-1, 1, 1, 1, 1, 1) }), /invalid skin factors/u);
+    assert.throws((): void => skin.apply({ ...paint, factors: Float32Array.of(Number.MAX_VALUE, 1, 1, 1, 1, 1) }), /invalid skin factors/u);
     assert.throws((): void => skin.apply({ ...paint, eyes: [{ name: "eye.other", factors: new Float32Array(9) }] }), /globe/u);
     skin.dispose();
     [a.array, b.array, e.array].forEach((array: THREE.TypedArray, i: number): void => assert.equal(array, originals[i]));

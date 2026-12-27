@@ -96,7 +96,8 @@ export function layHumanWrinkleCurves(
         const offset: number = own.range(-1.2, 1.2);
         const half: IPoint[] = [];
         for (let s: number = side < 0 ? 0 : 2; s <= outer; s += 2) {
-          const g: number = AutoMovieGeometryMath.exp(-(((s - face.browPeak[0]) / 19) ** 2));
+          const offsetFromBrow: number = (s - face.browPeak[0]) / 19;
+          const g: number = AutoMovieGeometryMath.exp(-offsetFromBrow * offsetFromBrow);
           half.push([
             s * side,
             y + middle + (offset - middle) * U.smoothstepBetween(3, 16, s) + arch * g -
@@ -118,11 +119,13 @@ export function layHumanWrinkleCurves(
         const from: number = own.range(4, 16);
         const to: number = own.range(36, 56);
         const rise: number = own.range(3.8, 5.2);
-        for (let s: number = from; s <= to; s += 2)
+        for (let s: number = from; s <= to; s += 2) {
+          const offsetFromBrow: number = (s - face.browPeak[0]) / 21;
           fine.push([
             s * side,
-            y + offset + rise + (arch - 0.4) * AutoMovieGeometryMath.exp(-(((s - face.browPeak[0]) / 21) ** 2)),
+            y + offset + rise + (arch - 0.4) * AutoMovieGeometryMath.exp(-offsetFromBrow * offsetFromBrow),
           ]);
+        }
         if (side < 0) fine.reverse();
         if (y + rise < top)
           add(

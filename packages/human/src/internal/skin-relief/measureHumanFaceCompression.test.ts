@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -46,15 +47,15 @@ function makeCompressionTarget(
   center: readonly [number, number] = [0, 0],
   radius: number = 0.03,
 ): IAutoMovieMeshMorphTarget {
-  const cx: number = Math.cos(theta);
-  const cy: number = Math.sin(theta);
+  const cx: number = AutoMovieGeometryMath.cos(theta);
+  const cy: number = AutoMovieGeometryMath.sin(theta);
   const count: number = positions.length / 3;
   const deltas: Float32Array = new Float32Array(positions.length);
   for (let v: number = 0; v < count; ++v) {
     const x: number = positions[3 * v]! - center[0];
     const y: number = positions[3 * v + 1]! - center[1];
     const r2: number = (x * x + y * y) / (radius * radius);
-    const falloff: number = Math.exp(-r2);
+    const falloff: number = AutoMovieGeometryMath.exp(-r2);
     const along: number = x * cx + y * cy;
     const shift: number = -amount * along * falloff;
     deltas[3 * v] = shift * cx;
@@ -78,7 +79,7 @@ describe("compression-driven facial wrinkles (#6065)", (): void => {
       assert.equal(field.strain[corner], 0, `angle ${angleDeg}: corner strain ${field.strain[corner]}`);
       // Principal compression axis aligns with (cos theta, sin theta, 0) up to sign.
       const dot: number = Math.abs(
-        field.axis[3 * center]! * Math.cos(theta) + field.axis[3 * center + 1]! * Math.sin(theta),
+        field.axis[3 * center]! * AutoMovieGeometryMath.cos(theta) + field.axis[3 * center + 1]! * AutoMovieGeometryMath.sin(theta),
       );
       assert.ok(dot > 0.99, `angle ${angleDeg}: axis alignment ${dot}`);
     }
@@ -89,8 +90,8 @@ describe("compression-driven facial wrinkles (#6065)", (): void => {
     const wrinkle = prepareHumanCompressionWrinkles(1, 42);
     for (const angleDeg of [0, 45, 90]) {
       const theta: number = (angleDeg * Math.PI) / 180;
-      const compAxis: readonly number[] = [Math.cos(theta), Math.sin(theta), 0];
-      const ridgeAxis: readonly number[] = [-Math.sin(theta), Math.cos(theta), 0];
+      const compAxis: readonly number[] = [AutoMovieGeometryMath.cos(theta), AutoMovieGeometryMath.sin(theta), 0];
+      const ridgeAxis: readonly number[] = [-AutoMovieGeometryMath.sin(theta), AutoMovieGeometryMath.cos(theta), 0];
       // Measure variation moving along compression axis vs along perpendicular ridge axis.
       const sample = (s: number, t: number): number =>
         wrinkle(

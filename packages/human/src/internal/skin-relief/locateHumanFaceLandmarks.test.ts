@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -104,6 +105,6 @@ test("an open eye is placed on the face, not on the back of its pocket", (): voi
     restBones: eyes(0.068),
     mouth: { stomion: 1550, width: 24, upper: 8, lower: 9, subnasale: 1571, menton: [70, 1510] },
   })!;
-  assert.ok(nclose(face.eye[0], 1000 * face.radius * Math.atan(0.031 / face.radius), 1e-9));
-  assert.ok(nclose(face.eyeOuter[0], 1000 * face.radius * Math.atan(0.044 / face.radius), 1e-9));
+  assert.ok(nclose(face.eye[0], 1000 * face.radius * AutoMovieGeometryMath.atan2(0.031 / face.radius, 1), 1e-9));
+  assert.ok(nclose(face.eyeOuter[0], 1000 * face.radius * AutoMovieGeometryMath.atan2(0.044 / face.radius, 1), 1e-9));
 });

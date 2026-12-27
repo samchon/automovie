@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -56,8 +57,8 @@ describe.each(Object.entries(FACES))("a %s face", (_name, FACE): void => {
     for (let up: number = FACE.menton + 5; up < FACE.foreheadTop; up += 1.3)
       for (let across: number = -40; across < 40; across += 1.7) {
         const angle: number = across / 1000 / FACE.radius;
-        const x: number = FACE.radius * Math.cos(angle);
-        const z: number = FACE.radius * Math.sin(angle);
+        const x: number = FACE.radius * AutoMovieGeometryMath.cos(angle);
+        const z: number = FACE.radius * AutoMovieGeometryMath.sin(angle);
         const line: number = old(x, up / 1000, z, 1, 1);
         assert.ok(nclose(line, wrinkles(across, up, 1) / 1000, 1e-9));
         places.push([line, young(x, up / 1000, z, 1, 1)]);
