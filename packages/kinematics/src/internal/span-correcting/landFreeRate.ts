@@ -56,7 +56,7 @@ export function landFreeRate(
   const [b, v] = readTerm(sum, end, "left");
   const h = end - start;
   const rate = (3 * (b - a) / h - u) / 2;
-  if (!Number.isFinite(rate) || rate === v) return null;
+  if (rate === v) return null;
   const coefficients = new Float64Array(4);
   Cubic.writeCubicPiece(coefficients, 0, h, a, u, b, rate);
   const next = { ...sum, coefficients };

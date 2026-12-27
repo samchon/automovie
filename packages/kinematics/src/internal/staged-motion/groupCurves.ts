@@ -132,7 +132,7 @@ function layGroup(
   // A positive duration can still be too short for a finite reciprocal.
   // At the first knot, multiplying zero by infinity would lose the bucket.
   const inverse = pieceCount >= 4 && passLength > 0 ? pieceCount / passLength : 0;
-  const invBucketWidth = Number.isFinite(inverse) ? inverse : 0;
+  const invBucketWidth = inverse === Infinity ? 0 : inverse;
   if (invBucketWidth > 0) {
     const bucketCount: number = pieceCount;
     bucketStart = new Int32Array(bucketCount + 1);
