@@ -17,7 +17,9 @@ import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import type { IOutside } from "./IOutside";
+import { measureInfluence } from "./measureInfluence";
 import { measureOutside } from "./measureOutside";
+import { writeOutside } from "./writeOutside";
 
 const LIFE = { start: 0, end: 1 };
 const [TABLE, BOX, ASIDE]: readonly [number, number, number] = [0, 1, 2];
@@ -97,4 +99,28 @@ test("what is wrong with a body is told by whoever asks for it and not by its ne
   assert.equal(told.length, 0);
   measureOutside(timed, movement, [TABLE], box);
   assert.ok(told.length > 0);
+});
+
+test("a force uses its measured world root only over the same interval", () => {
+  const { timed, movement, read } = stage();
+  const roots: NonNullable<Parameters<typeof measureInfluence>[4]> = new Map();
+  const measured = measureInfluence(timed, movement, [ASIDE], LIFE, roots);
+  assert.ok(measured.success && roots.has(ASIDE));
+  assert.ok(measured.value.applied.length > 0);
+  const before = read[ASIDE]!;
+  const reused = writeOutside(timed, movement.pieces, measured.value, roots);
+  assert.equal(read[ASIDE], before);
+  assert.equal(reused.forces[0]!.at, roots.get(ASIDE));
+  assert.deepEqual(reused, writeOutside(timed, movement.pieces, measured.value));
+  assert.ok(read[ASIDE]! > before);
+  const short = { pushes: [], applied: measured.value.applied.map((one) => ({
+    ...one, force: standCurve("place", [1, 0, 0], { start: 0.25, end: 0.75 }),
+  })) };
+  const after = read[ASIDE]!;
+  const placed = writeOutside(timed, movement.pieces, short, roots);
+  assert.ok(read[ASIDE]! > after);
+  assert.deepEqual(placed, writeOutside(timed, movement.pieces, short));
+  const integration = stage();
+  assert.deepEqual(measureOutside(integration.timed, integration.movement, [ASIDE], EMPTY_OUTSIDE).influences, reused);
+  assert.equal(integration.read[ASIDE], before);
 });

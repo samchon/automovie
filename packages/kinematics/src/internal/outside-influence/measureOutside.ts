@@ -1,3 +1,5 @@
+import type { IAutoMovieStagedCurve } from "@automovie/interface";
+
 import { findingsOf } from "../finding-placing/findingsOf";
 import { joinBodies } from "../least-work/joinBodies";
 import type { IMovement } from "../leg-solving/IMovement";
@@ -46,21 +48,23 @@ function measure(
 ): IOutside {
   if (bodies.length === 0) return outside;
   const { schedule: { phases } } = timed;
+  const roots = new Map<number, IAutoMovieStagedCurve>();
   const measured: ReturnType<typeof measureInfluence> = measureInfluence(
     timed,
     movement,
     bodies,
     { start: phases[0]!.interval.start, end: phases.at(-1)!.interval.end },
+    roots,
   );
   findingsOf(measured).forEach((finding) => tell(finding));
   const own: IOutside.IActing = writeOutside(
     timed,
     movement.pieces,
     measured.value,
+    roots,
   );
-  const isOther = ({ body }: { readonly body: number }): boolean => !bodies.includes(
-    body,
-  );
+  const replaced = new Set(bodies);
+  const isOther = ({ body }: { readonly body: number }): boolean => !replaced.has(body);
   return {
     ...outside,
     bodies: [...new Set([...outside.bodies, ...bodies])].sort((a, b) => a - b),

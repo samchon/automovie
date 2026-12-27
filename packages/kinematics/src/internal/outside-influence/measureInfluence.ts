@@ -35,6 +35,7 @@ import { readLaws } from "./readLaws";
  *
  * @param movement The finished movement, with what ran in it as far as that is known.
  * @param bodies The bodies for which it is asked.
+ * @param rootsAt World roots that can also place forces over the same interval.
  * @param interval Seconds. A body counts as long as it exists in them.
  */
 export function measureInfluence(
@@ -42,6 +43,7 @@ export function measureInfluence(
   { pieces, runs = [] }: Pick<IMovement, "pieces"> & Partial<Pick<IMovement, "runs">>,
   bodies: readonly number[],
   interval: IAutoMovieMotionInterval,
+  rootsAt?: Map<number, IRootCurves["place"]>,
 ): IAutoMovieStagingResult<IMeasured, IMeasured> {
   const { staging, schedule: { seconds } } = timed;
   const { gravity, tolerance: { distance } } = staging.staging;
@@ -77,18 +79,22 @@ export function measureInfluence(
       interval: lifeOfFrames(staging, seconds, [linkFrame(body, 0)], interval)!,
       tell: here,
     };
+    const before: number = findings.length;
     const root = trackFrames({
       ...track,
       frames: [linkFrame(body, 0)],
       within: null,
       name: `The root of ${id}`,
     });
+    root.warnings?.forEach((warning) => here(warning));
+    const clean: boolean = before === findings.length;
     const links = trackFrames({
       ...track,
       frames: rig.links.slice(1).map((_, index) => linkFrame(body, 1 + index)),
       within: linkFrame(body, 0),
       name: `A link of ${id}`,
     });
+    links.warnings?.forEach((warning) => here(warning));
     if (!root.success || !links.success) {
       for (const failed of [root, links])
         if (!failed.success)
@@ -99,6 +105,7 @@ export function measureInfluence(
     }
     known.push(influencedBody(body, rig, massesOfLinks(staging, pieces, body, track.interval.start), [null, ...links.value]));
     roots.push(root.value[0]!);
+    if (clean) rootsAt?.set(body, root.value[0]!.place);
     const reach: number = reachOf(timed.passes, rig);
     if (reach < Infinity) size = Math.max(size, reach);
   }
