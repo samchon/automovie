@@ -16,11 +16,14 @@ export function listRegionCorners(
   /** The side beyond which the last crossing lay. The next one is mostly beyond it too. */
   let last: number = 0;
   const isInside = (corner: ILevelPoint): boolean => {
-    const isBeyond = ({ x, z, most }: ILevelSide): boolean => !(x * corner.x + z * corner.z <= most + near);
-    if (isBeyond(sides[last]!)) return false;
-    const found: number = sides.findIndex(isBeyond);
-    if (found >= 0) last = found;
-    return found < 0;
+    const fits = ({ x, z, most }: ILevelSide): boolean => x * corner.x + z * corner.z <= most + near;
+    if (!fits(sides[last]!)) return false;
+    for (let i = 0; i < sides.length; ++i) {
+      if (i === last || fits(sides[i]!)) continue;
+      last = i;
+      return false;
+    }
+    return true;
   };
   return sides.flatMap((one, index) => sides.slice(index + 1).flatMap((other): readonly ILevelPoint[] => {
     const turn: number = one.x * other.z - one.z * other.x;

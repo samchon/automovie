@@ -189,10 +189,11 @@ export function measureBoundedSupport(
           }
         }
         if (anyFinite) {
-          if (expandLeft <= 0 || !(maxFiniteExtent < Infinity))
+          if (expandLeft <= 0)
             return undefined;
           const nextBox: number = Math.max(2 * maxFiniteExtent, 2 * box);
-          if (!(nextBox < Infinity)) return undefined;
+          // Doubling the reach of the search can overflow.
+          if (nextBox === Infinity) return undefined;
           return outlineFrom(
             about,
             length,

@@ -171,7 +171,7 @@ function separatePair(
   let extent: number = 0;
   for (let j: number = axis; j < columns.length; j += ROWS)
     extent = Math.max(extent, Math.abs(columns[j]!));
-  if (!(extent > 0)) return null;
+  if (extent <= 0) return null;
   let best: number = 0;
   let row: number = -1;
   let side: number = 0;
@@ -240,7 +240,8 @@ function provesSeparation(
   // whenever roundoff alone could consume its residual budget.
   const operations: number = 4 * 10 + 2 * (columns + 1) + 5 * (rows + columns) + 8;
   const rounding: number = adjacent(operations * Number.EPSILON * largest, true);
-  if (!(rounding < RESIDUAL)) return false;
+  const resolved = rounding < RESIDUAL;
+  if (!resolved) return false;
   const residual: number = adjacent(RESIDUAL + adjacent((1 + RESIDUAL) * rounding, true), true);
   let gap: number = 0;
   let weight: number = 0;

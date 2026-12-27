@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryMath,
   type AutoMovieGeometrySparseQuadratic as Quadratic,
-  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
@@ -11,6 +10,7 @@ import type { IBoundedProjection } from "./IBoundedProjection";
 import type { IBoundedValues } from "./IBoundedValues";
 import type { ILevelPoint } from "./ILevelPoint";
 
+import { measureSupportError } from "./measureSupportError";
 import { projectContactBlocks } from "./projectContactBlocks";
 
 /**
@@ -213,8 +213,6 @@ function verifyFiveChecks(
   // (including every equality row omitted by row-rank filtering — catches augmented RHS
   // inconsistencies and near-singular rows without masking residual behind a `1` floor).
   const { start, index, value } = matrix;
-  for (let col: number = 0; col < n; ++col)
-    if (!(Math.abs(x[col]!) < Infinity)) return null;
   let rowViolSum: number = 0;
   for (let r: number = 0; r < m; ++r) {
     const v: number = ax[r]!;
@@ -227,8 +225,8 @@ function verifyFiveChecks(
     );
     if (mVal === 0) {
       // Dimensionless binary64 zero-row feasibility floor (~50 * EPSILON) on scaled bounds.
-      if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return null;
-      continue;
+      if (lo <= 1e-14 && hi >= -1e-14) continue;
+      return null;
     }
     // IEEE 754 binary64 subnormal safety floor (`1e-290`) preventing underflow in `rowNorm`.
     if (mVal < 1e-290) return null;
@@ -236,7 +234,10 @@ function verifyFiveChecks(
     const geomScale: number = Math.max(rowNorm, boundScale);
     // Dimensionless binary64 active-set primal feasibility ceiling (1e-9 of scaled row/bound norm).
     const tol: number = 1e-9 * geomScale;
-    if (!(v >= lo - tol && v <= hi + tol)) return null;
+    // A large correction can overflow a row even opposite an open bound.
+    if (AutoMovieGeometryMath.overflowsBinary64(v) || tol === Infinity) return null;
+    const inside = v >= lo - tol && v <= hi + tol;
+    if (!inside) return null;
     const viol: number = v < lo ? lo - v : v > hi ? v - hi : 0;
     if (viol > 0) rowViolSum += viol / rowNorm;
   }
@@ -244,8 +245,9 @@ function verifyFiveChecks(
   // Check 1b: Exact original unscaled 6D wrench equilibrium and induced positional error in metres.
   const px: number = x[0]! * length;
   const pz: number = x[1]! * length;
-  if (!(Math.abs(px) < Infinity) || !(Math.abs(pz) < Infinity)) return null;
-  const wrench = measureOriginalWrench(
+  // Restoring the length unit can overflow the coordinates.
+  if (AutoMovieGeometryMath.overflowsBinary64(px) || AutoMovieGeometryMath.overflowsBinary64(pz)) return null;
+  const posErr = measureSupportError(
     question,
     about,
     length,
@@ -255,13 +257,14 @@ function verifyFiveChecks(
     pz,
     rowViolSum,
   );
-  if (wrench === null) return null;
+  if (posErr === null) return null;
 
   // Check 2: Dual sign feasibility (strictly sign-valid `yDual`).
   let maxAbsY: number = 0;
   for (let i: number = 0; i < k; ++i) {
     const ay: number = Math.abs(yRaw[i]!);
-    if (!(ay < Infinity)) return null;
+    // The dual solve can overflow on a nearly dependent row.
+    if (ay === Infinity) return null;
     if (ay > maxAbsY) maxAbsY = ay;
   }
   const dualScale: number = Math.max(
@@ -312,7 +315,8 @@ function verifyFiveChecks(
     const resid: number = Math.abs(hjx + cj + aty);
     // Dimensionless binary64 KKT stationarity tolerance (1e-8 on position cols, 1e-9 on force cols).
     const colTol: number = (j < 2 ? 1e-8 : 1e-9) * statScale;
-    if (!(resid <= colTol)) return null;
+    if (resid <= colTol) continue;
+    return null;
   }
 
   // Check 4: Complementarity on all active inequality rows.
@@ -329,8 +333,8 @@ function verifyFiveChecks(
     const gap: number = ax[r]! - bound;
     const rowScale: number = Math.max(1, Math.abs(bound));
     // Dimensionless active-row gap (1e-7) and complementarity product (1e-8) ceilings relative to row/objective scale.
-    if (!(Math.abs(gap) <= 1e-7 * rowScale)) return null;
-    if (!(Math.abs(yDual[i]! * gap) <= 1e-8 * objScale)) return null;
+    if (Math.abs(gap) <= 1e-7 * rowScale && Math.abs(yDual[i]! * gap) <= 1e-8 * objScale) continue;
+    return null;
   }
 
   // Check 5: Primal/dual objective & distance enclosure strictly within tolerance.
@@ -342,33 +346,33 @@ function verifyFiveChecks(
   for (let i: number = 0; i < k; ++i) linearDual += yDual[i]! * basisBounds[i]!;
   const dualObj: number = -0.5 * (w0 * w0 + w1 * w1) - linearDual;
   // Dimensionless 1e-7 relative primal-dual objective gap ceiling certifying strong duality.
-  if (
-    !(Math.abs(primalObj) < Infinity) ||
-    !(Math.abs(dualObj) < Infinity) ||
-    !(Math.abs(primalObj - dualObj) <= 1e-7 * objScale)
-  )
-    return null;
+  // Squaring a large position can overflow either objective.
+  if (AutoMovieGeometryMath.overflowsBinary64(primalObj) ||
+    AutoMovieGeometryMath.overflowsBinary64(dualObj)) return null;
+  const agree = Math.abs(primalObj - dualObj) <= 1e-7 * objScale;
+  if (!agree) return null;
 
   const dx: number = px - (line.x - about.x);
   const dz: number = pz - (line.z - about.z);
   const dHigh: number = AutoMovieGeometryMath.hypot(dx, dz);
   const dLowSq: number = Math.max(0, 2 * dualObj + t2);
   const dLow: number = Math.sqrt(dLowSq) * length;
-  if (!(dHigh < Infinity) || !(dLow < Infinity)) return null;
+  // Returning to metres can overflow either distance.
+  if (dHigh === Infinity || dLow === Infinity) return null;
 
   const scale: number = Math.max(
     length,
     AutoMovieGeometryMath.hypot(line.x - about.x, line.z - about.z),
   );
-  // Strictly preserve `question.near` AND bound induced positional error `wrench.posErr`
+  // Strictly preserve `question.near` AND bound induced positional error `posErr`
   // in metres so large-coordinate moment residuals (e.g. `x = ±65536`, `target = 2^-15`,
   // `near = 1e-6`) never falsely certify `0` or an inaccurate distance.
   const distTol: number = Math.max(question.near, 1e-6 * dHigh);
-  if (!(Math.abs(dHigh - dLow) <= distTol)) return null;
+  const close = Math.abs(dHigh - dLow) <= distTol;
+  if (!close) return null;
 
   if (dHigh <= question.near) {
-    if (!(dHigh + wrench.posErr <= question.near)) return null;
-    return { type: "certified", reserve: 0 };
+    return dHigh + posErr <= question.near ? { type: "certified", reserve: 0 } : null;
   }
   // Certify negative reserve only when outside max(near, 1e-5 * scale) (dimensionless separation
   // margin) and induced positional error is <= 1e-4 of `dHigh` (0.01% relative).
@@ -376,82 +380,9 @@ function verifyFiveChecks(
   if (
     dLow > clearOutside &&
     dHigh > clearOutside &&
-    wrench.posErr <= 1e-4 * dHigh &&
-    dHigh - wrench.posErr > question.near
+    posErr <= 1e-4 * dHigh &&
+    dHigh - posErr > question.near
   )
     return { type: "certified", reserve: -dHigh };
   return null;
-}
-
-/**
- * Measure unscaled 6D force and moment equilibrium residuals and induced horizontal
- * line-of-action displacement error in metres using the exact minimum singular value
- * `|force.y|` of the horizontal-plane moment operator, combining wrench residuals with
- * lever-amplified constraint violations.
- */
-function measureOriginalWrench(
-  question: IBearingQuestion,
-  about: Vector,
-  length: number,
-  system: IBoundedValues,
-  x: Float64Array,
-  px: number,
-  pz: number,
-  rowViolSum: number,
-): { readonly posErr: number } | null {
-  const { contacts, force, twist } = question;
-  const size: number = system.size;
-  const fyAbs: number = Math.abs(force.y);
-  if (!(size > 0) || !(fyAbs > 0)) return null;
-  const along: Vector = V.scale(force, 1 / size);
-  let fx: number = 0;
-  let fy: number = 0;
-  let fz: number = 0;
-  let mx: number = pz * force.y;
-  let my: number = px * force.z - pz * force.x;
-  let mz: number = -px * force.y;
-
-  let cornerIdx: number = 0;
-  for (let cIdx: number = 0; cIdx < contacts.length; ++cIdx) {
-    const contact = contacts[cIdx]!;
-    for (let k: number = 0; k < contact.corners.length; ++k) {
-      const meta = system.corners[cornerIdx]!;
-      const corner: Vector = contact.corners[k]!;
-      const ax: number = corner.x - about.x;
-      const ay: number = corner.y - about.y;
-      const az: number = corner.z - about.z;
-      let cx: number;
-      let cy: number;
-      let cz: number;
-      if (meta.normal !== null) {
-        const fn: number = x[meta.first]! * system.units[meta.first]!;
-        cx = fn * meta.normal.x;
-        cy = fn * meta.normal.y;
-        cz = fn * meta.normal.z;
-      } else {
-        cx = x[meta.first]! * system.units[meta.first]!;
-        cy = x[meta.first + 1]! * system.units[meta.first + 1]!;
-        cz = x[meta.first + 2]! * system.units[meta.first + 2]!;
-      }
-      fx += cx;
-      fy += cy;
-      fz += cz;
-      mx += ay * cz - az * cy;
-      my += az * cx - ax * cz;
-      mz += ax * cy - ay * cx;
-      ++cornerIdx;
-    }
-  }
-  const forceErr: number = V.distance({ x: fx, y: fy, z: fz }, force);
-  const momentErr: number = V.distance(
-    { x: mx, y: my, z: mz },
-    V.scale(along, twist),
-  );
-  const lever: number = Math.max(length, AutoMovieGeometryMath.hypot(px, pz));
-  // Dimensionless 1e-6 relative 6D force and moment equilibrium ceiling against `size` and `lever`.
-  if (!(forceErr <= 1e-6 * size && momentErr <= 1e-6 * size * Math.max(1, lever)))
-    return null;
-  const posErr: number =
-    (momentErr + forceErr * lever + rowViolSum * size * length) / fyAbs;
-  return posErr >= 0 && posErr < Infinity ? { posErr } : null;
 }

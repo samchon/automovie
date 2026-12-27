@@ -39,7 +39,7 @@ export function measureFlatSupport(
   const normal: Vector | null | undefined = contacts[0]?.normal;
   const base: Vector | undefined = contacts[0]?.corners[0];
   const forceLen: number = V.length(force);
-  if (!normal || !base || !(forceLen > 0) || Math.abs(twist) > near * forceLen)
+  if (!normal || !base || forceLen === 0 || Math.abs(twist) > near * forceLen)
     return undefined;
   let coplanar: boolean = true;
   let multiLevelFrictionlessVertical: boolean =

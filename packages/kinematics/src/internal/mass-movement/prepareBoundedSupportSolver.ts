@@ -18,6 +18,8 @@ import type { IMassSolution } from "./IMassSolution";
 import { certifyTwoPointSupport } from "./certifyTwoPointSupport";
 import { extractActiveProjection } from "./extractActiveProjection";
 import { isLimitedContact } from "./isLimitedContact";
+import { measureSupportError } from "./measureSupportError";
+import { measureSupportRows } from "./measureSupportRows";
 import { prepareBoundedProgram } from "./prepareBoundedProgram";
 import type { preparePyramidSeparation } from "./preparePyramidSeparation";
 import { solveActiveProjection } from "./solveActiveProjection";
@@ -173,11 +175,12 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     const raw: readonly number[] = result.value.x;
     const px: number = raw[0]! * length;
     const pz: number = raw[1]! * length;
-    if (!(Math.abs(px) < Infinity) || !(Math.abs(pz) < Infinity)) {
+    // Restoring the length unit can overflow the projected coordinates.
+    if (AutoMovieGeometryMath.overflowsBinary64(px) || AutoMovieGeometryMath.overflowsBinary64(pz)) {
       active = null;
       return { type: "fallback" };
     }
-    const rowViolSum: number | null = verifyPrimalFeasible(
+    const rowViolSum: number | null = measureSupportRows(
       ready.matrix,
       raw,
       system.lower,
@@ -187,7 +190,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       active = null;
       return { type: "fallback" };
     }
-    const posErr: number | null = measureColdPosErr(
+    const posErr: number | null = measureSupportError(
       question,
       about,
       length,
@@ -204,7 +207,8 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     const dx: number = px - (line.x - about.x);
     const dz: number = pz - (line.z - about.z);
     const dist: number = AutoMovieGeometryMath.hypot(dx, dz);
-    if (!(dist < Infinity)) {
+    // The distance between opposite coordinates can overflow.
+    if (dist === Infinity) {
       active = null;
       return { type: "fallback" };
     }
@@ -351,136 +355,6 @@ const MAX_TARGET: number = 1e8;
 /** Share of the whole force below which a contact counts as unloaded, as the program rounds. */
 const LOADED: number = 1e-6;
 
-function verifyPrimalFeasible(
-  matrix: Quadratic.IMatrix,
-  x: readonly number[],
-  lower: readonly number[],
-  upper: readonly number[],
-): number | null {
-  const ax: Float64Array = new Float64Array(matrix.rows);
-  const rowMax: Float64Array = new Float64Array(matrix.rows);
-  const { start, index, value } = matrix;
-  for (let col: number = 0; col < matrix.columns; ++col) {
-    const xVal: number = x[col]!;
-    if (!(Math.abs(xVal) < Infinity)) return null;
-    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
-      const r: number = index[at]!;
-      const a: number = value[at]!;
-      const absA: number = Math.abs(a);
-      if (absA > rowMax[r]!) rowMax[r] = absA;
-      if (xVal !== 0) ax[r] = ax[r]! + a * xVal;
-    }
-  }
-  const rowNormSq: Float64Array = new Float64Array(matrix.rows);
-  for (let col: number = 0; col < matrix.columns; ++col) {
-    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
-      const r: number = index[at]!;
-      const mVal: number = rowMax[r]!;
-      if (mVal > 0) {
-        const s: number = value[at]! / mVal;
-        rowNormSq[r] = rowNormSq[r]! + s * s;
-      }
-    }
-  }
-  let rowViolSum: number = 0;
-  for (let row: number = 0; row < matrix.rows; ++row) {
-    const v: number = ax[row]!;
-    const lo: number = lower[row]!;
-    const hi: number = upper[row]!;
-    const mVal: number = rowMax[row]!;
-    const boundScale: number = Math.max(
-      lo > -Infinity ? Math.abs(lo) : 0,
-      hi < Infinity ? Math.abs(hi) : 0,
-    );
-    if (mVal === 0) {
-      // Dimensionless binary64 zero-row feasibility floor (~50 * EPSILON) on scaled bounds.
-      if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return null;
-      continue;
-    }
-    // IEEE 754 binary64 subnormal safety floor (`1e-290`) preventing underflow in `rowNorm`.
-    if (mVal < 1e-290) return null;
-    const rowNorm: number = mVal * Math.sqrt(rowNormSq[row]!);
-    const geomScale: number = Math.max(rowNorm, boundScale);
-    // Dimensionless Clarabel primal feasibility verification margin (1e-7 of scaled row/bound norm).
-    const tol: number = 1e-7 * geomScale;
-    if (!(v >= lo - tol && v <= hi + tol)) return null;
-    const viol: number =
-      v < lo ? lo - v : v > hi ? v - hi : 0;
-    if (viol > 0) rowViolSum += viol / rowNorm;
-  }
-  return rowViolSum >= 0 && rowViolSum < Infinity ? rowViolSum : null;
-}
-
-/**
- * Measure induced horizontal line-of-action displacement error in metres using the exact
- * minimum singular value `|force.y|` of the horizontal-plane moment operator, combining
- * direct 6D wrench residuals with lever-amplified constraint violations.
- */
-function measureColdPosErr(
-  { contacts, force, twist }: IBearingQuestion,
-  about: Vector,
-  length: number,
-  system: IBoundedValues,
-  x: readonly number[],
-  px: number,
-  pz: number,
-  rowViolSum: number,
-): number | null {
-  const size: number = V.length(force);
-  const fyAbs: number = Math.abs(force.y);
-  if (!(size > 0) || !(fyAbs > 0)) return null;
-  const along: Vector = V.scale(force, 1 / size);
-  let fx: number = 0;
-  let fy: number = 0;
-  let fz: number = 0;
-  let mx: number = force.y * pz;
-  let my: number = force.z * px - force.x * pz;
-  let mz: number = -force.y * px;
-  let cornerIdx: number = 0;
-  for (let cIdx: number = 0; cIdx < contacts.length; ++cIdx) {
-    const contact = contacts[cIdx]!;
-    for (let k: number = 0; k < contact.corners.length; ++k) {
-      const meta = system.corners[cornerIdx]!;
-      const corner: Vector = contact.corners[k]!;
-      const ax: number = corner.x - about.x;
-      const ay: number = corner.y - about.y;
-      const az: number = corner.z - about.z;
-      let cx: number;
-      let cy: number;
-      let cz: number;
-      if (meta.normal !== null) {
-        const fn: number = x[meta.first]! * system.units[meta.first]!;
-        cx = fn * meta.normal.x;
-        cy = fn * meta.normal.y;
-        cz = fn * meta.normal.z;
-      } else {
-        cx = x[meta.first]! * system.units[meta.first]!;
-        cy = x[meta.first + 1]! * system.units[meta.first + 1]!;
-        cz = x[meta.first + 2]! * system.units[meta.first + 2]!;
-      }
-      fx += cx;
-      fy += cy;
-      fz += cz;
-      mx += ay * cz - az * cy;
-      my += az * cx - ax * cz;
-      mz += ax * cy - ay * cx;
-      ++cornerIdx;
-    }
-  }
-  const forceErr: number = V.distance({ x: fx, y: fy, z: fz }, force);
-  const momentErr: number = V.distance(
-    { x: mx, y: my, z: mz },
-    V.scale(along, twist),
-  );
-  const lever: number = Math.max(length, AutoMovieGeometryMath.hypot(px, pz));
-  // Dimensionless 1e-6 relative 6D force and moment equilibrium ceiling against `size` and `lever`.
-  if (!(forceErr <= 1e-6 * size && momentErr <= 1e-6 * size * Math.max(1, lever)))
-    return null;
-  const posErr: number =
-    (momentErr + forceErr * lever + rowViolSum * size * length) / fyAbs;
-  return posErr >= 0 && posErr < Infinity ? posErr : null;
-}
-
 /** Extract unscaled 3D corner force triples from a solved feasibility system. */
 function extractCornerForces(
   system: IBoundedValues,
@@ -518,7 +392,7 @@ function tryWarmFeasible(
   const { contacts, force, twist } = question;
   const size: number = V.length(force);
   const fyAbs: number = Math.abs(force.y);
-  if (!(size > 0) || !(fyAbs > 0) || !(length > 0)) return null;
+  if (size <= 0 || fyAbs === 0 || length <= 0) return null;
 
   let totalCorners: number = 0;
   for (let c: number = 0; c < contacts.length; ++c) {
@@ -702,17 +576,18 @@ function projectWarmFeasible(
       const fx: number = prevF[3 * idx]! + l0 + (l4 * az - l5 * ay);
       const fy: number = prevF[3 * idx + 1]! + l1 + (l5 * ax - l3 * az);
       const fz: number = prevF[3 * idx + 2]! + l2 + (l3 * ay - l4 * ax);
+      // Reconstructing the corner force can overflow.
       if (
-        !(Math.abs(fx) < Infinity) ||
-        !(Math.abs(fy) < Infinity) ||
-        !(Math.abs(fz) < Infinity)
+        AutoMovieGeometryMath.overflowsBinary64(fx) ||
+        AutoMovieGeometryMath.overflowsBinary64(fy) ||
+        AutoMovieGeometryMath.overflowsBinary64(fz)
       )
         return null;
       if (normal !== null) {
         const fn: number = fx * normal.x + fy * normal.y + fz * normal.z;
         if (pull !== Infinity) {
           const capN: number = fn + held;
-          if (!(capN >= 0)) return null;
+          if (capN < 0) return null;
           if (friction !== null && friction < Infinity) {
             const tx: number = fx - fn * normal.x;
             const ty: number = fy - fn * normal.y;
@@ -720,12 +595,8 @@ function projectWarmFeasible(
             const ft: number = Math.sqrt(tx * tx + ty * ty + tz * tz);
             // Enforce inscribed 16-gon pyramid incircle so warm feasibility never accepts a point
             // outside the polygon tested by cold Clarabel (guarantees order-independence).
-            if (
-              friction === 0
-                ? ft !== 0
-                : !(ft <= friction * PYRAMID_INRADIUS * capN)
-            )
-              return null;
+            const inside = friction === 0 ? ft === 0 : ft <= friction * PYRAMID_INRADIUS * capN;
+            if (!inside) return null;
           }
         }
       }
@@ -752,11 +623,8 @@ function projectWarmFeasible(
     targetM,
   );
   // Dimensionless binary64 equilibrium verification ceiling (`1e-11`) paired with exact `near` positional bound.
-  if (
-    !(forceErr <= 1e-11 * size) ||
-    !(momentErr <= 1e-11 * size * Math.max(1, length))
-  )
-    return null;
+  const balanced = forceErr <= 1e-11 * size &&
+    momentErr <= 1e-11 * size * Math.max(1, length);
   const posErr: number = (momentErr + forceErr * length) / fyAbs;
-  return posErr >= 0 && posErr <= near ? nextF : null;
+  return balanced && posErr >= 0 && posErr <= near ? nextF : null;
 }

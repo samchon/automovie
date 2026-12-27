@@ -36,7 +36,7 @@ export function certifyTwoPointSupport(
   const { contacts, force, twist, near } = question;
   const size: number = V.length(force);
   const fyAbs: number = Math.abs(force.y);
-  if (!(size > 0) || !(fyAbs > 0) || !(length > 0)) return false;
+  if (size <= 0 || fyAbs === 0 || length <= 0) return false;
 
   const pts: IPointSpec[] = [];
   for (let c: number = 0; c < contacts.length; ++c) {
@@ -60,7 +60,7 @@ export function certifyTwoPointSupport(
   const dy: number = c1.point.y - c2.point.y;
   const dz: number = c1.point.z - c2.point.z;
   const dSq: number = dx * dx + dy * dy + dz * dz;
-  if (!(dSq > 0)) return false;
+  if (dSq === 0) return false;
 
   const along: Vector = V.scale(force, 1 / size);
   const targetM: Vector = V.scale(along, twist);
@@ -165,7 +165,7 @@ export function certifyTwoPointSupport(
 
   if (!tighten(c1, f0x, f0y, f0z, dx, dy, dz)) return false;
   if (!tighten(c2, g0x, g0y, g0z, -dx, -dy, -dz)) return false;
-  if (!(lo <= hi)) return false;
+  if (lo > hi) return false;
 
   const alpha: number =
     lo > -Infinity && hi < Infinity
@@ -175,7 +175,8 @@ export function certifyTwoPointSupport(
         : hi < Infinity
           ? hi
           : 0;
-  if (!(Math.abs(alpha) < Infinity)) return false;
+  // Combining the interval ends can overflow the force along the pair.
+  if (AutoMovieGeometryMath.overflowsBinary64(alpha)) return false;
 
   const f1x: number = f0x + alpha * dx;
   const f1y: number = f0y + alpha * dy;
@@ -204,13 +205,10 @@ export function certifyTwoPointSupport(
     targetM,
   );
   // Dimensionless binary64 equilibrium verification ceiling (`1e-11`) paired with exact `near` positional bound.
-  if (
-    !(forceErr <= 1e-11 * size) ||
-    !(momentErr <= 1e-11 * size * Math.max(1, length))
-  )
-    return false;
+  const balanced = forceErr <= 1e-11 * size &&
+    momentErr <= 1e-11 * size * Math.max(1, length);
   const posErr: number = (momentErr + forceErr * length) / fyAbs;
-  return posErr >= 0 && posErr <= near;
+  return balanced && posErr >= 0 && posErr <= near;
 }
 
 function verifyCorner(
@@ -219,17 +217,18 @@ function verifyCorner(
   fy: number,
   fz: number,
 ): boolean {
+  // Reconstructing the corner force can overflow.
   if (
-    !(Math.abs(fx) < Infinity) ||
-    !(Math.abs(fy) < Infinity) ||
-    !(Math.abs(fz) < Infinity)
+    AutoMovieGeometryMath.overflowsBinary64(fx) ||
+    AutoMovieGeometryMath.overflowsBinary64(fy) ||
+    AutoMovieGeometryMath.overflowsBinary64(fz)
   )
     return false;
   if (normal === null || pull === Infinity) return true;
   const held: number = pull ?? 0;
   const fn: number = fx * normal.x + fy * normal.y + fz * normal.z;
   const capN: number = fn + held;
-  if (!(capN >= 0)) return false;
+  if (capN < 0) return false;
   if (friction === null || friction === Infinity) return true;
   const tx: number = fx - fn * normal.x;
   const ty: number = fy - fn * normal.y;
