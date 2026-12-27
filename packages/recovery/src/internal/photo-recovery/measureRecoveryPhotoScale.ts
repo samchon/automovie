@@ -5,7 +5,6 @@ import type {
 import type { IAutoMovieRecoveryError } from "../contracts";
 
 import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 
 /**
@@ -41,7 +40,7 @@ export function measureRecoveryPhotoScale(
     const [i, { between, distanceM, uncertaintyM, source, revision }] of
     distances.entries()
   ) {
-    const span: number = recoveryNorm(
+    const span: number = AutoMovieGeometryMath.norm(
       between[1].map(
         (value: number, k: number): number => value - between[0][k]!,
       ),

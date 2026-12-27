@@ -1,4 +1,4 @@
-import { log1pRecovery } from "../least-squares/log1pRecovery";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 /**
  * Return the conditional RANSAC trial count for a uniform unique-index
@@ -27,7 +27,7 @@ export function requiredRecoveryCameraTrials(
       success *= (inliers - at) / (population - at);
     if (success > 0 && success < 1) {
       const required: number = Math.ceil(
-        log1pRecovery(-confidence) / log1pRecovery(-success),
+        AutoMovieGeometryMath.log1p(-confidence) / AutoMovieGeometryMath.log1p(-success),
       );
       return required > 0 && required <= Number.MAX_SAFE_INTEGER
         ? required

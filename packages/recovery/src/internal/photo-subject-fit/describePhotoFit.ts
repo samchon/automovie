@@ -2,7 +2,6 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IPhotoSubjectFit } from "../../photo/IPhotoSubjectFit";
 import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IPhotoFitDesign } from "./IPhotoFitDesign";
 
 /**
@@ -23,7 +22,7 @@ export function describePhotoFit(
   const noise: number = AutoMovieGeometryMath.pow(Number.EPSILON, 1 / 3);
   /** Product with the covariance, or `null` for a combination that has an undetermined part. */
   function spread(vector: readonly number[]): number[] | null {
-    const size: number = recoveryNorm(vector);
+    const size: number = AutoMovieGeometryMath.norm(vector);
     const result: number[] = new Array<number>(vector.length).fill(0);
     for (const { vector: direction, singular } of directions) {
       const part: number = direction.reduce(

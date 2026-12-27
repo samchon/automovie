@@ -1,10 +1,10 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
 import type { IRecoveryPhotoCalibrationPolicy } from "./IRecoveryPhotoCalibrationPolicy";
@@ -49,7 +49,7 @@ export function seedRecoveryPhotoLens(
       (h[4]! - cy * h[7]!) / scale,
       h[7]!,
     ];
-    const norm: number = recoveryNorm([...first, ...second]);
+    const norm: number = AutoMovieGeometryMath.norm([...first, ...second]);
     // Detects arithmetic overflow in the normalized homography column norm.
     if (norm <= 0 || norm === Infinity)
       throw new RecoverySolverRefusal("singular", "photo-board: unresolved plane columns");

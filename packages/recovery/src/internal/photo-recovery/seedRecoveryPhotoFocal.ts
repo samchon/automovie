@@ -1,7 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import { log1pRecovery } from "../least-squares/log1pRecovery";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryPhotoBoard } from "./IRecoveryPhotoBoard";
 import type { IRecoveryPhotoBoardBudget } from "./IRecoveryPhotoBoardBudget";
@@ -72,7 +71,7 @@ export function seedRecoveryPhotoFocal(
       if (errors === undefined) return Infinity;
       for (const error of errors) {
         const residual = error / policy.supportPx;
-        sum += log1pRecovery(residual * residual);
+        sum += AutoMovieGeometryMath.log1p(residual * residual);
       }
     }
     return sum;

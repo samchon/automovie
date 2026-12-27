@@ -11,7 +11,6 @@ import type {
   IAutoMovieRecoveryObservedMeshTopology,
 } from "../contracts";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 
 /**
@@ -120,7 +119,7 @@ export function subdivideRecoveryFeatureChartCuts(
       )
     )
       fail("a rounded conforming midpoint collapses to an endpoint", "collapsed");
-    const length: number = recoveryNorm(
+    const length: number = AutoMovieGeometryMath.norm(
       vertices[b]!.map((x: number, k: number): number => x - vertices[a]![k]!),
     ),
       fraction: number = point.reduce(

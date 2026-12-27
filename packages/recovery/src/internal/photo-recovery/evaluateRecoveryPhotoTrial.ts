@@ -1,6 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-import { log1pRecovery } from "../least-squares/log1pRecovery";
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
 import type { IRecoveryPhotoBoardRay } from "./IRecoveryPhotoBoardRay";
 import type { IRecoveryPhotoBoardState } from "./IRecoveryPhotoBoardState";
@@ -35,7 +34,7 @@ export function evaluateRecoveryPhotoTrial(
       const norm: number = AutoMovieGeometryMath.hypot(dx, dy);
       const ratio: number = norm / lossPx;
       const squared: number = ratio * ratio;
-      cost += halfLoss2 * log1pRecovery(squared);
+      cost += halfLoss2 * AutoMovieGeometryMath.log1p(squared);
       // Detects arithmetic overflow in the accumulated Cauchy cost.
       if (cost === Infinity) return null;
       if (norm > maximumErrorPx) maximumErrorPx = norm;

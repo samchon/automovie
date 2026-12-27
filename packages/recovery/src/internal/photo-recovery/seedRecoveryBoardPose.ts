@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix3,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieSingularDecomposition,
@@ -6,7 +9,6 @@ import type {
 import type { IAutoMovieRecoveryMapPose } from "../contracts";
 
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
@@ -36,7 +38,7 @@ export function seedRecoveryBoardPose(
   const translation: AutoMovieVector3Tuple = unproject(2);
   const [x, y] = view.corners[0]!.site;
   const sign: number = Math.sign(a[2] * x + b[2] * y + translation[2]);
-  const scale: number = 2 * sign / (recoveryNorm(a) + recoveryNorm(b));
+  const scale: number = 2 * sign / (AutoMovieGeometryMath.norm(a) + AutoMovieGeometryMath.norm(b));
   // Detects arithmetic overflow in the reciprocal column scale.
   if (Math.abs(scale) === Infinity || scale === 0)
     throw new RecoverySolverRefusal("singular", "photo-board: unresolved board distance");

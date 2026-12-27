@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
@@ -18,7 +19,6 @@ import type {
 import { assembleRecoveryChart } from "../chart-fitting/assembleRecoveryChart";
 import { assembleRecoveryChartBatch } from "../chart-fitting/assembleRecoveryChartBatch";
 import { metresOfRecoveryPoint } from "../curve-conversion/metresOfRecoveryPoint";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import type { IRecoveryPreparedChartBatchItem } from "./IRecoveryPreparedChartBatchItem";
 
@@ -298,7 +298,7 @@ export function publishRecoveryAtlasObservation(
   const assemblyQualified: boolean =
     assembled !== undefined && assembled.unmatchedBoundarySpans === 0;
   const sourceAreaMm2: number = sourceNormals.reduce(
-    (sum: number, normal: number[]): number => sum + recoveryNorm(normal) / 2,
+    (sum: number, normal: number[]): number => sum + AutoMovieGeometryMath.norm(normal) / 2,
     0,
   );
   return {

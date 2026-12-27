@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
 } from "@automovie/interface";
@@ -11,7 +12,6 @@ import type {
   IAutoMovieRecoveryObservationTransport,
 } from "../contracts";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 
 /**
@@ -55,7 +55,7 @@ export function transportRecoveryChart(
     return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   }
   function norm(a: Readonly<AutoMovieVector3Tuple>): number {
-    return recoveryNorm(a);
+    return AutoMovieGeometryMath.norm(a);
   }
   function unit(
     a: Readonly<AutoMovieVector3Tuple>,

@@ -1,6 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-import { log1pRecovery } from "../least-squares/log1pRecovery";
 import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLoss";
 import type { IRecoveryPixelLoss } from "./IRecoveryPixelLoss";
 
@@ -43,7 +42,7 @@ export function measureRecoveryPixelLoss(
   const c: number = b - a;
   return {
     objective: soft.cost,
-    cost: soft.cost - weight * log1pRecovery(-ratio * ratio),
+    cost: soft.cost - weight * AutoMovieGeometryMath.log1p(-ratio * ratio),
     root: [
       [a + c * u * u, c * u * v],
       [c * u * v, a + c * v * v],

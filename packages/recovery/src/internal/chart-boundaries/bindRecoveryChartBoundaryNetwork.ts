@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
@@ -11,7 +12,6 @@ import type {
   IAutoMovieRecoveryError,
 } from "../contracts";
 
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { isReversedRecoveryWord } from "./isReversedRecoveryWord";
 
@@ -187,7 +187,7 @@ export function bindRecoveryChartBoundaryNetwork(
     if (isReversedRecoveryWord(word)) word.reverse();
     let length: number = 0;
     for (let i: number = 0; i + 1 < word.length; i++) {
-      const part: number = recoveryNorm(
+      const part: number = AutoMovieGeometryMath.norm(
         points
           .get(word[i + 1]!)!
           .map((v: number, k: number): number => v - points.get(word[i]!)![k]!),

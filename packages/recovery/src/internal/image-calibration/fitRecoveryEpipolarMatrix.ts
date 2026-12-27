@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResult,
   IAutoMovieSingularDecomposition,
@@ -13,7 +16,6 @@ import {
   normalizeRecoveryImagePoints,
 } from "../camera-calibration/normalizeRecoveryImagePoints";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /**
@@ -96,7 +98,7 @@ export function fitRecoveryEpipolarMatrix(
     AutoMovieGeometryMatrix3.transpose(b.transform),
     AutoMovieGeometryMatrix3.multiply(rankTwo, a.transform),
   );
-  const norm: number = recoveryNorm(matrix);
+  const norm: number = AutoMovieGeometryMath.norm(matrix);
   if (norm <= 0 || norm === Infinity)
     return refuse(norm, "camera-design: nonrepresentable fundamental matrix");
   let anchor: number = 0;

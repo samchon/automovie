@@ -10,7 +10,6 @@ import type {
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
 import type { IRecoveryLeastSquaresStep } from "../least-squares/IRecoveryLeastSquaresStep";
 import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
-import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IRecoveryMapJointModel } from "./IRecoveryMapJointModel";
 import { createRecoveryMapMetric } from "./createRecoveryMapMetric";
 import { prepareRecoveryMapJointBlocks } from "./prepareRecoveryMapJointBlocks";
@@ -49,7 +48,7 @@ export function factorRecoveryMapJointStep(
       qualified === null
         ? []
         : (damping > 0 ? factorRecoveryDesignStep(eliminated, 0, budget) : qualified).solve(0).step;
-    let length: number = recoveryNorm(cameras);
+    let length: number = AutoMovieGeometryMath.norm(cameras);
     let predicted: number = 0;
     const cameraStep: number[] = cameras.map(
       (value: number, at: number): number => value / cameraScales[at]!,
