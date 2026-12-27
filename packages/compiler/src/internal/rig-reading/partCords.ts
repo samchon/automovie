@@ -22,9 +22,11 @@ import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { carriedParts } from "./carriedParts";
+import { cordMarks } from "./cordMarks";
 import { cordPointsFit } from "./cordPointsFit";
 import { limpParts } from "./limpParts";
 import { looseId } from "./looseId";
+import { pointsAtWay } from "./pointsAtWay";
 import { rigLosses } from "./rigLosses";
 import { rigProperty } from "./rigProperty";
 import { siteId } from "./siteId";
@@ -58,6 +60,11 @@ export function partCords(
   const root: IAutoMovieRigidTransform = tree.frames.get(tree.root)!;
   const toRoot = AutoMovieGeometryRigidTransform.prepareRelative(root);
   const pointToRoot = AutoMovieGeometryRigidTransform.prepareLocalPoint(root);
+  /** The first site of each id. */
+  const siteById: Map<string, IAutoMovieRigSite> = new Map();
+  for (const site of sites) if (!siteById.has(site.id)) siteById.set(site.id, site);
+  /** What lays a frame of a link in the root, for each link that was asked for. */
+  const places: Map<string, ReturnType<typeof AutoMovieGeometryRigidTransform.prepareCompose>> = new Map();
   const cords: readonly ILaidCord[] = limpParts(source, "cord").flatMap(
     (long): readonly ILaidCord[] => {
       if (stated.has(long.id)) return [];
@@ -72,14 +79,21 @@ export function partCords(
   const carriers: ReadonlyMap<string, string> = new Map(
     source.contacts.map((contact) => [siteId(tree, contact.id), contact.part]),
   );
+  /** The cords that a part is in or lies on, in their order. */
+  const cordsOf: Map<string, ILaidCord[]> = new Map();
+  for (const cord of cords)
+    for (const part of new Set([...cord.parts, ...cord.carried])) {
+      const others: ILaidCord[] | undefined = cordsOf.get(part);
+      if (others === undefined) cordsOf.set(part, [cord]);
+      else others.push(cord);
+    }
   return {
-    parts: new Set(cords.flatMap(({ parts, carried }) => [...parts, ...carried])),
+    parts: new Set(cordsOf.keys()),
     loose: cords.map(({ cord }) => cord),
     sites: sites.map((site): IAutoMovieRigSite => {
       const part: string | undefined = carriers.get(site.id);
       if (site.on.type !== "link" || part === undefined) return site;
-      const on: ILaidCord | undefined = cords.find(({ parts, carried, held }) =>
-        (parts.has(part) || carried.includes(part)) && !held.has(site.id));
+      const on: ILaidCord | undefined = cordsOf.get(part)?.find(({ held }) => !held.has(site.id));
       if (on === undefined) return site;
       const { position, rotation } = placeOf(site.on.id, site.on.frame);
       return {
@@ -110,15 +124,16 @@ export function partCords(
       return "A limp part whose solids follow no line stays rigid.";
     const own: number = weigh(parts);
     if (own <= 0) return "A limp part without a mass stays rigid.";
+    const members: ReadonlySet<string> = new Set(parts);
     const carried: readonly string[] = (give.carries ?? []).filter(
-      (part) => !parts.includes(part),
+      (part) => !members.has(part),
     );
     const way = AutoMovieGeometryCordCourseOperations.cordWay(course);
     const { closed } = course;
     const holds: readonly IHold[] = give.held.flatMap((
       contact,
     ): readonly IHold[] => {
-      const site: IAutoMovieRigSite | undefined = sites.find((one) => one.id === siteId(tree, contact));
+      const site: IAutoMovieRigSite | undefined = siteById.get(siteId(tree, contact));
       if (site?.on.type === "loose") return [];
       // A joint whose contact is a bare point has no site. Its link is the same frame.
       const link: string = site?.on.id ?? contact;
@@ -131,20 +146,7 @@ export function partCords(
     if (give.held.length > 0 && holds.length === 0)
       return "A limp part whose holds lie on no link stays rigid.";
     const same: number = ROUNDING * way.length;
-    const marks: number[] = [];
-    for (
-      const mark of
-      [0, ...holds.map((hold) => hold.way), ...(closed ? [] : [way.length])].sort((
-      a,
-      b,
-    ) => a - b)
-    )
-      if (
-        marks.every((other) => Math.abs(other - mark) > same) &&
-        !(closed &&
-        way.length - mark <= same)
-      )
-        marks.push(mark);
+    const marks: readonly number[] = cordMarks(holds.map((hold) => hold.way), way.length, closed, same);
     const spans: readonly ISpan[] = marks.flatMap((
       from,
       index,
@@ -236,7 +238,9 @@ export function partCords(
       const point: number = nearestOf(held);
       if (seen.has(point)) continue;
       seen.add(point);
-      fixed.set(link, [...(fixed.get(link) ?? []), point]);
+      const others: number[] | undefined = fixed.get(link);
+      if (others === undefined) fixed.set(link, [point]);
+      else others.push(point);
     }
     const at = (
       place: IAutoMovieVector3,
@@ -321,18 +325,8 @@ export function partCords(
       ).index;
     }
 
-    /** The points on both sides of a way, by how near each is. */
     function between(held: number): readonly IAutoMovieRigSiteOnLoose.IPoint[] {
-      const after: number = ways.findIndex((one) => one > held);
-      const next: number = after === -1 ? ways.length : after;
-      const from: number = next - 1;
-      const end: number | undefined = ways[next] ??
-        (closed ? way.length : undefined);
-      if (end === undefined) return [{ index: from, weight: 1 }];
-      const weight: number = (held - ways[from]!) / (end - ways[from]!);
-      return [{ index: from, weight: 1 - weight }, { index: next % ways.length, weight }].filter(
-        (one) => one.weight > 0,
-      );
+      return pointsAtWay(ways, held, closed ? way.length : null);
     }
   }
 
@@ -346,9 +340,12 @@ export function partCords(
     link: string,
     frame: IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform {
-    return AutoMovieGeometryRigidTransform.prepareCompose(toRoot(tree.frames.get(link)!))(
-      frame,
-    );
+    let place = places.get(link);
+    if (place === undefined) {
+      place = AutoMovieGeometryRigidTransform.prepareCompose(toRoot(tree.frames.get(link)!));
+      places.set(link, place);
+    }
+    return place(frame);
   }
 }
 
