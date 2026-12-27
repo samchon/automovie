@@ -1,3 +1,4 @@
+import type { createFrameReadings } from "../scene-assembly/createFrameReadings";
 import type * as THREE from "three";
 
 import type { IFlowTargets } from "./IFlowTargets";
@@ -20,7 +21,7 @@ export interface IFlowState {
   };
 
   /** The digest of an index as of the version it was taken at. */
-  readonly topologies: WeakMap<THREE.BufferAttribute, IFlowState.ITopology>;
+  readonly topologies: ReturnType<typeof createFrameReadings<THREE.BufferAttribute, IFlowState.ITopology>>;
 
   /** Grow-only table of per-copy vertex offsets uploaded for flow comparison. */
   table?: THREE.DataTexture;

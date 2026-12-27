@@ -31,6 +31,7 @@ export function listFlowSurfaces(
     camera.coordinateSystem,
     camera.reversedDepth,
   );
+  topologies.begin();
   const surfaces: IFlowSurface[] = [];
   let used: number = 0;
   scene.traverseVisible((object: THREE.Object3D): void => {
