@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -23,4 +24,59 @@ test.each([
   const both: number = shareTied(all, third, [coupling, coupling]);
   // The program ends where the square of the share is right to a billionth, so near 0 the share is right to its root alone.
   assert.ok(share === both || Math.abs(both - share) <= 1e-4, `${both} for ${share}`);
+});
+
+test("one transfer reads each coordinate once after finding its group", () => {
+  for (const n of [2, 8, 257]) {
+    let reads = 0;
+    const coordinates = Array.from({ length: n }, (_, index) => index);
+    const strengths = coordinates.map((coordinate) => gives(coordinate, 1));
+    const factors = coordinates.map((i) => (i + 1) / n);
+    const loads = Float64Array.from(coordinates, (i) => i % 2 ? -1 : 1);
+    for (const index of coordinates)
+      Object.defineProperty(coordinates, index, { get: () => (++reads, index) });
+    // Both signs are tight at zero. The last case has 132,355 crossings.
+    assert.equal(shareTied(loads, strengths, [{ coordinates, factors }]), 1);
+    assert.equal(reads, n + 1);
+  }
+});
+
+test("parallel, repeated and one-sided load lines keep their bounds", () => {
+  const loads = Float64Array.of(1, 3, 2);
+  const all = [gives(0, 1), gives(1, 1), gives(2, 2)];
+  assert.equal(shareTied(loads, all, tieList()), 1);
+  assert.equal(shareTied(loads, [gives(0, 1, 0), ...all.slice(1)], tieList()), 2);
+  assert.equal(shareTied(loads, all, [tie(1, 1, 0)]), 1);
+
+  function tieList(): IGearTie[] {
+    return [{ coordinates: [0, 1, 2, 0], factors: [0.5, 1, 1, 0.5] }];
+  }
+});
+
+test("two free transfers agree with the linear peak objective", () => {
+  for (const second of [tie(0, 1, -1), tie(1, -1, 0)]) for (const strength of [1, 0]) {
+    const loads = Float64Array.of(3, 0, 0);
+    const ties = [tie(1, -1, 0), second];
+    const share = shareTied(loads, [0, 1, 2].map((i) => gives(i, strength)), ties);
+    const linear = AutoMovieGeometryMath.solveQuadraticProgram({
+      diagonal: [0, 0, 0], linear: [1, 0, 0],
+      rows: [
+        { indices: [0], weights: [1], lower: 0, upper: null },
+        ...[0, 1, 2].flatMap((i) => [1, -1].map((sign) => ({
+          indices: [0, 1, 2],
+          weights: [-strength / 3, ...ties.map(({ factors }) => sign * factors[i]!)],
+          lower: null, upper: sign * loads[i]! / 3,
+        }))),
+      ],
+    });
+    if (!strength) {
+      assert.equal(share, Infinity);
+      assert.notEqual(linear.status, 1);
+    } else {
+      assert.equal(linear.status, 1);
+      const expected = second.factors[0] === 0 ? 1 : 1.5;
+      assert.ok(Math.abs(share - expected) < 1e-8);
+      assert.ok(Math.abs(linear.primal[0]! - expected) < 1e-8);
+    }
+  }
 });

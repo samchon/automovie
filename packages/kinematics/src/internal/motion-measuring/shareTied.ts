@@ -19,10 +19,8 @@ export function shareTied(
   strengths: readonly ICoordinateStrength[],
   ties: readonly IGearTie[],
 ): number {
-  const size: number = Math.max(
-    0,
-    ...strengths.map(({ coordinate }) => Math.abs(loads[coordinate]!)),
-  );
+  let size = 0;
+  for (const { coordinate } of strengths) size = Math.max(size, Math.abs(loads[coordinate]!));
   if (size === 0) return 0;
   // reachTied includes the whole connected group. If the independent rows span it,
   // no coordinate can move, and the ties alone bear every load.
@@ -32,16 +30,20 @@ export function shareTied(
   );
   if (active.length === group.size) return 0;
   if (active.length === 1) return shareOne(loads, strengths, active[0]!, size);
+  type Term = readonly [index: number, factor: number];
+  const terms = new Map<number, Term[]>();
+  for (const [tie, { coordinates, factors }] of active.entries())
+    for (const [index, coordinate] of coordinates.entries()) {
+      const row = terms.get(coordinate);
+      const term: Term = [1 + tie, factors[index]!];
+      if (row) row.push(term);
+      else terms.set(coordinate, [term]);
+    }
   const rows: IAutoMovieQuadraticRow[] = [
     { indices: [0], weights: [1], lower: 0, upper: null },
   ];
   for (const { coordinate, raising, lowering } of strengths) {
-    const passed: readonly (readonly [index: number, factor: number])[] = active.flatMap(
-      ({ coordinates, factors }, tie) =>
-        coordinates.flatMap((one, term) => (one === coordinate
-          ? [[1 + tie, factors[term]!] as const]
-          : [])),
-    );
+    const passed: readonly Term[] = terms.get(coordinate) ?? [];
     const indices: number[] = [0, ...passed.map(([index]) => index)];
     const load: number = loads[coordinate]! / size;
     rows.push(
@@ -81,10 +83,13 @@ function shareOne(
   size: number,
 ): number {
   const lines: (readonly [at: number, slope: number])[] = [[0, 0]];
+  const total = new Map<number, number>();
+  for (const [index, coordinate] of coordinates.entries())
+    total.set(coordinate, (total.get(coordinate) ?? 0) + factors[index]!);
   let [low, high]: [number, number] = [-Infinity, Infinity];
   for (const { coordinate, raising, lowering } of strengths) {
     const load: number = loads[coordinate]! / size;
-    const factor: number = coordinates.reduce((sum, one, term) => (one === coordinate ? sum + factors[term]! : sum), 0);
+    const factor: number = total.get(coordinate) ?? 0;
     for (const [strength, sign] of [[raising / size, 1], [lowering / size, -1]] as const) {
       const [need, slope]: readonly [number, number] = [sign * load, -sign * factor];
       if (strength > 0) lines.push([need / strength, slope / strength]);
@@ -94,13 +99,31 @@ function shareOne(
     }
   }
   if (low > high + ROUNDING * Math.max(1, Math.abs(high))) return Infinity;
-  const crossings: readonly number[] = lines.flatMap(([at, slope], index) =>
-    lines.slice(index + 1).flatMap(([other, bend]) => (slope === bend ? [] : [(other - at) / (slope - bend)])),
-  );
-  return Math.min(...[0, ...crossings].map((passed) => {
-    const within: number = Math.min(high, Math.max(low, passed));
-    return Math.max(...lines.map(([at, slope]) => at + slope * within));
-  }));
+  // As the transfer grows, each successive highest line is steeper. If it
+  // overtakes the previous one before that line starts, the latter never wins.
+  lines.sort(([a, m], [b, n]) => m - n || b - a);
+  const envelope: { at: number; slope: number; from: number }[] = [];
+  for (const [at, slope] of lines) {
+    let last = envelope.at(-1);
+    if (last?.slope === slope) continue;
+    let from = -Infinity;
+    while (last) {
+      from = (last.at - at) / (slope - last.slope);
+      if (from > last.from) break;
+      envelope.pop();
+      last = envelope.at(-1);
+    }
+    envelope.push({ at, slope, from: last ? from : -Infinity });
+  }
+  // The zero line guarantees a minimum. On a flat minimum choose the point
+  // nearest zero, including when all slopes have the same sign.
+  const index = envelope.findIndex(({ slope }) => slope >= 0);
+  const first = envelope[index]!;
+  const end = first.slope === 0 ? envelope[index + 1]?.from ?? Infinity : first.from;
+  const passed = Math.min(high, Math.max(low, Math.min(end, Math.max(first.from, 0))));
+  let share = 0;
+  for (const [at, slope] of lines) share = Math.max(share, at + slope * passed);
+  return share;
 }
 
 /** Part of the greatest load that counts as none, as in the program for several couplings. */
