@@ -114,6 +114,30 @@ describe("matchesRoot fast-path, lazy field digests, and inputHolds leaf isolati
     assert.equal(samePlainValue(clones[0]!.rate, edited[0]!.rate), true);
   });
 
+  test("alternating shared branches compare each distinct pair once, including a last mismatch", () => {
+    for (const depth of [4, 8, 12]) {
+      let reads: number = 0;
+      let shared: object = { get x() { ++reads; return 0; } };
+      const leaf = { x: 0 };
+      let a: object = { x: 0 };
+      let b: object = leaf;
+      for (let i = 0; i < depth; ++i) {
+        shared = { left: shared, right: shared };
+        [a, b] = [{ left: a, right: b }, { left: a, right: b }];
+      }
+      const declare = (data: object): IAutoMovieSequence => ({ ...seq("s1", "alpha", 1), data } as IAutoMovieSequence);
+      const staged = stage(emptyForest(DECLARATION_KINDS, 1), [declare(a)], 2);
+      assert.ok(staged.success);
+      assert.ok(matchesRoot([...staged.value.roots.values()][0]!, declare(shared)));
+      assert.equal(reads, 2);
+      reads = 0;
+      assert.ok(samePlainValue(shared, a));
+      assert.equal(reads, 2);
+      leaf.x = -0;
+      assert.ok(!samePlainValue(shared, a));
+    }
+  });
+
   test("an object that stands at many places is compared once, and one that contains itself never matches", (): void => {
     let reads: number = 0;
     let shared: object = Object.defineProperty({}, "leaf", {

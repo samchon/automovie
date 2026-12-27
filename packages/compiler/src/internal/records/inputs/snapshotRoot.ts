@@ -195,6 +195,12 @@ export function snapshotRoot(
     );
   }
 
+  /** Lists can share immutable sublists. Keep a separate identity for every record element. */
+  function element(item: unknown): unknown {
+    if (Array.isArray(item)) return copyOnce(item);
+    return visit(item);
+  }
+
   function copyList(
     value: readonly unknown[], held: IHeld | undefined,
   ): unknown[] {
@@ -213,7 +219,9 @@ export function snapshotRoot(
         ++left;
         continue;
       }
-      const copy: unknown = visit(value[index], rows && { rows, row: true });
+      const copy: unknown = rows
+        ? visit(value[index], { rows, row: true })
+        : element(value[index]);
       if (rows && copy && typeof copy === "object" && "id" in copy && typeof copy.id === "string"
           && scopes.has(copy) && !("type" in copy &&
             kinds.has(copy.type as string))) {

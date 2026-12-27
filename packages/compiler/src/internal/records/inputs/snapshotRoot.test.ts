@@ -56,6 +56,27 @@ describe("an object that stands at several places of a declaration", (): void =>
     };
   }
 
+  test("a shared list is read once while records in the same list stay distinct", () => {
+    for (const depth of [4, 8, 12]) {
+      let reads: number = 0;
+      let data: unknown = { get x() { ++reads; return 1; } };
+      for (let i = 0; i < depth; ++i) data = [data, data];
+      const result = take({ data });
+      assert.deepEqual(result.errors, []);
+      assert.equal(reads, 2);
+      let list = dataOf<{ data: unknown[] }>(result).data;
+      for (let i = 1; i < depth; ++i) {
+        assert.equal(list[0], list[1]);
+        list = list[0] as unknown[];
+      }
+      assert.notEqual(list[0], list[1]);
+      assert.deepEqual(list, [{ x: 1 }, { x: 1 }]);
+    }
+    const cycle: unknown[] = [];
+    cycle.push(cycle);
+    assert.equal(take({ cycle }).errors.length, 1);
+  });
+
   test("is read and copied once, however many rows hold it", (): void => {
     for (const count of [2, 40]) {
       const { fields, reads } = rowsOf(count, 3);

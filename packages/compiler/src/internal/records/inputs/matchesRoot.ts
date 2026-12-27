@@ -3,6 +3,7 @@ import type {
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
+import { comparePairs } from "../comparePairs";
 import type { IRoot } from "./IRoot";
 import { isMap } from "./isMap";
 import { isPlainShape } from "./isPlainShape";
@@ -31,23 +32,12 @@ export function matchesRoot(
   )
     return false;
   const { locations } = existing;
-  /**
-   * What each object was found equal to, or `null` while it is compared. An object that stands at
-   * several places is compared once, as `snapshotRoot` copies it once. One mismatch ends the whole
-   * comparison, so an object that is still open when it comes again contains itself.
-   */
-  const met: Map<object, object | null> = new Map();
+  const met = comparePairs();
 
   function match(raw: unknown, saved: unknown, isTop: boolean): boolean {
     if (raw === null || typeof raw !== "object") return Object.is(raw, saved);
     if (saved === null || typeof saved !== "object") return false;
-    const known: object | null | undefined = met.get(raw);
-    if (known === null) return false;
-    if (known === saved) return true;
-    met.set(raw, null);
-    if (!isSame(raw, saved, isTop)) return false;
-    met.set(raw, saved);
-    return true;
+    return met(raw, saved, () => isSame(raw, saved, isTop));
   }
 
   function isSame(raw: object, saved: object, isTop: boolean): boolean {
