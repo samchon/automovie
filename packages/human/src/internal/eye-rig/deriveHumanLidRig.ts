@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanFace,
@@ -92,7 +93,7 @@ export function deriveHumanLidRig(input: {
       if (Math.abs(dx) > reach) continue;
       const dy: number = input.positions[pOff + 1]! - cy;
       if (Math.abs(dy) > reach) continue;
-      if (Math.hypot(dx, dy, dz) <= reach) vertices.push(v);
+      if (AutoMovieGeometryMath.hypot(dx, dy, dz) <= reach) vertices.push(v);
     }
     const gaps: Float64Array = new Float64Array(vertices.length);
     let peakUpper: number = 0;
@@ -101,7 +102,7 @@ export function deriveHumanLidRig(input: {
       const dx: number = input.positions[3 * v]! - cx;
       const dy: number = input.positions[3 * v + 1]! - cy;
       const dz: number = input.positions[3 * v + 2]! - cz;
-      gaps[n] = Math.hypot(dx, dy, dz) - radius(dx, dy, dz);
+      gaps[n] = AutoMovieGeometryMath.hypot(dx, dy, dz) - radius(dx, dy, dz);
       peakUpper = Math.max(peakUpper, input.upper[v]!);
       peakLower = Math.max(peakLower, input.lower[v]!);
     });
@@ -138,7 +139,7 @@ export function deriveHumanLidRig(input: {
       const dy: number = input.positions[3 * v + 1]! - cy;
       const dz: number = input.positions[3 * v + 2]! - cz;
       const c: number = Math.min(columns - 1, Math.floor((dz - zMin) / COLUMN));
-      const phi: number = (Math.atan2(dy, dx) * 180) / Math.PI;
+      const phi: number = (AutoMovieGeometryMath.atan2(dy, dx) * 180) / Math.PI;
       if (input.upper[v]! >= MARGIN_SHARE * peakUpper && phi < upperPhi[c]!) {
         upperPhi[c] = phi;
         upperAt[c] = input.upper[v]!;
@@ -197,7 +198,7 @@ export function deriveHumanLidRig(input: {
         const t: number = (cz - start) / (end - start);
         const x: number = p[a]! + t * (p[b]! - p[a]!) - cx;
         const y: number = p[a + 1]! + t * (p[b + 1]! - p[a + 1]!) - cy;
-        return Math.atan2(y, x) * 180 / Math.PI;
+        return AutoMovieGeometryMath.atan2(y, x) * 180 / Math.PI;
       }
       return null;
     }

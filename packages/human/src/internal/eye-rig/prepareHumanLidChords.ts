@@ -66,14 +66,14 @@ export function prepareHumanLidChords(
   ): AutoMovieGeometryMath.IBracketedMinimumResult {
     // Brent samples the interior. Include the two endpoints explicitly
     // as for Three.js Line3.closestPointToPointParameter with clamping.
-    const length: number = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    const length: number = AutoMovieGeometryMath.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
     if (length === 0) return { at: 0, value: start };
     function evalClearance(t: number): number {
       const u: number = 1 - t;
       const x: number = u * p[0] + t * q[0];
       const y: number = u * p[1] + t * q[1];
       const z: number = u * p[2] + t * q[2];
-      return Math.hypot(x, y, z) - surface(x, y, z);
+      return AutoMovieGeometryMath.hypot(x, y, z) - surface(x, y, z);
     }
     const inner: AutoMovieGeometryMath.IBracketedMinimumResult =
       AutoMovieGeometryMath.bracketedMinimum(evalClearance, 0, 1, PLACE / length);
@@ -104,7 +104,7 @@ export function prepareHumanLidChords(
       const raw: number = -(ax * dx + ay * dy + az * dz) / len2;
       t = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
     }
-    const nearestR: number = Math.hypot(ax + t * dx, ay + t * dy, az + t * dz);
+    const nearestR: number = AutoMovieGeometryMath.hypot(ax + t * dx, ay + t * dy, az + t * dz);
     if (nearestR - bound.maxRadius >= floor) return true;
     if (nearestR - bound.maxAlongSegment(ax, ay, az, bx, by, bz) >= floor)
       return true;
@@ -120,7 +120,7 @@ export function prepareHumanLidChords(
       z === bz)
     )
       return false;
-    if (Math.hypot(x, y, z) - surface(x, y, z) < floor) return false;
+    if (AutoMovieGeometryMath.hypot(x, y, z) - surface(x, y, z) < floor) return false;
     return (
       clears(ax, ay, az, x, y, z, floor, surface, bound) &&
       clears(x, y, z, bx, by, bz, floor, surface, bound)
@@ -223,7 +223,7 @@ export function prepareHumanLidChords(
       const px: number = point[0];
       const py: number = point[1];
       const pz: number = point[2];
-      const value: number = Math.hypot(px, py, pz) - surface(px, py, pz);
+      const value: number = AutoMovieGeometryMath.hypot(px, py, pz) - surface(px, py, pz);
       gaps[lv] = value;
       return value;
     }
@@ -270,7 +270,7 @@ export function prepareHumanLidChords(
         const y: number = u * p[1] + t * q[1];
         const z: number = u * p[2] + t * q[2];
         const mass: number = (freeA ? u * u : 0) + (freeB ? t * t : 0);
-        const distance: number = Math.hypot(x, y, z);
+        const distance: number = AutoMovieGeometryMath.hypot(x, y, z);
         if (mass === 0 || distance === 0) break;
         const scale: number = (target - minimum.value) / (distance * mass);
         if (freeA) {

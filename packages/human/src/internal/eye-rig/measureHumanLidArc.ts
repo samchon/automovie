@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -21,7 +22,7 @@ export function measureHumanLidArc(
     const q: AutoMovieVector3Tuple = point(arc[i]!);
     lengths[i] =
       lengths[i -
-      1]! + Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+      1]! + AutoMovieGeometryMath.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
     p = q;
   }
   return lengths;
