@@ -272,7 +272,7 @@ export interface IAutoMovieCompilerFilm {
    *
    * Returns sorted kept moment indices and measured position and normal observations.
    */
-  simplifySurfaceMotion?(
+  simplifySurfaceMotion(
     moments: readonly IAutoMovieCompilerFilm.ISurfaceMoment[],
     tolerance: number,
   ): IAutoMovieCompilerFilm.ISurfaceMotion;
@@ -281,14 +281,14 @@ export interface IAutoMovieCompilerFilm {
    * Coarsest binary32-exact switch second in `(after, until]` relative to every
    * clip start in `starts`, or `null` when none exists.
    */
-  placeSurfaceSwitch?(
+  placeSurfaceSwitch(
     after: number,
     until: number,
     starts: readonly number[],
   ): number | null;
 
   /** Prolong an export clip evaluator past its end with a held final value and zero derivative. */
-  holdDeliveryClip?(
+  holdDeliveryClip(
     clip: IAutoMovieExportSource.IClip,
     duration: number,
   ): IAutoMovieExportSource.IClip;
@@ -297,7 +297,7 @@ export interface IAutoMovieCompilerFilm {
    * Apportion `surfaceTolerance` into per-channel animation budgets from lever arms
    * without overriding explicit unit budgets.
    */
-  shareSurfaceTolerance?(
+  shareSurfaceTolerance(
     options: Pick<IAutoMovieExportOptions, "budgets" | "surfaceTolerance">,
     levers: IAutoMovieCompilerFilm.IDeliveryLevers,
   ): readonly IAutoMovieExportOptions.IBudget[];
