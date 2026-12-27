@@ -1133,7 +1133,7 @@ describe("What a ball bounds together", (): void => {
   test("two swings inside of their ranges leave the ellipse of both", (): void => {
     const inside = swing([[across!, 96], [along!, 48]]);
     assert.equal(inside.violations.length, 0);
-    const ellipse = inside.answers.requirements.find(({ asked }) => asked?.name.endsWith("/swing"));
+    const ellipse = inside.answers.requirements.find(({ asked }) => asked?.name.endsWith("/upper-arm/swing"));
     assert.ok(ellipse !== undefined);
     assert.deepEqual(ellipse.asked!.interval, { start: 0, end: 60 });
     assert.deepEqual(ellipse.untested, []);
@@ -1144,7 +1144,10 @@ describe("What a ball bounds together", (): void => {
     assert.ok(Math.abs(found.worst - 30) < 0.002 && Math.abs(found.remains.value - 0.28) < 1e-6);
     // Both go the share 3 u^2 - 2 u^3 of their way, up to the border whose half-angles have their allowance.
     const u: number = (found.interval.start - 20) / 10;
-    assert.ok(Math.abs(((128 / (160 + PAST)) ** 2 + (64 / (80 + PAST)) ** 2) * (3 * u * u - 2 * u ** 3) ** 2 - 1) < 1e-3);
+    const x = 128 / (160 + PAST);
+    const y = 64 / (80 + PAST);
+    const share = 3 * u * u - 2 * u * u * u;
+    assert.ok(Math.abs((x * x + y * y) * share * share - 1) < 1e-3);
     assert.equal(spans[0]!.unknowns[0]!.coordinates.length, 2);
   });
 

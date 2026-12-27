@@ -13,15 +13,17 @@ const far = 1_099_511_627_776;
 const interval = { start: 0, end: 1 };
 
 function slides(origin: number, leader: number | number[], follower: number | number[]) {
-  const slide: drawChain.IJoint = {
+  const slide = (range: { least: number; most: number } | null): drawChain.IJoint => ({
     length: 0.1, motion: { type: "axes", axes: [{
-      id: "along", motion: "slide", direction: { x: 1, y: 0, z: 0 }, rest: 0, range: null,
+      id: "along", motion: "slide", direction: { x: 1, y: 0, z: 0 }, rest: range === null ? 0 : origin, range,
     }] },
-  };
-  const rig = drawChain("slide", [slide, slide], {
+  });
+  const least = origin - 3 * gap;
+  const most = origin + 3 * gap;
+  const rig = drawChain("slide", [slide({ least, most }), slide(null)], {
     couplings: [{
       type: "table", id: "ratio", leader: { of: "joint-1" }, follower: { of: "joint-2" },
-      rows: [{ leader: origin, follower: 0 }, { leader: origin + 3 * gap, follower: 1 }],
+      rows: [{ leader: least, follower: -1 }, { leader: origin, follower: 0 }, { leader: most, follower: 1 }],
     }],
   });
   return createContext(playStated({

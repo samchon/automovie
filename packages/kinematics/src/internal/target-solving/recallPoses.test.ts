@@ -11,10 +11,10 @@ import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
 import { recallPoses } from "./recallPoses";
 
-const ask = (id: string, height: number, values: readonly number[]): AutoMovieKinematicsPoseSolve.IProps => {
+const ask = (id: string, height: number, values: readonly number[], turn?: number): AutoMovieKinematicsPoseSolve.IProps => {
   const stated = stateBodies({
     bodies: [{ rig: drawChain("arm", [{ length: 0.5 }, { length: 0.5 }]), fixed: true, values: values.map((value, index) => ({ of: `joint-${index + 1}`, value })) }],
-    statements: [wishFrame({ id, of: onBody("arm", "tip"), hold: { y: height } })],
+    statements: [wishFrame({ id, of: onBody("arm", "tip"), hold: { y: height, ...(turn === undefined ? {} : { turnX: turn }) } })],
   });
   return askPose(stated, { rounds: 20 });
 };
@@ -91,8 +91,20 @@ test("an unsettled solve clears the guess and the whole recorded change can be r
   const first = solvePose("one", a).value!;
   assert.equal(first.stopped, "settled");
   replay.poses!.begin();
-  const unfinished = solvePose("one", { ...ask("up", 0.37, [110, 130]), rounds: 1 });
-  assert.notEqual(unfinished.value?.stopped, "settled");
+  // Height alone can settle in a single step. Keep the same one-round
+  // request as a control and undo it before asking for a turn as well.
+  const request = { ...ask("up", 0.37, [110, 130]), rounds: 1 };
+  const height = solvePose("one", request);
+  assert.deepEqual(height, AutoMovieKinematicsPoseSolve.solve({ ...request, former: first.pose }));
+  const control = replay.poses!.end();
+  assert.ok(replay.poses!.restore(control.map(({ unit, before, after }) => ({ unit, before: after, after: before }))));
+  replay.poses!.begin();
+  // A horizontal last link leaves the first hinge to supply all 0.37 m.
+  const unfinished = solvePose("one", { ...ask("up", 0.37, [110, 130], -90), rounds: 1 });
+  assert.deepEqual(guesses.at(-1), first.pose);
+  assert.ok(unfinished.success);
+  assert.equal(unfinished.value.rounds, 1);
+  assert.equal(unfinished.value.stopped, "rounds");
   const changes = replay.poses!.end();
   assert.equal(changes[0]!.after, undefined);
   assert.ok(replay.poses!.restore(changes.map(({ unit, before, after }) => ({ unit, before: after, after: before }))));
