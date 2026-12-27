@@ -19,19 +19,29 @@ export function observeFilmCamera(
   clock: IInspectionClock | undefined,
   stands: boolean,
 ): AutoMovieRenderInspectionCamera.IObservePlacedResult {
-  if (clock === undefined || props.targets.length === 0)
+  if (clock === undefined || props.targets.length === 0) {
+    delete cache.camera;
     return observePlacedInspectionCamera(props);
+  }
   if (!stands) {
     delete cache.camera;
     return observePlacedInspectionCamera(props, clock.expired);
   }
-  const { camera } = props.sample;
+  const { scene, camera, mode, width, height, auditRaster } = props.sample;
+  const { nearSurface } = props;
   const key: readonly unknown[] = [
+    scene, scene.overrideMaterial, camera, mode, width, height, auditRaster?.renderer,
     camera.layers.mask,
     ...camera.matrixWorld.elements,
     ...camera.projectionMatrix.elements,
-    props.nearSurface,
-    ...props.targets.flatMap((target) => Object.values(target)),
+    nearSurface?.maxCoverage,
+    nearSurface && "distance" in nearSurface ? nearSurface.distance : undefined,
+    nearSurface && "subjectDistanceRatio" in nearSurface ? nearSurface.subjectDistanceRatio : undefined,
+    ...props.targets.flatMap(({ path, target, maxOcclusionRatio, minScreenHeight, minScreenMargin, targetBounds }) => [
+      path, target, maxOcclusionRatio, minScreenHeight, minScreenMargin,
+      targetBounds?.min.x, targetBounds?.min.y, targetBounds?.min.z,
+      targetBounds?.max.x, targetBounds?.max.y, targetBounds?.max.z,
+    ]),
   ];
   const kept: ICameraReading | undefined = cache.camera;
   if (

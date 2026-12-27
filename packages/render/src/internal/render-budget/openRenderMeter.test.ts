@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderCost } from "../../renderBudgetPreflight/IAutoMovieRenderCost";
 import type { IAutoMovieRenderMeasurePictureProps } from "../../renderBudgetPreflight/IAutoMovieRenderMeasurePictureProps";
+import { REPEAT_BATCHES } from "../repeat-batching/REPEAT_BATCHES";
 import type { IPictureBudget } from "./IPictureBudget";
 import { measureRenderPicture } from "./measureRenderPicture";
 import { openPictureBudget } from "./openPictureBudget";
@@ -112,4 +113,23 @@ describe("a picture that fails", (): void => {
     assert.equal(renderer.renderBufferDirect, before);
     assert.equal(renderer.info.autoReset, true);
   });
+});
+
+test("each use of a pooled batch keeps the name it had at submission", () => {
+  const renderer = counting();
+  const batch = new THREE.Mesh();
+  REPEAT_BATCHES.add(batch);
+  const { costs } = measureRenderPicture({
+    renderer, scene: new THREE.Scene(),
+    draw(): void {
+      for (const name of ["front", "rear", "front"]) {
+        batch.name = name;
+        submit(renderer, batch);
+        batch.name = "";
+      }
+    },
+  });
+  assert.deepEqual(costs.find(({ name }) => name === "triangles")!.owners!.map(
+    ({ name, value }) => [name, value],
+  ), [["front", 24], ["rear", 12]]);
 });
