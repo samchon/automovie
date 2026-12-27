@@ -169,8 +169,10 @@ interface IShape {
 /** The least size that a solid states, metres. One that states corners or a ground has none, which reads 0. */
 function leastSize(solid: IAutoMovieRigSolid): number {
   switch (solid.kind) {
-    case "box":
-      return Math.min(solid.halfExtents.x, solid.halfExtents.y, solid.halfExtents.z);
+    case "box": {
+      const { x, y, z } = solid.halfExtents;
+      return Math.min(x, y, z);
+    }
     case "sphere":
       return solid.radius;
     case "capsule":
