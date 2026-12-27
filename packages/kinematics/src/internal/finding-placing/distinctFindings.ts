@@ -1,17 +1,31 @@
-import type { IPasses } from "../leg-solving/IPasses";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 
-/** Each finding once, in the order in which it was told first. */
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+
+/**
+ * A reference moves warnings to the same body, leaving their original
+ * paths in the causes. Compare all fields only where two places tie.
+ */
 export function distinctFindings(
-  findings: readonly IPasses.IFinding[],
-): readonly IPasses.IFinding[] {
-  const found: Map<string, IPasses.IFinding> = new Map();
+  findings: readonly StagedFinding[],
+): readonly StagedFinding[] {
+  const found = new Map<string, StagedFinding | Set<string>>();
+  const unique: StagedFinding[] = [];
   for (const finding of findings) {
-    const name: string = JSON.stringify([
-      finding.kind,
-      finding.segments,
-      finding.reason,
+    const place: string = JSON.stringify([
+      finding.producer, finding.severity, finding.kind, finding.segments, finding.reason,
     ]);
-    if (!found.has(name)) found.set(name, finding);
+    const prior = found.get(place);
+    if (prior === finding) continue;
+    if (prior === undefined) found.set(place, finding);
+    else {
+      const names = prior instanceof Set ? prior : new Set([Plain.digestPlainContent(prior)]);
+      if (prior !== names) found.set(place, names);
+      const name = Plain.digestPlainContent(finding);
+      if (names.has(name)) continue;
+      names.add(name);
+    }
+    unique.push(finding);
   }
-  return [...found.values()];
+  return unique;
 }
