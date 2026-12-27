@@ -26,6 +26,7 @@ import type { IStartOf } from "./IStartOf";
 import type { ITarget } from "./ITarget";
 import { approachOf } from "./approachOf";
 import { isGoalMet } from "./isGoalMet";
+import { lastPosture } from "./lastPosture";
 import { nearTarget } from "./nearTarget";
 import { overTarget } from "./overTarget";
 import { partLeaders } from "./partLeaders";
@@ -112,6 +113,13 @@ export function poseTarget(
     ? "given"
     : ((freedom === "root" ? undefined : preferred.get(body)?.get(freedom)?.from) ?? "rest"));
   const known: IStated = (body, freedom) => starts(body, freedom) !== "rest";
+  const stood: ReturnType<typeof lastPosture> = lastPosture(
+    second,
+    open,
+    (body, coordinate) => known(body, coordinate) || wishes.value(body, coordinate) !== null,
+    [...earlier, ...solved],
+    (body, coordinate, at) => sumAdded(added, body, at, "left")?.values[coordinate] ?? 0,
+  );
   // The start of these comes from the movement as it is played, so what is added there is in it.
   const carried: IStated = (body, freedom) =>
     freedom === "root" ||
@@ -252,7 +260,7 @@ export function poseTarget(
       ...(missed === null
         ? { repeats: (part, near, solids, kept) => repeatAnswer(
             timed, { pieces, part, second, near, starts, solids, kept }, answered, prepared.sameCosts,
-          ) }
+          ), stood }
         : { guess: missed.pose }),
     });
     return found.success

@@ -351,6 +351,43 @@ test.each(TURNERS)("a posture that two contacts held together lasts until the fi
   for (const { second, pose } of solved) near(pose.bodies[0]!.values[0]!, 30, TRIAL_SETTING.tolerance.angle, `at ${second} s`);
 });
 
+test.each([
+  { name: "straight at rest", rest: 0, sides: [1, -1] },
+  // A chain that rests bent has its side from there, whatever a contact before had decided.
+  { name: "bent at rest", rest: 20, sides: [1, 1] },
+])("the next contact folds an arm that is $name to the right side", ({ rest, sides }): void => {
+  // The tip stands before the shoulder, so the elbow can lie on either side of the line between them.
+  const pin = (id: string, from: string, until: string, z: number): IAutoMovieStagingStatement => ({
+    type: "relation", id, during: spanOf(atMoment(from), atMoment(until)), meet: "frames",
+    a: offsetFrom(TRIAL_WORLD, { x: 0, y: 0, z }), b: onBody("arm", "tip"), hold: { turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+  });
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "changes", end: atMoment("end"),
+    bodies: [placeBody("arm", createReachRig("arm", ["x", "x"], 1, rest), {}, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("take", 1), momentAt("leave", 1.5), momentAt("next", 2), momentAt("end", 3),
+      pin("first", "take", "leave", 1.4), pin("second", "next", "end", 1.6),
+    ],
+  });
+  const base = acceptStaged(layBase(timed));
+  const numberOf = (id: string): number => timed.staging.statements.findIndex(({ statement }) => statement.id === id);
+  const ask = (second: number, statement: string, solved: readonly ISolvedKnot[]): IPosedTarget => acceptStaged(poseTarget(
+    timed, base, { second, statements: [numberOf(statement)], open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }], roots: [] }, [], solved, [],
+  )) ?? assert.fail("The pin opens the arm.");
+  const { knot } = ask(1, "first", []);
+  // Both bars of 1 m lean half of the bend, so the tip is 2 cos(bend / 2) away.
+  const bendOf = (reach: number): number => (2 * AutoMovieGeometryMath.acos(reach / 2) * 180) / Math.PI;
+  const bends: number[] = [1, -1].map((side) => {
+    const values: Float64Array = Float64Array.of((-side * bendOf(1.4)) / 2, side * bendOf(1.4));
+    const stood: ISolvedKnot = { ...knot, pose: { bodies: knot.pose.bodies.map((one) => ({ ...one, values })) } };
+    const answer: IPosedTarget = ask(2, "second", [stood]);
+    // The posture of the contact before gives no more than the side. The departure counts from the rest.
+    assert.deepEqual(Array.from(answer.near.bodies[0]!.values), [rest, rest]);
+    return answer.knot.pose.bodies[0]!.values[1]!;
+  });
+  bends.forEach((bend, index) => near(bend, sides[index]! * bendOf(1.6), TRIAL_SETTING.tolerance.angle, JSON.stringify(bends)));
+});
+
 /** An addition of 20 degrees on the joint of a turner, as long as its staging lasts. */
 const LIFTED: number = 20;
 const lifting = (joint: string): IAutoMovieStagingStatement => ({
