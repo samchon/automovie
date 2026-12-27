@@ -397,6 +397,36 @@ describe("pressFacets bridging and grazing closed-surface triangles", (): void =
       assert.equal(places[i], before[i], `coordinate ${i} must remain untouched`);
   });
 
+  test("a triangle above a support is told as near only within the stated way, and is not pushed", (): void => {
+    const [gap, radius]: [number, number] = [0.002, 0.0005];
+    for (const within of [0.001, 0.003]) {
+      const run: ILooseRun = parallel(gap, radius, 1);
+      const list: ILooseRun.ILean[] = [];
+      pressFacets({ ...run, leans: { within, list } });
+      // Its middle lacks the gap without its radius to the support.
+      assert.equal(list.length, within > gap - radius ? 1 : 0);
+      assert.deepEqual(run.sweep.places, run.sweep.before);
+      for (const { up, need, shares, gap: lacks } of list) {
+        assert.ok(Math.abs(up[2] - 1) < 1e-9 && Math.abs(need - radius) < 1e-9 && Math.abs(lacks - gap + radius) < 1e-9, JSON.stringify({ up, need, lacks }));
+        assert.ok(Math.abs(shares.reduce((sum, share) => sum + share, 0) - 1) < 1e-9, String(shares));
+      }
+    }
+  });
+
+  test("a place that was kept is told behind the nearest one with the plane that lies below it now", (): void => {
+    const [gap, radius]: [number, number] = [0.002, 0.0005];
+    const run: ILooseRun = parallel(gap, radius, 1);
+    const old: ILooseRun.ILean = {
+      pair: 0, points: [0, 1, 2], shares: [0.25, 0.25, 0.5], up: [1, 0, 0], need: 5, gap: 0, friction: 0, push: 3, pull: Float64Array.of(0, 1, 0),
+    };
+    const list: ILooseRun.ILean[] = [];
+    pressFacets({ ...run, leans: { within: 0.003, list, kept: new Map([[0, [old]], [1, [old]]]) } });
+    assert.equal(list.length, 2);
+    const { up, need, gap: lacks, shares, push, pull }: ILooseRun.ILean = list[1]!;
+    assert.ok(Math.abs(up[2] - 1) < 1e-9 && Math.abs(need - radius) < 1e-9 && Math.abs(lacks - gap + radius) < 1e-9, JSON.stringify({ up, need, lacks }));
+    assert.deepEqual({ shares, push, pull }, { shares: old.shares, push: old.push, pull: old.pull });
+  });
+
   test("a second support reads the triangle moved by the first in the same sweep", (): void => {
     for (const gap of [-0.0002, 0.0002, 0.00049]) {
       const together: ILooseRun = parallel(gap, 0.0005, 2);

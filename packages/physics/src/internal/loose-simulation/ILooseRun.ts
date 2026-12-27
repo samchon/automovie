@@ -60,8 +60,15 @@ export interface ILooseRun {
   /** Keys of matters that stuck to each other and let go, with the place where they did. */
   readonly unlapped: { readonly key: number; readonly place: readonly [number, number, number] }[];
 
-  /** Receives each triangle that touches a solid that stands still, or lacks no more than `within` metres to it. */
-  readonly leans?: { readonly within: number; readonly list: ILooseRun.ILean[] };
+  /**
+   * Receives the nearest place of each triangle that touches a solid that stands still, or lacks no more than `within` metres
+   * to it, and behind it the `kept` places of the same pair, told anew where they are now.
+   */
+  readonly leans?: {
+    readonly within: number;
+    readonly list: ILooseRun.ILean[];
+    readonly kept?: ReadonlyMap<number, readonly ILooseRun.ILean[]>;
+  };
 
   /** Precomputed link poses shared across readWalls and pressFacets within this substep. */
   poses?: Float64Array;
@@ -78,9 +85,6 @@ export namespace ILooseRun {
     /** Number of the pair of both. */
     readonly pair: number;
 
-    /** Where it was nearest on the solid. */
-    readonly at: readonly number[];
-
     readonly points: readonly number[];
     readonly shares: readonly number[];
 
@@ -89,6 +93,18 @@ export namespace ILooseRun {
 
     /** Metres from the origin along that way that the place has at least. */
     readonly need: number;
+
+    /** Metres by which it was farther out than that when it was told, below 0 where it lay deeper. */
+    readonly gap: number;
+
+    /** Share of that push with which the solid holds it along itself at most. */
+    readonly friction: number;
+
+    /** Newtons with which the solid was found to bear it there, if that was asked. */
+    push?: number;
+
+    /** Newtons along each axis with which the solid was found to hold it along itself. */
+    pull?: Float64Array;
   }
 
   /** A touch that parts with a share of the speed with which both met. */

@@ -368,11 +368,15 @@ test("stationary support balances the sheet without stepping and a moving leader
 });
 
 test("a garment that finds nothing to hang on is given with a warning that tells how fast it moves", (): void => {
-  const away = { ...block, positions: block.positions.map((value, k) => (k % 3 === 1 ? value - 10 : value)) };
+  // The block stands aside. Below the garment it would come to rest on it, however far it falls.
+  const away = { ...block, positions: block.positions.map((value, k) => (k % 3 === 0 ? value + 10 : value)) };
   const result = wearGarment(patch, { ...support, wearer: away }, left);
-  assert.ok(result.success, result.success ? "" : result.errors[0]!.reason);
+  assert.ok(result.success, JSON.stringify(result));
   assert.equal(result.value.positions.length, 15);
-  assert.ok(result.warnings?.some(({ severity, reason }) => severity === "warning" && /metres per second/u.test(reason)));
+  assert.ok(
+    result.warnings?.some(({ severity, reason }) => severity === "warning" && /metres per second/u.test(reason)),
+    JSON.stringify(result.warnings ?? "no warning"),
+  );
 });
 
 test("a time to hang that is stated bounds the way of the cloth, and one of nothing is told", (): void => {

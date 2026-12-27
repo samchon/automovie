@@ -27,19 +27,32 @@ import { readWalls } from "./readWalls";
 import { searchMeshes } from "./searchMeshes";
 
 /**
- * Seek where a sheet rests that nothing rubs, in a few long steps.
+ * Seek where a sheet rests, in a few long steps.
  *
- * Its rest is the least of its stretch, shear, bend and weight among all places that its contacts and holds admit. Points
- * that a hold makes one are one from the begin. In each step the contacts are looked at once, and then all places go
- * together to the least of the step, and no farther than what was looked at.
+ * Its rest is the least of its stretch, shear, bend and weight among all places that its contacts and holds admit. Solids
+ * that rub also hold it along themselves, by a share of what they bear. Where the sheet lies on itself nothing is held,
+ * since a rest without that friction is one with it too.
+ *
+ * Points that a hold makes one are one from the begin. In each step the contacts are looked at once, and then all places go
+ * together to the least of the step as its slope and its stiffness show it from where they stand. Nothing seeks it any
+ * nearer, since only the last step has to end at rest. One that leads farther than what was looked at is cut there, and one
+ * that leads much farther begins again with the time that its way tells. The next one lasts longer where the potential lost
+ * what was promised, and shorter where it did not.
  *
  * Its inertia carries what hangs free down as a whole, which no force between neighbours does. A place that goes against
  * what pulls it stops at once and for itself, so nothing swings and no sleeve decides for a hem.
  *
- * It rests when the way of a step, and all that would follow if it went on to shrink as it did, is within the tolerance.
+ * It rests when no place goes farther than the stated way in a step that lasts as long as a rest is watched.
  *
  * @returns The places, or `null` where the rest was not found or something acts that the potential does not tell.
  * @reference D. Baraff and A. Witkin, Large steps in cloth simulation, SIGGRAPH 1998
+ * @reference C. T. Kelley and D. E. Keyes, Convergence analysis of pseudo-transient continuation, SIAM J. Numerical
+ *   Analysis 35, 1998: one Newton step for each step of time, which grows as the rest comes near
+ * @reference D. W. Marquardt, An algorithm for least-squares estimation of nonlinear parameters, J. SIAM 11, 1963: what a
+ *   step gains of its promise tells how much holds the next one back
+ * @reference J. C. Simo and T. A. Laursen, An augmented Lagrangian treatment of contact problems involving friction,
+ *   Computers and Structures 42, 1992: the pull along a solid is told anew with its push, and bounded by it
+ * @reference [Codim-IPC](https://github.com/ipc-sim/Codim-IPC): that bound is read from the push of the step before
  * @reference H. Jonsson, G. Mills and K. W. Jacobsen, Nudged elastic band method for finding minimum energy paths of
  *   transitions, 1998: a speed that is dropped where it goes against its force
  */
@@ -47,7 +60,7 @@ export function solveSheetRest(
   one: ILooseCase,
   { meshes: span }: ILooseSpan,
   state: ILooseState,
-  { longest, way }: ILooseSettling,
+  { longest, way: limit, lasts }: ILooseSettling,
   budget: { left: number },
 ): Float64Array | null {
   const { props, meshes, masses, solids, distance, holds, rigids, movers, carriers } = one;
@@ -126,23 +139,19 @@ export function solveSheetRest(
   let spacing: number = 0;
   for (let at: number = 0; at < meshes.edges.length; at += 2)
     spacing += 2 * measurePair(state.places, meshes.edges[at]!, meshes.edges[at + 1]!) / meshes.edges.length;
-  // What falls freely goes in the first step as far as it may until the next look, however heavy it is.
   const pull: number = Math.sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z);
-  const relaxing: ISheetRelaxing = prepareSheetRelaxing(shape, fabrics, nodes, count, weights, [gravity.x, gravity.y, gravity.z],
-    weighs ? Math.sqrt(ROAMS * spacing / pull) : STEP);
+  const relaxing: ISheetRelaxing = prepareSheetRelaxing(shape, fabrics, nodes, count, weights, [gravity.x, gravity.y, gravity.z]);
   const corners: number = meshes.facets.length;
-  const limit: number = Math.min(way, distance);
   const walls: Float64Array = new Float64Array(4 * count);
   const nearest: Float64Array = new Float64Array(count);
   const now: Float64Array = new Float64Array(3 * points);
   const places: Float64Array = new Float64Array(3 * count);
   gather(state.places);
   const looked: Float64Array = places.slice();
-  const last: Float64Array = places.slice();
   /** Where the last step went, before it was put out of its contacts. */
   const went: Float64Array = places.slice();
-  /** How far each place goes on in a step by its speed. */
-  const moves: Float64Array = new Float64Array(3 * count);
+  /** Metres per second with which each place goes on. */
+  const speeds: Float64Array = new Float64Array(3 * count);
   const frames: ILooseRun["frames"] = solids.map((_, solid) => {
     const own: Float64Array = readMover(movers[carriers[solid]!]!, null, start, "right");
     return [own, own];
@@ -153,63 +162,148 @@ export function solveSheetRest(
   const leans: ILooseRun.ILean[] = [];
   /** The same from the looks before, for each pair. */
   const kept: Map<number, readonly ILooseRun.ILean[]> = new Map();
-  /** Metres that a place may go until the contacts are looked at again. */
-  let roam: number = ROAMS * spacing;
-  const ways: number[] = [];
-  /** Whether the last step went as far as it asked. */
-  let known: boolean = false;
-  for (let look: number = 0; look < LOOKS; ++look) {
+  /** Newtons with which parts of the sheet were found to bear each other in the last step. */
+  const pushes: Map<number, Map<number, number>> = new Map();
+  /** The same along each axis for what draws points together that are to be one. */
+  const pulls: Float64Array = new Float64Array(3 * ties.length);
+  /** Metres that a place may go at most until the contacts are looked at again, and how far that reaches now. */
+  const most: number = ROAMS * spacing;
+  let roam: number = most;
+  /** Seconds in which what falls freely goes half as far, however heavy it is. */
+  const falls: number = weighs ? Math.sqrt(roam / (2 * pull)) : STEP;
+  /** Seconds of the next step, and of the last one. */
+  let [seconds, took]: [number, number] = [falls, falls];
+  /** Whether the last step gained what it promised, so its speeds go on, and whether it also went its whole way. */
+  let [keeps, solved]: [boolean, boolean] = [false, false];
+  /** Seconds that a step lasts at least whose way tells a rest. Without weight nothing says where the slack of a sheet lies. */
+  const watched: number = weighs ? lasts : STEP;
+  for (let look: number = 0; look < LOOKS && budget.left >= 0; ++look) {
     went.set(places);
-    let farthest: number = 0;
-    for (let node: number = 0; node < count; ++node) farthest = Math.max(farthest, wayOf(places, looked, node));
-    if (look > 0) roam = Math.min(ROAMS * spacing, Math.max(distance, 4 * farthest));
+    // What gets faster goes by the square of the time. A step that was held back tells nothing about the way of the next one.
+    // What a tie draws together goes as far as the tie lets it, whatever way the last step went.
+    if (keeps)
+      roam = Math.min(most, Math.max(distance, roam / 4, Math.min(most / 2, openOf()), (2 * goneFrom(looked) * seconds * seconds) / (took * took)));
     meet();
-    farthest = 0;
-    for (let node: number = 0; node < count; ++node) {
-      farthest = Math.max(farthest, wayOf(places, looked, node));
-      // What pulls into a contact and is put back each time has no speed.
-      if (look > 0) carry(node);
-    }
+    const way: number = look > 0 ? goneFrom(looked) : Infinity;
+    if (look > 0) for (let node: number = 0; node < count; ++node) carry(node);
     looked.set(places);
-    if (look > 0) ways.push(farthest);
-    const verdict: boolean = known && rests(ways, limit);
-    if (budget.left < 0) return null;
     spread();
-    if (verdict) return now;
-    relaxing.look(now, places, moves);
-    // What of the sheet is near itself and the solids.
-    const gaps: readonly ISheetRelaxing.IGap[] = [
-      ...[...close, ...keepLeans(kept, leans, now, roam)].map(({ points: own, shares, up, need }): ISheetRelaxing.IGap =>
-        ({ nodes: own.map((point) => nodes[point]!), shares, up, need, even: false })),
-      ...listTies(),
-    ];
-    for (let round: number = 0; round < ROUNDS; ++round) {
-      last.set(places);
-      const { turns, whole }: ISheetRelaxing.IDescent =
-        relaxing.descend(places, { levels, walls, gaps: pairs.length ? [...gaps, ...listPairs()] : gaps });
-      known = whole;
-      budget.left -= turns * meshSweepCost(corners, 0, points, 0);
-      for (let node: number = 0; node < count; ++node) bind(node);
-      part();
-      let left: number = 0;
-      for (let node: number = 0; node < count; ++node) {
-        bind(node);
-        left = Math.max(left, wayOf(places, last, node));
-      }
-      if (whole && left <= SHARE * limit) break;
+    // A shorter step goes a short way without any rest, and so does one in which the ties hardly gain on what holds them open.
+    if (solved && took >= watched && way <= limit && shut()) return now;
+    // What of the sheet is near itself and the solids. Each goes on with the push that it had.
+    const beside: readonly ILooseRun.ILean[] = keepLeans(kept, leans);
+    const selves: readonly ISheetRelaxing.IGap[] = close.map((one) => gapOf(one, pushOf(one)));
+    // What a solid bears it also holds along itself, by its push from the step before.
+    const leaning: readonly ISheetRelaxing.IGap[] = beside.map((one) => ({
+      ...gapOf(one, one.push ?? 0),
+      ...(one.friction > 0 && { rub: { most: one.friction * (one.push ?? 0), pull: one.pull ??= new Float64Array(3) } }),
+    }));
+    const bearing: readonly ISheetRelaxing.IGap[] = [...selves, ...leaning];
+    let gain: number = 0;
+    /** How much of its way a step may go. */
+    let share: number = 1;
+    let begun: number = 0;
+    for (; ; ++begun) {
+      if (budget.left < 0) return null;
+      relaxing.look(now, places, speeds, seconds);
+      const found: ISheetRelaxing.IDescent = relaxing.descend(places, { levels, gaps: [...bearing, ...listTies(), ...listPairs()] });
+      budget.left -= found.turns * meshSweepCost(corners, 0, points, 0);
+      gain = found.gain;
+      pair();
+      share = Math.min(1, roam / goneFrom(looked));
+      if (share >= CUT || begun === BEGINS) break;
+      // It went where nothing was looked at. What gets faster goes by the square of the time, so its way tells the time that it has.
+      seconds *= Math.sqrt(share);
+      places.set(looked);
     }
+    // A share of a way that gains does so too where the potential has one least, as near to a rest.
+    if (share < 1) for (let k: number = 0; k < places.length; ++k) places[k] = looked[k]! + share * (places[k]! - looked[k]!);
+    took = share * seconds;
+    keeps = gain >= POOR;
+    solved = keeps && share === 1;
+    if (solved) {
+      // The pushes are told anew only where the places were found for the old ones.
+      relaxing.press(places);
+      tighten();
+    }
+    // The inertia of a step holds the places where the slope still tells the truth. So a step that gained what it promised
+    // may last for longer, up to a time in which a cloth swings to its rest, and one that did not has to be shorter.
+    if (!keeps) seconds = took / 2;
+    else if (share < 1) seconds = took;
+    else if (gain >= GOOD && begun === 0) seconds = Math.min(weighs ? LONGEST : STEP, 2 * seconds);
+    if (seconds < falls / LEAST) return null;
+    pushes.clear();
+    for (const [k, { push }] of selves.entries()) {
+      if (push === 0) continue;
+      const [first, second]: readonly [number, number] = keysOf(close[k]!);
+      const own: Map<number, number> = pushes.get(first) ?? new Map();
+      pushes.set(first, own.set(second, push));
+    }
+    for (const [k, { push }] of leaning.entries()) beside[k]!.push = push;
   }
   return null;
 
-  /** What draws the points together that are to be one, in each step no farther than a place may go. */
+  /** Metres that a place went at most. */
+  function goneFrom(others: Float64Array): number {
+    let far: number = 0;
+    for (let node: number = 0; node < count; ++node) far = Math.max(far, wayOf(places, others, node));
+    return far;
+  }
+
+  function pushOf(one: ILooseClose): number {
+    if (pushes.size === 0) return 0;
+    const [first, second]: readonly [number, number] = keysOf(one);
+    return pushes.get(first)?.get(second) ?? 0;
+  }
+
+  /** What draws the points together that are to be one, and keeps them together. */
   function listTies(): readonly ISheetRelaxing.IGap[] {
-    return ties.flatMap(([a, b]): ISheetRelaxing.IGap[] => {
-      const [p, q]: [number, number] = [nodes[a]!, nodes[b]!];
-      const long: number = measurePair(looked, p, q);
-      const share: number = long > roam ? 1 - roam / long : 0;
-      return AXES.map((up, axis) =>
-        ({ nodes: [p, q], shares: [1, -1], up, need: share * (looked[3 * p + axis]! - looked[3 * q + axis]!), even: true }));
+    return ties.flatMap(([a, b], k): ISheetRelaxing.IGap[] => {
+      const wants: readonly number[] = drawTie(k);
+      return AXES.map((up, axis) => ({
+        nodes: [nodes[a]!, nodes[b]!], shares: [1, -1], up, need: wants[axis]!, even: true, push: -pulls[3 * k + axis]!,
+      }));
     });
+  }
+
+  /**
+   * Read how the first point of a tie is to stand from the second after a step, in which both together go no farther than a
+   * place may.
+   */
+  function drawTie(tie: number): readonly number[] {
+    const [p, q]: readonly [number, number] = [3 * nodes[ties[tie]![0]]!, 3 * nodes[ties[tie]![1]]!];
+    const far: readonly number[] = [0, 1, 2].map((axis) => looked[p + axis]! - looked[q + axis]!);
+    const long: number = Math.sqrt(far[0]! * far[0]! + far[1]! * far[1]! + far[2]! * far[2]!);
+    const draws: number = (most / 2) * Math.min(1, seconds / falls);
+    return long > draws ? far.map((value) => (value * (long - draws)) / long) : [0, 0, 0];
+  }
+
+  /** Metres that the points of a tie are apart at most. */
+  function openOf(): number {
+    return ties.reduce((far, [a, b]) => Math.max(far, measurePair(places, nodes[a]!, nodes[b]!)), 0);
+  }
+
+  /** Whether the points of each tie are together.The sheet lies on itself there, so they may stand apart by its thickness. */
+  function shut(): boolean {
+    return ties.every(([a, b]) => measurePair(now, a, b) <= one.radii[a]! + one.radii[b]!);
+  }
+
+  /** Let each tie pull with what it misses. */
+  function tighten(): void {
+    for (const [k, [a, b]] of ties.entries()) {
+      const wants: readonly number[] = drawTie(k);
+      for (let axis: number = 0; axis < 3; ++axis)
+        pulls[3 * k + axis]! += relaxing.tight * (places[3 * nodes[a]! + axis]! - places[3 * nodes[b]! + axis]! - wants[axis]!);
+    }
+  }
+
+  function gapOf({ points: own, shares, up, need }: Pick<ILooseClose, "points" | "shares" | "up" | "need">, push: number): ISheetRelaxing.IGap {
+    return { nodes: own.map((point) => nodes[point]!), shares, up, need, even: false, push };
+  }
+
+  /** Numbers of a point and a triangle, or of two edges, by which their push is found again. */
+  function keysOf({ points: [a, b, c, d], own }: ILooseClose): readonly [number, number] {
+    return [((own - 1) * points + a!) * points + b!, c! * points + d!];
   }
 
   /** The pairs as they stand. */
@@ -218,7 +312,7 @@ export function solveSheetRest(
       const [p, q]: [number, number] = [nodes[a]!, nodes[b]!];
       const long: number = measurePair(places, p, q);
       const wayAt = (axis: number): number => (places[3 * p + axis]! - places[3 * q + axis]!) / long;
-      return long > 0 ? [{ nodes: [p, q], shares: [1, -1], up: [wayAt(0), wayAt(1), wayAt(2)], need: gap, even: true }] : [];
+      return long > 0 ? [{ nodes: [p, q], shares: [1, -1], up: [wayAt(0), wayAt(1), wayAt(2)], need: gap, even: true, push: 0 }] : [];
     });
   }
 
@@ -227,26 +321,23 @@ export function solveSheetRest(
     const at: number = 3 * node;
     const way: number = wayOf(places, looked, node);
     let gains: number = 0;
-    for (let k: number = at; k < at + 3; ++k) gains += (places[k]! - looked[k]!) * (places[k]! - looked[k]! - moves[k]!);
+    for (let k: number = at; k < at + 3; ++k) gains += (places[k]! - looked[k]!) * (places[k]! - looked[k]! - took * speeds[k]!);
     // What put it out of a contact gives it no speed.
     const from: Float64Array = wayOf(went, looked, node) < way ? went : places;
-    for (let k: number = at; k < at + 3; ++k) moves[k] = gains > DRIVES * way * way ? from[k]! - looked[k]! : 0;
+    for (let k: number = at; k < at + 3; ++k)
+      speeds[k] = keeps && gains > DRIVES * way * way ? (from[k]! - looked[k]!) / took : 0;
   }
 
-  /** Keep a place on its planes, and within what was looked at. */
-  function bind(node: number): void {
+  /** Put a place on a plane, or on its outer side. */
+  function lay(node: number, planes: Float64Array, outside: boolean): void {
     if (weights[node] === 0) return;
     const [at, four]: [number, number] = [3 * node, 4 * node];
-    const gone: number = wayOf(places, looked, node);
-    if (gone > roam)
-      for (let k: number = at; k < at + 3; ++k) places[k] = looked[k]! + (roam / gone) * (places[k]! - looked[k]!);
-    const short: number = walls[four + 3]! - walls[four]! * places[at]! - walls[four + 1]! * places[at + 1]! - walls[four + 2]! * places[at + 2]!;
-    if (short > 0) for (let axis: number = 0; axis < 3; ++axis) places[at + axis]! += short * walls[four + axis]!;
-    const off: number = levels[four + 3]! - levels[four]! * places[at]! - levels[four + 1]! * places[at + 1]! - levels[four + 2]! * places[at + 2]!;
-    for (let axis: number = 0; axis < 3; ++axis) places[at + axis]! += off * levels[four + axis]!;
+    const off: number = planes[four + 3]! - planes[four]! * places[at]! - planes[four + 1]! * places[at + 1]! - planes[four + 2]! * places[at + 2]!;
+    if (outside && off <= 0) return;
+    for (let axis: number = 0; axis < 3; ++axis) places[at + axis]! += off * planes[four + axis]!;
   }
 
-  /** Move apart what of the sheet comes too close, and pairs to their distance. */
+  /** Move apart what of the sheet comes too close. */
   function part(): void {
     for (const { points: own, shares, up, need } of close) {
       let [gap, light]: [number, number] = [0, 0];
@@ -264,6 +355,10 @@ export function solveSheetRest(
         for (let axis: number = 0; axis < 3; ++axis) places[3 * node + axis]! += by * shares[k]! * up[axis]!;
       }
     }
+  }
+
+  /** Move pairs to their distance. */
+  function pair(): void {
     for (const { a, b, gap } of pairs) {
       const [p, q]: [number, number] = [nodes[a]!, nodes[b]!];
       const long: number = measurePair(places, p, q);
@@ -280,6 +375,7 @@ export function solveSheetRest(
 
   /** Look at everything that the sheet may touch before the next look, and take it out of what it touches now. */
   function meet(): void {
+    for (let node: number = 0; node < count; ++node) lay(node, levels, false);
     spread();
     walls.fill(0);
     nearest.fill(Infinity);
@@ -291,21 +387,23 @@ export function solveSheetRest(
       const { pairs: near, readings } = readWalls(one, span!, now, state.rigids, start, roam, room, poses, boxes, tree);
       for (let k: number = 0; k < near.length; ++k) {
         const { distance: gap, normal: { x, y, z } } = readings[k]!;
-        const { item, solid } = near[k]!;
+        const { item, solid, rule: { friction } } = near[k]!;
         const node: number = nodes[item]!;
         if (!(gap < roam)) continue;
         const at: number = 3 * item;
         const need: number = x * now[at]! + y * now[at + 1]! + z * now[at + 2]! - gap;
-        // One wall is kept to exactly, and each further one like a triangle.
         leans.push({
           pair: (corners / 3 + item) * solids.length + solid, points: [item], shares: [1], up: [x, y, z], need,
-          at: [now[at]! - gap * x, now[at + 1]! - gap * y, now[at + 2]! - gap * z],
+          gap, friction,
         });
         if (gap >= nearest[node]!) continue;
         nearest[node] = gap;
         walls.set([x, y, z, need], 4 * node);
       }
-      for (let node: number = 0; node < count; ++node) bind(node);
+      for (let node: number = 0; node < count; ++node) {
+        lay(node, walls, true);
+        lay(node, levels, false);
+      }
       spread();
       const sweep: ILooseSweep = {
         length: 1, places: now, before: now.slice(), lightness: span!.lightness, forces: new Float64Array(3 * points),
@@ -314,7 +412,7 @@ export function solveSheetRest(
       pressFacets({
         one, meshes: span!, sweep, from: state, kept: state, end: start, frames, radii: one.radii, room, left: new Map(), glues: [],
         touches: new Map(), laps: new Map(), bounces: [], loosened: [], unlapped: [],
-        poses: placeLooseLinks(one, now, state.rigids, start), solidBoxes: boxes, solidTree: tree, leans: { within: roam, list: leans },
+        poses: placeLooseLinks(one, now, state.rigids, start), solidBoxes: boxes, solidTree: tree, leans: { within: roam, list: leans, kept },
       });
       gather(now);
       spread();
@@ -324,6 +422,7 @@ export function solveSheetRest(
     close = collector.close;
     budget.left -= meshSweepCost(corners, span!.pairCount, points, (found.corners.length + found.edges.length) / 2);
     part();
+    pair();
   }
 
   /** Give each point the place that it shares. */
@@ -340,41 +439,32 @@ export function solveSheetRest(
   }
 }
 
-/**
- * Tell from the ways of the steps whether the sheet rests.
- *
- * What still follows is the sum of all later ways, by the share to which they shrank over the last steps.
- */
-function rests(ways: readonly number[], limit: number): boolean {
-  const own: number = ways[ways.length - 1] ?? Infinity;
-  // Not even as many such ways as there are steps lead out of the tolerance.
-  if (own * LOOKS <= limit) return true;
-  if (own > limit || ways.length <= SPAN) return false;
-  // The fourth root, since the last way stands four steps behind.
-  const share: number = Math.sqrt(Math.sqrt(own / ways[ways.length - 1 - SPAN]!));
-  return share < 1 && (own * share) / (1 - share) <= limit;
-}
-
-/** Steps over which the shrinking of the way is read. */
-const SPAN: number = 4;
-
-/** Seconds of a step without weight, one picture. */
+/** Seconds of a step at most without weight, one picture. A pull goes through a whole cloth in it, and what is slack hardly drifts. */
 const STEP: number = 1 / 60;
 
 /** Steps after which a sheet without rest is given up. A bound on the work. */
-const LOOKS: number = 160;
+const LOOKS: number = 480;
 
-/** Descents in each step at most, since the slope and what the walls bar change on the way. A bound on the work. */
-const ROUNDS: number = 6;
+/** Share of its promise that a step has to gain, and that above which the next one lasts longer. The usual two of a region of trust. */
+const [POOR, GOOD]: readonly [number, number] = [1 / 4, 3 / 4];
+
+/** Share of its way from which on a step is cut where the look ends. One that went farther is solved anew in a shorter time. */
+const CUT: number = 1 / 2;
+
+/** How often one step begins again at most. What then still goes too far does not do so for its time, and is cut as it is. */
+const BEGINS: number = 2;
+
+/** Share of the first step below which none is tried any more. */
+const LEAST: number = 256;
+
+/** Seconds of a step at most. A cloth two metres long swings through its rest in less. */
+const LONGEST: number = 1;
 
 /**
  * Share by which a way has to grow in a step for its speed to be kept. A sheet that slides along a frictionless solid
  * goes on for ever otherwise.
  */
 const DRIVES: number = 1 / 100;
-
-/** Share of the tolerance below which the way of a descent ends the step. */
-const SHARE: number = 1 / 4;
 
 /** Share of an edge that a place goes at most until the next look, so that nothing passes what was not looked at. */
 const ROAMS: number = 1 / 2;
@@ -394,5 +484,5 @@ function still(curve: IAutoMovieStagedCurve | null): boolean {
 }
 
 function firm(rule: ILooseRule): boolean {
-  return rule.kind === "meets" && rule.friction === 0 && rule.breaks === null && !isSoft(rule);
+  return rule.kind === "meets" && rule.breaks === null && !isSoft(rule);
 }

@@ -3,7 +3,6 @@ import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentFabric,
   IAutoMovieGarmentTopology,
-  IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -31,7 +30,7 @@ import { writeGarmentSheet } from "./writeGarmentSheet";
  * @param stitches Pairs of particles that are drawn together.
  * @param seconds How long it moves at most, or `undefined` to seek its rest.
  * @param extension The most that the cloth may give, as a share of its length.
- * @returns The places per particle, with everything that was found on the way.
+ * @returns The places per particle, with everything that was found on the way, and whether they are known to be its rest.
  */
 export function settleGarment(
   cut: Pick<IAutoMovieGarmentCut, "name" | "pattern">,
@@ -45,7 +44,7 @@ export function settleGarment(
   seconds: number | undefined,
   extension: number,
   measured?: ReturnType<typeof AutoMovieGeometryGarment.measureThickness>,
-): IAutoMovieStagingResult<Float64Array, Float64Array> {
+): ReturnType<typeof settleLooseRest> {
   const sheet = writeGarmentSheet(
     cut,
     topology,
@@ -60,8 +59,9 @@ export function settleGarment(
     sheet, extension, GARMENT_STEP, seconds ?? HANGS, readGarmentNear(fabric.thickness),
     Math.sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z),
   );
-  const first = falls > 0 ? move(sheet.rest, 1, seconds && falls) : null;
-  const answer = first?.rests ? first : move(first?.value.length ? first.value : sheet.rest, times, seconds && seconds - falls);
+  // A rest is sought in steps that its mass holds back, so the light one is there sooner, with weight and without.
+  const first = falls > 0 || seconds === undefined ? move(sheet.rest, 1, seconds && falls) : null;
+  const answer = first && (first.rests || (seconds === undefined && times === 1)) ? first : move(first?.value.length ? first.value : sheet.rest, times, seconds && seconds - falls);
   return { ...answer, value: answer.value.length > 0 ? answer.value : start };
 
   /** Move it on with so many times its mass and the same weight. */

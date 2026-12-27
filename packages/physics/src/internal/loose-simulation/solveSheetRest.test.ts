@@ -1,0 +1,153 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import type { IAutoMovieRigLooseSheet, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IGarmentObstacle } from "../garment-wear/IGarmentObstacle";
+import { raiseObstacles } from "../garment-wear/raiseObstacles";
+import { readGarmentNear } from "../garment-wear/readGarmentNear";
+import { requestGarment } from "../garment-wear/requestGarment";
+import { settleLooseRest } from "./settleLooseRest";
+
+describe("solveSheetRest", (): void => {
+  const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const DOWN: IAutoMovieVector3 = { x: 0, y: -9.81, z: 0 };
+
+  type Place = readonly [number, number, number];
+
+  /**
+   * A grid of squares that is laid somewhere.
+   *
+   * @param closed Whether the last column is the first one again, as in a tube.
+   */
+  function grid(
+    columns: number,
+    rows: number,
+    [wide, high]: readonly [number, number],
+    thickness: number,
+    density: number,
+    lay: (column: number, row: number) => Place,
+    closed: boolean = false,
+  ): IAutoMovieRigLooseSheet {
+    const each: number = closed ? columns : columns + 1;
+    const corners: readonly (readonly [number, number])[] = Array.from({ length: columns * rows }, (_, i) => {
+      const [u, v]: [number, number] = [i % columns, Math.floor(i / columns)];
+      return [[u, v], [u + 1, v], [u, v + 1], [u + 1, v], [u + 1, v + 1], [u, v + 1]] as const;
+    }).flat();
+    return {
+      type: "sheet", id: "cloth", material: "cloth", thickness, density,
+      stretch: 400, across: 220, shear: 40, bend: 0.00002, damping: 0,
+      triangles: Uint32Array.from(corners, ([u, v]) => v * each + (u % each)),
+      flat: Float64Array.from(corners.flatMap(([u, v]) => [u * wide, v * high])),
+      rest: Float64Array.from(Array.from({ length: each * (rows + 1) }, (_, i) => lay(i % each, Math.floor(i / each))).flat()),
+      fixed: [],
+    };
+  }
+
+  /** A bar along x with as many flat sides, whose edges stand at the radius. */
+  function bar(radius: number, sides: number, half: number, clearance: number): IGarmentObstacle {
+    const positions: number[] = [-half, half].flatMap((x: number): number[] =>
+      Array.from({ length: sides }, (_: unknown, k: number): number[] => {
+        const turn: number = (2 * Math.PI * k) / sides;
+        return [x, radius * Math3.cos(turn), radius * Math3.sin(turn)];
+      }).flat());
+    const indices: number[] = Array.from({ length: sides }, (_: unknown, k: number): number[] => {
+      const next: number = (k + 1) % sides;
+      return [k, next, sides + k, sides + k, next, sides + next,
+        ...(k > 0 && next > 0 ? [sides, sides + k, sides + next, 0, next, k] : [])];
+    }).flat();
+    return { positions, indices, clearance };
+  }
+
+  test("a heavy strip over a bar rests, though its contacts bear newtons", (): void => {
+    const [cell, rows, radius, thickness]: [number, number, number, number] = [0.05, 8, 0.02, 0.001];
+    const reach: number = radius + thickness;
+    const quarter: number = (Math.PI * reach) / 2;
+    const cloth: IAutoMovieRigLooseSheet = grid(2, rows, [cell, cell], thickness, 40, (column, row): Place => {
+      const along: number = (row - rows / 2) * cell;
+      const over: number = Math.abs(along) - quarter;
+      return over > 0
+        ? [column * cell, -over, Math.sign(along) * reach]
+        : [column * cell, reach * Math3.cos(along / reach), reach * Math3.sin(along / reach)];
+    });
+    // Nothing rubs, so the middle row is kept on the crest.
+    const crest = [0, 1, 2].map((column) => ({ particle: 3 * (rows / 2) + column, height: 0, up: { x: 0, y: 0, z: 1 } }));
+    const { rests, value } = settleLooseRest(requestGarment(
+      cloth, thickness, raiseObstacles([bar(radius, 16, 0.3, thickness)], thickness), crest, [], DOWN));
+    assert.equal(rests, true);
+    // Its squares are wider than the bar, so it hangs over it like a roof. Both slopes bear on the bar, and do not give way into it.
+    const [flat, near]: [number, number] = [Math3.cos(Math.PI / 16), 2 * readGarmentNear(thickness)];
+    for (const next of [-3, 3]) {
+      const [a, b]: [number, number] = [3 * crest[1]!.particle, 3 * (crest[1]!.particle + next)];
+      const [y, z]: [number, number] = [value[b + 1]! - value[a + 1]!, value[b + 2]! - value[a + 2]!];
+      const off: number = Math.abs(value[a + 1]! * z - value[a + 2]! * y) / Math.sqrt(y * y + z * z);
+      assert.ok(off >= radius * flat + thickness - near && off <= radius + thickness / flat + near, String(off));
+    }
+  });
+
+  test("a strip whose sides weigh unlike stays on a bar that rubs enough, and else runs down", (): void => {
+    // Links as long as the radius would sit on the bar like those of a chain in the notches of its wheel, without any friction.
+    const [cell, thickness, radius]: [number, number, number] = [0.01, 0.001, 0.06];
+    const [reach, crest]: [number, number] = [radius + thickness, 20];
+    const quarter: number = (Math.PI * reach) / 2;
+    // It hangs down by a tenth of a metre on one side of the bar and by three times as much on the other.
+    const cloth: IAutoMovieRigLooseSheet = grid(1, 60, [2 * cell, cell], thickness, 0.187, (column, row): Place => {
+      const along: number = (row - crest) * cell;
+      const over: number = Math.abs(along) - quarter;
+      return over > 0
+        ? [2 * column * cell, -over, Math.sign(along) * reach]
+        : [2 * column * cell, reach * Math3.cos(along / reach), reach * Math3.sin(along / reach)];
+    });
+    const request = requestGarment(cloth, thickness, raiseObstacles([bar(radius, 48, 0.2, thickness)], thickness), [], [], DOWN);
+    const [slides, stays] = [0.05, 0.7].map((friction) => {
+      const { rests, value } = settleLooseRest({
+        ...request, contacts: request.contacts.map((one) => ({ ...one, response: { type: "meets", friction, restitution: 0 } })),
+      });
+      // How far both corners of the row went that lay on the crest.
+      return { rests, went: Math.abs((value[6 * crest + 2]! + value[6 * crest + 5]!) / 2) };
+    });
+    // A rope that goes round half a bar holds while its pulls are to each other as e to the friction times pi at most. So
+    // 3 needs a friction of 0.35. With less it runs off the bar and falls on, so it has no rest at all.
+    assert.equal(slides!.rests, false, JSON.stringify(slides));
+    // In its first step nothing is known to bear yet, so nothing rubs. What hangs down more is a third of it, and draws it by
+    // a third of its weight for a sixtieth of a second, a little less than a millimetre. The threads give a little too.
+    assert.ok(stays!.rests && stays!.went < 0.002, JSON.stringify(stays));
+  });
+
+  test("two thick plies that one tie joins rest beside each other", (): void => {
+    const [cell, thickness]: [number, number] = [0.05, 0.003];
+    const [low, high]: readonly IAutoMovieRigLooseSheet[] = [0, 0.02].map((z) =>
+      grid(2, 2, [cell, cell], thickness, 0.6, (column, row): Place => [column * cell, row * cell, z]));
+    const both: IAutoMovieRigLooseSheet = {
+      ...low!,
+      triangles: Uint32Array.from([...low!.triangles, ...Array.from(high!.triangles, (point) => point + 9)]),
+      flat: Float64Array.from([...low!.flat!, ...high!.flat!]),
+      rest: Float64Array.from([...low!.rest, ...high!.rest]),
+    };
+    const { rests, value } = settleLooseRest(requestGarment(both, thickness, [], [], [[4, 13]], NONE));
+    assert.equal(rests, true);
+    const apart: readonly number[] = [0, 1, 2].map((axis) => value[3 * 4 + axis]! - value[3 * 13 + axis]!);
+    const gap: number = Math.sqrt(apart.reduce((sum, way) => sum + way * way, 0));
+    assert.ok(gap <= thickness + 2 * readGarmentNear(thickness), String(gap));
+  });
+
+  test("a tube that is too narrow for the bar in it rests drawn around it", (): void => {
+    const [radius, thickness, rows, high]: [number, number, number, number] = [0.05, 0.001, 4, 0.05];
+    // The least square around a bar with eight sides lies on four of them.
+    const side: number = 2 * (radius * Math3.cos(Math.PI / 8) + thickness);
+    const cloth: IAutoMovieRigLooseSheet = grid(4, rows, [0.87 * side, high], thickness, 0.2, (column, row): Place => {
+      const turn: number = (Math.PI * (column + 1 / 4)) / 2;
+      return [row * high, 1.6 * radius * Math3.cos(turn), 1.6 * radius * Math3.sin(turn)];
+    }, true);
+    const { rests, value } = settleLooseRest(requestGarment(
+      cloth, thickness, raiseObstacles([bar(radius, 8, 0.4, thickness)], thickness), [], [], NONE));
+    assert.equal(rests, true);
+    const round: number = [0, 1, 2, 3].reduce((sum, column) => {
+      const [a, b]: [number, number] = [3 * (4 * (rows / 2) + column), 3 * (4 * (rows / 2) + ((column + 1) % 4))];
+      const [y, z]: [number, number] = [value[a + 1]! - value[b + 1]!, value[a + 2]! - value[b + 2]!];
+      return sum + Math.sqrt(y * y + z * z);
+    }, 0);
+    // It has given way to the bar, and the bar not to it.
+    assert.ok(round >= 4 * side - 8 * readGarmentNear(thickness), `${round} around a square of ${side}`);
+  });
+});

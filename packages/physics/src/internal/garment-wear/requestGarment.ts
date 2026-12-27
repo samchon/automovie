@@ -16,7 +16,9 @@ import { readGarmentNear } from "./readGarmentNear";
 /**
  * Ask the simulation of loose parts for a cloth on surfaces that stand still, itself included.
  *
- * Nothing rubs, so the shape at rest does not depend on the way there.
+ * Without weight nothing rubs, so a pull spreads evenly over what it is worn on, as its wearer shifts a cloth until it
+ * lies well. What hangs by its weight rubs. Else an open cloth with one heavier side would run over a shoulder like a
+ * chain over a peg.
  *
  * @param sheet The cloth, whose rest shape is where it begins.
  * @param thickness Metres of the cloth.
@@ -24,6 +26,7 @@ import { readGarmentNear } from "./readGarmentNear";
  * @param levels Points that stay at a level of the wearer's frame, whichever way the weight acts.
  * @param stitches Pairs that are one point of the cloth, drawn together where they stand apart.
  * @param seconds How long it moves at most, the time included in which its holds shut.
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): one friction for cloth on the body and on cloth
  */
 export function requestGarment(
   sheet: IAutoMovieRigLooseSheet,
@@ -58,7 +61,8 @@ export function requestGarment(
   const closes: number = hasClosing
     ? seconds === undefined ? DRAWN : Math.min(DRAWN, seconds / 2)
     : 0;
-  const slides = { type: "meets", friction: 0, restitution: 0 } as const;
+  const hangs: boolean = gravity.x !== 0 || gravity.y !== 0 || gravity.z !== 0;
+  const slides = { type: "meets", friction: hangs ? RUBS : 0, restitution: 0 } as const;
   // Each triangle contributes at most three distinct edges. A sweep may compare
   // every point with every face and each unordered pair of edges, plus up to 7
   // coupled orthotropic reprojection passes when active holds are present.
@@ -118,6 +122,9 @@ const MIN_GARMENT_BUDGET: number = 10_000_000;
 
 /** Bodies of the request: the cloth, and all on which it lies. */
 const [CLOTH, WORLD]: readonly [number, number] = [0, 1];
+
+/** Coefficient of friction of cloth on a body and on cloth, where no fabric tells its own. That of GarmentCode. */
+const RUBS: number = 1 / 2;
 
 /** Degrees that nobody sees at a cloth. A guess. */
 const TURN: number = 1;

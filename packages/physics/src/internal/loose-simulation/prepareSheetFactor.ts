@@ -1,0 +1,245 @@
+import type { ISheetFactor } from "./ISheetFactor";
+import { orderSheet } from "./orderSheet";
+
+/**
+ * Prepare to solve the equations of all places of a sheet without rounds.
+ *
+ * A cloth is many thousand times stiffer along itself than what holds it back from sliding as a whole. Rounds that end where
+ * most of the miss is gone leave just that slide open, and the cloth seems to rest.
+ *
+ * Its triangles always tie the same places, so their order is told once. What else ties places may change each time.
+ *
+ * @param rows Where the slots of each place begin.
+ * @param columns Three times the other place of each slot. Each pair has both of its slots, and each place its own.
+ * @reference T. A. Davis, Algorithm 849: a concise sparse Cholesky factorization package, ACM Trans. Mathematical Software
+ *   31, 2005: row after row along the elimination tree, here with three by three blocks
+ */
+export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): ISheetFactor {
+  const count: number = rows.length - 1;
+  const order: Int32Array = orderSheet(rows, columns);
+  const turns: Int32Array = new Int32Array(count);
+  for (let turn: number = 0; turn < count; ++turn) turns[order[turn]!] = turn;
+  /** At which turn the other place of each slot is taken out. */
+  const befores: Int32Array = Int32Array.from(columns, (other) => turns[other / 3]!);
+  const parents: Int32Array = new Int32Array(count);
+  const marks: Int32Array = new Int32Array(count);
+  const starts: Int32Array = new Int32Array(count + 1);
+  const ends: Int32Array = new Int32Array(count);
+  const path: Int32Array = new Int32Array(count);
+  const found: Int32Array = new Int32Array(count);
+  const work: Float64Array = new Float64Array(9 * count);
+  /** Inverse of what is left at each place, six numbers of a symmetric block. */
+  const inverses: Float64Array = new Float64Array(6 * count);
+  const sorted: Float64Array = new Float64Array(3 * count);
+  /** The first tie that is read at each turn, and the one after each. */
+  const firsts: Int32Array = new Int32Array(count);
+  let nexts: Int32Array = new Int32Array(0);
+  let [lower, values]: [Int32Array, Float64Array] = [new Int32Array(0), new Float64Array(0)];
+  return { lay, solve };
+
+  function lay(blocks: Float64Array, ties: ISheetFactor.ITies): number {
+    if (nexts.length < ties.count) nexts = new Int32Array(2 * ties.count);
+    firsts.fill(-1);
+    for (let tie: number = 0; tie < ties.count; ++tie) {
+      const turn: number = Math.max(turns[ties.nodes[2 * tie]!]!, turns[ties.nodes[2 * tie + 1]!]!);
+      nexts[tie] = firsts[turn]!;
+      firsts[turn] = tie;
+    }
+    parents.fill(-1);
+    marks.fill(-1);
+    starts.fill(0);
+    for (let turn: number = 0; turn < count; ++turn) {
+      marks[turn] = turn;
+      const node: number = order[turn]!;
+      for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) if (befores[slot]! < turn) climb(befores[slot]!, turn);
+      for (let tie: number = firsts[turn]!; tie >= 0; tie = nexts[tie]!) climb(firstOf(ties, tie), turn);
+    }
+    for (let turn: number = 0; turn < count; ++turn) starts[turn + 1]! += starts[turn]!;
+    if (lower.length < starts[count]!) [lower, values] = [new Int32Array(2 * starts[count]!), new Float64Array(18 * starts[count]!)];
+    ends.set(starts.subarray(0, count));
+    marks.fill(-1);
+    let done: number = 0;
+    for (let turn: number = 0; turn < count; ++turn) done += take(turn, blocks, ties);
+    return done;
+  }
+
+  /** The place of a tie that comes first. */
+  function firstOf({ nodes }: ISheetFactor.ITies, tie: number): number {
+    return Math.min(turns[nodes[2 * tie]!]!, turns[nodes[2 * tie + 1]!]!);
+  }
+
+  /** Count a turn at all places above one on which it depends, and tell each its next one. */
+  function climb(from: number, turn: number): void {
+    for (let at: number = from; marks[at] !== turn; at = parents[at]!) {
+      if (parents[at] === -1) parents[at] = turn;
+      ++starts[at + 1]!;
+      marks[at] = turn;
+    }
+  }
+
+  /** Take out what the places before it already hold of one place. */
+  function take(turn: number, blocks: Float64Array, ties: ISheetFactor.ITies): number {
+    let top: number = count;
+    marks[turn] = turn;
+    const node: number = order[turn]!;
+    let done: number = 0;
+    let own: number = 0;
+    for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) {
+      const from: number = befores[slot]!;
+      if (from === turn) own = 9 * slot;
+      if (from >= turn) continue;
+      // The slot tells what the other place asks for here, so its rows and columns change places.
+      add(from, blocks, 9 * slot, true);
+      top = gather(from, turn, top);
+    }
+    for (let tie: number = firsts[turn]!; tie >= 0; tie = nexts[tie]!) {
+      const from: number = firstOf(ties, tie);
+      add(from, ties.blocks, 9 * tie, turns[ties.nodes[2 * tie]!] === turn);
+      top = gather(from, turn, top);
+    }
+    let xx: number = blocks[own]!;
+    let xy: number = blocks[own + 1]!;
+    let xz: number = blocks[own + 2]!;
+    let yy: number = blocks[own + 4]!;
+    let yz: number = blocks[own + 5]!;
+    let zz: number = blocks[own + 8]!;
+    for (let k: number = top; k < count; ++k) {
+      const at: number = found[k]!;
+      const nine: number = 9 * at;
+      const a: number = work[nine]!;
+      const b: number = work[nine + 1]!;
+      const c: number = work[nine + 2]!;
+      const d: number = work[nine + 3]!;
+      const e: number = work[nine + 4]!;
+      const f: number = work[nine + 5]!;
+      const g: number = work[nine + 6]!;
+      const h: number = work[nine + 7]!;
+      const i: number = work[nine + 8]!;
+      work.fill(0, nine, nine + 9);
+      const end: number = ends[at]!;
+      done += end - starts[at]! + 1;
+      for (let p: number = starts[at]!; p < end; ++p) {
+        const to: number = 9 * lower[p]!;
+        const v: number = 9 * p;
+        const p0: number = values[v]!;
+        const p1: number = values[v + 1]!;
+        const p2: number = values[v + 2]!;
+        const p3: number = values[v + 3]!;
+        const p4: number = values[v + 4]!;
+        const p5: number = values[v + 5]!;
+        const p6: number = values[v + 6]!;
+        const p7: number = values[v + 7]!;
+        const p8: number = values[v + 8]!;
+        work[to]! -= p0 * a + p1 * d + p2 * g;
+        work[to + 1]! -= p0 * b + p1 * e + p2 * h;
+        work[to + 2]! -= p0 * c + p1 * f + p2 * i;
+        work[to + 3]! -= p3 * a + p4 * d + p5 * g;
+        work[to + 4]! -= p3 * b + p4 * e + p5 * h;
+        work[to + 5]! -= p3 * c + p4 * f + p5 * i;
+        work[to + 6]! -= p6 * a + p7 * d + p8 * g;
+        work[to + 7]! -= p6 * b + p7 * e + p8 * h;
+        work[to + 8]! -= p6 * c + p7 * f + p8 * i;
+      }
+      const six: number = 6 * at;
+      const ixx: number = inverses[six]!;
+      const ixy: number = inverses[six + 1]!;
+      const ixz: number = inverses[six + 2]!;
+      const iyy: number = inverses[six + 3]!;
+      const iyz: number = inverses[six + 4]!;
+      const izz: number = inverses[six + 5]!;
+      const v: number = 9 * end;
+      const l0: number = a * ixx + d * ixy + g * ixz;
+      const l1: number = a * ixy + d * iyy + g * iyz;
+      const l2: number = a * ixz + d * iyz + g * izz;
+      const l3: number = b * ixx + e * ixy + h * ixz;
+      const l4: number = b * ixy + e * iyy + h * iyz;
+      const l5: number = b * ixz + e * iyz + h * izz;
+      const l6: number = c * ixx + f * ixy + i * ixz;
+      const l7: number = c * ixy + f * iyy + i * iyz;
+      const l8: number = c * ixz + f * iyz + i * izz;
+      values[v] = l0;
+      values[v + 1] = l1;
+      values[v + 2] = l2;
+      values[v + 3] = l3;
+      values[v + 4] = l4;
+      values[v + 5] = l5;
+      values[v + 6] = l6;
+      values[v + 7] = l7;
+      values[v + 8] = l8;
+      xx -= l0 * a + l1 * d + l2 * g;
+      xy -= l0 * b + l1 * e + l2 * h;
+      xz -= l0 * c + l1 * f + l2 * i;
+      yy -= l3 * b + l4 * e + l5 * h;
+      yz -= l3 * c + l4 * f + l5 * i;
+      zz -= l6 * c + l7 * f + l8 * i;
+      lower[end] = turn;
+      ends[at] = end + 1;
+    }
+    // The inverse of a symmetric matrix by its cofactors.
+    const [a, b, c]: [number, number, number] = [yy * zz - yz * yz, xz * yz - xy * zz, xy * yz - xz * yy];
+    const by: number = 1 / (xx * a + xy * b + xz * c);
+    const six: number = 6 * turn;
+    inverses[six] = a * by;
+    inverses[six + 1] = b * by;
+    inverses[six + 2] = c * by;
+    inverses[six + 3] = (xx * zz - xz * xz) * by;
+    inverses[six + 4] = (xy * xz - xx * yz) * by;
+    inverses[six + 5] = (xx * yy - xy * xy) * by;
+    return done;
+  }
+
+  /** Put all places above one before those that were found, each before the ones that depend on it. */
+  function gather(from: number, turn: number, top: number): number {
+    let long: number = 0;
+    for (let at: number = from; marks[at] !== turn; at = parents[at]!) {
+      path[long++] = at;
+      marks[at] = turn;
+    }
+    while (long > 0) found[--top] = path[--long]!;
+    return top;
+  }
+
+  /** Add a block to what one place asks for, with its rows and columns as they are or changed. */
+  function add(to: number, blocks: Float64Array, from: number, turned: boolean): void {
+    for (let a: number = 0; a < 3; ++a)
+      for (let b: number = 0; b < 3; ++b) work[9 * to + 3 * a + b]! += blocks[from + (turned ? 3 * b + a : 3 * a + b)]!;
+  }
+
+  function solve(own: Float64Array): void {
+    for (let turn: number = 0; turn < count; ++turn) sorted.set(own.subarray(3 * order[turn]!, 3 * order[turn]! + 3), 3 * turn);
+    for (let turn: number = 0; turn < count; ++turn) {
+      const at: number = 3 * turn;
+      const x: number = sorted[at]!;
+      const y: number = sorted[at + 1]!;
+      const z: number = sorted[at + 2]!;
+      for (let p: number = starts[turn]!; p < ends[turn]!; ++p) {
+        const to: number = 3 * lower[p]!;
+        const v: number = 9 * p;
+        sorted[to]! -= values[v]! * x + values[v + 1]! * y + values[v + 2]! * z;
+        sorted[to + 1]! -= values[v + 3]! * x + values[v + 4]! * y + values[v + 5]! * z;
+        sorted[to + 2]! -= values[v + 6]! * x + values[v + 7]! * y + values[v + 8]! * z;
+      }
+    }
+    for (let turn: number = count - 1; turn >= 0; --turn) {
+      const [at, six]: [number, number] = [3 * turn, 6 * turn];
+      const [a, b, c]: [number, number, number] = [sorted[at]!, sorted[at + 1]!, sorted[at + 2]!];
+      let x: number = inverses[six]! * a + inverses[six + 1]! * b + inverses[six + 2]! * c;
+      let y: number = inverses[six + 1]! * a + inverses[six + 3]! * b + inverses[six + 4]! * c;
+      let z: number = inverses[six + 2]! * a + inverses[six + 4]! * b + inverses[six + 5]! * c;
+      for (let p: number = starts[turn]!; p < ends[turn]!; ++p) {
+        const from: number = 3 * lower[p]!;
+        const v: number = 9 * p;
+        const u: number = sorted[from]!;
+        const w: number = sorted[from + 1]!;
+        const t: number = sorted[from + 2]!;
+        x -= values[v]! * u + values[v + 3]! * w + values[v + 6]! * t;
+        y -= values[v + 1]! * u + values[v + 4]! * w + values[v + 7]! * t;
+        z -= values[v + 2]! * u + values[v + 5]! * w + values[v + 8]! * t;
+      }
+      sorted[at] = x;
+      sorted[at + 1] = y;
+      sorted[at + 2] = z;
+    }
+    for (let turn: number = 0; turn < count; ++turn) own.set(sorted.subarray(3 * turn, 3 * turn + 3), 3 * order[turn]!);
+  }
+}

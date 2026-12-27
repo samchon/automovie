@@ -166,7 +166,7 @@ export function wearGarment(
   if (seam !== undefined)
     seam += `, ${measureGarmentExtension(topology, pattern, start).extension} immediately after joining`;
   tellCrossed(topology, freeGarmentStart(topology, start, surfaces, fabric.thickness, gap), "where it begins to hang");
-  const settled: IAutoMovieStagingResult<Float64Array, Float64Array> = settleGarment(
+  const settled: ReturnType<typeof settleGarment> = settleGarment(
     cut,
     topology,
     fabric,
@@ -185,7 +185,8 @@ export function wearGarment(
     tell("at", at, `${seam}, ${measureGarmentExtension(topology, pattern, start).extension} after clearing the joined cloth and ${extension} after settling.`);
   report(settled);
   if (extension > stretch)
-    tell("stretch", support.stretch, `${place} must stretch by ${extension}${yarns} to fit`);
+    tell("stretch", support.stretch,
+      `${place} must stretch by ${extension}${yarns} ${settled.rests ? "to fit" : "where it is. The cloth still moves there, so its fit is not known"}`);
   tellInside(topology, positions);
 
   const value: IAutoMovieGarmentSolver.IWorn = { positions, extension };

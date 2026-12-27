@@ -39,6 +39,8 @@ const { fillSurfaceGapTriangle } = AutoMovieGeometrySurfaceGapOperations;
 const FACET_STARTS: Int32Array = Int32Array.of(0, 3, 6);
 const FACET_LOOPS: Int32Array = Int32Array.of(0, 1, 2, 0, 2, 1);
 const FACET_SIDES: Int32Array = Int32Array.of(0, 1, 0, 1, 0, 1);
+const NONE: Float64Array = new Float64Array(0);
+const NO_LOOPS: Int32Array = new Int32Array(0);
 
 /** What a triangle is called where a solid has a name. Only its corners count. */
 const TRIANGLE = {
@@ -131,6 +133,18 @@ export function pressFacets(run: ILooseRun): void {
     type: "convex",
     solid: TRIANGLE,
     corners: triCore,
+    spread: 0,
+  };
+  /** One place of a triangle, and the same as both ends of a line. */
+  const spot: Float64Array = new Float64Array(3);
+  const line: Float64Array = new Float64Array(6);
+  const spotSolid: IClearanceSolid = {
+    type: "convex",
+    solid: TRIANGLE,
+    corners: {
+      count: 1, vertices: spot, faces: NONE, starts: Int32Array.of(0), loops: NO_LOOPS, edges: NONE, sides: NO_LOOPS,
+      radius: 0, disc: null, centre: spot, reach: 0, axis: line, girth: 0, tolerance: 0,
+    },
     spread: 0,
   };
   const surfaceOptions = {
@@ -276,15 +290,31 @@ export function pressFacets(run: ILooseRun): void {
         corners[8],
         weights,
       );
-      if (leans)
-        run.leans!.list.push({ pair: own, at, points: [...points], shares: [...weights], up, need: up[0] * at[0] + up[1] * at[1] + up[2] * at[2] + radius });
-      if (!(depth > 0)) continue;
       const wall: ILooseWall = wallOf(
         one,
         whole,
         points[weights.indexOf(Math.max(...weights))],
       );
       const { rule } = wall;
+      if (leans) {
+        run.leans!.list.push({
+          pair: own, points: [...points], shares: [...weights], up,
+          need: up[0] * at[0] + up[1] * at[1] + up[2] * at[2] + radius, gap: -depth, friction: rule.friction,
+        });
+        for (const lean of run.leans!.kept?.get(own) ?? []) {
+          for (let axis: number = 0; axis < 3; ++axis)
+            spot[axis] = lean.shares[0] * corners[axis] + lean.shares[1] * corners[3 + axis] + lean.shares[2] * corners[6 + axis];
+          line.set(spot, 0);
+          line.set(spot, 3);
+          if (!readSolidDistance("apart", spotSolid, 7 * solids.length, shape, 7 * solid, poses, radius + beyond, work)) continue;
+          const { normal: { x, y, z }, pointB: { x: a, y: b, z: c } } = work.trial;
+          const need: number = radius - x * a - y * b - z * c;
+          run.leans!.list.push({
+            ...lean, up: [-x, -y, -z], need, gap: -x * spot[0] - y * spot[1] - z * spot[2] - need, friction: rule.friction,
+          });
+        }
+      }
+      if (!(depth > 0)) continue;
       const lever: ILooseLever = {
         points: [...points],
         shares: [...weights],

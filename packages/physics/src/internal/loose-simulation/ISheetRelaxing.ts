@@ -5,22 +5,34 @@ export interface ISheetRelaxing {
    *
    * @param points Three numbers for each point.
    * @param places The same for each place that points share.
-   * @param moves How far each place would go in the step by its speed, metres.
+   * @param speeds Metres per second with which each place goes on.
+   * @param seconds How long the step is.
    */
-  readonly look: (points: Float64Array, places: Float64Array, moves: Float64Array) => void;
+  readonly look: (points: Float64Array, places: Float64Array, speeds: Float64Array, seconds: number) => void;
 
   /** Bring all places together toward the least, as it looks from where they stand. */
   readonly descend: (places: Float64Array, bounds: ISheetRelaxing.IBounds) => ISheetRelaxing.IDescent;
+
+  /**
+   * Let each distance of the last descent push with what it misses, and hold with what its places went across it, so that
+   * none has to give way for what it bears. Only where the places were found for the old pushes do the new ones come nearer.
+   */
+  readonly press: (places: Float64Array) => void;
+
+  /** Newtons for each metre by which a distance is missed, beside the push that it has. */
+  readonly tight: number;
 }
 export namespace ISheetRelaxing {
   export interface IDescent {
     /** How many turns over the sheet it took. */
     readonly turns: number;
 
-    /** Whether it went as far as the least seemed to lie. If not, what is left of the way tells nothing about the rest. */
-    readonly whole: boolean;
+    /**
+     * What the potential lost, as a share of what the slope and the stiffness promised. 0 where it could not go as far as
+     * the least seemed to lie, and 1 where all is rounded.
+     */
+    readonly gain: number;
   }
-
 
   /** What bounds the places. */
   export interface IBounds {
@@ -29,9 +41,6 @@ export namespace ISheetRelaxing {
      * The normal of none is 0. The place has to be on it.
      */
     readonly levels: Float64Array;
-
-    /** The same for a plane on whose outer side it stays. */
-    readonly walls: Float64Array;
 
     readonly gaps: readonly IGap[];
   }
@@ -51,5 +60,20 @@ export namespace ISheetRelaxing {
 
     /** Whether it has no more either. */
     readonly even: boolean;
+
+    /** Newtons that keep it, beside what a stiffness gives for each metre that is missed. */
+    push: number;
+
+    /** What holds the places against a way across `up`, or absent where they slide freely. */
+    readonly rub?: IRub;
+  }
+
+  /** The friction of a distance from something that stands still. */
+  export interface IRub {
+    /** Newtons that it bears at most. More lets the places slide. */
+    readonly most: number;
+
+    /** Newtons along each axis with which it holds them where the step begins. */
+    readonly pull: Float64Array;
   }
 }
