@@ -19,6 +19,7 @@ import { growOpenSet } from "./growOpenSet";
 import { linkDrafts } from "./linkDrafts";
 import { listBends } from "./listBends";
 import { meetsTime } from "./meetsTime";
+import { placedLock } from "./placedLock";
 import { prepareGraph } from "./prepareGraph";
 import { prepareTargets } from "./prepareTargets";
 import { reachEdge } from "./reachEdge";
@@ -63,9 +64,7 @@ export function chooseSpans(
     const start = Math.max(interval.start, whole.start);
     const end = Math.min(interval.end, whole.end);
     if (start >= end) continue;
-    for (const use of row.coordinates.slice(0, row.statement.coordinates.length))
-      for (const axis of use.coordinates)
-        addPlacement({ unknown: roots[use.body]! + 1 + axis, interval: { start, end } });
+    placedLock(props, roots, row, { start, end }, addPlacement);
   }
   for (const { bodies, interval, leads } of props.masses)
     if (leads !== false)
@@ -73,23 +72,25 @@ export function chooseSpans(
         addPlacement({ unknown: roots[body]!, interval, mass: true });
   // One joined correction may cross a declared base. Its free side still
   // needs a root, while solveSpan and joinSpan protect each placed section.
-  const sections = new Map<number, readonly IAutoMovieMotionInterval[]>();
+  type Section = { start: number; end: number; afterStart: boolean };
+  const sections = new Map<number, readonly Section[]>();
   function placedThroughout(unknown: number, time: IAutoMovieMotionInterval): boolean {
     let list = sections.get(unknown);
     if (!list) {
-      const joined: { start: number; end: number }[] = [];
+      const joined: Section[] = [];
       const times = byUnknown.get(unknown)!
         .filter((one) => one.holder === undefined && !one.mass)
-        .map((one) => one.interval)
-        .sort((a, b) => a.start - b.start);
-      for (const { start, end } of times) {
+        .sort((a, b) => a.interval.start - b.interval.start ||
+          Number(!!a.afterStart) - Number(!!b.afterStart));
+      for (const { interval: { start, end }, afterStart = false } of times) {
         const last = joined.at(-1);
         if (last && start <= last.end) last.end = Math.max(last.end, end);
-        else joined.push({ start, end });
+        else joined.push({ start, end, afterStart });
       }
       sections.set(unknown, list = joined);
     }
-    return list.some(({ start, end }) => start <= time.start && time.end <= end);
+    return list.some(({ start, end, afterStart }) =>
+      (start < time.start || (!afterStart && start === time.start)) && time.end <= end);
   }
   const targetsOf: ReturnType<typeof prepareTargets> = prepareTargets(props);
   const grow: ReturnType<typeof growOpenSet> = growOpenSet(

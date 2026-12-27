@@ -33,7 +33,7 @@ export function limitsOfLoad(
   const normal: Vector | null | undefined = contacts[0]?.normal;
   if (
     !normal ||
-    contacts.some((one) => !one.normal || (one.friction === null && one.slides === undefined) ||
+    contacts.some((one) => !one.normal ||
       one.normal.x !== normal.x || one.normal.y !== normal.y || one.normal.z !== normal.z)
   )
     return [];
@@ -61,7 +61,9 @@ export function limitsOfLoad(
   for (const one of contacts) {
     pull += one.pull ?? 0;
     most += one.most ?? Infinity;
-    friction = Math.max(friction, one.slides?.friction ?? one.friction!);
+    const grip = one.slides?.friction ?? one.friction;
+    if (grip === null) return [];
+    friction = Math.max(friction, grip);
   }
   if (-push > pull)
     return exceedsLoad(force, normal, contacts, friction, "pull") ? limit("pull", pull, -push, "N") : [];

@@ -67,17 +67,17 @@ export function correctionTime(
   const blockedAtStart: Set<number> = new Set();
   const blockedAtEnd: Set<number> = new Set();
   for (const unknown of open.unknowns) for (
-    const { interval } of
+    const { interval, afterStart } of
     placed.get(unknown) ??
     []
   ) {
     if (interval.end === violated.start) blockedAtStart.add(unknown);
-    if (interval.start === violated.end) blockedAtEnd.add(unknown);
+    if (!afterStart && interval.start === violated.end) blockedAtEnd.add(unknown);
   }
   const allBlockedAtStart: boolean = blockedAtStart.size >= open.unknowns.size;
   const allBlockedAtEnd: boolean = blockedAtEnd.size >= open.unknowns.size;
   for (const unknown of open.unknowns) for (
-    const { interval } of
+    const { interval, afterStart } of
     placed.get(unknown) ??
     []
   ) {
@@ -91,7 +91,7 @@ export function correctionTime(
     if (
       interval.start >= violated.end &&
       (interval.start > violated.end ||
-      allBlockedAtEnd)
+      (!afterStart && allBlockedAtEnd))
     )
       end = Math.min(end, interval.start);
   }

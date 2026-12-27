@@ -3,7 +3,7 @@ import type {
   IAutoMovieResolvedSpan,
 } from "@automovie/interface";
 
-import { placedByDeclarations } from "../least-work/placedUnknowns";
+import { placedByDeclarations } from "../least-work/placedByDeclarations";
 import type { ITimed } from "../leg-solving/ITimed";
 
 /**

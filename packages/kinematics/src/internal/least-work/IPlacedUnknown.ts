@@ -8,6 +8,9 @@ export interface IPlacedUnknown {
   /** Seconds in which it is decided. */
   readonly interval: IAutoMovieMotionInterval;
 
+  /** A lock may take its value from a correction arriving at the opening. */
+  readonly afterStart?: true;
+
   /** Relation that carries this root whole, when a holding relation alone decides it. */
   readonly holder?: number;
 }

@@ -6,6 +6,7 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { chainCurves } from "../curve-writing/chainCurves";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
+import { correctionRoots } from "../span-correcting/correctionRoots";
 import { drawChain } from "../test/drawChain";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -77,8 +78,40 @@ test("a lock or a base on one side leaves the other half of a missed joint open"
       const allowed = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
       assert.deepEqual(select(interval), allowed);
       assert.deepEqual(select({ start: 1, end: 1 }), allowed);
+      if (rows[0] === lock || rows[0] === conditional)
+        assert.deepEqual(select({ start: 2, end: 2 }), allowed);
       assert.deepEqual(select({ start: 3, end: 3 }), []);
+      assert.deepEqual(select({ start: 4, end: 4 }), []);
     });
+});
+
+test("a base at one moment never reverses the free interval of an overlapping joint", () => {
+  const instant = atMoment("middle");
+  const exclusion = {
+    ...baseOf("seat", "arm", spanOf(instant, instant), [
+      { at: instant, values: [{ of: "joint-2", value: 0 }] },
+    ]),
+    correction: { by: [] },
+  };
+  const unknowns = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+  const interval = { start: 0, end: 4 };
+  for (const [from, to] of [["start", "end"], ["start", "middle"], ["middle", "end"]] as const) {
+    const free = baseOf("move", "arm", spanOf(atMoment(from), atMoment(to)), [
+      { at: atMoment(from), values: [{ of: "joint-1", value: 0 }] },
+    ]);
+    for (const rows of [[exclusion], [exclusion, free], [free, exclusion]]) {
+      withTimed({
+        ...TRIAL_SETTING, id: "instant", end: atMoment("end"),
+        bodies: [placeBody("arm", drawChain("arm", [{ length: 1 }, { length: 1 }]), {}, true)],
+        statements: [momentAt("start", 0), momentAt("middle", 2), momentAt("end", 4), ...rows],
+      }, (timed) => {
+        const rights = correctionRoots(timed, unknowns);
+        assert.deepEqual(rights.open(unknowns, 2), rows.length > 1 ? unknowns : []);
+        assert.deepEqual(rights.free(0, interval, 0), rows.length > 1
+          ? [interval] : [{ start: 0, end: 2 }, { start: 2, end: 4 }]);
+      });
+    }
+  }
 });
 
 test("a narrowed correction discards the sole root permission beyond a met target", (): void => {
