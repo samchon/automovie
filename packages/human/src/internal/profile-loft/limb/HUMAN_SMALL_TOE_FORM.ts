@@ -24,5 +24,7 @@ export const HUMAN_SMALL_TOE_FORM: IHumanLimbForm = {
     jointBack: { place: 2.9, direction: 90, height: 0.12, above: 0.55, below: 0.55, width: 67.2 },
     tipPad: { place: 3.6, direction: 270, height: 0.32, above: 0.42, below: 0.42, width: 67.2 },
   },
-  reach: { from: 0.78, root: 0.9, to: 4, depth: 0.1, band: { from: 0.8, to: 1.25 }, round: [{ from: 0.9, to: 0.78, power: 2 }, { from: 3.45, to: 4, power: 2.3 }] },
+  // The back of the foot is one arch over all heads, so a share of a girth round each bone cannot meet it on every toe. ESTIMATE: the tendon
+  // that lifts a toe leaves its back a little beyond the middle joint.
+  reach: { from: 0.78, root: 0.9, to: 4, depth: 0.1, band: { from: 0.8, to: 1.25 }, crest: { from: 0.9, to: 2.3 }, round: [{ from: 0.9, to: 0.78, power: 2 }, { from: 3.45, to: 4, power: 2.3 }] },
 };

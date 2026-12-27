@@ -1,13 +1,23 @@
 import {
+  AutoMovieGeometryIllinois,
+  AutoMovieGeometryMath,
   AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations as U,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 
 /** Directions round a section from which its middle is read. */
 const TURNS: readonly number[] = Array.from({ length: 12 }, (_, i) => 30 * i);
+/** Direction of the back of a digit, in degrees. */
+const BACK: number = 90;
+/** Places at which the back of a digit is compared with the end of its base. */
+const PLACES: number = 28;
+/** The back meets the skin of the base to this many millimetres. */
+const LEVEL: number = 0.05;
+const ROUNDS: number = 30;
 
 /**
  * Let a digit rise out of the skin of its hand or foot. Where its band begins
@@ -24,7 +34,7 @@ export function raiseHumanDigit(
   digit: IHumanLimbTube,
   base: IHumanLimbTube,
 ): IHumanLimbTube {
-  const { band, depth, round = [] } = digit.reach;
+  const { band, crest, depth, round = [] } = digit.reach;
   if (!band) return digit;
   const { from, to } = base.reach;
   // The base goes on as it is before its end closes round, so a digit beyond it does not count as standing out.
@@ -32,6 +42,7 @@ export function raiseHumanDigit(
     to,
     ...(base.reach.round ?? []).filter((end) => end.to > end.from).map((end) => end.from),
   );
+  const own: IHumanLimbTube["at"] = crest ? leadBack(digit, base, last, crest) : digit.at;
   /** Share of its way under the skin of the base that a section has gone. */
   const under = (place: number): number => 1 - U.smoothstepBetween(0, 1, (place - band.from) / (band.to - band.from));
   const press = (point: AutoMovieVector3Tuple, share: number): AutoMovieVector3Tuple => {
@@ -43,7 +54,7 @@ export function raiseHumanDigit(
     const sink: number = Math.max(0, base.over(point, level) + depth * digit.girdle);
     return V.sub(point, V.scale(base.bearing(point, level).out, share * sink));
   };
-  const bare = (place: number, direction: number): AutoMovieVector3Tuple => press(digit.at(place, direction), under(place));
+  const bare = (place: number, direction: number): AutoMovieVector3Tuple => press(own(place, direction), under(place));
   const root: number | undefined = round.find((end) => end.to < end.from)?.from;
   if (root === undefined) return { ...digit, at: bare };
   const origin: AutoMovieVector3Tuple = digit.frame(root).origin;
@@ -58,4 +69,26 @@ export function raiseHumanDigit(
     const closed: AutoMovieVector3Tuple = V.add(V.add(middle, way), V.scale(V.sub(bare(root, direction), middle), span(place) / whole));
     return press(closed, left > 0 ? 1 - (1 - under(place)) / left : 1);
   } };
+}
+
+/**
+ * Skin of a digit whose back goes on from that of its base. Where the base begins to close, the back of the digit is raised to the skin
+ * of the base over it, and from there it falls evenly to its own. Its sides and its sole stay.
+ */
+function leadBack(
+  digit: IHumanLimbTube, base: IHumanLimbTube, last: number, crest: NonNullable<IHumanLimbForm.IReach["crest"]>,
+): IHumanLimbTube["at"] {
+  const off = (place: number): number => Math.abs((base.placeOf(digit.at(place, BACK)) ?? base.reach.to) - last);
+  const start: number = Array.from({ length: PLACES + 1 }, (_, i) => crest.from + (crest.to - crest.from) * i / PLACES)
+    .reduce((near, place) => (off(place) < off(near) ? place : near));
+  const top: AutoMovieVector3Tuple = digit.at(start, BACK);
+  const { front }: ReturnType<IHumanLimbTube["frame"]> = digit.frame(start);
+  // A back that already stands out of the base, or passes beside it, keeps its own way.
+  const rise: number | null = AutoMovieGeometryIllinois.root((way) => base.over(V.add(top, V.scale(front, way)), last), 0, base.girdle, LEVEL, ROUNDS);
+  if (rise === null) return digit.at;
+  return (place, direction) => {
+    const up: number = Math.max(0, AutoMovieGeometryMath.sin(direction * Math.PI / 180));
+    const share: number = 1 - U.smoothstepBetween(start, crest.to, place);
+    return V.add(digit.at(place, direction), V.scale(digit.frame(place).front, rise * share * up * up));
+  };
 }

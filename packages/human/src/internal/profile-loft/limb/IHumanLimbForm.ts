@@ -188,6 +188,11 @@ export namespace IHumanLimbForm {
     readonly seat?: number;
     /** Where the skin passes into its neighbour's. */
     readonly band?: IBand;
+    /**
+     * The back of a digit goes on from the skin of its hand or foot where that begins to close, which it meets between these places, and
+     * has fallen to its own at the second one.
+     */
+    readonly crest?: { readonly from: number; readonly to: number };
     /** Free ends, which close round instead of diving. */
     readonly round?: readonly IRound[];
     /** The sections turn onto a line across the limb between these places, as the heads of the metacarpals lie. */
