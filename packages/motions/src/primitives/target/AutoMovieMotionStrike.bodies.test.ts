@@ -100,8 +100,52 @@ function compareBlows(): readonly [Required<IPlayedActs>, Required<IPlayedActs>]
   const play = (faster: number): Required<IPlayedActs> => playActs(blow({
     struck: ball, law: { type: "solid", rebound: 0.5 },
     joints: [{ ...lift, begins: lift.begins / faster }, { ...bend, begins: bend.begins / faster }],
-  }));
+  }), transfer);
   return [play(1), play(1.1)];
+}
+
+/** The event is computed from the incoming curves. Compare it with the
+ * independent outgoing root and the cubics surrounding each joint hit.
+ */
+function transfer(played: Required<IPlayedActs>): string {
+  const { motion, reader } = played;
+  const arm = motion.bodies.find(({ id }) => id === "arm")!;
+  const pad = motion.bodies.find(({ id }) => id === "pad")!;
+  const impacts = motion.events.filter(({ kind }) => kind === "impact");
+  const times = [...new Set([0.9, ...impacts.map(({ second }) => second)])];
+  const rates = times.map((second) => {
+    const at = (side: "left" | "right") => {
+      const { bodies } = reader.read({ second, side, rates: true });
+      const struck = bodies[motion.bodies.indexOf(pad)]!;
+      const driver = bodies[motion.bodies.indexOf(arm)]!;
+      assert.ok(struck.type === "present" && driver.type === "present");
+      return { pad: struck.velocities?.slice(0, 6), joints: driver.rates };
+    };
+    return { second, left: at("left"), right: at("right"), travel: leaving(played, second) };
+  });
+  const neighbours = (number: number, component: number) => {
+    const curve = motion.curves[number];
+    if (!curve) return [];
+    const { times: knots, coefficients, width } = curve;
+    const spans = [];
+    for (let i = 1; i < knots.length; ++i) {
+      const start = knots[i - 1]!;
+      const end = knots[i]!;
+      if (!times.some((at) => knots[Math.max(0, i - 2)]! <= at && at <= knots[Math.min(knots.length - 1, i + 1)]!)) continue;
+      const h = end - start;
+      const offset = 4 * ((i - 1) * width + component);
+      const v = coefficients[offset + 1]!;
+      const a = 2 * coefficients[offset + 2]!;
+      const j = 6 * coefficients[offset + 3]!;
+      spans.push({ start, end, h, rate: [v, v + h * (a + j * h / 2)], acceleration: [a, a + j * h] });
+    }
+    return spans;
+  };
+  return JSON.stringify({
+    impacts, rates,
+    joints: Array.from(arm.coordinates, (curve, i) => [arm.rig.coordinates[i]!.of, neighbours(curve, 0)]),
+    pad: pad.placements.map((one) => one.type === "free" ? neighbours(one.place, 2) : one),
+  });
 }
 
 /** A wish of the author about the struck thing. */
@@ -149,7 +193,7 @@ function assertBlow({ errors, played }: Pick<ReturnType<typeof drawActs>, "error
       const elbow = arm("far").position;
       return { second, side, bodies, tip, elbow, pad: played.pose("pad", sample)(null) };
     }));
-    reasons.push(traceActFailure(played), JSON.stringify({ impacts, pairs, states }));
+    reasons.push(traceActFailure(played), transfer(played), JSON.stringify({ impacts, pairs, states }));
   }
   assert.deepEqual(reasons, []);
 }
@@ -351,7 +395,7 @@ describe("What the touch of a blow does", (): void => {
     const quick = wished("quick", 0, { velocity: { linear: { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z } }, speedTolerance: 0.05 });
     const wanted: number = leaving(faster, 0.91);
     const lacks: number = wanted - leaving(free, 0.91);
-    assert.ok(lacks > 0.05, `${wanted} m/s is what the blow gives without the wish`);
+    assert.ok(lacks > 0.05, `${wanted} m/s is what the blow gives without the wish. ${lacks > 0.05 ? "" : [free, faster].map(transfer).join("\n")}`);
     const played = playWished(quick, lacks);
     assertNear(leaving(played, 0.91), wanted, "speed", 0.05);
     assert.equal(played.motion.events.filter(({ kind }) => kind === "impact").length, 1);
@@ -404,7 +448,11 @@ describe("What the touch of a blow does", (): void => {
   ] as const)("a wish on where it comes to after the touch is met without a second one, %s", (_, more): void => {
     const [free, faster] = sent();
     const aim: IAutoMovieVector3 = faster.frame("pad", null, 1.9).position;
-    assert.throws(() => assertNear(distanceOf(free.frame("pad", null, 1.9).position, aim), 0, "place"), "the blow brings it there without the wish");
+    try {
+      assert.throws(() => assertNear(distanceOf(free.frame("pad", null, 1.9).position, aim), 0, "place"), "the blow brings it there without the wish");
+    } catch (error) {
+      throw new Error([String(error), transfer(free), transfer(faster)].join("\n"), { cause: error });
+    }
     const there = wished("there", 1, { in: worldAt(aim), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } });
     const played = playWished(there, leaving(faster, 0.91) - leaving(free, 0.91), more);
     assertNear(distanceOf(played.frame("pad", null, 1.9).position, aim), 0, "place");
@@ -412,7 +460,7 @@ describe("What the touch of a blow does", (): void => {
   });
 
   test("something that comes in between stops the blow on its own way", (): void => {
-    const [stopped, free] = [guard, pad].map((struck) => playActs(blow({ struck, law: { type: "solid", rebound: 0 }, starts: { lift: 45, bend: -130 } })));
+    const [stopped, free] = [guard, pad].map((struck) => playActs(blow({ struck, law: { type: "solid", rebound: 0 }, starts: { lift: 45, bend: -130 } }), transfer));
     assert.ok(stopped && free);
     const end = farthest(stopped, 0);
     try {
