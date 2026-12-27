@@ -278,7 +278,8 @@ describe("garment carrying", () => {
         };
       });
       for (let i = 0; i < retries; ++i) {
-        const failed = carrier.value.bind(wear(off, collect()));
+        const failed: ReturnType<IAutoMovieGarmentSolver.ICarrier["bind"]> =
+          carrier.value.bind(wear(off, collect()));
         assert.ok(!failed.success);
         assert.deepEqual(failed.errors.map(({ path, value, reason }) => [path, value, reason]),
           [["skin.positions", 9, "The skin below the cloth has no area."]]);

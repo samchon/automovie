@@ -1,78 +1,7 @@
 import assert from "node:assert/strict";
-import { channel } from "node:diagnostics_channel";
 
-const NAME = "automovie.benchmark.garment";
-
-type Phase = "sewing" | "weight" | "carry" | "settle" | "check";
-
-interface IStage {
-  phase: Phase;
-  /** Accepted time steps, including both halves when the first step is split. */
-  steps: number;
-  sweeps: number;
-  rounds: number;
-  /** Largest particle displacements in metres. The first static look has no predecessor. */
-  looks: (number | null)[];
-  frames: number[];
-  gap?: number;
-  extension?: number;
-  diagnosticMs: number;
-}
-
-type Event =
-  | { kind: "begin"; phase: Phase }
-  | { kind: "end"; phase: Phase; gap?: number; extension?: number }
-  | { kind: "look"; movement: number | null }
-  | { kind: "frame"; movement: number; steps: number }
-  | { kind: "sweep" | "round" };
-
-/** Read the synchronous compiler requests of one counted trial. Only unmarked trials give comparison times. */
-export function traceGarment<T>(run: () => T): { value: T; stages: IStage[] } {
-  const events: { event: Event; time: number }[] = [];
-  const record = (event: unknown): void => {
-    events.push({ event: event as Event, time: performance.now() });
-  };
-  const marks = channel(NAME);
-  marks.subscribe(record);
-  let value: T;
-  try {
-    value = run();
-  } finally {
-    marks.unsubscribe(record);
-  }
-  const stages: IStage[] = [];
-  let active: IStage | undefined;
-  let start = 0;
-  for (const { event, time } of events) {
-    if (event.kind === "begin") {
-      assert(!active, "Overlapping garment stages");
-      active = { phase: event.phase, steps: 0, sweeps: 0, rounds: 0, looks: [], frames: [], diagnosticMs: 0 };
-      start = time;
-      continue;
-    }
-    assert(active, "Garment work outside a stage");
-    switch (event.kind) {
-      case "end":
-        assert.equal(active.phase, event.phase, "Mismatched garment stages");
-        active.diagnosticMs = time - start;
-        if (event.gap !== undefined) active.gap = event.gap;
-        if (event.extension !== undefined) active.extension = event.extension;
-        stages.push(active);
-        active = undefined;
-        break;
-      case "look": active.looks.push(event.movement); break;
-      case "frame":
-        active.steps += event.steps;
-        active.frames.push(event.movement);
-        break;
-      case "sweep": ++active.sweeps; break;
-      case "round": ++active.rounds; break;
-    }
-  }
-  assert(!active, "Unfinished garment stage");
-  assert(stages.some(({ phase }) => phase === "weight"), "No garment was weighed");
-  return { value, stages };
-}
+import { GARMENT_CHANNEL } from "./GARMENT_CHANNEL.ts";
+import type { traceGarment } from "./traceGarment.ts";
 
 /** Place the counters only in the separate bundle the runner builds for owner counts. */
 export function markGarment() {
@@ -85,8 +14,8 @@ export function markGarment() {
       text = text.replace(site, () => before + site + after);
     };
     const mark = (fields: string): string => `garmentMarks.publish({ ${fields} });\n`;
-    const begin = (phase: Phase): string => mark(`kind: "begin", phase: "${phase}"`);
-    const end = (phase: Phase, fields = ""): string => mark(`kind: "end", phase: "${phase}"${fields}`);
+    const begin = (phase: traceGarment.Phase): string => mark(`kind: "begin", phase: "${phase}"`);
+    const end = (phase: traceGarment.Phase, fields = ""): string => mark(`kind: "end", phase: "${phase}"${fields}`);
     switch (file) {
       case root + "garment-wear/wearGarment.ts": {
         const chart = source.includes("const panels: ReturnType<typeof prepareGarmentPanels>") ? "panels" : "pattern";
@@ -132,7 +61,7 @@ export function markGarment() {
     assert(!files.has(file) && !source.includes("garmentMarks"), `Already marked ${file}`);
     files.add(file);
     return `import { channel as garmentChannel } from "node:diagnostics_channel";
-const garmentMarks = garmentChannel("${NAME}");\n${text}`;
+const garmentMarks = garmentChannel("${GARMENT_CHANNEL}");\n${text}`;
   }
   return {
     instrument,

@@ -5,8 +5,8 @@ import type { IAutoMovieDressing } from "@automovie/interface";
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import type { ITiming } from "../internal/ITiming.ts";
 import { digest } from "../internal/digest.ts";
-import { traceGarment } from "../internal/markGarment.ts";
 import { measure } from "../internal/measure.ts";
+import { traceGarment } from "../internal/traceGarment.ts";
 import { withCompiler } from "../internal/withCompiler.ts";
 
 interface ISource {
