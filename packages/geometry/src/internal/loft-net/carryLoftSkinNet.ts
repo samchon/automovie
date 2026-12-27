@@ -12,6 +12,7 @@ import { openLoftFaces } from "./openLoftFaces";
 import { placeOnStand } from "./placeOnStand";
 import { prepareLoftSlide } from "./prepareLoftSlide";
 import { prepareLoftSpread } from "./prepareLoftSpread";
+import { slopeLoftRim } from "./slopeLoftRim";
 import { stretchLoftRim } from "./stretchLoftRim";
 import { tellLoftLift } from "./tellLoftLift";
 import { tellLoftSides } from "./tellLoftSides";
@@ -152,14 +153,18 @@ export function carryLoftSkinNet(
     };
     const known = placed.get(crossing);
     if (known || !meets) return { before, found: known ?? null };
+    // It stood over its feet, where the gap between the skins is filled. Skins that cross flatly
+    // meet to the same precision at places far apart, so another start would find another place.
+    const { at: [x, y, z], normal: [a, b, c] } = before[crossing.comes?.which ?? 0]!;
+    const from: Readonly<Vector> = [x + crossing.lift * a, y + crossing.lift * b, z + crossing.lift * c];
     const found = meetLoftStands({
       stands: on.map(({ part }) => stands[part]!),
       joined,
       cells: before.map(({ cell }) => cell),
       holds: crossing.holds,
-      from: before[0]!.at,
+      from,
     });
-    trace?.meeting?.(crossing, before[0]!.at, found);
+    trace?.meeting?.(crossing, from, found);
     if (found) reached.set(crossing, found);
     return { before, found: found ?? reached.get(crossing) ?? null };
   };
@@ -367,36 +372,25 @@ export function carryLoftSkinNet(
     });
     // An end between three parts is found by itself.
     if (!found) continue;
-    // N1 x N2 follows increasing turns of the first part up to the
-    // sign of its chart and the direction in which it emerges. Rotate
-    // that tangent left on each chart. The result points against the
-    // other normal on the first part and with it on the second, up to
-    // the chart hands. A difference may emerge into the other skin.
-    const orientation = found.winding * slides[part]!.hand * ahead * side;
     const slopes = new Map<ILoftPlace, readonly [number, number]>();
     const transverse = (
-      one: number, i: number, pair: readonly [ILoftPlace, ILoftPlace],
+      one: number, i: 0 | 1, pair: readonly [ILoftPlace, ILoftPlace],
     ): readonly [number, number] => {
-      const foot = pair[i]!;
+      const foot = pair[i];
       const known = slopes.get(foot);
       if (known) return known;
-      const { normal } = foot;
-      const across = pair[1 - i]!.normal;
-      const cosine = inner(normal, across);
-      const slide = slides[one]!;
-      const sense = orientation * slide.hand * (i === 0 ? -1 : 1);
-      const [axis, round] = slide.differential(foot);
-      const slope = (v: Readonly<Vector>) => sense * (inner(across, v) - cosine * inner(normal, v));
-      const result = [slope(axis), slope(round)] as const;
+      const result = slopeLoftRim(slides[one]!, i, pair);
       slopes.set(foot, result);
       trace?.transverse?.(foot);
       return result;
     };
     const [own, others] = found.still
       ? []
-      : [part, other].map((one, i) =>
+      : ([[part, 0], [other, 1]] as const).map(([one, i]) =>
           turnLoftRim({
             rim,
+            samples: rim.samples.map(({ way, on }) => ({ way, ...on[i] })),
+            facing: rim.facing,
             slide: slides[one]!,
             near: unit,
             precision: LANDED * unit,
@@ -406,8 +400,8 @@ export function carryLoftSkinNet(
             ),
             at: (way, transverseNeeded) => {
               const { low, high, share } = found.at(way);
-              const bounds = { low: low.places[i]!, high: high.places[i]!, share };
-              if (!transverseNeeded || !orientation) return bounds;
+              const bounds = { low: low.places[i], high: high.places[i], share };
+              if (!transverseNeeded) return bounds;
               const a = transverse(one, i, low.places);
               const b = transverse(one, i, high.places);
               return {

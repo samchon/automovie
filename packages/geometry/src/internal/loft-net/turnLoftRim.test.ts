@@ -4,7 +4,9 @@ import { test } from "vitest";
 import { AutoMovieGeometryMath as M } from "../../math/algebra/AutoMovieGeometryMath";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftRimOffset } from "./ILoftRimOffset";
+import { faceLoftRim } from "./faceLoftRim";
 import { orderLoftRim } from "./orderLoftRim";
+import { slopeLoftRim } from "./slopeLoftRim";
 import { stretchLoftRim } from "./stretchLoftRim";
 import { turnLoftRim } from "./turnLoftRim";
 
@@ -22,12 +24,21 @@ const SLIDE: Parameters<typeof turnLoftRim>[0]["slide"] = {
   between: (along, turn, to) => [to.station - along, to.turn - turn - Math.round(to.turn - turn)],
 };
 
+/** Build rim samples directly from crossing lines and ways when no intermediate bends exist. */
+const samplesOf = (
+  ways: readonly number[],
+  lines: readonly { readonly station: number; readonly turn: number }[],
+): Parameters<typeof turnLoftRim>[0]["samples"] =>
+  ways.map((way, i) => ({ way, ...lines[i % lines.length]! }));
+
 /** Places now of vertices beside the crossings of a level rim that stands at a height over each turn, by lengths along and round. */
 function turnBy(heightOf: (turn: number) => number, source: number = GIRTH): readonly ((along: number, round: number) => readonly [number, number])[] {
   const placeAt = (i: number): ILoftPlace => placeOf(heightOf((i + COUNT) % COUNT / COUNT), (i + COUNT) % COUNT / COUNT);
+  const ways: readonly number[] = Array.from({ length: COUNT + 1 }, (_, i) => i * source / COUNT);
+  const lines = Array.from({ length: COUNT }, (_, i) => ({ station: 0, turn: i / COUNT }));
   return turnLoftRim({
-    rim: { closed: true, ways: Array.from({ length: COUNT + 1 }, (_, i) => i * source / COUNT) }, slide: SLIDE, near: source / COUNT, stretch: GIRTH / source,
-    lines: Array.from({ length: COUNT }, (_, i) => ({ station: 0, turn: i / COUNT })),
+    rim: { closed: true, ways }, samples: samplesOf(ways, lines), slide: SLIDE, near: source / COUNT, stretch: GIRTH / source,
+    lines,
     at: (way) => {
       const low: number = Math.floor(way * COUNT / source);
       return { low: placeAt(low), high: placeAt(low + 1), share: way * COUNT / source - low };
@@ -95,7 +106,7 @@ test("a retraced rim takes a neighbour continuously from rest through motion in 
     assert.equal(found.still, height === 0);
     assert.equal(reads, COUNT);
     const turns = turnLoftRim({
-      rim, lines, slide: SLIDE, near: 1, stretch: found.stretch,
+      rim, samples: samplesOf(rim.ways, lines), lines, slide: SLIDE, near: 1, stretch: found.stretch,
       at: (way) => {
         const { low, high, share } = found.at(way);
         return { low: low.places[0], high: high.places[0], share };
@@ -109,9 +120,11 @@ test("a retraced rim takes a neighbour continuously from rest through motion in 
 
 test("a vertex past the end of an open rim goes straight on", (): void => {
   const places: readonly ILoftPlace[] = [0, 1, 2].map((i) => placeOf(i * i, i / GIRTH));
+  const ways: readonly number[] = [0, 1, 2];
+  const lines = [0, 1, 2].map((i) => ({ station: 0, turn: i / GIRTH }));
   const [first] = turnLoftRim({
-    rim: { closed: false, ways: [0, 1, 2] }, slide: SLIDE, near: 1, stretch: 1,
-    lines: [0, 1, 2].map((i) => ({ station: 0, turn: i / GIRTH })),
+    rim: { closed: false, ways }, samples: samplesOf(ways, lines), slide: SLIDE, near: 1, stretch: 1,
+    lines,
     at: (way) => {
       const low: number = Math.min(1, Math.floor(way));
       return { low: places[low]!, high: places[low + 1]!, share: way - low };
@@ -127,9 +140,10 @@ test("a reversed rim chord keeps the signed offset on the exposed side of both s
   // direction (3/5,-4/5). With an axial speed of two its separation
   // has the opposite sign to the one given by a pair of unit axes.
   const follow = (a: number, b: number, length: number) => {
+    const ways: readonly number[] = Array.from({ length: COUNT + 1 }, (_, i) => i * GIRTH / COUNT);
     const lines = Array.from({ length: COUNT }, (_, i) => ({ station: 0, turn: i / COUNT }));
     const changes = turnLoftRim({
-      rim: { closed: true, ways: Array.from({ length: COUNT + 1 }, (_, i) => i * GIRTH / COUNT) },
+      rim: { closed: true, ways }, samples: samplesOf(ways, lines),
       lines, slide: SLIDE, near: 1, stretch: 1, precision: 0.01,
       at: (way) => {
         const place = placeOf(-0.8 * way, -0.6 * way / GIRTH);
@@ -157,6 +171,7 @@ test("a reversed rim chord reports the length and area at tangency and at 135 de
   // With the second it becomes parallel to the chord, but the
   // right-hand bracket through v=-1/2 has a different tangent.
   const least: number = 0.02;
+  const ways: readonly number[] = Array.from({ length: COUNT + 1 }, (_, i) => i * GIRTH / COUNT);
   const lines = Array.from({ length: COUNT }, (_, i) => ({ station: 0, turn: i / COUNT }));
   for (const lambda of [0, 1]) {
     const k: number = lambda === 0 ? least / Math.sqrt(2 - least * least) : 1;
@@ -166,7 +181,7 @@ test("a reversed rim chord reports the length and area at tangency and at 135 de
       return { ...placeOf(s, v / GIRTH), at: [0, s, v] };
     };
     const [change] = turnLoftRim({
-      rim: { closed: true, ways: Array.from({ length: COUNT + 1 }, (_, i) => i * GIRTH / COUNT) },
+      rim: { closed: true, ways }, samples: samplesOf(ways, lines),
       lines, slide: SLIDE, near: 1, stretch: 1, precision: least / 2,
       at: (way) => ({
         low: at(-way), high: at(-way - 0.5), share: 0, across: [-k / norm, k * lambda * GIRTH / norm],
@@ -202,7 +217,7 @@ test("neighbours on either side of a crossing agree on its place after a bend", 
   });
   assert.ok(found);
   const changes = turnLoftRim({
-    rim, lines, near: 1, stretch: found.stretch, slide: SLIDE,
+    rim, samples: samplesOf(rim.ways, lines), lines, near: 1, stretch: found.stretch, slide: SLIDE,
     at: (way) => {
       const { low, high, share } = found.at(way);
       return { low: low.places[0], high: high.places[0], share };
@@ -212,5 +227,159 @@ test("neighbours on either side of a crossing agree on its place after a bend", 
   for (const [i, change] of changes.entries()) {
     const [along, around] = change([0, (1 - i) / GIRTH]);
     assert.ok(isNear([along, lines[i]!.turn + around], [middle.station, middle.turn]));
+  }
+});
+
+test("an unmoved bent rim leaves neighbours at their exact original places", (): void => {
+  const bends: readonly (readonly [station: number, round: number])[] = [
+    [0, 0], [0, 1], [0, 2], [1, 2], [2, 2],
+  ];
+  const ways: number[] = [0];
+  for (let i: number = 1; i < bends.length; ++i) {
+    const [a, b] = bends[i - 1]!;
+    const [x, y] = bends[i]!;
+    ways.push(ways[i - 1]! + Math.hypot(x - a, y - b));
+  }
+  const samples = bends.map(([station, round], i) => ({ way: ways[i]!, station, turn: round / GIRTH }));
+  const lines = [bends[0]!, bends[2]!, bends[4]!].map(([station, round]) => ({ station, turn: round / GIRTH }));
+  const crossingWays: readonly number[] = [ways[0]!, ways[2]!, ways[4]!];
+  const places = samples.map(({ station, turn }) => placeOf(station, turn));
+  const changes = turnLoftRim({
+    rim: { closed: false, ways: crossingWays },
+    samples,
+    lines,
+    slide: SLIDE,
+    near: 1,
+    stretch: 1,
+    at: (way) => {
+      const clamped: number = Math.min(ways.at(-1)!, Math.max(0, way));
+      const low: number = Math.min(places.length - 2, Math.floor(clamped));
+      return { low: places[low]!, high: places[low + 1]!, share: clamped - low };
+    },
+  });
+  for (const offset of [[0.4, 0.3 / GIRTH], [-0.5, 1.2 / GIRTH], [1.1, -0.7 / GIRTH]] as const) {
+    const [along, share] = changes[1]!(offset);
+    assert.ok(isNear([along, share * GIRTH], [offset[0], offset[1] * GIRTH]));
+  }
+});
+
+test("an isolated single-crossing open rim produces finite offsets", (): void => {
+  const place: ILoftPlace = placeOf(2, 0.25);
+  const [change] = turnLoftRim({
+    rim: { closed: false, ways: [0] },
+    samples: [{ way: 0, station: 0, turn: 0.25 }],
+    lines: [{ station: 0, turn: 0.25 }],
+    slide: SLIDE,
+    near: 1,
+    stretch: 0,
+    at: () => ({ low: place, high: place, share: 0 }),
+  });
+  const [along, share] = change!([0.3, -0.4 / GIRTH]);
+  assert.ok(Number.isFinite(along) && Number.isFinite(share));
+  assert.ok(isNear([along, share * GIRTH], [2.3, -0.4]));
+});
+
+test("a small closed rim does not wrap its tangent past half the loop", (): void => {
+  const small: number = 1.2;
+  const ways: readonly number[] = Array.from({ length: COUNT + 1 }, (_, i) => i * small / COUNT);
+  const lines = Array.from({ length: COUNT }, (_, i) => ({ station: 0, turn: i / COUNT }));
+  const samples = samplesOf(ways, lines);
+  const placeAt = (i: number): ILoftPlace => placeOf(3, ((i % COUNT) + COUNT) % COUNT / COUNT);
+  const changes = turnLoftRim({
+    rim: { closed: true, ways },
+    samples,
+    lines,
+    slide: {
+      girth: () => small,
+      slide: (along, turn, length, share) => placeOf(along + length, turn + share),
+      between: (along, turn, to) => [to.station - along, to.turn - turn - Math.round(to.turn - turn)],
+    },
+    near: 1,
+    stretch: 1,
+    at: (way) => {
+      const wrapped: number = way - small * Math.floor(way / small);
+      const scaled: number = wrapped * COUNT / small;
+      const low: number = Math.floor(scaled);
+      return { low: placeAt(low), high: placeAt(low + 1), share: scaled - low };
+    },
+  });
+  const [along, share] = changes[0]!([0.2, 0.1 / small]);
+  assert.ok(isNear([along, share * small], [3.2, 0.1]));
+});
+
+test("slopeLoftRim and faceLoftRim orient an open rim consistently on both parts regardless of chart hand", (): void => {
+  // Cylinder x^2 + z^2 = 1 meeting plane y = 0 along an open quarter-arc in increasing turn.
+  for (const [hand0, hand1] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+    const slide0 = {
+      hand: hand0,
+      girth: () => 2 * Math.PI,
+      between: (along: number, turn: number, to: ILoftPlace): readonly [number, number] =>
+        [to.station - along, to.turn - turn - Math.round(to.turn - turn)],
+      differential: ({ turn }: ILoftPlace) => {
+        const theta: number = 2 * Math.PI * turn;
+        const axis = [0, 1, 0] as const;
+        const round = [-2 * Math.PI * hand0 * M.sin(theta), 0, 2 * Math.PI * hand0 * M.cos(theta)] as const;
+        return [axis, round] as const;
+      },
+    };
+    const slide1 = {
+      hand: hand1,
+      girth: () => 1,
+      between: (along: number, turn: number, to: ILoftPlace): readonly [number, number] =>
+        [to.station - along, to.turn - turn - Math.round(to.turn - turn)],
+      differential: () => [[1, 0, 0] as const, [0, 0, -hand1] as const] as const,
+    };
+    const angles: readonly number[] = [0, 0.05, 0.1, 0.15, 0.2];
+    const meetings = angles.map((t) => {
+      const theta: number = 2 * Math.PI * t * hand0;
+      const [x, z]: [number, number] = [M.cos(theta), M.sin(theta)];
+      const p0: ILoftPlace = { ...placeOf(0, t), at: [x, 0, z], normal: [x, 0, z] };
+      const p1: ILoftPlace = { ...placeOf(x, -hand1 * z), at: [x, 0, z], normal: [0, 1, 0] };
+      return { at: [x, 0, z] as const, places: [p0, p1] as const };
+    });
+    const samples = meetings.map(({ places }) => ({
+      on: [
+        { station: places[0].station, turn: places[0].turn, slope: slopeLoftRim(slide0, 0, places) },
+        { station: places[1].station, turn: places[1].turn, slope: slopeLoftRim(slide1, 1, places) },
+      ] as const,
+    }));
+    const facing: 1 | -1 = faceLoftRim(meetings, samples, [slide0, slide1]);
+    // For hand0 = +1, increasing t follows N0 x N1 so both slopes rise to the left (facing = +1).
+    // For hand0 = -1, increasing t opposes N0 x N1 so both slopes rise to the right (facing = -1).
+    assert.equal(facing, hand0);
+    // Reversing the rim order flips facing cleanly without depending on winding.
+    const reversedFacing: 1 | -1 = faceLoftRim(
+      [...meetings].reverse(), [...samples].reverse(), [slide0, slide1],
+    );
+    assert.equal(reversedFacing, -hand0);
+  }
+});
+
+test("a chord reversed on both original and moved rims keeps its original side without double reflection", (): void => {
+  const ways: readonly number[] = [0, 1, 2];
+  const samples = [0, 1, 2].map((i) => ({
+    way: i,
+    station: -0.8 * i,
+    turn: -0.6 * i / GIRTH,
+    slope: [-2, -1 * GIRTH] as const,
+  }));
+  const lines = samples.map(({ station, turn }) => ({ station, turn }));
+  const [change] = turnLoftRim({
+    rim: { closed: false, ways },
+    samples,
+    facing: 1,
+    lines,
+    slide: SLIDE,
+    near: 1,
+    stretch: 1,
+    precision: 0.01,
+    at: (way) => {
+      const place: ILoftPlace = placeOf(-0.8 * way, -0.6 * way / GIRTH);
+      return { low: place, high: place, share: 0, across: [-2, -1 * GIRTH] };
+    },
+  });
+  for (const off of [-1, 1]) {
+    const [x, turn] = change!([off, 0]);
+    assert.ok(isNear([x, turn * GIRTH], [off, 0]));
   }
 });
