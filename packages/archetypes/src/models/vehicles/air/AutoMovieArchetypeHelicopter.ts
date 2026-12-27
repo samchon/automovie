@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { HELICOPTER_BANDS } from "../../../internal/helicopter-geometry/HELICOPTER_BANDS";
@@ -11,6 +13,7 @@ import { HELICOPTER_BUILD } from "../../../internal/helicopter-geometry/HELICOPT
 import { HELICOPTER_COLORS } from "../../../internal/helicopter-geometry/HELICOPTER_COLORS";
 import { HELICOPTER_UNITS } from "../../../internal/helicopter-geometry/HELICOPTER_UNITS";
 import { createHelicopter } from "../../../internal/helicopter-geometry/createHelicopter";
+import { declareHelicopterPart } from "../../../internal/part-templates/air/declareHelicopterPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a light helicopter with one main and one tail rotor. */
@@ -366,4 +369,45 @@ export namespace AutoMovieArchetypeHelicopter {
     tailHubOffset: 0.12,
     finThickness: 0.05,
   } as const;
+
+  /**
+   * What a helicopter part is made to. A size left open is drawn from {@link BANDS} by the seed
+   * of the use, or takes the middle of its range.
+   */
+  export interface IPartParams {
+    /** The main rotor's tip ahead to the tail rotor's tip behind in metres. */
+    readonly length?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Width of the hull in metres. */
+    readonly width?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Ground to the hub's top in metres. */
+    readonly height?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Diameter of the main rotor in metres. */
+    readonly rotor?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Diameter of the tail rotor in metres. */
+    readonly tailRotor?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Mass in kilograms, the middle of its published range when absent. */
+    readonly mass?: number;
+
+    /** What differs from {@link REFERENCE}. */
+    readonly form?: Readonly<Partial<Record<FormDimension, number>>>;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare the helicopter as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Its `base` port is on the ground under the mast.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHelicopterPart(params);
+  }
 }

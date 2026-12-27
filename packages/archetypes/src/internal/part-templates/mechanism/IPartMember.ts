@@ -1,0 +1,22 @@
+import type { IPartContact } from "./IPartContact";
+import type { IPartJoint } from "./IPartJoint";
+import type { IPartPlace } from "./IPartPlace";
+import type { IPartSolid } from "./IPartSolid";
+
+/** One rigid body of a mechanism with all that is fixed to it. */
+export interface IPartMember {
+  /** The member that carries it. Absent, `body`. */
+  readonly on?: string;
+
+  /** What lets it move. Absent, it is fixed. */
+  readonly joint?: IPartJoint;
+
+  /** Its solids by name. Absent, it is a bare moving frame. */
+  readonly solids?: Readonly<Record<string, IPartSolid>>;
+
+  /** Its public contacts, each of which is also a port of the same name. */
+  readonly sites?: Readonly<Record<string, IPartContact>>;
+
+  /** Its public mounting places. */
+  readonly ports?: Readonly<Record<string, IPartPlace>>;
+}

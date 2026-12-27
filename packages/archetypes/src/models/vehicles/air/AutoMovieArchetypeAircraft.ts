@@ -4,8 +4,11 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { declareAircraftPart } from "../../../internal/part-templates/air/declareAircraftPart";
 import { AIRCRAFT_BANDS } from "../../../internal/aircraft-geometry/AIRCRAFT_BANDS";
 import { AIRCRAFT_BUILD } from "../../../internal/aircraft-geometry/AIRCRAFT_BUILD";
 import { AIRCRAFT_COLORS } from "../../../internal/aircraft-geometry/AIRCRAFT_COLORS";
@@ -409,4 +412,42 @@ export namespace AutoMovieArchetypeAircraft {
     bladeChord: 0.12,
     bladeThickness: 0.03,
   } as const;
+
+  /**
+   * What an aircraft part is made to. A size left open is drawn from {@link BANDS} by the seed
+   * of the use, or takes the middle of its range.
+   */
+  export interface IPartParams {
+    /** Spinner to tail in metres. */
+    readonly length?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Wingtip to wingtip in metres. */
+    readonly span?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Ground to the fin's top in metres. */
+    readonly height?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Wing area in square metres. */
+    readonly wingArea?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Mass in kilograms, the middle of its published range when absent. */
+    readonly mass?: number;
+
+    /** What differs from {@link REFERENCE}. */
+    readonly form?: Readonly<Partial<Record<FormDimension, number>>>;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare the aircraft as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Its `base` port is on the ground under the main axle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareAircraftPart(params);
+  }
 }

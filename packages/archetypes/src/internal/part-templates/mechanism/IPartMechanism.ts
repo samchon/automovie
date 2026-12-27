@@ -1,0 +1,46 @@
+import type {
+  IAutoMovieModelCoupling,
+  IAutoMovieModelRig,
+  IAutoMoviePartGuide,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
+
+import type { IPartFixture } from "./IPartFixture";
+import type { IPartMember } from "./IPartMember";
+import type { IPartPlace } from "./IPartPlace";
+
+/**
+ * A thing as rigid members, each laid where it stands at rest in one frame of the whole model.
+ *
+ * A joint takes the name of the member or fixture that it moves and is published under it.
+ */
+export interface IPartMechanism {
+  /** The members by name. `body` carries the others and stands on `base`. */
+  readonly members: Readonly<Record<string, IPartMember>> & Readonly<{ body: IPartMember }>;
+
+  /** Parts of their own that the members carry. */
+  readonly fixtures?: Readonly<Record<string, IPartFixture>>;
+
+  /** Where the thing itself is mounted. Absent, at the origin of the model. */
+  readonly base?: Omit<IPartPlace, "accepts">;
+
+  /** Coordinates that move no member, such as a brake or a catch. Each is a public control. */
+  readonly channels?: NonNullable<IAutoMovieModelRig["channels"]>;
+
+  /** What ties its coordinates to each other. */
+  readonly couplings?: readonly IAutoMovieModelCoupling[];
+
+  /** Names of the left and the right of each mirrored pair of joints and sites. */
+  readonly pairs?: readonly (readonly [string, string])[];
+
+  /** Joints whose sense turns over in that mirror, since both sides measure them about one axis. */
+  readonly opposed?: readonly string[];
+
+  readonly guides?: readonly IAutoMoviePartGuide[];
+
+  /** Mass of the whole in kilograms, whose rest goes to the solids that are `allocated`. */
+  readonly totalKg?: number;
+
+  /** High-detail forms in the frames of their solids, by `<member>-<solid>`. */
+  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+}

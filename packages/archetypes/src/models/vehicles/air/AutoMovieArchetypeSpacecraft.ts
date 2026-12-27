@@ -3,8 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { declareSpacecraftPart } from "../../../internal/part-templates/air/declareSpacecraftPart";
 import { dressSpacecraft } from "../../../internal/vehicle-detail/dressSpacecraft";
 import { SPACECRAFT_BANDS } from "../../../internal/vehicle-structures/SPACECRAFT_BANDS";
 import { SPACECRAFT_BUILD } from "../../../internal/vehicle-structures/SPACECRAFT_BUILD";
@@ -335,4 +338,48 @@ export namespace AutoMovieArchetypeSpacecraft {
   export const BANDS: Readonly<
     Record<DrawnDimension, IAutoMovieModelBand>
   > = SPACECRAFT_BANDS;
+
+  /**
+   * What a spacecraft part is made to. A size left open is drawn from {@link BANDS} by the seed
+   * of the use, or takes the middle of its range.
+   */
+  export interface IPartParams {
+    /** Hatch wall to windscreen in metres. */
+    readonly length?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Width over the cabin in metres. */
+    readonly width?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Clear height of the cabin in metres. */
+    readonly cabinHeight?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Clear width of the hatch in metres. */
+    readonly hatchWidth?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Clear height of the hatch in metres. */
+    readonly hatchHeight?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Length of the walkway in metres. */
+    readonly walkwayLength?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Whether the walkway stands behind the hatch. Default `true`. */
+    readonly walkway?: boolean;
+
+    /** Whether a bell stands on each side of the hatch. Default `false`. */
+    readonly engines?: boolean;
+
+    /** What differs from {@link BUILD}. Each solid weighs its volume of its own material. */
+    readonly build?: Readonly<Partial<Omit<IBuild, "density">>>;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare the spacecraft as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Its `base` port is on the cabin floor in the middle of the length.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSpacecraftPart(params);
+  }
 }
