@@ -17,7 +17,7 @@ describe("The nearest allowed place in a plane", (): void => {
     let state: number = seed;
     return () => {
       state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-      return state / 2 ** 31 - 1;
+      return state / 2147483648 - 1;
     };
   };
   const square: readonly IPlanePoint[] = [{ x: -1, z: -1 }, { x: 1, z: -1 }, { x: 1, z: 1 }, { x: -1, z: 1 }];

@@ -236,7 +236,7 @@ test("a raised landing gives the arriving sole its own world velocity", () => {
   // A motion includes its last second as a left limit, and a contact that begins there lies behind it.
   report.at(impact.motion.relations.filter(({ interval }) => interval.start === 3.75).length,
     0, "contacts beginning at the horizon");
-  report.done();
+  report.done(plain, lifted);
 });
 
 test("successive hops preserve four arrivals and every planted sole point between them", () => {

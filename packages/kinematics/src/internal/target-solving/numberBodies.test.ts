@@ -91,3 +91,37 @@ describe("The numbers of the bodies in a question about one pose", (): void => {
     assert.deepEqual(props.solids!.pairs, [pairOf(0, 1)]);
   });
 });
+
+
+test("a foreign body leaves the neighbours, guess and former pose of a hinge unchanged", () => {
+  const { staging, schedule: { seconds } } = timeStaging({
+    ...TRIAL_SETTING, id: "other", end: atMoment("end"),
+    bodies: ["idle", "bent"].map((id) => placeBody(id, createRowRig(id, ["low"]), {}, true)),
+    statements: [
+      momentAt("begin", 0), momentAt("middle", 1), momentAt("end", 2),
+      goalOnValue({ id: "bend", at: atMoment("middle"), body: "bent", of: "low", axis: "turn", value: 20, spread: 0 }),
+    ],
+  });
+  const pose = (angle: number) => ({
+    bodies: [100, angle].map((value, body) => ({ ...poseOf(body).bodies[0]!, values: Float64Array.of(value) })),
+  });
+  const question = narrowPose({
+    ...ask("bent"), staging, seconds, second: 1,
+    part: { statements: Int32Array.of(3), unknowns: [{ body: 1, root: false, coordinates: Int32Array.of(0) }], after: new Int32Array() },
+    near: pose(12), guess: pose(17), former: pose(19),
+    reach: { from: pose(15), over: 0.25, other: { from: pose(25), over: 0.75 }, jointsOnly: true },
+  });
+  const { props, widen } = numberBodies(question.props, unasked);
+  for (const [request, body] of [[question.props, 1], [props, 0]] as const) {
+    const { near, guess, former, reach } = request;
+    assert.ok(guess && former && reach?.other);
+    assert.deepEqual([reach.over, reach.other.over, reach.jointsOnly], [0.25, 0.75, true]);
+    assert.deepEqual([near, guess, former, reach.from, reach.other.from].map(({ bodies }) =>
+      bodies.map((one) => [one.body, one.values[0]])), [12, 17, 19, 15, 25].map((value) => [[body, value]]));
+  }
+  const answer = question.widen(widen({
+    pose: props.former!, answers: [], limits: [], rounds: 1, stopped: "settled", eased: true, yields: Int32Array.of(0),
+  }));
+  assert.deepEqual(answer.pose.bodies.map(({ body, values }) => [body, ...values]), [[1, 19]]);
+  assert.deepEqual(answer.yields, Int32Array.of(3));
+});

@@ -58,6 +58,18 @@ describe("The limits of a coordinate", (): void => {
     for (const one of limits) assert.equal(holds(one), one.kept, nameOf(one));
   });
 
+  test.each([-1, 1])("the report uses the phase time allowance for rates of sign %i", (sign) => {
+    // Stretching two seconds by one millisecond divides a speed by
+    // 1.0005 and an acceleration by 1.0005 times 1.0005.
+    for (const [field, limit, edge] of [["speed", 100, 100.05], ["acceleration", 200, 200.20005]] as const)
+      for (const rate of [limit + 1e-7, edge - 0.0001, edge, edge + 0.0001]) {
+        const angle = field === "speed" ? [0, sign * rate, 0, 0] : [0, 0, sign * rate / 2, 0];
+        const bound = coordinateLimits(open(angle), 0).find((one) => one.field === field)!;
+        assert.equal(bound.kept, false);
+        assert.equal(holds(bound), rate <= edge, JSON.stringify({ field, rate, sign }));
+      }
+  });
+
   test.each([
     {
       // From rest to rest over 11 degrees in 1.2 ms: 1.5 * 11 / 0.0012 in the middle and 6 * 11 / 0.0012^2 at the ends.
