@@ -18,6 +18,7 @@ import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { walkerGait } from "../../internal/test/staging/walkerGait";
 import { walkerHips } from "../../internal/test/staging/walkerHips";
 import { walkerSteps } from "../../internal/test/staging/walkerSteps";
+import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "./AutoMovieMotionPassage";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
@@ -314,6 +315,26 @@ describe("A body that goes from place to place", (): void => {
       assert.ok(hip);
       for (const second of [1.05, 1.5, 2]) assertNear(distanceOf(played.frame("walker", `foot${leg}`, second).position, { x: hip.x, y: 0, z: hip.z + 0.3 }), 0, `foot ${leg} at ${second}`);
     });
+  });
+
+  test("a jump that states no landing keeps its clock and only falls from its leave on", (): void => {
+    const places: readonly IAutoMovieVector3[] = walkerHips(4).map(({ x, z }) => ({ x, y: 0, z }));
+    // The places are in the world, so there is no ground that it could fall on.
+    const played = playActs({
+      seconds: 1.05, bodies: [placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+      statements: [AutoMovieMotionPassage.jump({
+        id: "hops", from: STAGE_START, leaves: places.map((place, leg) => ({ a: worldAt(place), b: onPart("walker", `foot${leg}`) })), lands: [],
+        crouches: 0.3, pushes: 0.2, flies: 0.35, lasts: 0.2,
+        low: { ...UNSTATED, root: { frame: onPart("walker"), in: { type: "world" }, place: { x: 0, y: 0.42, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 } } },
+        air: { ...UNSTATED, share: 0.5 }, turns: null,
+      })],
+    });
+    for (const [name, second] of [["low", 0.3], ["leave", 0.5], ["air", 0.675], ["land", 0.85], ["end", 1.05]] as const) assertNear(played.second(`hops/${name}`), second, name);
+    places.forEach((place, leg): void => assertNear(distanceOf(played.frame("walker", `foot${leg}`, 0.4).position, place), 0, `foot ${leg} bears it until it leaves`));
+    // All mass is in the trunk. Whatever speed it leaves with, weight alone bends its way, also behind the landing.
+    const height = (second: number): number => played.frame("walker", null, second, "left").position.y;
+    const leave: number = played.frame("walker", null, 0.5).position.y;
+    for (const span of [0.35, 0.55]) assertNear(height(0.5 + span / 2), (leave + height(0.5 + span)) / 2 + (9.81 * span * span) / 8, `weight over ${span} s`);
   });
 
   test("a course flies wherever nothing bears the body, and has its poses at the named beats", (): void => {
