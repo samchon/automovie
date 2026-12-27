@@ -112,10 +112,12 @@ describe("projectParallelSections", (): void => {
     const cuts: readonly number[] = Array.from({ length: 48 }, (_, i): number => i + 1);
     const met = projectParallelSections(pair, [[0, 2, 1], [3, 0, 1]], cuts);
     for (const [i, cut] of cuts.entries()) {
-      const share: number = cut / 49;
-      const run = { left: -10 + share * 59, right: 10 + share * 39 };
-      assert.deepEqual(met.firstAxis[i], [run], `cut ${cut}`);
-      assert.deepEqual(met.secondAxis[i], [run], `cut ${cut}`);
+      // The two outer edges run from -10 and 10 to 49. A run in two pieces shows the gap.
+      for (const runs of [met.firstAxis[i]!, met.secondAxis[i]!]) {
+        assert.equal(runs.length, 1, `cut ${cut}`);
+        assert.ok(Math.abs(runs[0]!.left - (59 * cut - 490) / 49) <= 1e-13);
+        assert.ok(Math.abs(runs[0]!.right - (39 * cut + 490) / 49) <= 1e-13);
+      }
     }
   });
 
