@@ -171,15 +171,17 @@ export function listTracks(
           return { second, value: last };
         });
       }
+      const left: Float64Array = near;
       near = met.map((one) => sign * one);
+      const before: number = targets[k - 1]?.second ?? start;
+      const asked: AutoMovieKinematicsApproachLaying.ITime = time(target);
+      // What is there already has no way to set out on, so it may be asked for at that very second.
+      const stays: boolean = asked.begin === target.second &&
+        near.reduce((sum, one, c) => sum + (one - left[c]!) * (one - left[c]!), 0) <= unit * unit;
       const own: AutoMovieKinematicsApproachLaying.ITime = settleTime(
-        time(target),
+        stays ? { ...asked, begin: before } : asked,
         target,
-        {
-          start,
-          before: targets[k - 1]?.second ?? start,
-          last: k === targets.length - 1,
-        },
+        { start, before, last: k === targets.length - 1 },
         findings,
       );
       list.push({

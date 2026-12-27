@@ -18,6 +18,7 @@ import { addressKey } from "./addressKey";
 import { answerReading } from "./answerReading";
 import { boundMoments } from "./boundMoments";
 import { boundTracks } from "./boundTracks";
+import { boundWays } from "./boundWays";
 import { checkMaterials } from "./checkMaterials";
 import { checkPlaced } from "./checkPlaced";
 import { checkWishes } from "./checkWishes";
@@ -134,6 +135,7 @@ function readText(
           staging.end,
           ["end"],
         );
+    boundWays(reading);
     boundTracks(reading);
     const choices: readonly IReadingChoice[] = readChoices(reading);
     const cycles: readonly IReadingEntry[] = entries.filter(

@@ -102,14 +102,14 @@ export function boundStatement(
     const begin: number = approach.from === undefined
       ? -1
       : momentOf(approach.from, [...place, "from"]);
-    bound(begin, wish, time);
+    approaches(begin, 0);
     approach.own?.forEach(
       ({ from: start, later = 0, beside }, index: number): void => {
         const own: Reading.ReadingPath = [...place, "own", index];
         const base: number = start === undefined
           ? begin
           : momentOf(start, [...own, "from"]);
-        bound(base, wish, (later as number) + time);
+        approaches(base, later as number);
         beside?.forEach(({ from: one, to: other }, movement: number): void => {
           const first: number = momentOf(one, [
             ...own,
@@ -127,6 +127,11 @@ export function boundStatement(
         });
       },
     );
+
+    /** List a way to the wish. It is bound once all ties between moments are known. */
+    function approaches(start: number, later: number): void {
+      if (start >= 0 && wish >= 0) reading.approaches.push({ address, from: start, to: wish, later });
+    }
   }
 
   /**

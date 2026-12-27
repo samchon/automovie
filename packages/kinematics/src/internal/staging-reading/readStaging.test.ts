@@ -157,6 +157,22 @@ describe("Reading without what cannot be read", (): void => {
     for (const [from, to] of [[late, third], [late, second], [third, second]]) assert.ok(follows.includes([from, to].join()) === false);
   });
 
+  test.each([["relation", 0, 0], ["relation", null, 0.001], ["goal", 0, 0], ["goal", null, 0.001]] as const)(
+    "a %s that sets out at most %s s before its wish asks for %s s",
+    (type, most, least): void => {
+      const approach = { from: at("start") };
+      const frame = { type: "body", body: "walker", frame: "tip-0" } as const;
+      const wish: IAutoMovieStagingStatement = type === "goal"
+        ? { type, id: "wish", when: { type: "moment", at: at("met") }, approach, aim: { type: "frame", frame, in: { type: "world" } } }
+        : { type, id: "wish", during: { type: "interval", from: at("met"), to: at("met", 1) }, a: frame, b: { type: "world" }, meet: "frames", begin: { over: 0, approach } };
+      // The instant is declared behind the statement that names it.
+      const met: IAutoMovieStagingStatement = { type: "instant", id: "met", bounds: [{ after: at("start"), least: 0, ...(most === null ? {} : { most }) }] };
+      const { durations, statements } = acceptStaged(read(stageSixLegged([START, wish, met])));
+      const [start, end] = [statements[0]!.from, statements.at(-1)!.from];
+      assert.equal(Math.max(...durations.flatMap((one) => (one.from === start && one.to === end ? [one.least] : []))), least);
+    },
+  );
+
   test("a cycle that nothing bounds runs once", (): void => {
     const { errors, value } = mended(stageSixLegged([START, { type: "instant", id: "stop", bounds: [{ after: at("start"), least: 3 }] }, {
       type: "cycle", id: "steps", from: at("start"), until: { type: "moment", at: at("stop"), pass: "finished" }, period: { least: 0.4 },

@@ -125,6 +125,14 @@ describe("The way to a target", (): void => {
     assert.ok(Math.abs(read(pieces, 2.5, 0) - 5) < 1e-6);
   });
 
+  test("what is asked to be somewhere without any time is told only when it is not there yet", (): void => {
+    const at = (value: number) => lay([{ second: 2, pose: pose(30, null) }, { second: 3, pose: pose(value, null), time: { begin: 3, peak: 0.5, share: 1, stop: null } }]);
+    const there = acceptStaged(at(30));
+    assert.ok(Math.abs(read(there, 2.5, 0) - 30) < 1e-9 && Math.abs(read(there, 3, 0) - 30) < 1e-9);
+    const elsewhere = at(10);
+    assert.deepEqual(elsewhere.success ? [] : elsewhere.errors.map(({ kind }) => kind), ["conflict"]);
+  });
+
   // A step is a cube of the time at first and grows slower later, so after a third of the time it has done at least 1/27 of its way.
   test.each([
     { name: "a hinge", way: 30, seconds: 2, product: 2.613 }, { name: "a slide back", way: -0.3, seconds: 0.15, product: 2.9 },

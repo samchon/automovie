@@ -7,6 +7,7 @@ import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingTrial } from "./IReadingTrial";
 import { boundTracks } from "./boundTracks";
+import { boundWays } from "./boundWays";
 import { listStatements } from "./listStatements";
 import { readChoices } from "./readChoices";
 import { readEntries } from "./readEntries";
@@ -33,6 +34,7 @@ export function readTrial(
     moments: [...reading.moments],
     durations: [...reading.durations],
     tracks: [],
+    approaches: [],
     derived: new Map(reading.derived),
     bases: new Map(reading.bases),
     named: new Map(reading.named),
@@ -59,6 +61,7 @@ export function readTrial(
     trial,
     reading.entries.length,
   );
+  boundWays(trial);
   boundTracks(trial);
   readChoices(trial, reading.entries.length);
   return { reading: trial, statements: read };
