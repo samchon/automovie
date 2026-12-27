@@ -85,6 +85,7 @@ export const garmentFit: IMotionWorkload<ISource> = {
         outcome: "measured",
         inputHash: digest(dressing),
         outputHash: digest((value.value ?? []).map(({ surface }) => [...surface.mesh.positions])),
+        layersHash: digest(value),
         particles: (value.value ?? []).map(({ cut }) => cut.topology!.masses.length),
         findings: [
           ...(value.success ? [] : value.errors),
@@ -96,7 +97,7 @@ export const garmentFit: IMotionWorkload<ISource> = {
     }, observe);
   },
   required: ({ input }) => [
-    "outputHash", "particles", "findings", "fit",
+    "outputHash", "layersHash", "particles", "findings", "fit",
     ...(Number(input.poses) > 0 ? ["binding", "poseHash", "poses"] : []),
   ],
 };
