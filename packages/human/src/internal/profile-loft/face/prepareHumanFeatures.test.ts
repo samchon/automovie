@@ -24,6 +24,7 @@ import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { drawHumanOpenings } from "./drawHumanOpenings";
 import { fitsHumanOpening } from "./fitsHumanOpening";
 import { layHumanFace } from "./layHumanFace";
+import { layHumanOpenings } from "./layHumanOpenings";
 import { prepareHumanFeatures } from "./prepareHumanFeatures";
 import { prepareHumanHeadForm } from "./prepareHumanHeadForm";
 import { prepareHumanLipProfile } from "./prepareHumanLipProfile";
@@ -188,8 +189,9 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
       calls.length = 0;
       const features: ReturnType<typeof prepare> = prepare([choose("lids", "right"), choose("socket", "right"), choose("nostril", "right"),
         choose("lips"), choose("mouth"), choose("tongue")]);
-      plain = layHumanFace(joints, measures, head, neck, []);
-      const selected = layHumanFace(joints, measures, head, neck, notes, undefined, features);
+      assert.equal(prepareHumanHeadForm(features), prepareHumanHeadForm(undefined));
+      plain = layHumanFace(joints, measures, head, neck, notes);
+      const selected = layHumanOpenings(plain.head, joints, measures, head, features);
       baseline = drawHumanOpenings(carrier, plain, head, []);
       edited = drawHumanOpenings(carrier, selected, head, notes, undefined, undefined, factories, 0.00025, features);
       before = registerHumanSkinFace(plain, joints, measures.sex, 0.00025).mouth;

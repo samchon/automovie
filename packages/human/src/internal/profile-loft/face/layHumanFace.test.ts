@@ -19,6 +19,7 @@ import type { IHumanNeck } from "../limb/IHumanNeck";
 import { layHumanTrunk } from "../limb/layHumanTrunk";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import { besideHumanNeck } from "./besideHumanNeck";
+import { drawHumanEar } from "./drawHumanEar";
 import { drawHumanHead } from "./drawHumanHead";
 import { drawHumanLids } from "./drawHumanLids";
 import { drawHumanLips } from "./drawHumanLips";
@@ -26,6 +27,7 @@ import { drawHumanNose } from "./drawHumanNose";
 import { drawHumanNostril } from "./drawHumanNostril";
 import { floorHumanChin } from "./floorHumanChin";
 import { layHumanFace } from "./layHumanFace";
+import { layHumanOpenings } from "./layHumanOpenings";
 import { shapeHumanEar } from "./shapeHumanEar";
 
 type Laid = ReturnType<typeof layHumanFace>;
@@ -38,20 +40,58 @@ test("facial profiles keep each eye's globe at a fixed symmetric bind", (): void
   const joints: typeof bind = { ...bind, rightEye: reflectHumanPoint(bind.leftEye!) };
   const eyeGlobe: NonNullable<typeof head.face.eyeGlobe> = { left: { diameter: 24 }, right: { diameter: 26 } };
   const face: typeof head.face = { ...head.face, eyeGlobe, eyePair: { left: head.face.eyePair.left, right: head.face.eyePair.left } };
-  const { lids } = layHumanFace(joints, measures, { ...head, face }, layHumanTestNeck(joints, measures, head), []);
+  const laid = layHumanFace(joints, measures, { ...head, face }, layHumanTestNeck(joints, measures, head), []);
+  const { lids } = laid;
   assert.deepEqual(lids.map((lid: typeof lids[number]): number | undefined => lid?.radius), [12, 13]);
   assert.notDeepEqual(lids[0].margin(0.5, "upper"), lids[1]!.margin(0.5, "upper"));
+  let reads = 0;
+  const open = (offset: number) => layHumanOpenings({
+    ...laid.head,
+    front: (x, y) => {
+      ++reads;
+      return laid.head.front(x, y) + offset;
+    },
+  }, joints, measures, { ...head, face });
+  const first = open(0);
+  const next = open(1);
+  assert.deepEqual(first.lids[0].margin(0.5, "upper"), lids[0].margin(0.5, "upper"));
+  assert.equal(reads, 0);
+  assert.deepEqual(first.vermilion, laid.vermilion);
+  const probes = first.vermilion.upper.length + 1; // Both half borders include the midline.
+  assert.equal(reads, probes);
+  assert.equal(next.vermilion.upper[0]![2], laid.vermilion.upper[0]![2] + 1);
+  assert.equal(reads, 2 * probes);
+  assert.deepEqual(first.landmarks.stomion, laid.landmarks.stomion);
+  assert.deepEqual(first.landmarks.cheilion, laid.landmarks.cheilion);
+  const total = reads;
+  assert.ok(total > 2 * probes);
+  for (let i = 0; i < 4; ++i) {
+    assert.deepEqual(first.vermilion, laid.vermilion);
+    assert.deepEqual(first.landmarks.cheilion, laid.landmarks.cheilion);
+    assert.deepEqual(first.landmarks.stomion, laid.landmarks.stomion);
+  }
+  assert.equal(reads, total);
 });
 
 test.each(["smallWoman", "largeMan"] as const)("the skin under the chin has the stated submental inclination on %s", (name: "smallWoman" | "largeMan"): void => {
   const { params } = HUMAN_TEST_PEOPLE[name];
   for (const submentalInclination of [10, 35]) {
-    const face: Laid = lay({ ...params, head: { ...params.head, submentalInclination } });
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const stated = { ...params, head: { ...params.head, submentalInclination } };
+    const face: Laid = lay(stated, notes);
     const off: number[] = under(face).map(({ back, down }) =>
       down * AutoMovieGeometryMath.cos(submentalInclination * Math.PI / 180) - back * AutoMovieGeometryMath.sin(submentalInclination * Math.PI / 180));
     // An angle of the profile is read on a person to about a degree, which is 0.4 mm at the end of a floor of 24 mm.
-    assert.ok(off.every((far) => Math.abs(far) < 0.4),
-      `${submentalInclination} degrees stated, off that line ${off.map((far) => far.toFixed(2)).join(" ")}\n${floor(face)}\n${throat(face)}`);
+    if (off.every((far) => Math.abs(far) < 0.4)) continue;
+    const measures = humanBodyAnatomyResolve(stated);
+    const identity = humanHeadAnatomyResolve(stated, measures);
+    const goal = floorHumanChin(humanCanonicalJointsOf(stated).leftEye!, measures, identity);
+    const ends = (["menton", "cervical"] as const).map((key) => {
+      const { place, direction } = HUMAN_HEAD_SITES.landmarks[key];
+      return { key, form: face.head.tube.at(place, direction), held: face.head.landmarks[key], skin: face.head.at(place, direction) };
+    });
+    assert.fail(`${submentalInclination} degrees stated, off that line ${off.map((far) => far.toFixed(2)).join(" ")}\n${floor(face)}\n${throat(face)}\n` +
+      JSON.stringify({ goal, ends, notes }));
   }
 });
 
@@ -383,10 +423,23 @@ test.each(["averageWoman", "averageMan"] as const)("the ear of %s stands off the
   assert.deepEqual(loose, [], told);
   // The front of the lobe lies on the cheek with its own thickness. ESTIMATE: a lobe is 4 to 5 mm thick, and one that stands farther off is a plate beside the face.
   const plate = edge.filter(({ up, back, off }) => up < -20 && back < 2 && off > 5);
+  if (!plate.length) return;
+  const shell = drawHumanEar(ear).ear;
+  const distance = AutoMovieGeometryLoftAssembly.prepareDistance(shell);
   const attachment = plate.flatMap(({ turn }) => [(turn + 47 / 48) % 1, turn].map((at) => {
     const point = ear.edge(at);
     const [x, y, z] = ear.place(ear.behind(at));
-    return `turn ${at}, plate ${point}, flat ${ear.flat(point)}, placed ${ear.place(point)}, back ${x},${y},${z} gap ${x - head.side(y, z)}`;
+    // The back at the same turn can be well above the edge. Read the
+    // actual shell across the gap at fixed height and depth as well.
+    const placed = ear.place(point);
+    const [left, up, ahead] = placed;
+    const cheek = head.side(up, ahead);
+    const steps = Math.max(1, Math.ceil(2 * Math.abs(left - cheek) / shell.detail));
+    const across = Array.from({ length: steps + 1 }, (_, i) =>
+      distance([cheek + (left - cheek) * i / steps, up, ahead]));
+    const stand = point[2] - ear.head(point[0], point[1]);
+    return `turn ${at}, plate ${point}, flat ${ear.flat(point)}, placed ${placed}, back ${x},${y},${z} gap ${x - head.side(y, z)}, ` +
+      `along plate normal ${stand} mm, shell distances from cheek ${cheek} to edge at fixed height and depth in mm: ${across}`;
   }));
   assert.deepEqual(plate, [], [told, ...attachment].join("\n"));
 });
@@ -676,8 +729,11 @@ test("every stated measure of the head moves the face, the ears or the eyes", ()
       if (!open && (key.startsWith("nostril") || !moves(nosePoints(changed), base.nose))) still.push(field);
       continue;
     }
-    if (moves(lidPoints(changed.lids[0]), from.lids) || moves(lipPoints(changed), from.lips)) continue;
+    // Read the direct samples before projecting the lip borders onto
+    // the head. Most head edits move one of these 260 points already.
+    if (moves(lidPoints(changed.lids[0]), from.lids)) continue;
     if (moves(regions(changed), from.skin)) continue;
+    if (moves(lipPoints(changed), from.lips)) continue;
     if (moves(earPoints(shapeHumanEar(changed.head, head.earPair.left)), from.ear)) continue;
     if (nostril && (moves(nosePoints(changed), from.nose) ||
       moves(drawHumanNostril(changed.head.nose).rows.flat(), from.nostril))) continue;

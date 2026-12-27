@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { beforeAll, test } from "vitest";
 
@@ -242,16 +242,21 @@ const FOLD: readonly (readonly [left: number, share: number])[] = [[5, 0.9], [10
 test.each(["averageWoman", "averageMan"] as const)("the fold over the chin of %s runs out before the corner of the mouth", (name: Name): void => {
   const { head } = lay(name);
   const { labraleInferius, pogonion, sublabiale } = head.landmarks;
-  const deep = (left: number): number => {
+  const depths = (left: number): number[] => {
     const [top, bottom] = [head.front(left, labraleInferius[1]), head.front(left, pogonion[1])];
     // Its ends lie lower than its middle, so the deepest place counts.
-    return Math.max(...Array.from({ length: 9 }, (_, i) => (i + 1) / 10).map((share) => top + share * (bottom - top) - head.front(left, labraleInferius[1] + share * (pogonion[1] - labraleInferius[1]))));
+    return Array.from({ length: 9 }, (_, i) => (i + 1) / 10).map((share) =>
+      top + share * (bottom - top) - head.front(left, labraleInferius[1] + share * (pogonion[1] - labraleInferius[1])));
   };
-  const middle: number = deep(0);
-  const shares: number[] = FOLD.map(([left]) => deep(left) / middle);
+  const middle: number = Math.max(...depths(0));
+  const profiles = FOLD.map(([left]) => depths(left));
+  const shares: number[] = profiles.map((values) => Math.max(...values) / middle);
   if (FOLD.every(([, share], i) => Math.abs(shares[i]! - share) < 0.2)) return;
   const { chinSide, mouthSide, jawFront } = head.landmarks;
+  const outside = FOLD.flatMap(([left, expected], i) => Math.abs(shares[i]! - expected) < 0.2 ? []
+    : [{ left, expected, actual: shares[i], depthsByTenths: profiles[i] }]);
   assert.fail(`held points in mm: ${JSON.stringify({ chinSide, mouthSide, jawFront, sublabiale })}. ` +
+    `Depths below the lip to chin chord in mm: ${JSON.stringify(outside)}. ` +
     `${middle.toFixed(1)} deep, ${(pogonion[1] - sublabiale[1]).toFixed(1)} under the fold, shares ${shares.map((share) => share.toFixed(2)).join(" ")}; from the border of the lip down by an eighth of the way ${[0, 20, 25].map((left) =>
       `${left} aside: ${Array.from({ length: 9 }, (_, i) => (head.front(left, labraleInferius[1] + i / 8 * (pogonion[1] - labraleInferius[1])) - pogonion[2]).toFixed(1)).join(" ")}`).join(", ")}`);
 });
@@ -300,13 +305,18 @@ test.each(["averageWoman", "averageMan"] as const)("a groove parts the wing of t
     for (let i: number = line.length - 1; i >= 0; --i)
       assert.equal(side(ahead, 0.1 + 0.05 * i), line[i]);
     // Under a chord between two places of the side, square to it in millimetres.
-    const deep: number = Math.max(...line.flatMap((from, i) => line.slice(i + 2).map((to, k) => {
+    const chords = line.flatMap((from, i) => line.slice(i + 2).map((to, k) => {
       const lean: number = (to - from) / (k + 2);
-      return Math.max(...line.slice(i + 1, i + 2 + k).map((left, at) => from + lean * (at + 1) - left)) / AutoMovieGeometryMath.hypot(1, lean / (0.05 * nose.long));
-    })));
+      const gaps = line.slice(i + 1, i + 2 + k).map((left, at) => from + lean * (at + 1) - left);
+      const gap = Math.max(...gaps);
+      return { depth: gap / AutoMovieGeometryMath.hypot(1, lean / (0.05 * nose.long)), from: i, at: i + 1 + gaps.indexOf(gap), to: i + 2 + k };
+    }));
+    const deep: number = Math.max(...chords.map(({ depth }) => depth));
     if (deep > least && deep < most) return [];
-    const trace = line.flatMap((left, i) => i && left <= line[i - 1]! && left < line[i + 1]!
-      ? [noseOf(name).describe(nose.place(left, ahead * nose.long, -(0.1 + 0.05 * i) * nose.long))] : []);
+    const { from, at, to } = chords.find(({ depth }) => Object.is(depth, deep))!;
+    const minima = line.flatMap((left, i) => i && left <= line[i - 1]! && left < line[i + 1]! ? [i] : []);
+    const trace = [...new Set([from, at, to, ...minima])].map((i) =>
+      noseOf(name).describe(nose.place(line[i]!, ahead * nose.long, -(0.1 + 0.05 * i) * nose.long)));
     return [`${ahead}: ${deep.toFixed(1)} deep, from 0.1 of the length up by 0.05: ${line.map((left) => left.toFixed(1)).join(" ")} ${trace.join("; ")}`];
   });
   assert.deepEqual(found, []);
@@ -547,7 +557,16 @@ test.each(["averageWoman", "averageMan", "heavyMan"] as const)("the skin of %s g
     return here && before && over ? Math.max(degrees(here.normal, before.normal), degrees(here.normal, over.normal) / 2) : 0;
   }));
   // ESTIMATE: a round of 4 mm turns by 14 degrees over a millimetre. A narrower one looks like a crease or the edge of a flap.
-  assert.ok(turns.every((row) => row.every((turn) => turn < 15)), `degrees over a millimetre in base 36, from ${gonion.map((v) => v.toFixed(0))} less 14 forward and from 2 over it down by 2:\n${turns.map((row) =>
+  if (turns.every((row) => row.every((turn) => turn < 15))) return;
+  const head = AutoMovieGeometryLoftAssembly.prepareDistance(parts.head);
+  const torso = AutoMovieGeometryLoftAssembly.prepareDistance(parts.trunk);
+  const worst = Math.max(...turns.flat());
+  const i = turns.findIndex((row) => row.some((angle) => Object.is(angle, worst)));
+  const k = turns[i]!.findIndex((angle) => Object.is(angle, worst));
+  const samples = [net[i + 1]![k + 1]!, net[i + 1]![k]!, net[i]![k + 1]!].map(({ point, normal }) =>
+    ({ point, normal, head: head(point), trunk: torso(point) }));
+  assert.fail(`Peak ${worst} degrees/mm, here, behind and above with part distances in mm: ${JSON.stringify(samples)}. ` +
+    `degrees over a millimetre in base 36, from ${gonion.map((v) => v.toFixed(0))} less 14 forward and from 2 over it down by 2:\n${turns.map((row) =>
     row.map((turn) => Math.min(35, Math.round(turn)).toString(36)).join("")).join("\n")}`);
 });
 

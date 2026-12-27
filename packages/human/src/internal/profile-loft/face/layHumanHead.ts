@@ -64,8 +64,6 @@ const STAY: readonly (readonly [turn: number, places: readonly number[]])[] = [
  * its usual fullness over a head with the mean breadth and height. Nobody measured both on the same people.
  */
 const HAIR: readonly [women: number, men: number] = [6.1, 4.4];
-/** Shares of the way from the menton to the throat at which the floor under the chin is held on its line. */
-const FLOOR: readonly number[] = [0.08, 0.2, 0.35, 0.5, 0.62, 0.75, 0.88];
 
 /** Nets from which the skin before a point of the face and beside a point of the ear is looked for. */
 const NET: INet = { from: 1.1, to: 2.7, step: 0.04, turns: [0, 90], turn: 4 };
@@ -171,16 +169,9 @@ export function layHumanHead(
   const [, chinUp, chinAhead] = goals.pogonion!;
   const radius: number = chinUp - goals.menton![1];
   pairs.push([tube.at(CHIN.place, 90), [0, chinUp - (1 - CHIN.drop) * radius, chinAhead - CHIN.drop * radius], along(CHIN.place, 90)]);
-  // The floor under the chin runs straight between its ends, so the line of its inclination touches it all along.
-  const { menton, cervical } = HUMAN_HEAD_SITES.landmarks;
-  const under: number[] = [0, ...FLOOR, 1].map((share) => menton.place + share * (cervical.place - menton.place));
-  const floor: AutoMovieVector3Tuple[] = under.map((place) => tube.at(place, menton.direction));
-  const ways: number[] = [0];
-  for (let i: number = 1; i < floor.length; ++i) ways.push(ways[i - 1]! + V.norm(V.sub(floor[i]!, floor[i - 1]!)));
-  for (let i: number = 1; i <= FLOOR.length; ++i) {
-    const share: number = ways[i]! / ways.at(-1)!;
-    pairs.push([floor[i]!, V.combine([[1 - share, goals.menton!], [share, goals.cervical!]]), along(under[i]!, menton.direction)]);
-  }
+  // closeHumanHead draws the median floor between the measured endpoints
+  // after mapping the chin. Its interior has no independent shifts. On a
+  // short floor, sampling it again here makes the field nearly singular.
   const carry: IHumanHead["carry"] = prepareCarry(pairs, REACH * widestGap(pairs), notes);
   const at: IHumanHead["at"] = closed(carry);
   const span: number = Math.max(SPAN_BOUNDS[0], Math.min(SPAN_BOUNDS[1], SPAN_SHARE * head.height));

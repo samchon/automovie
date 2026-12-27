@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -81,6 +81,20 @@ function turnedOver(
   let total: number = 0;
   let first: string | undefined;
   const { positions, normals, indices, owners, parts, notes, charts } = buildHumanSurface(node, sketches);
+  const before = notes.find(({ contract }) => contract === "every face of the skin looks outwards")?.detail ?? "no turns reported";
+  const distances = new Map<string, (point: AutoMovieVector3Tuple) => number>();
+  function original(owner: string, [forward, up, right]: AutoMovieVector3Tuple): number {
+    // The right sketch is stored as a left ear or lid even when authored
+    // separately. Undo the surface's axis change and then its reflection.
+    const mirrored = owner.endsWith(".right");
+    const key = mirrored && !sketches[owner] ? owner.slice(0, -6) : owner;
+    let distance = distances.get(key);
+    if (!distance) {
+      distance = AutoMovieGeometryLoftAssembly.prepareDistance(sketches[key]!);
+      distances.set(key, distance);
+    }
+    return distance([(mirrored ? 1000 : -1000) * right, 1000 * up, 1000 * forward]);
+  }
   const read = (from: Float64Array, id: number): AutoMovieVector3Tuple => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
   const turned: Map<string, number> = new Map();
   for (let i: number = 0; i < indices.length; i += 3) {
@@ -93,19 +107,20 @@ function turnedOver(
     const band = region(a[1], b[1], c[1], lowest);
     if (band === "below") continue;
     const centre = V.scale(V.add(a, V.add(b, c)), 1 / 3);
-    const names = [...new Set(ids.map((id) => parts[owners[id]!]))].sort();
+    const names = [...new Set(ids.map((id) => parts[owners[id]!]!))].sort();
     const site: string = `${names.join("+")} ${band} ${centre.map((one) => Math.round(100 * one)).join(",")}`;
-    first ??= `before retaining the exterior: ${notes.find(({ contract }) => contract === "every face of the skin looks outwards")?.detail ?? "no turns reported"}. ` +
+    first ??= `before retaining the exterior: ${before}. ` +
       `face ${i / 3}, twice area ${V.norm(area) * 1e6} mm²: ` + ids.map((id, k) => {
       const normal = read(normals, id);
       const owner = parts[owners[id]!]!;
       return `${id} ${owner} chart(${charts[2 * id]},${charts[2 * id + 1]}) ` +
+        `original distances in mm ${names.map((name) => `${name} ${original(name, points[k]!)}`).join(", ")} ` +
         `${points[k]!.map((one) => (1000 * one).toFixed(3)).join()} faces ${normal.map((one) => one.toFixed(3)).join()} dot ${V.dot(area, normal) * 1e6}`;
     }).join("; ");
     turned.set(site, (turned.get(site) ?? 0) + 1);
   }
   return {
-    sites: [...turned].sort(([, a], [, b]) => b - a), first, total,
+    sites: [...turned].sort(([, a], [, b]) => b - a), first: first ?? `none above the cutoff, before retaining the exterior: ${before}`, total,
     loose: notes.filter(({ contract }) => contract === "one piece of skin").map(({ node: part, detail }) => `${part}: ${detail}`),
   };
 }

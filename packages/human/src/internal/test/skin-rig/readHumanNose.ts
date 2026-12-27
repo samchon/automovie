@@ -66,18 +66,30 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
   let opened: IDistance | undefined;
   let ridge: IDistance | undefined;
   let leaves: readonly (readonly [string, IDistance])[] | undefined;
+  let stages: readonly (readonly [string, IDistance])[] | undefined;
   const body: IDistance = (point) => (joined ??= prepare(node))(point);
+  const cut: IDistance = (point) => (opened ??= prepare({ ...opening, children: [node, ...opening.children.slice(1)] }))(point);
   const bridge: IDistance = (point) => (ridge ??= AutoMovieGeometryLoftAssembly.prepareDistance(sketches.nose))(point);
+  // Follow the first operand back to the cheek. Each prefix retains the
+  // production widths and both sides of the face, including separate lids.
+  function joins(part: IHumanSkinNode): [string, IDistance][] {
+    if (typeof part === "string" || part.type !== "union") return [];
+    const previous = joins(part.children[0]!);
+    const { tree, mirror, used } = composeHumanSkin(part, sketches);
+    return [...previous, [[...used].join("+"), AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror)]];
+  }
   return {
-    node, sketches, body,
-    cut: (point) => (opened ??= prepare({ ...opening, children: [node, ...opening.children.slice(1)] }))(point),
+    node, sketches, body, cut,
     ridge: bridge,
     // Only a failed observation needs the individual parts. A positive
     // distance to every part at a joined crossing measures blend growth.
     describe: (point) => {
       leaves ??= Object.entries(sketches).filter(([key]) => key !== "nostril").map(([key, sketch]) =>
         [key, key === "nose" ? bridge : AutoMovieGeometryLoftAssembly.prepareDistance(sketch)] as const);
-      return `at ${point} mm, before cutting ${body(point)}, original parts ${leaves.map(([key, read]) => `${key} ${read(point)}`).join(", ")}`;
+      stages ??= joins(node.children[0]!);
+      return `at ${point} mm, before cutting ${body(point)}, after cutting ${cut(point)}, ` +
+        `joins ${stages.map(([key, read]) => `${key} ${read(point)}`).join(", ")}, ` +
+        `original parts ${leaves.map(([key, read]) => `${key} ${read(point)}`).join(", ")}`;
     },
     side: (ahead, over) => {
       const at = (x: number): number => body(nose.place(x, ahead * nose.long, -over * nose.long));
