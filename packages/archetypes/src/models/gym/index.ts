@@ -29,6 +29,7 @@ export * from "./AutoMovieArchetypeRhythmicBall";
 export * from "./AutoMovieArchetypeRing";
 export * from "./AutoMovieArchetypeRowingMachine";
 export * from "./AutoMovieArchetypeSled";
+export * from "./AutoMovieArchetypeSleeve";
 export * from "./AutoMovieArchetypeSpringboard";
 export * from "./AutoMovieArchetypeStillRings";
 export * from "./AutoMovieArchetypeStilt";

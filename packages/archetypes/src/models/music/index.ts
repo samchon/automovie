@@ -2,6 +2,7 @@ export * from "./AutoMovieArchetypeBugle";
 export * from "./AutoMovieArchetypeCymbal";
 export * from "./AutoMovieArchetypeDrumstick";
 export * from "./AutoMovieArchetypeGuitar";
+export * from "./AutoMovieArchetypeKeyBank";
 export * from "./AutoMovieArchetypeMicrophone";
 export * from "./AutoMovieArchetypeSideDrum";
 export * from "./AutoMovieArchetypeUprightPiano";

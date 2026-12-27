@@ -10,6 +10,7 @@ export * from "./AutoMovieArchetypeRake";
 export * from "./AutoMovieArchetypeScissors";
 export * from "./AutoMovieArchetypeScrewdriver";
 export * from "./AutoMovieArchetypeShavingRazor";
+export * from "./AutoMovieArchetypeShear";
 export * from "./AutoMovieArchetypeShovel";
 export * from "./AutoMovieArchetypeSpinningRod";
 export * from "./AutoMovieArchetypeTableKnife";
