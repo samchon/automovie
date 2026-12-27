@@ -88,11 +88,10 @@ export function prepareRolling(
   for (let cut: number = 0; cut + 1 < cuts.length; ++cut) {
     const start: number = cuts[cut]!;
     const end: number = cuts[cut + 1]!;
-    const span: number = end - start;
-    if (!(span > 0)) continue;
+    if (end <= start) continue;
     for (let panel: number = 0; ; ++panel) {
       const a: number = start + panel * PANEL_SECONDS;
-      if (!(a < end)) break;
+      if (a >= end) break;
       const next: number = start + (panel + 1) * PANEL_SECONDS;
       const b: number = next > a && next < end ? next : end;
       const step: Slip | string = panelOver(a, b);
