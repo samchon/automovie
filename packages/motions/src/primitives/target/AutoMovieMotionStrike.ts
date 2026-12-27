@@ -237,8 +237,9 @@ export namespace AutoMovieMotionStrike {
   /**
    * Say with which speed, or to which place, a thing leaves what has met it.
    *
-   * What strikes it then gets the speed that this needs, so its own act states `speed: null`.
-   * A ball that is stopped dead leaves with the speed 0.
+   * It leaves as stated, and what strikes it keeps the way that its own act gives it. So state a
+   * leaving that this blow can give. The report warns of another one, and what leaves more slowly
+   * than the striking side goes on is run into. A ball that is stopped dead leaves with the speed 0.
    *
    * @returns The act with the moments `begin` and `end`, which comes with the arrival where the
    *   thing reaches a place and with the touch where it leaves with a speed.

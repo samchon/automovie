@@ -26,8 +26,8 @@ export interface IAutoMovieStagingAimFrame {
    * numbers like any other.
    *
    * On a body that nothing leads behind that moment it is the speed with which the body
-   * leaves, after a release or a touch. What strikes it then gets the speed that this
-   * needs.
+   * leaves, after a release or a touch. What strikes it keeps its own way, and a blow
+   * that would let it leave otherwise is told as a warning.
    */
   readonly velocity?: IAutoMovieStagingVelocity;
 
