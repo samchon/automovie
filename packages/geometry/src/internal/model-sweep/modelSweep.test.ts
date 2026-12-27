@@ -124,6 +124,22 @@ test("a grazing slide distinguishes the next representable positive gap", (): vo
   assert.equal(inside.value.phase, 0.25);
 });
 
+test("only the nearest obstacle in travel order limits a slide in either direction", (): void => {
+  const r = slide(["upper", "lower"]);
+  const obstacles = Array.from({ length: 32 }, (_, i) => block(2, 8 + i, 0));
+  const near = block(1.5, 1, 0);
+  const far = block(2.75, -1, 0);
+  const [free, forward, reverse] = r.batch([
+    run(0, 4, ...obstacles), run(0, 4, far, ...obstacles, near), run(4, 0, near, ...obstacles, far),
+  ]);
+  assert.ok(free.success && forward.success && reverse.success);
+  assert.equal(free.value.phase, null);
+  assert.equal(forward.value.part, "upper");
+  assert.equal(forward.value.phase, 0.125);
+  assert.equal(reverse.value.part, "lower");
+  assert.equal(reverse.value.phase, 0.0625);
+});
+
 test("a skew cube meets the slider on an edge cross axis", (): void => {
   // The two unit cubes meet when their centres differ by (1, 0, 1). The slider
   // first covers 1/8 m of its 4 m stroke.

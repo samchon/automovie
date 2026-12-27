@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelCouplingPassing,
   IAutoMovieModelPlaceJoint,
   IAutoMovieModelTravelRange,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -21,6 +22,8 @@ import type { IMechanismMove } from "./IMechanismMove";
 import { closureRows } from "./closureRows";
 import { lineTransmission } from "./lineTransmission";
 import { mechanismMoves } from "./mechanismMoves";
+import { mirrorAxis } from "./mirrorAxis";
+import { mirrorFrame } from "./mirrorFrame";
 import type { placeModel } from "./placeModel";
 import { restsDead } from "./restsDead";
 
@@ -103,8 +106,28 @@ export function mechanismRows(
     throw new RangeError("A line that drives a joint must be tight at rest");
   return follow((lead, follow) => drawn(lead, follow) - rest, slack, LINE_ROUNDING * rest);
 
-  function linkage({ point, against, along, within }: IAutoMovieModelCouplingLinkage): IJointLaw.IRow[] {
-    const [near, far] = [point, against].map((at) => ({ move: moved(at.part), at: anchor(at).translation }));
+  // A local offset or a face on a reflected part need not have the same
+  // local coordinates. Reflect the resolved source frame in model space.
+  function located(
+    coupling: IAutoMovieModelCouplingLinkage | IAutoMovieModelCouplingPassing,
+    which: "point" | "other",
+  ): IAutoMovieTransform {
+    const image = layout.images.couplings.get(coupling.id);
+    if (image) {
+      const { source } = image;
+      if (source?.type === "linkage" || source?.type === "passing") {
+        const frame = located(source, which);
+        return mirrorFrame(frame, image.mirror, mirrorAxis(frame, image.mirror.normal));
+      }
+    }
+    return anchor(which === "point" ? coupling.point :
+      coupling.type === "linkage" ? coupling.against : coupling.plane);
+  }
+
+  function linkage(coupling: IAutoMovieModelCouplingLinkage): IJointLaw.IRow[] {
+    const { point, against, along, within } = coupling;
+    const near = { move: moved(point.part), at: located(coupling, "point").translation };
+    const far = { move: moved(against.part), at: located(coupling, "other").translation };
     if (!near!.move.follows)
       throw new RangeError(`${follower.id} must move the point that it keeps from ${leader.id}`);
     meet(`The loop of ${follower.id} and ${leader.id}`, [near!.move, far!.move]);
@@ -125,14 +148,15 @@ export function mechanismRows(
       ROUNDING * size);
   }
 
-  function passing({ point, plane, over }: IAutoMovieModelCouplingPassing): IJointLaw.IRow[] {
+  function passing(coupling: IAutoMovieModelCouplingPassing): IJointLaw.IRow[] {
+    const { point, over } = coupling;
     const { turns, way } = jointTraits(leader);
     if (turns) throw new RangeError(`A sliding leader is required at ${leader.id}`);
     if (!moved(point.part).leads)
       throw new RangeError("The passing point must ride the slider");
-    const crossed = anchor(plane);
+    const crossed = located(coupling, "other");
     const normal = axis(crossed, "y");
-    const start = dot(normal, subtract(crossed.translation, anchor(point).translation)) /
+    const start = dot(normal, subtract(crossed.translation, located(coupling, "point").translation)) /
       dot(normal, rotateVector(leader.frame.rotation, way));
     const end = leader.travel;
     const full = follower.travel;

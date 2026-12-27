@@ -60,6 +60,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   type Course = ReturnType<typeof modelCourse>;
   type Path = readonly (string | number)[];
   interface Row {
+    ordinal: number;
     spec: IAutoMovieModelRepeat;
     course: Course;
     contacts: Set<string>;
@@ -99,7 +100,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     const contacts = new Set(
       [...(spec.joints ?? []), ...(spec.sites ?? [])].map((node) => node.id),
     );
-    const row: Row = { spec, course, contacts, path: at };
+    const row: Row = { ordinal: i, spec, course, contacts, path: at };
     for (const [j, name] of (spec.parts ?? []).entries()) {
       if (issues.blocked.has(name)) continue;
       if (templates.has(name) && !owners.has(name)) owners.set(name, row);
@@ -118,14 +119,23 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   }
   // References to a generated image have the same copy selectors as its
   // source, even in another part's declaration.
+  const first = new Map<string, Row>();
+  if (input.mirrors?.length)
+    for (const row of rows) {
+      for (const id of row.contacts) if (!first.has(id)) first.set(id, row);
+      for (const { id } of row.spec.couplings ?? []) if (!first.has(id)) first.set(id, row);
+    }
   const mirrorRows = input.mirrors?.map((mirror) => {
     const names: [string, string, Row | undefined, Row | undefined][] = [];
     for (const [from, to] of Object.entries(mirror.pairs)) {
       const part = owners.get(from);
-      const contact = rows.find((row) => row.contacts.has(from) ||
-        row.spec.couplings?.some(({ id }) => id === from));
+      const contact = first.get(from);
       if (part && !templates.has(to)) owners.set(to, part);
-      if (contact) contact.contacts.add(to);
+      if (contact) {
+        contact.contacts.add(to);
+        const previous = first.get(to);
+        if (!previous || previous.ordinal > contact.ordinal) first.set(to, contact);
+      }
       names.push([from, to, part, contact]);
     }
     return { mirror, names };
@@ -208,15 +218,19 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   for (const row of rows) {
     /** Contacts of which one copy failed. The cause holds for the others as well. */
     const failed: Set<object> = new Set();
+    const selectors = row.spec.couplings?.map((coupling) =>
+      coordinatesOf(coupling).some(({ copy }) => copy !== undefined));
     for (let k: number = 0; k < row.course.count; ++k) {
       for (const [n, joint] of (row.spec.joints ?? []).entries())
         contact(joint, MODEL_JOINT_FIELD, joints, row, k, [...row.path, "joints", n], failed);
       for (const [n, site] of (row.spec.sites ?? []).entries())
         contact(site, MODEL_SITE_FIELD, sites, row, k, [...row.path, "sites", n], failed);
       for (const [n, coupling] of (row.spec.couplings ?? []).entries())
-        contact(coupling, MODEL_COUPLING_FIELD, copied, row, k, [...row.path, "couplings", n], failed, (value) =>
-          !coordinatesOf(coupling).some(({ copy }) => copy !== undefined) ||
-          new Set(coordinatesOf(value).map(({ of, axis }) => JSON.stringify([of, axis]))).size === coordinatesOf(value).length);
+        contact(coupling, MODEL_COUPLING_FIELD, copied, row, k, [...row.path, "couplings", n], failed, (value) => {
+          if (!selectors![n]) return true;
+          const coordinates = coordinatesOf(value);
+          return new Set(coordinates.map(({ of, axis }) => JSON.stringify([of, axis]))).size === coordinates.length;
+        });
     }
   }
   couplings.push(...copied);

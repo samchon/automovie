@@ -1,3 +1,5 @@
+import type { IAutoMovieModelCoupling } from "@automovie/interface";
+
 import type { IModelImage } from "./IModelImage";
 import type { IModelMirror } from "./IModelMirror";
 
@@ -7,5 +9,5 @@ export interface IModelImages {
   readonly parts: ReadonlyMap<string, IModelImage>;
   /** Joints and sites. */
   readonly contacts: ReadonlyMap<string, IModelImage>;
-  readonly couplings: ReadonlyMap<string, IModelImage>;
+  readonly couplings: ReadonlyMap<string, IModelImage & { source: IAutoMovieModelCoupling }>;
 }

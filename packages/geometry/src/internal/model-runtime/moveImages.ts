@@ -13,8 +13,8 @@ export function moveImages(images: IModelImages, transform: IAutoMovieTransform)
   const moved: ReadonlyMap<IModelMirror, IModelMirror> = new Map(images.mirrors.map((mirror) => [mirror, {
     ...mirror, point: place(mirror.point), normal: rotateVector(transform.rotation, mirror.normal),
   }]));
-  const move = (own: ReadonlyMap<string, IModelImage>): ReadonlyMap<string, IModelImage> =>
-    new Map([...own].map(([id, { of, mirror }]) => [id, { of, mirror: moved.get(mirror)! }]));
+  const move = <T extends IModelImage>(own: ReadonlyMap<string, T>): ReadonlyMap<string, T> =>
+    new Map([...own].map(([id, image]) => [id, { ...image, mirror: moved.get(image.mirror)! }]));
   return {
     mirrors: [...moved.values()], parts: move(images.parts),
     contacts: move(images.contacts), couplings: move(images.couplings),

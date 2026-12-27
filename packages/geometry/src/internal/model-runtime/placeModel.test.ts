@@ -1,29 +1,19 @@
 import { nclose, vclose } from "@automovie/config";
 import type { IAutoMovieModelElement } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import { modelForms } from "../model-form/modelForms";
 import type { IModelInput } from "./IModelInput";
 import { modelResult } from "./modelResult";
 import { placeModel } from "./placeModel";
 
-/** How many rays were cast. */
-const CASTS: { count: number } = vi.hoisted(() => ({ count: 0 }));
-vi.mock(import("./castModelAnchor"), async (load) => {
-  const real = await load();
-  return {
-    castModelAnchor: (...values: Parameters<typeof real.castModelAnchor>): ReturnType<typeof real.castModelAnchor> => {
-      ++CASTS.count;
-      return real.castModelAnchor(...values);
-    },
-  };
-});
+
 
 const cube = (id: string): IAutoMovieModelElement => ({ id, shape: { type: "box", width: 2, height: 2, depth: 2 } });
 
 function placed(input: Partial<IModelInput>): ReturnType<typeof placeModel> {
-  CASTS.count = 0;
+
   const model: IModelInput = {
     id: "named", name: "named", family: "named", dimensions: {}, stands: false, physics: null,
     provenance: { models: {}, bands: {}, figures: {}, units: {} },
@@ -42,12 +32,22 @@ const top: IModelInput["sites"][number] = {
 
 test("a site that many parts stand on is read once", (): void => {
   const names: readonly string[] = ["a", "b", "c", "d"];
+  let casts = 0;
+  const site = {
+    ...top, at: { ...top.at, cast: {
+      ...top.at.cast!,
+      get toward() {
+        ++casts;
+        return { x: 0, y: 1, z: 0 };
+      },
+    } },
+  };
   const model = placed({
     parts: [cube("trunk"), ...names.map(cube)],
-    sites: [top],
+    sites: [site],
     connections: names.map((part, i) => ({ parent: { part: null, contact: "top", offset: { x: 3 * i } }, child: { part } })),
   });
-  assert.equal(CASTS.count, 1);
+  assert.equal(casts, 1);
   names.forEach((part, i) =>
     assert.ok(vclose(model.anchor({ part }).translation, { x: 3 * i, y: 1, z: 0 }, 1e-12), part));
 });

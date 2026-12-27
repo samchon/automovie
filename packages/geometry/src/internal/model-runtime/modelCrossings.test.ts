@@ -61,6 +61,20 @@ describe("modelCrossings coplanar seam handling", (): void => {
     assert.equal(modelCrossings([left, right], readMesh, inside, outside), 1);
   });
 
+  test("counts each closed segment endpoint and coincident triangle hit only once", (): void => {
+    const part = boxPart("unit", 0, 0, 0, 2, 2, 2);
+    const a = { x: 0, y: 0, z: -1 };
+    const b = { x: 0, y: 0, z: 1 };
+    const centre = { x: 0, y: 0, z: 0 };
+    assert.equal(modelCrossings([part, part], readMesh, a, b), 2);
+    assert.equal(modelCrossings([part], readMesh, b, a), 2);
+    assert.equal(modelCrossings([part], readMesh, centre, a), 1);
+    assert.equal(modelCrossings([part], readMesh, centre, { ...b, z: 1 - Number.EPSILON }), 0);
+    assert.throws(() => modelCrossings([part], (p) => ({
+      ...readMesh(p), indices: [0, 1],
+    }), a, b), /Invalid triangle list/u);
+  });
+
   test("still rejects zero-length segments", (): void => {
     const cube: IAutoMovieModelPart = boxPart("cube", 0, 0, 0, 1, 1, 1);
     const point = { x: 0, y: 0, z: 0 };

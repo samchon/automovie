@@ -8,6 +8,8 @@ import { cross, dot, subtract } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import { ModelIssues } from "./ModelIssues";
 import { assembleModel } from "./assembleModel";
+import { expandModel } from "./expandModel";
+import { mirrorModel } from "./mirrorModel";
 import { modelReader } from "./modelReader";
 
 const door: IModelInput = {
@@ -73,6 +75,71 @@ test("a mirror follows a repeated row through two planes and a stated pair adds 
     [{ from: "pull", to: "second" }, { from: "second", to: "pull" }]);
   assert.deepEqual(stated.statedRig!.symmetries![0]!.values,
     [{ coordinate: { of: "hinge" }, factor: -1, offset: 0 }]);
+});
+
+test("uses an intervening plane's image when the first symmetry continues", () => {
+  const record = assembleTestModel({
+    ...door, joints: [], sites: [],
+    mirrors: [
+      { id: "sides", pairs: { leaf: "mate" } },
+      { id: "ends", across: "z", at: 1, pairs: { leaf: "far" } },
+      { id: "sides", pairs: { far: "other" } },
+    ],
+  });
+  assert.equal(record.model.parts.length, 4);
+  assert.deepEqual(record.model.parts.find(({ id }) => id === "other")!.transform!.translation,
+    { x: -1, y: 0, z: 2 });
+});
+
+test("all rides and fits of one plane follow its separated rows exactly once", () => {
+  const issues = new ModelIssues();
+  const model: IModelInput = {
+    ...door,
+    parts: ["leaf", "stop", "cap"].map((id) => ({ ...door.parts[0]!, id })),
+    joints: [{ ...door.joints[0]!, carries: ["leaf", "stop"] }],
+    fits: [{ parts: ["leaf", "stop"], depth: 0.02 }],
+    mirrors: [
+      door.mirrors![0]!,
+      { id: "ends", across: "z", pairs: { cap: "otherCap" } },
+      { id: "sides", pairs: { stop: "otherStop" } },
+    ],
+  };
+  const { input } = mirrorModel(expandModel(model, issues), issues);
+  assert.deepEqual(issues.errors, []);
+  assert.deepEqual(input.joints.map(({ id, carries }) => [id, carries]), [
+    ["hinge", ["leaf", "stop"]], ["swing", ["mate", "otherStop"]],
+  ]);
+  assert.deepEqual(input.fits, [
+    { parts: ["leaf", "stop"], depth: 0.02 },
+    { parts: ["mate", "otherStop"], depth: 0.02 },
+  ]);
+});
+
+test("a diagonal linkage follows the same distance after reflection and a change of origin", () => {
+  const record = assembleTestModel({
+    ...door, sites: [], connections: [],
+    origin: { part: null, offset: { x: 2 } },
+    parts: ["block", "head"].map((id) => ({ id, shape: { type: "box", width: 1, height: 1, depth: 1 } })),
+    joints: [
+      { id: "stroke", kind: "slider", at: { part: null }, carries: ["block"], travel: 1 },
+      { id: "rise", kind: "slider", at: { part: null, turn: { z: 90 } }, carries: ["head"] },
+    ],
+    rig: { couplings: [{
+      id: "guide", type: "linkage", leader: { of: "stroke" }, follower: { of: "rise" },
+      point: { part: "head", align: { x: "max" } }, against: { part: "block" },
+      along: { x: 1, y: 1, z: 0 },
+    }] },
+    mirrors: [{ id: "sides", at: -1, pairs: {
+      block: "otherBlock", head: "otherHead", stroke: "push", rise: "lift", guide: "track",
+    } }],
+  });
+  const reader = modelReader(record, { tables: ["state"], sites: [] });
+  for (const travel of [0, 0.375, 1]) {
+    const result = reader.read({ type: "state", state: { stroke: [travel], push: [travel] } });
+    assert.ok(result.success);
+    for (const joint of ["rise", "lift"])
+      assert.ok(Math.abs(result.value.state[joint]![0]! - travel) <= 1e-12);
+  }
 });
 
 test("a reflected tetrahedron retains its volume, outward loops and principal moments", () => {

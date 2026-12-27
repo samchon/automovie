@@ -1,21 +1,14 @@
 import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { solidHullMass } from "../physical-mass-properties/solidHullMass";
 import { insetHull } from "./insetHull";
 
-/** Polygons that were cut by a plane. */
-const CUTS: { count: number } = vi.hoisted(() => ({ count: 0 }));
-vi.mock(import("./cutLoopBehind"), async (load) => {
-  const { cutLoopBehind } = await load();
-  return { cutLoopBehind: (...args: Parameters<typeof cutLoopBehind>) => {
-    ++CUTS.count;
-    return cutLoopBehind(...args);
-  } };
-});
+import { intersectInsetPlanes } from "./intersectInsetPlanes";
+import { prepareInsetPlanes } from "./prepareInsetPlanes";
 
 const { cos, sin, tan } = AutoMovieGeometryMath;
 const hull = (points: readonly IAutoMovieVector3[]): IAutoMoviePhysicalHullFaces.IHull => buildPhysicalHullFaces(points);
@@ -34,9 +27,17 @@ test("the faces of a prism lie the wall within it, and more sides ask for as man
   const cuts: number[] = [];
   for (const sides of [24, 48, 96]) {
     const solid: IAutoMoviePhysicalHullFaces.IHull = prism(sides);
-    CUTS.count = 0;
-    const inner = insetHull(solid, 0.1);
-    cuts.push(CUTS.count);
+    const source = prepareInsetPlanes(solid, 0.1);
+    let count = 0;
+    const inner = intersectInsetPlanes(solid, {
+      ...source,
+      clip: source.clip.map((cut) => (loop: readonly IAutoMovieVector3[]) => {
+        ++count;
+        return cut(loop);
+      }),
+    });
+    cuts.push(count);
+    assert.deepEqual(inner, insetHull(solid, 0.1));
     assert.equal(inner!.faces.length, sides + 2);
     close(volume(inner), sides * tan(Math.PI / sides) * 0.9 * 0.9 * 1.8);
   }
