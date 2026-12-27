@@ -33,6 +33,7 @@ import { placeFigureBranches } from "../figure-rig/placeFigureBranches";
 import type { IHumanBodySkin } from "../skin-weights/IHumanBodySkin";
 import type { IHumanBodySkinInput } from "../skin-weights/IHumanBodySkinInput";
 import { bindHumanBodySkin } from "../skin-weights/bindHumanBodySkin";
+import { holdHumanSkinRings } from "../skin-weights/holdHumanSkinRings";
 import { humanGazeJoints } from "../eye-rig/humanGazeJoints";
 import { prepareHumanCalfTargets } from "../muscle-bellies/prepareHumanCalfTargets";
 import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContact";
@@ -287,6 +288,11 @@ export function prepareHumanSkin(
     }
     branches.set("chest", ribStruts);
   }
+  const rings: ReturnType<typeof holdHumanSkinRings> = holdHumanSkinRings({ positions, indices, rest: restBones, holds: options.holds ?? [] });
+  for (const bone of rings.missing) pieceNotes.push({
+    node: "skin", contract: "a ring of skin at which the turn of a limb ends",
+    detail: `No ring of skin lies clear of the rest of the body round ${bone}. The turns of its neighbours fade out over it.`,
+  });
   const observer: IHumanSkinStageObserver = { lap, onSubStage: emitSubStage };
   const { boneIndices: bodySlots, weights: bodyWeights, pivots, borrowed, correctives }: IHumanBodySkin = keep(
     "body",
@@ -308,6 +314,7 @@ export function prepareHumanSkin(
       branches,
       pivots: registered.pivots,
       held,
+      rings: { limbs: ["leftUpperArm", "rightUpperArm", "leftUpperLeg", "rightUpperLeg"], bones: rings.held },
       plates,
     },
   );

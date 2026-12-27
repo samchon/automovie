@@ -11,6 +11,7 @@ import type {
 import type { IBoneEnd } from "../body-correctives/IBoneEnd";
 import type { IHumanFaceStations } from "../face-motion/IHumanFaceStations";
 import type { IHumanWorkDivision } from "../self-contact/IHumanWorkDivision";
+import type { IHumanSkinHold } from "../skin-weights/IHumanSkinHold";
 import type { IHumanEyePiece } from "./IHumanEyePiece";
 import type { IHumanJawLimits } from "./IHumanJawLimits";
 import type { IHumanSkinChain } from "./IHumanSkinChain";
@@ -108,6 +109,9 @@ export interface IPrepareHumanSkinOptions {
 
   /** The bone ends that this person's bent hinges bare. Without them the skin over a hinge stays as the blend bends it. */
   boneEnds?: readonly IBoneEnd[];
+
+  /** The rings of this person's skin at which the turns of the limbs end. Without them the turn of a limb fades out over the trunk. */
+  holds?: readonly IHumanSkinHold[];
 
   /** This person's own strength of the motions of the face. Without it each is the usual one. */
   gains?: IAutoMovieHumanFace["gains"];

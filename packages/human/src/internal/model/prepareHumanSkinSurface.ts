@@ -24,6 +24,7 @@ import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import { registerHumanSkinFace } from "../skin-rig/registerHumanSkinFace";
 import { registerHumanSurface } from "../skin-rig/registerHumanSurface";
+import { humanSkinHolds } from "../skin-weights/humanSkinHolds";
 import { humanBindFindings } from "./humanBindFindings";
 import { humanFinding } from "./humanFinding";
 import { readHumanSkinJoints } from "./readHumanSkinJoints";
@@ -131,6 +132,7 @@ export function prepareHumanSkinSurface(
           ...(head.face.eyeTurn && { eyeTurn: head.face.eyeTurn }),
           ...(input.parameters.body.jointRanges && { jointRanges: input.parameters.body.jointRanges }),
           boneEnds: humanBoneEnds(measures),
+          holds: humanSkinHolds(measures),
           ...(head.face.gains && { gains: head.face.gains }),
         },
       }),

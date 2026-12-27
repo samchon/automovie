@@ -6,9 +6,11 @@ import type { IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/inter
 
 import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
+import type { IHumanSkinRings } from "./IHumanSkinRings";
 import { appendHumanBodyWeightDenseRow } from "./appendHumanBodyWeightDenseRow";
 import { createHumanBodyWeightDenseRows } from "./createHumanBodyWeightDenseRows";
 import { prepareTwistShares } from "./prepareTwistShares";
+import { shareHumanRings } from "./shareHumanRings";
 import { skinBoneBars } from "./skinBoneBars";
 import { skinJointThickness } from "./skinJointThickness";
 
@@ -25,7 +27,7 @@ import { skinJointThickness } from "./skinJointThickness";
  *   no bone and takes its heat from the nearest ones.
  */
 export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
-  const { positions, indices, palette, rest, parents, helpers, given, ends, branches, held, plates } =
+  const { positions, indices, palette, rest, parents, helpers, given, ends, branches, held, rings, plates } =
     input;
   const meshPositions: number[] | Float32Array =
     Array.isArray(positions) || positions instanceof Float32Array
@@ -61,15 +63,16 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
     },
   };
   const bars: ReturnType<typeof skinBoneBars> = skinBoneBars(body);
-  const { weights, blind } = AutoMovieGeometrySkinning.weighBones(
-    mesh,
-    palette.map((joint) => bars.get(joint) ?? []),
-    new Map(
-      [...held].map(([v, slot]) => [v, new Map([[slot, 1]])]),
-    ),
-    skinJointThickness(body),
-    caster,
-  );
+  const pieces = palette.map((joint) => bars.get(joint) ?? []);
+  const thickness: ReturnType<typeof skinJointThickness> = skinJointThickness(body);
+  const alone: ReadonlyMap<number, ReadonlyMap<number, number>> = new Map([...held].map(([v, slot]) => [v, new Map([[slot, 1]])]));
+  const open: ReturnType<typeof AutoMovieGeometrySkinning.weighBones> = AutoMovieGeometrySkinning.weighBones(mesh, pieces, alone, thickness, caster);
+  // How the bones of one part divide a ring among themselves is known only once the skin was weighed without it.
+  const { weights }: Pick<typeof open, "weights"> = rings?.bones.size
+    ? AutoMovieGeometrySkinning.weighBones(
+      mesh, pieces, new Map([...shareHumanRings(rings, palette, parents, open.weights, RESOLUTION), ...alone]), thickness, caster,
+    )
+    : open;
 
   const slotCount: number = palette.length;
   const slotOf: ReadonlyMap<string, number> = new Map(
@@ -114,7 +117,7 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
     appendHumanBodyWeightDenseRow(rows, v, used, listed, values, sum);
     for (let k: number = 0; k < listed; ++k) values[used[k]!] = 0;
   }
-  rows.borrowed = blind;
+  rows.borrowed = open.blind;
   return rows;
 
   function add(slot: number, weight: number): void {
@@ -182,6 +185,9 @@ interface IInput {
 
   /** The slot that a vertex follows alone, by vertex. */
   readonly held: ReadonlyMap<number, number>;
+
+  /** Rings of skin at which the turns of the limbs end. */
+  readonly rings?: IHumanSkinRings;
 
   /** Per vertex, the number of the plate to which it belongs, or -1 where it bends. */
   readonly plates: Int32Array;
