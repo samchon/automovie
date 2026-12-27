@@ -15,6 +15,40 @@ import { scalarPieces } from "./scalarPieces";
 
 type Sine = IAutoMovieStagingAdditionWave.ISine;
 
+test("an unscaled noise law includes every octave even without an approximation step", () => {
+  const findings: StagedFinding[] = [];
+  const draw = (parts: number) => layAddition({
+    statement: 0,
+    addition: {
+      type: "addition", id: "noise", ramp: 0,
+      during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+      law: { type: "noise", parts, frequency: 1, seed: 27 },
+      on: [{ type: "coordinate", coordinate: { body: "performer", of: "spine", axis: "abduction" }, factor: 1 }],
+    },
+    begin: 0, end: 2, given: null, scales: [], steps: 0,
+    uses: [], frames: [], ahead: null,
+  }, 0.1, null, findings);
+  const curve = draw(3)?.(0);
+  assert.ok(curve);
+  for (const second of [0.125, 0.25, 0.625, 1.5]) {
+    const actual = new Float64Array(1);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", actual);
+    let expected = 0;
+    for (const [part, frequency] of [1, 2, 4].entries()) {
+      const cell = Math.floor(second * frequency);
+      const t = second * frequency - cell;
+      const u = 1 - t;
+      const weights = [u * u * u, 4 - 6 * t * t + 3 * t * t * t, 4 - 6 * u * u + 3 * u * u * u, t * t * t];
+      for (const [i, weight] of weights.entries())
+        expected += weight * (2 * AutoMovieGeometryMath.seededValue(0x6e6f6973, 27, part, cell + i) - 1) / (6 * frequency * 1.75);
+    }
+    assert.ok(Math.abs(actual[0]! - expected) < 1e-14);
+  }
+  assert.deepEqual(findings, []);
+  assert.equal(draw(32), null);
+  assert.equal(findings.length, 1);
+});
+
 test("a delayed wave leaves the held value at the rate of its ramp", (): void => {
   const { readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
   const values: Float64Array = new Float64Array(1);

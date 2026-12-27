@@ -1,7 +1,9 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { listKeys } from "../joint-keeping/listKeys";
 import type { ITimed } from "../leg-solving/ITimed";
+import { curveEnd } from "../staged-motion/curveEnd";
 import type { IMeasuredLayers } from "./IMeasuredLayers";
 import { certainBetweenPoses } from "./certainBetweenPoses";
 
@@ -51,7 +53,10 @@ function prepareBound(
   const inner: Set<number> = new Set();
   const borders: Set<number> = new Set();
   const ranges = new Map<number, readonly [number, number]>();
-  const collect = ({ times }: IAutoMovieStagedCurve): void => {
+  const repeated: IAutoMovieStagedCurve[] = [];
+  const collect = (curve: IAutoMovieStagedCurve): void => {
+    const { times, repeats } = curve;
+    if (repeats) repeated.push(curve);
     for (let i: number = 1; i < times.length - 1; ++i) inner.add(times[i]!);
   };
   for (const layer of [movement.stated, movement.corrections, movement.raised]) {
@@ -65,7 +70,7 @@ function prepareBound(
       if (curve === null) continue;
       collect(curve);
       starts.add(curve.times[0]!);
-      ends.add(curve.times.at(-1)!);
+      ends.add(curveEnd(curve));
     }
     for (const at of starts) (ends.has(at) ? inner : borders).add(at);
     for (const at of ends) if (!starts.has(at)) borders.add(at);
@@ -76,7 +81,21 @@ function prepareBound(
       added.push(part.curve);
       collect(part.curve);
       borders.add(part.curve.times[0]!);
-      borders.add(part.curve.times.at(-1)!);
+      borders.add(curveEnd(part.curve));
+    }
+  // Only played knots can become accidental poses. Probe those knots
+  // directly instead of expanding every pass of a long drawing.
+  if (repeated.length > 0)
+    for (const piece of movement.pieces) {
+      if (piece.body !== body) continue;
+      for (const second of piece.coordinates[coordinate]?.times ?? [])
+        for (const { times, repeats } of repeated) {
+          const spot = Cubic.locateCurvePiece(times, second, "right", repeats!.count);
+          if (!spot.outside && second > times[0]! && spot.seconds === 0) {
+            inner.add(second);
+            break;
+          }
+        }
     }
   if (inner.size === 0 && added.length === 0) return null;
 

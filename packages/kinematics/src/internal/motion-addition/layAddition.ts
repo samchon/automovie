@@ -42,7 +42,7 @@ export function layAddition(
   findings: StagedFinding[],
 ): LaidAddition | null {
   const { statement, addition: { law, on, ramp }, begin, end, given, scales, steps } = work;
-  const each: number = tolerance / steps;
+  const each: number = steps === 0 ? 0 : tolerance / steps;
   const most: number = scales.reduce(
     (product, scale) => product * greatestSize(scale),
     1,
@@ -55,8 +55,7 @@ export function layAddition(
   );
   const written = law.type === "wave" ? reach(lawSize(work, []), each / most, wave(law))
     : law.type === "decay" ? reach(lawSize(work, []), each / most, (error) => writeDecay(law, given as number, begin, last, error))
-      // Truncate octaves whose peak amplitude is negligible under the tolerance budget.
-      : law.type === "noise" ? reach(0, 0, () => writeNoise(law, begin, last, each / most))
+      : law.type === "noise" ? reach(0, 0, () => writeNoise(law, begin, last))
         : law.type === "lag" ? writeLag(ahead!, law.delay, begin, last)
           : (given as IAutoMovieStagedCurve);
   if (written === null) return null;

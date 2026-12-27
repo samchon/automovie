@@ -13,7 +13,9 @@ import { stagingFinding } from "../finding-placing/stagingFinding";
 import { rateAllowance } from "../least-work/rateAllowance";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { missingTime } from "../schedule-setting/missingTime";
+import { curveEnd } from "../staged-motion/curveEnd";
 import type { IMeasuredLayers } from "./IMeasuredLayers";
 import { certainBelowAdded } from "./certainBelowAdded";
 import { cubicBelowAdded } from "./cubicBelowAdded";
@@ -64,8 +66,8 @@ export function limitsBelowAdded(
     const coordinate: number = coordinates[index]!;
     if (coordinate < 0) return [violation];
     const parts: readonly AutoMovieKinematicsMotionAddition.IPart[] = movement.added.parts.filter(
-      ({ body: other, coordinate: own, curve: { times } }) =>
-        other === body && own === coordinate && times[0]! <= interval.end && interval.start <= times.at(-1)!,
+      ({ body: other, coordinate: own, curve }) =>
+        other === body && own === coordinate && curve.times[0]! <= interval.end && interval.start <= curveEnd(curve),
     );
     const power: 1 | 2 = field === "speed" ? 1 : 2;
     const time: number = staging.staging.tolerance.time;
@@ -166,7 +168,7 @@ function greatestBelow(
       continue;
     }
     const knots: readonly number[] = (played === null ? added : [played, ...added]).flatMap(
-      ({ times }) => [...times],
+      (curve) => listCurveKnots(curve, start, end),
     );
     const cuts: readonly number[] = [...new Set([start, ...knots.filter((one) => start < one && one < end), end])].sort(
       (a, b) => a - b,
