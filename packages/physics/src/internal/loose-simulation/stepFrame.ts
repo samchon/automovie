@@ -53,8 +53,8 @@ const KEPT: number = 4;
 /** Maximum impact-localization splits allowed within one nominal substep to bound Zeno/chatter cascades. */
 const MAX_STRIKE_SPLITS: number = 8;
 
-/** Halvings within one nominal step whose rounds did not settle, or which may have passed a surface. */
-const MAX_UNSETTLED_SPLITS: number = 4;
+/** Bisections allowed to locate the release of a joint or a hold within a step. */
+const MAX_RELEASE_SPLITS: number = 4;
 
 /** Derive substep count for `[start, end]` from physical CFL, contact/constraint activity, and tolerance. */
 function chooseStepCount(
@@ -126,7 +126,7 @@ function chooseStepCount(
 /**
  * Step a stretch of at most a sixtieth of a second with a fixed number of small steps.
  *
- * A step whose rounds do not settle or that may pass a surface is done anew by a part of its length, and nothing else is. What the last
+ * A step keeps its length even where its rounds do not settle. What the last
  * round of a step still moved then, what may have passed a surface and what lies in something firm by more than
  * the tolerance is the fault of the frame, which is told and played.
  *
@@ -160,7 +160,7 @@ export function stepFrame(
   const { distance, meshes } = whole;
   const count: number = chooseStepCount(whole, given, from, start, end, settles);
   /** Length of the step in which a joint or a hold parts. */
-  const finest: number = Math.max(whole.time, (end - start) / (count * (1 << MAX_UNSETTLED_SPLITS)));
+  const finest: number = Math.max(whole.time, (end - start) / (count * (1 << MAX_RELEASE_SPLITS)));
   /** Steps from one stored state to the next. */
   const stride: number = meshes ? Math.max(1, Math.floor(count / KEPT)) : 1;
   const steps: ILooseStep[] = [];
@@ -319,15 +319,7 @@ export function stepFrame(
           ? findStrike(one, span, state, begin, stop, budget) ?? long
           : long;
         if (strikes && read && read.second < stop) ++strikeSplits;
-        // Shorter steps settle in fewer rounds and pass no surface unseen, so a step that found no sure answer goes on by a part of itself.
-        // Cords that cross are cut at their touch below.
         const crosses: boolean = span.weave.crosses.size > 0;
-        while (!strikes && read && (read.left > distance || (read.way > 1 && !crosses)) && splitInTurn < MAX_UNSETTLED_SPLITS) {
-          const part: ILooseStep | null = stepLoose(one, span, state, begin, (begin + read.second) / 2, false, budget);
-          if (!part || part.hits.some((hit) => hit.strikes)) break;
-          read = part;
-          ++splitInTurn;
-        }
         // The load that parts a joint or a hold is known at the end of a step alone, so the step in which it parts is as short as a second is told.
         while (!strikes && !crosses && read && read.parted.length + read.dropped.length > 0 && read.length > finest) {
           const part: ILooseStep | null = stepLoose(one, span, state, begin, (begin + read.second) / 2, false, budget);
