@@ -15,8 +15,9 @@ const toe = (name: string, traits: Omit<IHumanDigitTraits, "joints" | "nail">): 
  * middle of the heel bone, from which every toe's first bone is counted. The four
  * small toes share one skin.
  *
- * ESTIMATE: the shares of the big toe, and what tells the small toes apart, were
- * read on one woman. No published girths of the toes were found.
+ * The girths of the small toes against the third are published: 1.05, 0.97 and 0.98 of it beside the web, on 26 men and 33 women
+ * alike (Silvério-António 2024, Clin Exp Rheumatol 42:174). ESTIMATE: the shares of the big toe, and what else tells the small toes
+ * apart, were read on one woman.
  */
 export const HUMAN_TOE_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
   bigtoe: {
@@ -42,8 +43,8 @@ export const HUMAN_TOE_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
       reach: { from: 0.62, root: 0.9, to: 3, depth: 0.1, band: { from: 0.64, to: 1.08 }, round: [{ from: 0.74, to: 0.62, power: 2 }, { from: 2.55, to: 3, power: 2.3 }] },
     },
   },
-  indextoe: toe("Toe2", { roll: -2.6, girth: 1.118, ratio: 0.833, front: 0.08, tip: { along: 1.356, side: 0, front: -0.05 } }),
+  indextoe: toe("Toe2", { roll: -2.6, girth: 1.05, ratio: 0.9, front: 0.08, tip: { along: 1.356, side: 0, front: -0.05 } }),
   middletoe: toe("Toe3", { roll: -2.8, girth: 1, tip: { along: 1.054, side: 0, front: -0.05 } }),
-  ringtoe: toe("Toe4", { roll: -6.3, girth: 0.903, ratio: 1.001, front: 0.02, tip: { along: 0.94, side: 0, front: -0.05 } }),
-  littletoe: toe("Toe5", { roll: 6.5, girth: 0.84, ratio: 1.112, front: -0.03, tip: { along: 1.372, side: 0, front: -0.05 } }),
+  ringtoe: toe("Toe4", { roll: -6.3, girth: 0.97, ratio: 1.001, front: 0.02, tip: { along: 0.94, side: 0, front: -0.05 } }),
+  littletoe: toe("Toe5", { roll: 6.5, girth: 0.98, ratio: 1, front: -0.03, tip: { along: 1.372, side: 0, front: -0.05 } }),
 };

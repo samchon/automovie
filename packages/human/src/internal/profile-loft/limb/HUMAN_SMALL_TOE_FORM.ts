@@ -5,20 +5,20 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
  * and all three phalanges (proximal, intermediate, distal) outwards. The girths
  * are those of the third toe.
  *
+ * The girth beside the web is published. Derived: 53.2 mm on 26 men and 49.6 on 33 women (Silvério-António 2024, Clin Exp
+ * Rheumatol 42:174) against the ball of 248.5 and 223.5 of the survey of 1988.
+ *
  * ESTIMATE: the places are those of the metatarsal head, proximal/distal
- * interphalangeal joints and distal pulp; the shares were fitted to the four
- * small toes of one woman and centred on the phalangeal axis so every distal
- * joint stays inside its skin across builds.
+ * interphalangeal joints and distal pulp; the middle joint is 1.05 as thick as the web, the narrow part before the nail 0.9 and the
+ * pad 0.95. The sections are centred on the phalangeal axis so every distal joint stays inside its skin across builds.
  */
 export const HUMAN_SMALL_TOE_FORM: IHumanLimbForm = {
   stations: [
-    { place: 0.82, girth: { ballOfFootCircumference: 0.29 }, ratio: 1.009, square: 0.03, side: -0.28, front: -0.034 },
-    // Own: over the root of a toe its back goes on from that of the foot and falls evenly to the middle joint, with the tendon that lifts
-    // the toe under it. A toe no thicker here than at its middle joint would leave the front of the foot as a step.
-    { place: 1.25, girth: { ballOfFootCircumference: 0.373 }, ratio: 1.24, square: 0.03, side: -0.12, front: 0.13 },
-    { place: 2, girth: { ballOfFootCircumference: 0.307 }, ratio: 1.15, square: 0.03, side: -0.04, front: -0.2 },
-    { place: 3, girth: { ballOfFootCircumference: 0.232 }, ratio: 1.08, square: 0.03, side: 0, front: -0.18 },
-    { place: 3.55, girth: { ballOfFootCircumference: 0.216 }, ratio: 0.956, square: 0.03, side: 0, front: -0.13 },
+    { place: 0.82, girth: { ballOfFootCircumference: 0.26 }, ratio: 1.009, square: 0.03, side: -0.28, front: -0.034 },
+    { place: 1.6, girth: { ballOfFootCircumference: 0.22 }, ratio: 1.12, square: 0.03, side: -0.08, front: -0.04 },
+    { place: 2, girth: { ballOfFootCircumference: 0.231 }, ratio: 1.12, square: 0.03, side: -0.04, front: -0.16 },
+    { place: 3, girth: { ballOfFootCircumference: 0.198 }, ratio: 1.05, square: 0.03, side: 0, front: -0.18 },
+    { place: 3.55, girth: { ballOfFootCircumference: 0.209 }, ratio: 0.956, square: 0.03, side: 0, front: -0.13 },
   ],
   swellings: {
     jointBack: { place: 2.9, direction: 90, height: 0.12, above: 0.55, below: 0.55, width: 67.2 },
