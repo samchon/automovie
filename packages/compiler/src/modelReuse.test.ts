@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { performance } from "node:perf_hooks";
 import { test } from "vitest";
 
 import { AutoMovieCompiler } from "./index";
@@ -41,10 +40,7 @@ test("repeated extents and readers share the binding until a part changes", () =
     assert.deepEqual(read(compiler), expected);
     assert.ok(compiler.add(sequence("unrelated")).success);
     work.length = 0;
-    const start = performance.now();
     for (let i = 0; i < 20; ++i) assert.deepEqual(read(compiler), expected);
-    const { rss, heapUsed } = process.memoryUsage();
-    console.info({ warmMs: performance.now() - start, rss, heapUsed, calls: work.length, first: work.slice(0, 6) });
     assert.deepEqual(work, []);
     const lookup = { target: "model", id: "box" } as const;
     function material(source: AutoMovieCompiler) {
@@ -58,9 +54,7 @@ test("repeated extents and readers share the binding until a part changes", () =
     assert.ok(tables.every((table) => table.success));
     assert.deepEqual(material(compiler), tables);
     work.length = 0;
-    const begin = performance.now();
     for (let i = 0; i < 20; ++i) assert.deepEqual(material(compiler), tables);
-    console.info({ materialMs: performance.now() - begin, first: work.slice(0, 3) });
     assert.deepEqual(work, []);
     const next = arrayModel(4);
     assert.ok(compiler.update(next).success);

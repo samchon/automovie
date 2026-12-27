@@ -2,7 +2,7 @@ import { nclose } from "@automovie/config";
 import { AutoMovieGeometryRigidTransform, AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieEntity, IAutoMovieLinkBody, IAutoMovieModelProducts, IAutoMovieRigLink } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { modelSource } from "../test/modelSource";
 import type { IModelSource } from "./IModelSource";
@@ -91,24 +91,42 @@ describe("The mass and the solids of the links", (): void => {
   });
 
   test("the frame of a link is turned round once, however many parts ride it", (): void => {
-    const parts: readonly string[] = Array.from({ length: 40 }, (_, i) => `part${i}`);
     const mass = { mass: 1, centerOfMass: origin, inertia: { x: 1, y: 2, z: 3 }, inertiaRotation: upright };
-    const inverse = vi.spyOn(AutoMovieGeometryRigidTransform, "inverse");
-    const compose = vi.spyOn(AutoMovieGeometryRigidTransform, "prepareCompose");
-    try {
-      const source = modelSource({
-        fixedParts: parts,
-        masses: Object.fromEntries(parts.map((part) => [part, 1])),
-        moments: Object.fromEntries(parts.map((part, i) => [part, { ...mass, centerOfMass: { x: i, y: 0, z: 0 } }])),
-        solids: Object.fromEntries(parts.map((part) => [part, body("root", 1, 0, part).shapes])),
-      });
-      const link = read(source)("root");
-      assert.deepEqual([inverse.mock.calls.length, compose.mock.calls.length], [1, 1]);
-      assert.deepEqual(link.solids.map(({ id }) => id), parts);
-      assert.deepEqual([link.mass?.mass, link.mass?.centre.x], [40, 19.5]);
-    } finally {
-      vi.restoreAllMocks();
-    }
+    for (const links of [1, 2])
+      for (const count of [20, 40]) {
+        const parts: readonly string[] = Array.from({ length: links * count }, (_, i) => `part${i}`);
+        const riding = (link: number): readonly string[] => parts.slice(link * count, (link + 1) * count);
+        const source = modelSource({
+          fixedParts: [...riding(0)],
+          joints: links === 1 ? [] : [{ ...arm, parts: [...riding(1)] }],
+          masses: Object.fromEntries(parts.map((part) => [part, 1])),
+          moments: Object.fromEntries(parts.map((part, i) => [part, { ...mass, centerOfMass: { x: i % count, y: 0, z: 0 } }])),
+          solids: Object.fromEntries(parts.map((part) => [part, body("root", 1, 0, part).shapes])),
+        });
+        const tree = AutoMovieGeometryRigReadingOperations.modelTree(source);
+        // Turning a frame round reads its attitude, so this counts every turn of it.
+        const turned = new Map<string, number>();
+        const frames = new Map([...tree.frames].map(([id, { position, rotation }]) => [id, {
+          position,
+          get rotation() {
+            turned.set(id, (turned.get(id) ?? 0) + 1);
+            return rotation;
+          },
+        }]));
+        const watched = { ...tree, frames };
+        const ids: readonly string[] = links === 1 ? ["root"] : ["root", "arm"];
+        AutoMovieGeometryRigidTransform.inverse(frames.get("root")!);
+        const once: number = turned.get("root")!;
+        assert.ok(once > 0);
+        turned.clear();
+        const found = modelLinks(source, watched, linkParts(source, watched));
+        assert.deepEqual(turned, new Map(ids.map((id) => [id, once])));
+        for (const [index, id] of ids.entries()) {
+          const link = found.find((one) => one.id === id)!;
+          assert.deepEqual(link.solids.map((solid) => solid.id), riding(index));
+          assert.deepEqual([link.mass?.mass, link.mass?.centre.x], [count, (count - 1) / 2]);
+        }
+      }
   });
 
   test("what lies in a room goes with its link, as full as at rest", (): void => {
