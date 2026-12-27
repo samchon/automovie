@@ -12,6 +12,7 @@ import { holdFindings } from "../leg-solving/holdFindings";
 import { tellWork } from "../leg-solving/tellWork";
 import { valueOrBefore } from "../leg-solving/valueOrBefore";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import { repeatSolve } from "../span-recalling/repeatSolve";
 import { turnStrikes } from "../strike-resolving/turnStrikes";
 import { layWayJoints } from "../way-playing/layWayJoints";
 import type { IApproachPlan } from "./IApproachPlan";
@@ -28,6 +29,7 @@ import { poseTarget } from "./poseTarget";
 import { prepareMovement } from "./prepareMovement";
 import { rankTargets } from "./rankTargets";
 import { straightWays } from "./straightWays";
+import { trackAnswers } from "./trackAnswers";
 import { underMoved } from "./underMoved";
 import { weighTargets } from "./weighTargets";
 
@@ -141,10 +143,15 @@ export function leadTargets(
     ({ release } = held);
     return { success: true, value: null };
   };
-  for (let pass: number = 0; pass <= Math.max(...ranks); ++pass) {
+  const until = found.at(-1)!.second;
+  const last = ranks.reduce((most, rank) => Math.max(most, rank), 0);
+  const { replay } = timed;
+  const answers = replay?.poses
+    ? trackAnswers(targets, replay.before?.targets, replay.now.targets.length)
+    : undefined;
+  for (let pass: number = 0; pass <= last; ++pass) {
     const posed: IPosedTarget[] = [...targets];
     const solved: ISolvedKnot[] = targets.map(({ knot }) => knot);
-    const until: number = Math.max(...found.map(({ second }) => second));
     let shared: ReturnType<typeof prepareMovement> | undefined;
     for (const [index, original] of found.entries()) {
       if (ranks[index] !== pass) continue;
@@ -153,28 +160,31 @@ export function leadTargets(
         ? movement.pieces
         : underMoved(movement.pieces, movedPieces, moved, target.second);
       const pieces: readonly IAutoMovieResolvedPieces[] = madeOr(carryPlaced(timed, read, target, posed, movedChanged), read);
-      const one: ReturnType<typeof poseTarget> = tellWork(
+      const masses: ReturnType<typeof weightsAt> = weightsAt(target.second);
+      const walking: ReadonlySet<number> | undefined = movedPieces === null
+        ? undefined
+        : new Set([...moved].filter((body) => !arrivals.get(target.second)?.includes(body)));
+      const solve = (at: ITimed): ReturnType<typeof poseTarget> => tellWork(
         staging.staging.id,
         "pose",
-        target.statements.length === 1
-          ? staging.statements[target.statements[0]!]!.address
-          : null,
-        () =>
-          poseTarget(
-            timed,
-            { ...movement, pieces },
-            target,
-            targets,
-            solved,
-            weightsAt(target.second),
-            posed,
-            // A target has pieces of its own where the mass or an earlier target has moved a root.
-            pieces === movement.pieces ? (shared ??= prepareMovement(timed, movement, until)) : undefined,
-            // Where the mass takes a new support its attitude is found with the contacts, so that root moves with them.
-            movedPieces === null ? undefined : new Set([...moved].filter((body) => !arrivals.get(target.second)?.includes(body))),
-            earlier,
-          ),
+        target.statements.length === 1 ? staging.statements[target.statements[0]!]!.address : null,
+        () => poseTarget(
+          at, { ...movement, pieces: read, placed: pieces }, target, targets, solved, masses, posed,
+          read === movement.pieces ? (shared ??= prepareMovement(timed, movement, until)) : undefined,
+          walking, earlier,
+        ),
       );
+      const one: ReturnType<typeof poseTarget> = !answers || !replay ? solve(timed) : answers((key) => repeatSolve(
+        timed, replay.now.targets, replay.before?.targets, read, target.second,
+        {
+          ...key, step, target, masses, walking, earlier,
+          ...(pieces === read ? {} : { placed: pieces }),
+          locks: movement.locks, led: movement.led,
+          added: movement.added.pieces, parts: movement.added.parts,
+          prepared: read === movement.pieces ? until : target.second,
+        },
+        solve, (value) => value,
+      ), pass);
       if (!one.success)
         one.errors.forEach((finding) =>
           passes.tell(placeFinding(staging, target.statements[0]!, finding)),
@@ -190,7 +200,7 @@ export function leadTargets(
 
   const fitted: IPosedTarget[] = [...targets];
   for (const index of targets.keys()) {
-    const one = madeOr(fitRates(timed, movement, targets, plans, index), {
+    const one = madeOr(fitRates(timed, movement, targets, plans, index, start.pieces), {
       target: targets[index]!,
       plans,
     });
