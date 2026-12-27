@@ -22,22 +22,26 @@ export function MotionStage({ motion: { id, title, text }, close }: {
   const [duration, setDuration] = useState(0);
 
   useEffect(() => {
-    let alive = true;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const element = canvas.current!;
+    setState("loading");
+    setSecond(0);
     heading.current!.focus();
     import("./mountMotion")
-      .then(({ mountMotion }) => mountMotion(id, canvas.current!, setSecond))
+      .then(({ mountMotion }) => mountMotion(id, element, setSecond, signal))
       .then((mounted) => {
-        if (!alive) return mounted.unmount();
+        if (signal.aborted) return mounted.unmount();
         view.current = mounted;
         setDuration(mounted.duration);
         setState("ready");
         play(!window.matchMedia(REDUCED_MOTION).matches);
       })
       .catch(() => {
-        if (alive) setState("failed");
+        if (!signal.aborted) setState("failed");
       });
     return () => {
-      alive = false;
+      controller.abort();
       view.current?.unmount();
       view.current = null;
     };

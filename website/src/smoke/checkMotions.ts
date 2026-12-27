@@ -8,6 +8,8 @@ export async function checkMotionCards(page: Page, problems: string[]): Promise<
     const card = page.locator(`[data-motion-card="${id}"]`);
     await card.scrollIntoViewIfNeeded();
     await page.waitForSelector(`[data-motion-card="${id}"]:not([data-state="loading"])`);
+    if (await card.getAttribute("data-state") !== "ready")
+      problems.push(`The motion card ${id} did not load.`);
   }
   const { id, title } = MOTIONS[0];
   const link = page.locator(`[data-motion-card="${id}"] a`);

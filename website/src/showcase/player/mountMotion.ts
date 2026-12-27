@@ -28,24 +28,37 @@ export async function mountMotion(
   id: string,
   canvas: HTMLCanvasElement,
   shown?: (second: number) => void,
+  signal?: AbortSignal,
 ): Promise<IMotionView> {
-  const prepared = await bakedFile.load<IPreparedMotion>("motions", id);
+  signal?.throwIfAborted();
+  const prepared = await bakedFile.load<IPreparedMotion>("motions", id, signal);
+  signal?.throwIfAborted();
   const { scene, duration, place, dispose } = drawMotion(prepared);
 
   let clock = 0;
+  // drawMotion has already placed the opening frame.
+  let placed = 0;
   let playing = false;
   let last: number | null = null;
-  const view = mountView({
-    canvas, scene, opening: prepared.camera, fov: 40,
-    tick: (now) => {
-      if (playing && last !== null) seek(advanceMotionClock(clock, (now - last) / 1000, duration));
-      last = now;
-    },
-  });
+  let view: IMountedView;
+  try {
+    view = mountView({
+      canvas, scene, opening: prepared.camera, fov: 40,
+      tick: (now) => {
+        if (playing && last !== null) seek(advanceMotionClock(clock, (now - last) / 1000, duration));
+        last = now;
+      },
+    });
+  } catch (error) {
+    dispose();
+    throw error;
+  }
   function seek(second: number): void {
     clock = second;
     const reached = Math.min(second, duration);
+    if (reached === placed) return;
     place(reached);
+    placed = reached;
     shown?.(reached);
     view.redraw();
   }
@@ -56,8 +69,11 @@ export async function mountMotion(
     turn: view.turn,
     reset: view.reset,
     unmount: () => {
-      view.unmount();
-      dispose();
+      try {
+        view.unmount();
+      } finally {
+        dispose();
+      }
     },
   };
 }

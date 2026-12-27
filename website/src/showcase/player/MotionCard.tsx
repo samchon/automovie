@@ -27,22 +27,28 @@ export function MotionCard({ motion: { id, title, text, still }, open }: {
 
   useEffect(() => {
     const element = canvas.current!;
-    let alive = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     const cancel = SharedStage.near(element, () => {
       import("./mountMotion")
-        .then(({ mountMotion }) => mountMotion(id, element))
+        .then(({ mountMotion }) => mountMotion(id, element, undefined, signal))
         .then((mounted) => {
-          if (!alive) return mounted.unmount();
-          mounted.seek(still);
+          if (signal.aborted) return mounted.unmount();
+          try {
+            mounted.seek(still);
+          } catch (error) {
+            mounted.unmount();
+            throw error;
+          }
           view.current = mounted;
           setState("ready");
         })
         .catch(() => {
-          if (alive) setState("failed");
+          if (!signal.aborted) setState("failed");
         });
     });
     return () => {
-      alive = false;
+      controller.abort();
       cancel();
       view.current?.unmount();
       view.current = null;

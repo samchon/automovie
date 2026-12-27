@@ -53,10 +53,11 @@ export namespace SharedStage {
    * @returns What stops drawing it.
    */
   export function register(view: IView): () => void {
-    const entry: IEntry = { view, visible: false, dirty: true };
+    const entry: IEntry = { view, visible: entries.get(view.canvas)?.visible ?? false, dirty: true };
     entries.set(view.canvas, entry);
     watch().observe(view.canvas);
     return (): void => {
+      if (entries.get(view.canvas) !== entry) return;
       observer?.unobserve(view.canvas);
       entries.delete(view.canvas);
       if (entries.size === 0) stop();
