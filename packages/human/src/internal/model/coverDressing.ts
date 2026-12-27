@@ -37,8 +37,7 @@ export function coverDressing(
     obstacles?.length ? new Map(obstacles.map(({ id, mesh }) => [id, mesh.positions])) : undefined);
   if (!report.success)
     errors.push(humanFinding("human.dressed", "uncertain", ["coverage"], "fully covered skin regions",
-      [...report.findings ?? [], ...report.regions.filter(({ success }) => !success).map(({ name, reason, uncovered, unresolved }) =>
-        reason ?? `${name}: uncovered ${uncovered}, unresolved ${unresolved} square metres.`)]
+      [...report.findings ?? [], ...report.regions.filter(({ success }) => !success).map(describeRegion)]
         .join(" ") || "The draw buffers do not preserve the admitted fit."));
   const value: coverDressing.IOutput = {
     report,
@@ -56,6 +55,19 @@ export function coverDressing(
   };
   return errors.length ? { success: false, value, errors } : { success: true, value };
 }
+
+/** Keep the original metre values for comparing the drawing with the placed layers. */
+function describeRegion(
+  { name, reason, required, uncovered, unresolved, bare }: IAutoMovieGarmentStretchFit.IRegion,
+): string {
+  if (reason !== null) return reason;
+  const area = `${name}: uncovered ${uncovered}, unresolved ${unresolved} square metres. Required ${required} square metres.`;
+  if (!bare) return area;
+  const { at: { x, y, z }, gap } = bare;
+  const cloth = gap === null ? "no nearby cloth along the normal" : `signed cloth gap ${gap} m`;
+  return `${area} Largest uncovered face at (${x}, ${y}, ${z}) m, ${cloth}.`;
+}
+
 export namespace coverDressing {
   export interface IInput {
     readonly neutral: IAutoMovieModelProducts["wearer"];

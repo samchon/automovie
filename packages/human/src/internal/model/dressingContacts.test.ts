@@ -15,6 +15,7 @@ import { AutoMoviePhysicsGarment } from "@automovie/physics";
 import { test } from "vitest";
 
 import { bindDressingFit } from "./bindDressingFit";
+import { coverDressing } from "./coverDressing";
 import { placeDressingLayers } from "./placeDressingLayers";
 
 /** A square of skin 1 m wide that faces +Z. */
@@ -279,6 +280,50 @@ for (const [material, plies, thickness, gap] of [
     assert.equal(report.success, gap > 0);
   });
 }
+
+
+test("a coverage failure keeps the placed layer and reports its signed gap at the measured face", (): void => {
+  const declaration = layers[0]!;
+  const panel = linedPanel("front", 1 / 8, 1);
+  const neutral = {
+    positions: [1 / 8, 1 / 8, 0, 1 / 4, 1 / 8, 0, 1 / 8, 1 / 4, 0],
+    indices: [0, 1, 2],
+    joints: { base: { x: 0, y: 0, z: 0 }, top: { x: 0, y: 1, z: 0 } },
+  };
+  for (const distance of [1 / 64, 0, -1 / 64, 1 / 16]) {
+    const placed = [placedPieces(declaration, [[panel, distance]])];
+    const result = coverDressing({
+      neutral, declared: [declaration], placed, vertices: undefined,
+      coverage: {
+        standoff: { minimum: 0.02, maximum: 0.025 },
+        regions: [
+          { name: "front", by: [declaration.id], parts: [
+            { bounds: [{ type: "beyond", from: ["base"], to: ["top"], share: 0 }] },
+          ] },
+          { name: "missing", by: ["absent"], parts: [
+            { bounds: [{ type: "beyond", from: ["base"], to: ["top"], share: 0 }] },
+          ] },
+        ],
+      },
+    }, AutoMoviePhysicsGarment);
+    assert.ok(!result.success);
+    assert.equal(result.value.layers, placed);
+    const { regions, findings = [] } = result.value.report;
+    const gap = distance === 1 / 16 ? null : distance;
+    assert.equal(regions[0]!.required, 1 / 128);
+    assert.equal(regions[0]!.uncovered, 1 / 128);
+    assert.deepEqual(regions[0]!.bare!.at, { x: 1 / 6, y: 1 / 6, z: 0 });
+    assert.ok(regions[0]!.bare!.gap === gap);
+    assert.equal(regions[1]!.reason, "No layer covers the requested region.");
+    const detail = gap === null ? "no nearby cloth along the normal" : `signed cloth gap ${gap} m`;
+    assert.equal(result.errors.at(-1)!.reason, [
+      ...findings,
+      "front: uncovered 0.0078125, unresolved 0 square metres. Required 0.0078125 square metres.",
+      `Largest uncovered face at (${1 / 6}, ${1 / 6}, 0) m, ${detail}.`,
+      "No layer covers the requested region.",
+    ].join(" "));
+  }
+});
 
 for (const reverse of [false, true]) {
   test(`a farther thick face sets the minimum drawn gap, reverse order ${reverse}`, (): void => {
