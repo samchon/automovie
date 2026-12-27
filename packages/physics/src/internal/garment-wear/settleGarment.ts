@@ -13,6 +13,7 @@ import { settleLooseRest } from "../loose-simulation/settleLooseRest";
 import { GARMENT_STEP } from "./GARMENT_STEP";
 import type { IGarmentLevel } from "./IGarmentLevel";
 import type { IRaisedSolid } from "./IRaisedSolid";
+import type { prepareGarmentPanels } from "./prepareGarmentPanels";
 import { requestGarment } from "./requestGarment";
 import { readGarmentNear } from "./readGarmentNear";
 import { weighGarment } from "./weighGarment";
@@ -48,6 +49,7 @@ export function settleGarment(
   seconds: number | undefined,
   extension: number,
   measured?: ReturnType<typeof AutoMovieGeometryGarment.measureThickness>,
+  panels?: ReturnType<typeof prepareGarmentPanels>,
 ): ReturnType<typeof settleLooseRest> {
   const sheet = writeGarmentSheet(
     cut,
@@ -58,6 +60,7 @@ export function settleGarment(
     undefined,
     [],
     measured,
+    panels,
   );
   const answer = seconds === undefined ? move(sheet.rest, 1, undefined) : moveFor(seconds);
   return { ...answer, value: answer.value.length > 0 ? answer.value : start };

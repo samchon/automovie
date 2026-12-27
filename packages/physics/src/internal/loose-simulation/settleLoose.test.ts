@@ -9,6 +9,11 @@ import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { createFindingReport } from "../findings/createFindingReport";
+import { placeGarment } from "../garment-wear/placeGarment";
+import { raiseObstacles } from "../garment-wear/raiseObstacles";
+import { requestGarment } from "../garment-wear/requestGarment";
+import { writeGarmentSheet } from "../garment-wear/writeGarmentSheet";
+import { block, fabric, left, patch, support } from "../test/garmentPatch";
 import { prepareLoose } from "./prepareLoose";
 import { settleLoose } from "./settleLoose";
 import { settleLooseRest } from "./settleLooseRest";
@@ -390,4 +395,38 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
         `restOnly[${i}]=${restOnly.value[i]} vs simulate[${i}]=${simEnd[i]}`,
       );
   });
+});
+
+test("stationary support balances the sheet without stepping and a moving leader keeps the dynamic solve", (): void => {
+  const topology = patch.topology!;
+  const start: Float64Array = placeGarment(topology, patch.placements, support.at, left);
+  const sheet = writeGarmentSheet(patch, topology, fabric, start, patch.name, topology.particles, []);
+  const obstacles = raiseObstacles([{ ...block, clearance: support.clearance }], fabric.thickness);
+  const request = requestGarment(sheet, fabric.thickness, obstacles, [], [], { x: 0, y: -9.81, z: 0 });
+  for (const moving of [false, true]) {
+    const one = prepareLoose(createFindingReport("support"), request);
+    const reader = one.clearance!;
+    let calls: number = 0;
+    const movers = one.movers.map((mover) => {
+      const place = mover.move.place;
+      const coefficients = place.coefficients.slice();
+      if (moving) coefficients[1] = 1;
+      return { ...mover, move: { ...mover.move, place: { ...place, coefficients } } };
+    });
+    const { state } = settleLoose({
+      ...one, movers,
+      clearance: {
+        ...reader,
+        readBatch: (...args) => {
+          ++calls;
+          return reader.readBatch(...args);
+        },
+      },
+    }, { left: request.most }, true);
+    for (let k: number = 1; k < state.places.length; k += 3)
+      assert.ok(Math.abs(state.places[k]! - support.clearance) <= fabric.thickness);
+    // A flat patch over a level block rests after one step, and the way of the next ones tells it. Each looks once.
+    if (moving) assert.ok(calls > 6, String(calls));
+    else assert.ok(calls <= 6, String(calls));
+  }
 });

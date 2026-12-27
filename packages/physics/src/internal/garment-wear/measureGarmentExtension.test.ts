@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { measureGarmentExtension } from "./measureGarmentExtension";
+import { prepareGarmentPanels } from "./prepareGarmentPanels";
 import { visitGarmentStrain } from "./visitGarmentStrain";
 
 describe("measureGarmentExtension", (): void => {
@@ -12,9 +13,9 @@ describe("measureGarmentExtension", (): void => {
     flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }],
     panels: ["front", "front", "front"],
   } as unknown as Parameters<typeof measureGarmentExtension>[0];
-  const pattern = {
-    panels: [{ id: "front", grain: { x: 1, y: 0 } }],
-  } as unknown as Parameters<typeof measureGarmentExtension>[1];
+  const pattern = prepareGarmentPanels({
+    panels: [{ id: "front", grain: { x: 1, y: 0 }, edges: [] }],
+  });
   const pose: number[] = [0, 0, 0, 1.1, 0, 0, 0, 1.05, 0];
 
   it("names the widest stretch with its extensions along the grain and across it", (): void => {
@@ -25,6 +26,24 @@ describe("measureGarmentExtension", (): void => {
     assert.ok(Math.abs(along! - 0.1) < 1e-12);
     assert.ok(Math.abs(across! - 0.05) < 1e-12);
     assert.match(yarns, /^, \S+ along its grain and \S+ across it$/);
+  });
+
+  it("keeps the yarn basis for every stage and rejects a missing direction", (): void => {
+    let reads: number = 0;
+    const source = (scale: number) => ({
+      panels: [{ id: "front", edges: [], get grain() { ++reads; return { x: 3 * scale, y: 4 * scale }; } }],
+    });
+    for (const scale of [1, 1e-200, 1e200]) {
+      reads = 0;
+      const panels = prepareGarmentPanels(source(scale));
+      for (const stretch of [1.1, 1, 1.2, 1.1]) {
+        const value = measureGarmentExtension(topology, panels, [0, 0, 0, stretch, 0, 0, 0, stretch, 0]);
+        assert.ok(Math.abs(value.extension - (stretch - 1)) < 1e-12);
+      }
+      assert.equal(reads, 1);
+    }
+    assert.equal(measureGarmentExtension(topology, prepareGarmentPanels(source(0)), pose).extension, Infinity);
+    assert.equal(measureGarmentExtension(topology, pattern, new Float64Array(9)).extension, Infinity);
   });
 
   it("detects pure shear principal stretch sqrt(1.6) under reflection, cyclic permutation, and diagonal-flipped patches", (): void => {

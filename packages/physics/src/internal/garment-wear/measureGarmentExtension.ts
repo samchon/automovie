@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieGarmentPattern,
   IAutoMovieGarmentTopology,
 } from "@automovie/interface";
 
+import type { prepareGarmentPanels } from "./prepareGarmentPanels";
 import { visitGarmentStrain } from "./visitGarmentStrain";
 
 /**
@@ -18,7 +18,7 @@ import { visitGarmentStrain } from "./visitGarmentStrain";
  */
 export function measureGarmentExtension(
   topology: IAutoMovieGarmentTopology,
-  pattern: IAutoMovieGarmentPattern,
+  panels: ReturnType<typeof prepareGarmentPanels>,
   pose: ArrayLike<number>,
 ): { extension: number; place: string; yarns: string } {
   let extension: number = 0;
@@ -27,7 +27,7 @@ export function measureGarmentExtension(
   let across: number = 0;
   const resolved: boolean = visitGarmentStrain(
     topology,
-    pattern,
+    panels,
     pose,
     (face, ratio, _area, _shear, warp, weft) => {
       if (ratio - 1 <= extension) return;

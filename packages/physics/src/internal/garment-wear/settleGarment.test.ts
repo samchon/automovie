@@ -10,6 +10,7 @@ import type { IOpenGarment } from "./IOpenGarment";
 import { measureGarmentOpening } from "./measureGarmentOpening";
 import { openGarmentSeams } from "./openGarmentSeams";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
+import { prepareGarmentPanels } from "./prepareGarmentPanels";
 import { raiseObstacles } from "./raiseObstacles";
 import { readGarmentNear } from "./readGarmentNear";
 import { settleGarment } from "./settleGarment";
@@ -77,12 +78,18 @@ function draw(
     indices.push(...piece.indices.map((row: number): number => first + row));
     first += piece.flat.length;
   }
-  const heads: number[] = flat.map((_: IAutoMovieVector2, row: number): number =>
-    seams.find((group: readonly number[]): boolean => group.includes(row))?.[0] ?? row);
-  const order: number[] = [...new Set(heads)];
+  const heads: number[] = [];
+  for (const seam of seams)
+    for (const row of seam) heads[row] ??= seam[0]!;
+  const order = new Map<number, number>();
+  const particles = flat.map((_, row) => {
+    const head = heads[row] ?? row;
+    if (!order.has(head)) order.set(head, order.size);
+    return order.get(head)!;
+  });
   const sewn: IAutoMovieGarmentTopology = {
-    flat, panels, indices, particles: heads.map((head: number): number => order.indexOf(head)),
-    masses: order.map((): number => 0), seams: [], rims: [],
+    flat, panels, indices, particles,
+    masses: new Array<number>(order.size).fill(0), seams: [], rims: [],
   };
   const pattern: IAutoMovieGarmentPattern = {
     panels: pieces.map(({ id }: IPiece) => ({ id, grain: { x: 0, y: 1 }, edges: [] })),
@@ -94,7 +101,7 @@ function draw(
     raiseObstacles(obstacles, knit.thickness), levels, open.stitches, { x: 0, y: 0, z: 0 }, undefined, 1 / 2,
   );
   const strains: Record<string, number> = {};
-  assert.ok(visitGarmentStrain(open.topology, pattern, value, (face: number, principal: number): void => {
+  assert.ok(visitGarmentStrain(open.topology, prepareGarmentPanels(pattern), value, (face: number, principal: number): void => {
     const id: string = panels[indices[3 * face]!]!;
     strains[id] = Math.max(strains[id] ?? 0, principal - 1);
   }));
@@ -325,7 +332,7 @@ test("a cloth over a bar is drawn alike whether or not a tie joins two of its po
       { x: 0, y: -9.81, z: 0 }, undefined, 1 / 2,
     );
     let most: number = 0;
-    assert.ok(visitGarmentStrain(cloth, pattern, value, (_: number, principal: number): void => {
+    assert.ok(visitGarmentStrain(cloth, prepareGarmentPanels(pattern), value, (_: number, principal: number): void => {
       most = Math.max(most, principal - 1);
     }));
     return most;

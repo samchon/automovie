@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IGarmentCloth } from "./IGarmentCloth";
+import { prepareGarmentPanels } from "./prepareGarmentPanels";
 
 /**
  * Make a sheet of a sewn cloth.
@@ -37,6 +38,7 @@ export function writeGarmentSheet(
   over: readonly string[],
   measured: ReturnType<typeof AutoMovieGeometryGarment.measureThickness> =
     AutoMovieGeometryGarment.measureThickness({ panels, indices, plies }, pattern, fabric.thickness),
+  cuts: ReturnType<typeof prepareGarmentPanels> = prepareGarmentPanels(pattern),
 ): IAutoMovieRigLooseSheet & { readonly flat: Float64Array } {
   const counts: number[] = [];
   for (const particle of particles) {
@@ -50,10 +52,6 @@ export function writeGarmentSheet(
     for (let axis: number = 0; axis < 3; ++axis)
       rest[3 * point + axis]! += positions[at + axis]! / counts[point]!;
   }
-  const cuts = new Map(pattern.panels.map(({ id, fabric, grain: { x, y } }) => {
-    const length: number = Math.sqrt(x * x + y * y);
-    return [id, { fabric, x: x / length, y: y / length }] as const;
-  }));
   const pieces = new Float64Array(2 * indices.length);
   const threads = new Float64Array(indices.length);
   const runs: { readonly from: number; count: number; readonly stack: number; readonly own: IAutoMovieGarmentPanel["fabric"] }[] = [];

@@ -13,8 +13,10 @@ import type { IGarmentObstacle } from "./IGarmentObstacle";
 import { createGarmentError } from "../garment-cut/createGarmentError";
 import type { IGarmentLevel } from "./IGarmentLevel";
 import type { IGarmentRing } from "./IGarmentRing";
+import type { IGarmentWear } from "./IGarmentWear";
 import type { IOpenGarment } from "./IOpenGarment";
 import { closeGarmentSeams } from "./closeGarmentSeams";
+import { countGarmentInside } from "./countGarmentInside";
 import { findMisplacedOverlays } from "./findMisplacedOverlays";
 import { freeGarmentStart } from "./freeGarmentStart";
 import { levelGarment } from "./levelGarment";
@@ -24,6 +26,7 @@ import { measureGarmentOpening } from "./measureGarmentOpening";
 import { openGarmentSeams } from "./openGarmentSeams";
 import { placeGarment } from "./placeGarment";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
+import { prepareGarmentPanels } from "./prepareGarmentPanels";
 import { prepareGarmentRing } from "./prepareGarmentRing";
 import { prepareWearerObstacle } from "./prepareWearerObstacle";
 import { raiseObstacles } from "./raiseObstacles";
@@ -34,7 +37,7 @@ import { suspendGarment } from "./suspendGarment";
 import { wrapGarment } from "./wrapGarment";
 
 /**
- * Sew a cut garment around its support and let it hang there.
+ * Prepare to sew a cut garment around its support and let it hang there.
  *
  * A piece that names a part of its wearer starts round it, and any other flat where it stands. Where the seams do not
  * meet so, stitches draw them together before the weight acts, and the vertices join. So laid, the garment has its shape
@@ -47,7 +50,7 @@ import { wrapGarment } from "./wrapGarment";
  * @param left Unit level vector toward the wearer's left.
  * @param under Garments that already lie at rest below this one, each a fixed
  *   surface to it.
- * @returns Places per sewn particle, or `null` for a garment that is only cut.
+ * @returns The stages of this fitting, or `null` for a garment that is only cut.
  * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): flat pieces about the body, drawn together before the weight acts
  * @reference [Codim-IPC](https://github.com/ipc-sim/Codim-IPC): stitches close the seams of pieces that stay apart
  * @reference [GarmentCode-XL](https://arxiv.org/abs/2610.15582): a settled garment is a fixed collider for those above it
@@ -56,9 +59,9 @@ export function wearGarment(
   cut: IAutoMovieGarmentCut,
   support: IAutoMovieGarmentSolver.IWearSupport,
   left: IAutoMovieVector3,
-  under: readonly IGarmentObstacle[] = [],
-): IAutoMovieResult<IAutoMovieGarmentSolver.IWorn, IAutoMovieArchetypeError, IAutoMovieGarmentSolver.IWorn | null> {
-  const { topology, pattern } = cut;
+  under: readonly IGarmentObstacle[],
+): IAutoMovieResult<IGarmentWear, IAutoMovieArchetypeError, null> {
+  const { topology: cloth, pattern } = cut;
   const { wearer, fabric, at, fastened, gravity, deviation = 0 } = support;
   const errors: IAutoMovieArchetypeError[] = [];
   const warnings: IAutoMovieArchetypeError[] = [];
@@ -68,10 +71,11 @@ export function wearGarment(
   function warn(axis: string, value: unknown, reason: string, fix?: string): void {
     warnings.push({ ...createGarmentError(cut, axis, value, reason, fix), severity: "warning" });
   }
-  if (!topology) {
+  if (!cloth) {
     tell("density", cut.density, "the pieces are cut and never sewn");
     return { success: false, value: null, errors };
   }
+  const topology: IAutoMovieGarmentTopology = cloth;
   if (topology.indices.length === 0) {
     tell("density", cut.density, "the garment has no cloth that could be worn");
     return { success: false, value: null, errors };
@@ -94,7 +98,7 @@ export function wearGarment(
   for (const key of ["stitches", "weight"] as const) {
     const stated: number | undefined = support.moves?.[key];
     if (stated === undefined) continue;
-    if (stated > 0 && stated < Infinity) moves[key] = stated;
+    if (stated > 0) moves[key] = stated;
     else tell(`moves.${key}`, stated, "a cloth moves for a time above 0, so it is worn as it comes to rest");
   }
 
@@ -159,39 +163,61 @@ export function wearGarment(
   // The wearer and all finished layers stand still through sewing and settling.
   const solids = raiseObstacles(obstacles, measured, deviation);
   const open: IOpenGarment = openGarmentSeams(topology, cut.density ?? fabric.density, pattern);
+  const panels: ReturnType<typeof prepareGarmentPanels> = prepareGarmentPanels(pattern);
   let seam: string | undefined;
-  const start: Float64Array = closeGarmentSeams(topology, draw(topology), open.weights);
-  // Only a missed seam needs the strain on both sides of the join.
-  // Clearing moves the joined points in place. Settling reads them unchanged.
-  if (seam !== undefined)
-    seam += `, ${measureGarmentExtension(topology, pattern, start).extension} immediately after joining`;
-  tellCrossed(topology, freeGarmentStart(topology, start, surfaces, fabric.thickness, gap), "where it begins to hang");
-  const settled: ReturnType<typeof settleGarment> = settleGarment(
-    cut,
-    topology,
-    fabric,
-    start,
-    solids,
-    levels,
-    listGarmentTies(topology, fastened),
-    gravity ?? Gravity.down(),
-    moves.weight,
-    stretch,
-    measured,
-  );
-  const positions: Float64Array = settled.value;
-  const { extension, place, yarns } = measureGarmentExtension(topology, pattern, positions);
-  if (seam !== undefined)
-    tell("at", at, `${seam}, ${measureGarmentExtension(topology, pattern, start).extension} after clearing the joined cloth and ${extension} after settling.`);
-  report(settled);
-  if (extension > stretch)
-    tell("stretch", support.stretch,
-      `${place} must stretch by ${extension}${yarns} ${settled.rests ? "to fit" : "where it is. The cloth still moves there, so its fit is not known"}`);
-  tellInside(topology, positions);
+  let openCrossings: string = "";
+  let joinedCrossings: string = "";
+  return { success: true, value: { draw, hang, finish } };
 
-  const value: IAutoMovieGarmentSolver.IWorn = { positions, extension };
-  const beside = warnings.length ? { warnings } : {};
-  return errors.length ? { success: false, value, errors, ...beside } : { success: true, value, ...beside };
+  function hang(drawing: ReturnType<IGarmentWear["draw"]>): ReturnType<typeof settleGarment> {
+    if (drawing) report(drawing);
+    const start: Float64Array = closeGarmentSeams(topology, drawing?.value ?? placed, open.weights);
+    // Only a missed seam needs the strain on both sides of the join.
+    // Clearing moves the joined points in place. Settling reads them unchanged.
+    if (seam !== undefined)
+      seam += `, ${measureGarmentExtension(topology, panels, start).extension} immediately after joining`;
+    let joinedFirst: number = 0;
+    const joined = freeGarmentStart(topology, start, surfaces, fabric.thickness, gap,
+      (count): void => { joinedFirst = count; });
+    tellCrossed(topology, joined, "where it begins to hang");
+    if (seam !== undefined) {
+      seam += `, ${measureGarmentExtension(topology, panels, start).extension} after clearing the joined cloth`;
+      joinedCrossings = `${joinedFirst} to ${joined.length}`;
+    }
+    const settled: ReturnType<typeof settleGarment> = settleGarment(
+      cut,
+      topology,
+      fabric,
+      start,
+      solids,
+      levels,
+      listGarmentTies(topology, fastened),
+      gravity ?? Gravity.down(),
+      moves.weight,
+      stretch,
+      measured,
+      panels,
+    );
+    return settled;
+  }
+
+  function finish(settled: ReturnType<typeof settleGarment>): ReturnType<IAutoMovieGarmentSolver["wear"]> {
+    const positions: Float64Array = settled.value;
+    const { extension, place, yarns } = measureGarmentExtension(topology, panels, positions);
+    if (seam !== undefined)
+      tell("at", at, `${seam} and ${extension} after settling. ` +
+        `After clearing the supports, untangling changed the number of edge piercings from ${openCrossings} in the open cloth ` +
+        `and from ${joinedCrossings} in the joined cloth before settling.`);
+    report(settled);
+    if (extension > stretch)
+      tell("stretch", support.stretch,
+        `${place} must stretch by ${extension}${yarns} ${settled.rests ? "to fit" : "where it is. The cloth still moves there, so its fit is not known"}`);
+    tellInside(positions);
+
+    const value: IAutoMovieGarmentSolver.IWorn = { positions, extension };
+    const beside = warnings.length ? { warnings } : {};
+    return errors.length ? { success: false, value, errors, ...beside } : { success: true, value, ...beside };
+  }
 
   /** Give each piece a start. One whose part the wearer does not state stands flat about it. */
   function placeAll(): IAutoMovieGarmentCut["placements"] {
@@ -240,12 +266,12 @@ export function wearGarment(
   }
 
   /** Draw the seams together before the weight acts, unless they meet already. */
-  function draw(sewn: IAutoMovieGarmentTopology): Float64Array {
-    if (!open.stitches.length) return placed;
+  function draw(): ReturnType<IGarmentWear["draw"]> {
+    if (!open.stitches.length) return null;
     // A corner keeps the greatest thickness of the faces that meet there.
-    const full = measured.faces ? new Float64Array(sewn.particles.length) : undefined;
+    const full = measured.faces ? new Float64Array(topology.particles.length) : undefined;
     if (full)
-      for (const [corner, row] of sewn.indices.entries())
+      for (const [corner, row] of topology.indices.entries())
         full[row] = Math.max(full[row]!, measured.faces![Math.floor(corner / 3)]!);
     const thicknessAt = (a: number, b: number): number =>
       full ? full[a]! / 2 + full[b]! / 2 : measured.base;
@@ -253,36 +279,48 @@ export function wearGarment(
     // An obstacle's clearance cannot excuse a wider opening at a seam.
     const limit = (a: number, b: number): number => Math.min(gap, thicknessAt(a, b) + tolerance);
     const initial = measureGarmentOpening(open.topology, open.stitches, placed, limit);
-    if (!initial || initial.gap <= limit(...initial.pair)) return placed;
-    tellCrossed(open.topology, freeGarmentStart(open.topology, placed, surfaces, fabric.thickness, gap), "before the seams are drawn together");
+    if (!initial || initial.gap <= limit(...initial.pair)) return null;
+    // The first clearance moves the laid panels in place. Retain their
+    // start only when the stitches must draw distinct copies together.
+    const laid: Float64Array = placed.slice();
+    let first: number = 0;
+    const cleared = freeGarmentStart(open.topology, placed, surfaces, fabric.thickness, gap,
+      (count): void => { first = count; });
+    tellCrossed(open.topology, cleared, "before the seams are drawn together");
+    const pins: readonly IGarmentLevel[] = levels.length
+      ? levels.flatMap(({ particle, ...level }) =>
+          open.copies[particle]!.map((copy): IGarmentLevel => ({ ...level, particle: copy })))
+      : wrapped
+        ? []
+        : suspendGarment(topology, placed, open.copies, surfaces, readGarmentNear(fabric.thickness));
     const drawing: IAutoMovieStagingResult<Float64Array, Float64Array> = settleGarment(
       cut,
       open.topology,
       fabric,
       placed,
       solids,
-      levels.length
-        ? levels.flatMap(({ particle, ...level }) =>
-            open.copies[particle]!.map((copy): IGarmentLevel => ({ ...level, particle: copy })))
-        : wrapped
-          ? []
-          : suspendGarment(sewn, placed, open.copies, surfaces, readGarmentNear(fabric.thickness)),
+      pins,
       open.stitches,
       { x: 0, y: 0, z: 0 },
       moves.stitches,
       stretch,
       measured,
+      panels,
     );
-    report(drawing);
     const drawn: Float64Array = drawing.value;
     const widest = measureGarmentOpening(open.topology, open.stitches, drawn, thicknessAt);
     if (widest && widest.gap > thicknessAt(...widest.pair) + tolerance) {
-      const { place, yarns, extension } = measureGarmentExtension(open.topology, pattern, drawn);
-      const before: number = measureGarmentExtension(open.topology, pattern, placed).extension;
+      const { place, yarns, extension } = measureGarmentExtension(open.topology, panels, drawn);
+      const original = measureGarmentExtension(open.topology, panels, laid);
+      const before = measureGarmentExtension(open.topology, panels, placed);
+      openCrossings = `${first} to ${cleared.length}`;
       seam = `the seam at ${widest.place} is kept ${widest.gap} m apart, while ${place} stretches by ${extension}${yarns}. It is sewn over that gap. ` +
-        `The maximum extensions per flat metre were ${before} before drawing the seams, ${extension} after drawing`;
+        `The ${wrapped ? "wrapped" : "flat"} placement began with a gap of ${initial.gap} m at ${initial.place}. ` +
+        `The maximum extension was ${original.extension} at ${original.place} before clearing the pieces. ` +
+        `It then peaked at ${before.place}, with ${pins.length} height constraints for drawing. ` +
+        `The maximum extensions per flat metre were ${before.extension} before drawing the seams, ${extension} after drawing`;
     }
-    return drawn;
+    return drawing;
   }
 
   /** Tell in how many places the laid cloth crosses itself, and name the first by its two pieces. */
@@ -299,13 +337,11 @@ export function wearGarment(
   }
 
   /** Tell which pieces lie in the wearer. */
-  function tellInside(sewn: IAutoMovieGarmentTopology, places: Float64Array): void {
+  function tellInside(places: Float64Array): void {
     if (!skin) return;
+    const counts: ReadonlyMap<string, number> = countGarmentInside(skin, open, places);
     for (const { id } of pattern.panels) {
-      const inside: number = sewn.panels.filter((panel, i) => {
-        const first: number = 3 * sewn.particles[i]!;
-        return panel === id && skin([places[first]!, places[first + 1]!, places[first + 2]!]).gap < 0;
-      }).length;
+      const inside: number = counts.get(id) ?? 0;
       if (inside) tell(`pieces[${id}].placement`, placements[id], `the piece lies inside the body with ${inside} of its vertices`);
       else if (buried.has(id))
         tell(`pieces[${id}].placement`, placements[id], "the piece began entirely inside the body and was moved out");
