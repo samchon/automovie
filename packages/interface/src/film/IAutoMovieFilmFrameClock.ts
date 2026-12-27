@@ -80,7 +80,7 @@ export interface IAutoMovieFilmFrameClock {
    * (`-1`) to the boundary it has passed and forward (`1`) to the boundary it
    * has not reached, never before `origin`.
    */
-  step?(
+  step(
     seconds: number,
     rate: IAutoMovieProductionFrameRate,
     direction: -1 | 1,

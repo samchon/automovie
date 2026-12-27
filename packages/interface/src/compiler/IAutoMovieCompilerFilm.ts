@@ -361,7 +361,7 @@ export declare namespace IAutoMovieCompilerFilm {
     /** Actual placement time after grid selection or the exact closing limit. */
     readonly second: number;
     /** Whether a looping clock wrapped past its interval end during this step. */
-    readonly wrapped?: boolean;
+    readonly wrapped: boolean;
     /**
      * Omission selects the ordinary sample at this instant.
      *
