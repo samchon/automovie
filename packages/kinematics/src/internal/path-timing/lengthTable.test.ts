@@ -29,6 +29,33 @@ test("each whole length and its halves take one quadrature each", (): void => {
   }
 });
 
+test("each subdivision reuses its parent integral and the inverse reads only its own half", () => {
+  const squares = Float64Array.of(1);
+  let visits = 0;
+  // The integrand is sqrt(1 + u*u), the arc length of (u, u*u/2).
+  const track = {
+    ...straight(1), cubics: Float64Array.of(0, 0.5, 0, 0),
+    get squares() { ++visits; return squares; },
+  };
+  const table = lengthTable(track, 0, 1);
+  const subdivisions = table.pieces.length / 2;
+  assert.ok(subdivisions > 1);
+  assert.equal(visits, 4 * (4 * subdivisions - 1));
+  assert.equal(table.places.length + table.lengths.length + table.pieces.length, 6 * subdivisions + 2);
+  assert.ok(Math.abs(table.lengths.at(-1)! - 1.147793574696319) < 1e-9);
+  const first = visits;
+  for (const [i, length] of table.lengths.entries())
+    assert.deepEqual(placeAtLength(track, table, length), [table.places[i], 0]);
+  assert.equal(visits, first);
+  const other = lengthTable(track, 0, 1);
+  assert.equal(visits, 2 * first);
+  assert.deepEqual(table, other);
+  assert.notEqual(table.lengths, other.lengths);
+  const half = lengthTable(track, 0.5, 1);
+  assert.deepEqual(placeAtLength(track, half, -1), [0.5, 0]);
+  assert.deepEqual(placeAtLength(track, half, 2), [1, 0]);
+});
+
 test("two consecutive cubics share one inverse at their common end", (): void => {
   const track = straight(1);
   const table = lengthTable(track, 0, 1);

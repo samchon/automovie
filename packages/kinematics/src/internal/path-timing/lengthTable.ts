@@ -12,6 +12,14 @@ import { wayLength } from "./wayLength";
  * halves are then the parts of the table, because a place within a part is found by the
  * same sum. So the length has no jump between two parts, which would look like an
  * acceleration.
+ *
+ * Each run builds its own table from the current track and parameter interval.
+ * For m pieces and n accepted subdivisions, the stack uses at most one pending
+ * half per depth. There are 4n - m quadratures and 6n + 2 stored numbers.
+ * No table survives the run. Inversion clamps outside the length range, then
+ * searches the cumulative lengths and integrates only within the chosen half.
+ * At the depth limit both halves are retained. The resulting timing still
+ * has to pass the speed and acceleration checks in lengthPieces.
  */
 export function lengthTable(
   track: ITimingTrack,
