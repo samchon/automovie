@@ -9,6 +9,7 @@ import type { IPartBounds } from "./IPartBounds";
 import { boundPairWidth } from "./boundPairWidth";
 import { boundPartBend } from "./boundPartBend";
 import { boundPartTravel } from "./boundPartTravel";
+import { boundPassingWidth } from "./boundPassingWidth";
 import { deeperBreach } from "./deeperBreach";
 import { joinUnproven } from "./joinUnproven";
 import { placeClearancePose } from "./placeClearancePose";
@@ -39,6 +40,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   const moves: Float64Array = new Float64Array(3 * links.length);
   const rates: Float64Array = new Float64Array(4 * links.length);
   const scratch: Float64Array = new Float64Array(3);
+  let passing: Float64Array | undefined;
   let placed: number = 0;
   /** The span of which `moves` tells. */
   let varied: readonly [IClearancePose, IClearancePose] | null = null;
@@ -318,12 +320,18 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     ];
     const width: number = Math.max(boundPairWidth(pair, first.normal, one, other, scratch), boundPairWidth(pair, second.normal, other, one, scratch)) -
       pair.gap;
-    // Below what still settles something the rates need not be asked.
-    if (width < (until === "first" ? -slack : finding.deepest - slack)) return -Infinity;
+    const short: boolean = width < (until === "first" ? -slack : finding.deepest - slack);
+    if (short && (pair.a.hull === null || pair.b.hull === null)) return -Infinity;
     if (!bends.known) bend(span.from.at[0]!, span.to.at[0]!, rates);
     bends.known = true;
+    const acceleration: number = accelerations.of(index);
+    if (short) {
+      if (acceleration !== 0) return -Infinity;
+      passing ??= new Float64Array(3);
+      return boundPassingWidth(pair, one, other, passing, scratch) - pair.gap;
+    }
     const time: number = span.to.at[0]! - span.from.at[0]!;
-    return width - (time * time * accelerations.of(index)) / 8;
+    return width - (time * time * acceleration) / 8;
   }
 
   function place(at: number): IClearancePose {
