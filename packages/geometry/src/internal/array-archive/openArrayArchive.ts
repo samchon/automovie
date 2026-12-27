@@ -102,7 +102,7 @@ export function openArrayArchive(
       !isCount(stride) ||
       stride === 0 ||
       (directions === true && length % 3 !== 0) ||
-      (steps !== undefined && !(Number.isFinite(steps) && steps > 0)) ||
+      (steps !== undefined && (steps <= 0 || steps === Infinity)) ||
       (formed && type !== "Float32Array" && type !== "Float64Array")
     )
       throw damaged("is described wrongly");

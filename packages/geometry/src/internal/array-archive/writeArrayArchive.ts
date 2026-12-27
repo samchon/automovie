@@ -38,10 +38,11 @@ export function writeArrayArchive({
   const store = (value: unknown, pointer: string): unknown => {
     if (value === null || typeof value === "string" || typeof value === "boolean")
       return value;
-    if (typeof value === "number")
-      return Number.isFinite(value) && !Object.is(value, -0)
-        ? value
-        : { $number: Object.is(value, -0) ? "-0" : String(value) };
+    if (typeof value === "number") {
+      if (Object.is(value, -0)) return { $number: "-0" };
+      const word: string | undefined = SPECIAL_NUMBERS.get(value);
+      return word === undefined ? value : { $number: word };
+    }
     if (ArrayBuffer.isView(value)) return storeArray(value, pointer);
     if (Array.isArray(value))
       return Array.from(value, (element: unknown, i: number): unknown =>
@@ -91,8 +92,8 @@ export function writeArrayArchive({
   };
 
   const admit = (bytes: number): void => {
-    if (!(bytes + 8 + 32 <= maximumBytes))
-      throw new Error(`The archive has more than ${maximumBytes} bytes.`);
+    if (bytes + 8 + 32 <= maximumBytes) return;
+    throw new Error(`The archive has more than ${maximumBytes} bytes.`);
   };
 
   admit(0);
@@ -132,3 +133,8 @@ interface IPart {
   readonly begin: number;
   readonly bytes: Uint8Array;
 }
+
+/** Numeric words in the document grammar that have no JSON literal. */
+const SPECIAL_NUMBERS: ReadonlyMap<number, string> = new Map([
+  [Infinity, "Infinity"], [-Infinity, "-Infinity"], [NaN, "NaN"],
+]);
