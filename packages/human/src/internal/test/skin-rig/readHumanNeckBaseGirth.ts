@@ -28,7 +28,7 @@ export function readHumanNeckBaseGirth({ cut, neckBack, sideNeckCenter }: {
   readonly cut: (point: IAutoMovieVector3, normal: IAutoMovieVector3) => IHumanSkinContour[];
   readonly neckBack: IAutoMovieVector3;
   readonly sideNeckCenter: IAutoMovieVector3;
-}): number {
+}): { readonly girth: number; readonly middle: IAutoMovieVector3 } {
   const level: IHumanSkinTape | null = findHumanSkinTape(cut(sideNeckCenter, UP), sideNeckCenter, { left: LEFT, front: FRONT, up: UP });
   if (level === null) throw new Error(`No neck skin at ${JSON.stringify(sideNeckCenter)}.`);
   const { points, chords } = level.contour;
@@ -48,7 +48,8 @@ export function readHumanNeckBaseGirth({ cut, neckBack, sideNeckCenter }: {
   const up: IAutoMovieVector3 = V.normalize(V.cross(front, LEFT));
   const skin: IAutoMovieVector3[] = cut(neckBack, up).flatMap((contour) => contour.points)
     .filter((point) => point.x <= left.x && point.x >= right.x && V.dot(V.subtract(point, neckBack), front) >= 0);
-  return findHumanSkinTape(
+  const girth: number = findHumanSkinTape(
     [{ points: [neckBack, left, right, ...skin], chords: [], faces: [] }], middle, { left: LEFT, front, up },
   )!.girth;
+  return { girth, middle };
 }

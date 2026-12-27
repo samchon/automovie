@@ -28,7 +28,7 @@ function read(cervicale: number, shoulder: number, segments: number = SEGMENTS, 
   return readHumanNeckBaseGirth({
     cut: prepareHumanSkinContours({ positions: Float64Array.from(positions), indices: Uint32Array.from(indices) }),
     neckBack, sideNeckCenter: { x: 0, y: SIDE, z: 0 },
-  });
+  }).girth;
 }
 
 function near(drawn: number, expected: number): void {

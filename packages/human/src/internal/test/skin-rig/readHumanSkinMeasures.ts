@@ -15,11 +15,14 @@ import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLAN
 import { HUMAN_MEASURE_RANGES } from "../../measure-landmarks/HUMAN_MEASURE_RANGES";
 import type { IHumanMeasurePlane } from "../../measure-landmarks/IHumanMeasurePlane";
 import type { IHumanMeasureStance } from "../../measure-landmarks/IHumanMeasureStance";
+import { leanHumanNeckTape } from "../../measure-landmarks/leanHumanNeckTape";
 import { placeHumanNeckTape } from "../../measure-landmarks/placeHumanNeckTape";
 import { seekHumanMeasure } from "../../measure-landmarks/seekHumanMeasure";
 import type { IHumanChinFloor } from "../../profile-loft/face/IHumanChinFloor";
 import { squareHumanNeckTape } from "../../profile-loft/limb/squareHumanNeckTape";
 import { findHumanBustLevel } from "./findHumanBustLevel";
+import { findHumanLevel } from "./findHumanLevel";
+import { findHumanWaistLevel } from "./findHumanWaistLevel";
 import { readHumanBustPointWidth } from "./readHumanBustPointWidth";
 import { readHumanHipTape } from "./readHumanHipTape";
 import { readHumanMalleoli } from "./readHumanMalleoli";
@@ -124,15 +127,9 @@ export function readHumanSkinMeasures(input: {
   const bust: number = findHumanBustLevel({
     cut, stated, neck: neckAxisAt(ground + stated.sideNeckPointHeight), low: spine.y, high: at("leftUpperArm").y,
   });
-  // The natural waist lies between the crest of the hip bone and the lowest rib, which stands where the lumbar spine ends.
-  // Above it, the ribs of a person with a full belly are narrower than the waist.
-  // A trunk whose least girth is at one of these ends has no indentation, and its waist is the middle between both.
-  // Whose waist is stated no less than the ribs under the breast, to within what a tape tells, has no clear indentation: the
-  // least section lies anywhere up to the ribs. The survey then takes a level between bones, so its tapes are read at the stated height.
-  const [crest, rib]: [number, number] = [mix(hips!, spine, 0.5).y, Math.min(at("chest").y, bust)];
-  const full: boolean = stated.underbustCircumference - stated.waistCircumference <= Math.max(2, 0.005 * stated.waistCircumference);
-  const narrowest: number = full ? ground + stated.waistHeight : best(crest, rib, (y) => -trunk(y).girth);
-  const waist: number = Math.min(narrowest - crest, rib - narrowest) < 1e-6 ? (crest + rib) / 2 : narrowest;
+  // The lowest rib stands where the lumbar spine ends.
+  const { height: waist, marked }: ReturnType<typeof findHumanWaistLevel> =
+    findHumanWaistLevel((height) => trunk(height).girth, mix(hips!, spine, 0.5).y, Math.min(at("chest").y, bust), stated, ground);
   const surface = input.surface && { ...input.surface, indices };
   const hipAt = (y: number, name?: Measure): ISection => {
     const center: IAutoMovieVector3 = { x: 0, y, z: hips!.z };
@@ -140,10 +137,10 @@ export function readHumanSkinMeasures(input: {
     if (name) for (const part of hip.parts) record(name, y, part.faces);
     return hip;
   };
-  const seat: number = best(stated.glutealFurrowHeight, spine.y, (y) => reach(hipAt(y), "z", -1));
+  const seat: number = findHumanLevel(stated.glutealFurrowHeight, spine.y, (y) => reach(hipAt(y), "z", -1));
   // The calf belly lies strictly below the infrapatellar narrowing below the knee (ANSUR II #22).
-  const subKnee: number = best(mix(ankle!, knee!, 0.7).y, knee!.y, (y) => -leg(y).girth);
-  const calf: number = best(ankle!.y, subKnee, (y) => leg(y).girth);
+  const subKnee: number = findHumanLevel(mix(ankle!, knee!, 0.7).y, knee!.y, (y) => -leg(y).girth);
+  const calf: number = findHumanLevel(ankle!.y, subKnee, (y) => leg(y).girth);
 
   /** The line that the middle plane cuts into the skin, as its chords. */
   const median: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3, number])[] =
@@ -172,19 +169,21 @@ export function readHumanSkinMeasures(input: {
       return tapeRound(both.length < 2 ? outlines : [{
         points: both.flatMap(({ points }) => points), chords: [], faces: both.flatMap(({ faces }) => faces),
       }], inside, normal, name).girth;
-    });
+    }, leanHumanNeckTape([front.x, front.y, front.z], [atlas!.x, atlas!.y, atlas!.z], stated.neckCircumference));
   };
   /** Length of the median skin of the back between two heights. */
   const back = (low: number, high: number): number => {
     const faces: number[] = [];
     const length: number = median.reduce((sum, [a, b, face]) => {
-      const middle: IAutoMovieVector3 = mix(a, b, 0.5);
+      const [from, to]: [IAutoMovieVector3, IAutoMovieVector3] = a.y < b.y ? [a, b] : [b, a];
+      if (from.y >= high || to.y <= low) return sum;
+      const start: IAutoMovieVector3 = from.y < low ? mix(from, to, (low - from.y) / (to.y - from.y)) : from;
+      const end: IAutoMovieVector3 = to.y > high ? mix(from, to, (high - from.y) / (to.y - from.y)) : to;
+      const middle: IAutoMovieVector3 = mix(start, end, 0.5);
       const inside: number = mix(hips!, neck!, (middle.y - hips!.y) / (neck!.y - hips!.y)).z;
-      if (middle.y > low && middle.y < high && middle.z < inside) {
-        if (input.sections) faces.push(face);
-        return sum + V.length(V.subtract(b, a));
-      }
-      return sum;
+      if (middle.z >= inside) return sum;
+      if (input.sections) faces.push(face);
+      return sum + V.length(V.subtract(end, start));
     }, 0);
     record("backNeckToWaist", low, faces);
     return length;
@@ -200,6 +199,9 @@ export function readHumanSkinMeasures(input: {
     return [first!, second!];
   };
   const neckBack: IAutoMovieVector3 = backAt(low + stated.cervicaleHeight);
+  const base: ReturnType<typeof readHumanNeckBaseGirth> = readHumanNeckBaseGirth({
+    cut, neckBack, sideNeckCenter: neckAxisAt(low + stated.sideNeckPointHeight),
+  });
   /** Tape between the skin straight over both acromia, over the back neck point. */
   const shoulders = (): number => readHumanShoulderWidth({
     positions: input.positions,
@@ -218,8 +220,9 @@ export function readHumanSkinMeasures(input: {
   // Thigh girth is taken on one separated thigh strictly below the crotch (ANSUR II #88).
   const thighMid: number = mix(knee!, at("leftUpperLeg"), 0.5).y;
   const thighTop: number = Math.max(thighMid, Math.min(stated.glutealFurrowHeight, crotch - 1));
-  const thigh: number = best(thighMid, thighTop, (y) => leg(y).girth);
-  const wrist: ISection = round("leftLowerArm", "leftHand", best(0.85, 1, (share) => -round("leftLowerArm", "leftHand", share).girth), "wristCircumference");
+  const thigh: number = findHumanLevel(thighMid, thighTop, (y) => leg(y).girth);
+  const wrist: ISection = round("leftLowerArm", "leftHand", findHumanLevel(0.85, 1, (share) => -round("leftLowerArm", "leftHand", share).girth), "wristCircumference");
+  const [wristDepth, wristSkinBreadth] = calipers(wrist);
   const elbow: ISection = tapeIn(HUMAN_MEASURE_PLANES.elbowCircumference(stance));
   const forearm: IHumanMeasurePlane = seekHumanMeasure(
     HUMAN_MEASURE_RANGES.forearmCircumference(stance, Math.max(...elbow.points.map((point) => V.length(V.subtract(point, at("leftLowerArm")))))),
@@ -258,7 +261,7 @@ export function readHumanSkinMeasures(input: {
     bustPointWidth: readHumanBustPointWidth(bustSection, stated.sex, NO_MARK),
     underbustCircumference: "The fold under the breast is no edge of the mesh.",
     waistCircumference: waistSection.girth,
-    waistHeight: full ? NO_MARK : waist - low,
+    waistHeight: marked ? waist - low : NO_MARK,
     waistBreadth: span(waistSection, "x"),
     waistDepth: span(waistSection, "z"),
     highHipCircumference: hipAt((waist + seat) / 2, "highHipCircumference").girth,
@@ -266,13 +269,11 @@ export function readHumanSkinMeasures(input: {
     hipBreadth: span(seatSection, "x"),
     buttockDepth: span(seatSection, "z"),
     buttockHeight: seat - low,
-    neckCircumference: input.chin ? neckAt(placeHumanNeckTape(input.chin, throat(input.chin.end[1]), stated.neckCircumference)[1], "neckCircumference") : NO_CHIN,
-    neckBaseCircumference: readHumanNeckBaseGirth({
-      cut,
-      neckBack,
-      sideNeckCenter: neckAxisAt(low + stated.sideNeckPointHeight),
-    }),
-    backNeckToWaist: back(waist, stated.cervicaleHeight),
+    neckCircumference: input.chin ? neckAt(placeHumanNeckTape(input.chin, throat(input.chin.end[1]), [
+      [0, neckBack.y, neckBack.z], [0, base.middle.y, base.middle.z],
+    ])[1], "neckCircumference") : NO_CHIN,
+    neckBaseCircumference: base.girth,
+    backNeckToWaist: back(waist, low + stated.cervicaleHeight),
     acrossBackShoulderWidth: shoulders(),
     sideNeckToBustPoint: NO_MARK,
     upperArmLength: NO_BONE,
@@ -284,8 +285,8 @@ export function readHumanSkinMeasures(input: {
     forearmBreadth: hullSpan(calliper, "x"),
     forearmDepth: hullSpan(calliper, "y"),
     wristCircumference: wrist.girth,
-    wristSkinBreadth: calipers(wrist)[1],
-    wristDepth: calipers(wrist)[0],
+    wristSkinBreadth,
+    wristDepth,
     handCircumference: tapeIn(HUMAN_MEASURE_PLANES.handCircumference(stance), "handCircumference").girth,
     thumbBreadth: calipers(round("leftThumbProximal", "leftThumbDistal", 1, "thumbBreadth"))[1],
     inseam: crotch - ankle!.y,
@@ -294,7 +295,7 @@ export function readHumanSkinMeasures(input: {
     kneeCircumference: leg(low + stated.midpatellaHeight, "kneeCircumference").girth,
     calfCircumference: leg(calf, "calfCircumference").girth,
     calfHeight: calf - low,
-    ankleCircumference: leg(best(ankle!.y, mix(ankle!, knee!, 0.5).y, (y) => -leg(y).girth), "ankleCircumference").girth,
+    ankleCircumference: leg(findHumanLevel(ankle!.y, mix(ankle!, knee!, 0.5).y, (y) => -leg(y).girth), "ankleCircumference").girth,
     bimalleolarBreadth: readHumanMalleoli(ankles.flatMap(({ points }) => points), ankle!),
     heelBreadth: heelIn(heel, "heelBreadth"),
     ballOfFootCircumference: tapeIn(ball, "ballOfFootCircumference").girth,
@@ -336,27 +337,6 @@ interface ISection {
 const LEFT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const FRONT: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-
-/** The place between two ends where a value is greatest. */
-function best(from: number, to: number, value: (at: number) => number): number {
-  const find = (low: number, high: number, steps: number): number => {
-    let [place, most]: [number, number] = [low, -Infinity];
-    for (let i: number = 0; i <= steps; ++i) {
-      const at: number = low + (high - low) * i / steps;
-      const now: number = value(at);
-      if (now > most) [place, most] = [at, now];
-    }
-    return place;
-  };
-  const near: number = find(from, to, STEPS);
-  const step: number = (to - from) / STEPS;
-  return find(Math.max(from, near - step), Math.min(to, near + step), FINER);
-}
-
-/** Levels that are tried from end to end. On a shank they lie about 7 mm apart. */
-const STEPS: number = 48;
-/** Levels that are tried between both neighbours of the best one, because a height is asked for to 2 mm. */
-const FINER: number = 16;
 
 /** How far a section reaches along an axis, forward or backward. */
 function reach(section: ISection, axis: "x" | "z", side: 1 | -1): number {

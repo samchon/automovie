@@ -1,9 +1,9 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters, IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { F1_PARAMETERS } from "../../../executable/F1_PARAMETERS";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
@@ -20,7 +20,10 @@ import type { IHumanSkinNode } from "../IHumanSkinNode";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import type { IHumanSurface } from "../IHumanSurface";
 import { buildHumanSurface } from "../buildHumanSurface";
-import { sketchHumanSkin } from "../sketchHumanSkin";
+import { drawHumanFace } from "../face/drawHumanFace";
+import { floorHumanChin } from "../face/floorHumanChin";
+import { layHumanTrunk } from "./layHumanTrunk";
+import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
 import { placeHumanNeckMiddle } from "./placeHumanNeckMiddle";
 import { sliceHumanSkin } from "./sliceHumanSkin";
 
@@ -68,8 +71,15 @@ interface INeck {
 function draw(params: IAutoMovieHumanParameters): INeck {
   const joints: INeck["joints"] = humanCanonicalJointsOf(params);
   const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
-  const { sketches: { trunk, head }, face, notes } = sketchHumanSkin(joints, body, humanHeadAnatomyResolve(params, body));
-  assert.ok(trunk && head);
+  const identity = humanHeadAnatomyResolve(params, body);
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const laid = layHumanTrunk(joints, body, notes, undefined, floorHumanChin(joints.leftEye!, body, identity));
+  const face = drawHumanFace(joints, body, identity, laid.neck, notes);
+  const draw = prepareHumanBodyDrawing(body);
+  // The only rows that depend on the floor between the thighs lie below the hip.
+  const trunk = draw.torso(laid);
+  const head = draw.head(laid.tube, face.sketches.head!);
+  draw.back(trunk, notes);
   // The rows round the neck alone, closed far enough off to leave the neck as it is.
   const [low, high]: readonly [number, number] = [body.suprasternaleHeight, joints.atlas![1]];
   const near = ({ rows, detail, half, turns = [] }: IHumanSkinSketch): IHumanSkinSketch => {
@@ -137,7 +147,7 @@ function around({ cut }: INeck, level: number): IExtent {
 function outOf(neck: INeck, level: number, turn: number): number {
   const { joints: { neck: root, atlas }, cut } = neck;
   const middle: number = root![2] + (atlas![2] - root![2]) * (level - root![1]) / (atlas![1] - root![1]);
-  const [cos, sin]: [number, number] = [Math.cos(turn * Math.PI / 180), Math.sin(turn * Math.PI / 180)];
+  const [cos, sin]: [number, number] = [AutoMovieGeometryMath.cos(turn * Math.PI / 180), AutoMovieGeometryMath.sin(turn * Math.PI / 180)];
   return Math.max(...cut({ x: 0, y: level, z: 0 }, { x: 0, y: 1, z: 0 }).flatMap(({ points, chords }) => chords.flatMap(([i, k]) => {
     const [a, b]: [IAutoMovieVector3, IAutoMovieVector3] = [points[i]!, points[k]!];
     const [p, q]: [number, number] = [(a.z - middle) * cos - a.x * sin, (b.z - middle) * cos - b.x * sin];
@@ -213,6 +223,9 @@ function tell(neck: INeck): string {
 describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
   // All cases read the same drawing.
   let drawn: INeck | undefined;
+  afterAll((): void => {
+    drawn = undefined;
+  });
   const drawOnce = (): INeck => (drawn ??= draw(stated()));
 
   test("stands in the trunk over the whole throat and nape", (): void => {
@@ -314,7 +327,7 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
         ({ ...contour, points: contour.points.map((one) => ({ ...one, z: Math.min(one.z, throat) })) })),
       neckBack: { x: 0, y: cervicaleHeight, z: around(neck, cervicaleHeight).back },
       sideNeckCenter: { x: 0, y: sideNeckPointHeight, z: (back + Math.min(front, throat)) / 2 },
-    });
+    }).girth;
     assert.ok(Math.abs(girth - neckBaseCircumference) <= Math.max(BUDGET, 0.005 * neckBaseCircumference),
       `${girth.toFixed(1)} mm for ${neckBaseCircumference.toFixed(1)}\n${tell(neck)}`);
   });

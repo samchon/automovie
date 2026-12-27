@@ -1,6 +1,7 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
@@ -23,8 +24,6 @@ const BODY: IAutoMovieHumanBodyMeasures = {
 };
 /** The final skin's budget for a length, in millimetres. */
 const BUDGET: number = 2;
-/** ESTIMATE: this far under the end of the throat the round of the chin has run out, in radii of the neck. */
-const UNDER: number = 0.1;
 /** A calliper reads a tenth of a millimetre. */
 const CALLIPER: number = 0.1;
 
@@ -52,7 +51,7 @@ const neckOf = (form: IHumanLimbForm): number => form.stations.find(({ median, p
 function tapeOf({ body, form, tube }: ILaid): number {
   return tapeHumanNeckBase(tube.at, {
     cervicale: placeOf(form, "cervicale"), sideNeck: body.sideNeckPointHeight, low: placeOf(form, "suprasternale"), high: neckOf(form),
-  });
+  }).girth;
 }
 
 /** The median skin at the height of a point, behind or before the bones. */
@@ -65,6 +64,11 @@ const between = (from: number, to: number): number[] =>
   Array.from({ length: Math.floor((to - from) * 100) + 1 }, (_, i) => from + i / 100);
 
 describe("layHumanNeckBase", (): void => {
+  let fixture: ILaid | undefined;
+  const original = (): ILaid => fixture ??= lay();
+  afterAll((): void => {
+    fixture = undefined;
+  });
   test.each([
     ["the stated points", {}],
     ["a back point farther behind", { cervicaleForward: -65 }],
@@ -80,10 +84,10 @@ describe("layHumanNeckBase", (): void => {
   });
 
   test("falls back from the chest to the notch all the way and without a corner", (): void => {
-    const { form, tube } = lay();
+    const { form, tube } = original();
     const [from, to]: [number, number] = [form.stations.find(({ section }) => section === "chest")!.place, placeOf(form, "suprasternale")];
     const line: AutoMovieVector3Tuple[] = Array.from({ length: 11 }, (_, i) => tube.at(from + (to - from) * i / 10, 90));
-    const leans: number[] = line.slice(1).map(([, y, z], i) => Math.atan2(line[i]![2] - z, y - line[i]![1]) * 180 / Math.PI);
+    const leans: number[] = line.slice(1).map(([, y, z], i) => AutoMovieGeometryMath.atan2(line[i]![2] - z, y - line[i]![1]) * 180 / Math.PI);
     assert.ok(leans.every((lean) => lean > 0), leans.join(" "));
     // Own: 5 degrees within a tenth of the way, some 15 mm. The breast wanes and the notch begins on it, and neither is a corner.
     assert.ok(leans.slice(1).every((lean, i) => Math.abs(lean - leans[i]!) <= 5), leans.join(" "));
@@ -92,7 +96,7 @@ describe("layHumanNeckBase", (): void => {
   test.each([
     ["throat straight from the notch", "suprasternale", 90], ["nape straight from the back point", "cervicale", -90],
   ] as const)("runs the %s through the neck's own section", (_, level, direction): void => {
-    const { form, tube } = lay();
+    const { form, tube } = original();
     const [low, high]: [number, number] = [placeOf(form, level), form.stations.at(-1)!.place];
     const [from, to]: AutoMovieVector3Tuple[] = [low, neckOf(form)].map((place) => tube.at(place, direction));
     const off: string[] = between(low, high).flatMap((place) => {
@@ -104,12 +108,12 @@ describe("layHumanNeckBase", (): void => {
   });
 
   test("lets the trunk dive into the head only above the ring of the base", (): void => {
-    const { form } = lay();
+    const { form } = original();
     assert.ok(form.reach.tip! >= placeOf(form, "cervicale") && form.reach.to > form.reach.tip!);
   });
 
   test("sinks the trunk to the depth of the join where the head leaves the neck, and on up to the atlas", (): void => {
-    const { body, form: { reach: { tip, to } }, tube } = lay();
+    const { body, form: { reach: { tip, to } }, tube } = original();
     const deep: number = HUMAN_HEAD_REACH.depth * body.neckCircumference / (2 * Math.PI);
     const [first, leave, end]: number[] = [tip!, tip! + HUMAN_HEAD_REACH.over, to].map((place) => sinkHumanLimb(tube, place, 0));
     assert.equal(first, 0);
@@ -118,7 +122,7 @@ describe("layHumanNeckBase", (): void => {
   });
 
   test("narrows the sides from the shoulders into the neck without widening again", (): void => {
-    const { body, form, tube } = lay();
+    const { body, form, tube } = original();
     // The shoulders begin at the shoulder points. Below them the arm carries the skin on.
     const sides: number[] = between(tube.placeOf([0, body.acromialHeight, 0])!, form.stations.at(-1)!.place).map((place) =>
       Math.max(...Array.from({ length: 31 }, (_, i) => tube.at(place, 6 * i - 90)[0])));
@@ -128,7 +132,7 @@ describe("layHumanNeckBase", (): void => {
   });
 
   test("turns the line of the shoulders up into the neck without a ledge, however low the chin hangs", (): void => {
-    const { body, form, tube } = lay();
+    const { body, form, tube } = original();
     const [, y, z]: AutoMovieVector3Tuple = tube.at(neckOf(form), 90);
     const chins: readonly number[] = [y + 20, y - 10, y - 40];
     for (const laid of [form, ...chins.map((chin) => layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, undefined, { way: [0, 0, -1], end: [0, chin, z] }))]) {
@@ -154,7 +158,7 @@ describe("layHumanNeckBase", (): void => {
 
   test("reads the tape on the neck alone as on the whole trunk", (): void => {
     // The trials of the breadth are fitted from the station under suprasternale on.
-    const laid: ILaid = lay();
+    const laid: ILaid = original();
     const alone: IHumanLimbTube = prepareHumanLimbTube(
       laid.form, WAY, AHEAD, laid.body, undefined, undefined, true, indexOf(laid.form, "suprasternale") - 1);
     const [part, whole]: [number, number] = [tapeOf({ ...laid, tube: alone }), tapeOf(laid)];
@@ -162,7 +166,7 @@ describe("layHumanNeckBase", (): void => {
   });
 
   test("leaves the chin its floor and gives the girth to the sides", (): void => {
-    const { body, form, tube } = lay();
+    const { body, form, tube } = original();
     const place: number = neckOf(form);
     const [, y, z]: AutoMovieVector3Tuple = tube.at(place, 90);
     const [, low, notch]: AutoMovieVector3Tuple = tube.at(placeOf(form, "suprasternale"), 90);
@@ -178,21 +182,30 @@ describe("layHumanNeckBase", (): void => {
   });
 
   test("has the stated girth round the neck, under a high chin and under a low one", (): void => {
-    const { body, form, tube } = lay();
+    const { body, form, tube } = original();
     const [, y, z]: AutoMovieVector3Tuple = tube.at(neckOf(form), 90);
-    // Along the throat, which leans forward from the notch.
     const [, low, notch]: AutoMovieVector3Tuple = tube.at(placeOf(form, "suprasternale"), 90);
-    const down: number = UNDER * body.neckCircumference / (2 * Math.PI) * (y - low) / Math.hypot(y - low, z - notch);
     const stated: readonly [number, IHumanLimbForm][] = [[y, form], ...[y + 20, y - 10, y - 20].map((chin): [number, IHumanLimbForm] =>
-      [chin - down, layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, undefined, { way: [0, 0, -1], end: [0, chin, z + 20] })])];
-    for (const [height, laid] of stated) {
+      [chin, layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, undefined, { way: [0, 0, -1], end: [0, chin, z + 20] })])];
+    for (const [chin, laid] of stated) {
       // Behind the jaw the head carries the skin on where the trunk dives, so the trunk is read without its dive.
       const neck: IHumanLimbTube = prepareHumanLimbTube(
         { ...laid, reach: { ...laid.reach, tipDepth: 0 } }, WAY, AHEAD, body, undefined, undefined, true);
+      // Independently intersect the base line and the straight throat in the median plane.
+      const { back, middle } = tapeHumanNeckBase(neck.at, {
+        cervicale: placeOf(laid, "cervicale"), sideNeck: body.sideNeckPointHeight, low: placeOf(laid, "suprasternale"), high: neckOf(laid),
+      });
+      const slope: number = (middle[1] - back[1]) / (middle[2] - back[2]);
+      const throat: number = (neck.at(neckOf(laid), 90)[2] - notch) / (y - low);
+      const ring: number = low + (back[1] - low + slope * (notch - back[2])) / (1 - slope * throat);
+      const height: number = laid === form ? y : chin - 0.3 * Math.max(0, chin - ring);
       const point: AutoMovieVector3Tuple = [0, height, median(neck, height, 90)];
+      const atlas: number = 1370 + (1420 - 1370) / 0.49;
+      const limit: number = Math.max(0, AutoMovieGeometryMath.atan2(atlas - height, point[2] + 0.9 * body.neckCircumference / (2 * Math.PI)) * 180 / Math.PI);
       // The planes of a tailor are tried one by one, a degree apart.
-      const girth: number = Math.min(...Array.from({ length: 46 }, (_, degree) => {
-        const normal: AutoMovieVector3Tuple = [0, Math.cos(degree * Math.PI / 180), Math.sin(degree * Math.PI / 180)];
+      const girth: number = Math.min(...Array.from({ length: 46 }, (_, index) => {
+        const degree: number = Math.min(limit, index);
+        const normal: AutoMovieVector3Tuple = [0, AutoMovieGeometryMath.cos(degree * Math.PI / 180), AutoMovieGeometryMath.sin(degree * Math.PI / 180)];
         return tapeHumanPlane(neck, { point, normal }, neck.placeOf([0, height + point[2] * normal[2] / normal[1], 0])!, 0.08);
       }));
       assert.ok(Math.abs(girth - body.neckCircumference) <= 0.5, `${girth} for ${body.neckCircumference} at ${height}`);
