@@ -109,13 +109,27 @@ test("nested model errors follow source moves and recover when the missing part 
     assert.ok(original.success);
     assert.deepEqual(original, extent(fresh));
     const snapshot = compiler.model.compile("outer");
-    assert.ok(snapshot.success);
+    const cold = fresh.model.compile("outer");
+    assert.ok(snapshot.success && cold.success);
+    assert.deepEqual(snapshot, cold);
+    assert.deepEqual(snapshot.warnings, original.warnings);
+    assert.deepEqual(snapshot.warnings?.map(({ producer, path, sources }) => [producer, path, sources]),
+      ["color", "roughness"].map((field) => [
+        "model.material", "$.parts[0].shape.model.parts[0]." + field, [{ file: "use.ts", line: 7, column: 1 }],
+      ]));
     for (const source of [compiler, fresh]) assert.ok(source.update(box(5)).success);
     const changed = extent(compiler);
     assert.ok(changed.success);
     assert.notDeepEqual(changed, original);
     assert.deepEqual(changed, extent(fresh));
-    assert.deepEqual(compiler.model.product(snapshot.value, { type: "restExtent" }), original);
+    // The live query reports binding issues. A publication already told them at compile time.
+    const published = compiler.model.product(snapshot.value, { type: "restExtent" });
+    assert.deepEqual(published, fresh.model.product(cold.value, { type: "restExtent" }));
+    assert.ok(published.success);
+    assert.deepEqual(published.value, original.value);
+    assert.notDeepEqual(published.value, changed.value);
+    assert.deepEqual(published.warnings ?? [], []);
+    assert.deepEqual(snapshot.warnings, original.warnings);
   } finally {
     compiler.close();
     fresh.close();

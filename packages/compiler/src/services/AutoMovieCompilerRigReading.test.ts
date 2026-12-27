@@ -10,6 +10,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieRig,
   IAutoMovieRigidTransform,
+  IAutoMovieStaging,
   IAutoMovieStagingResult,
   IAutoMovieSuppliedModel,
   IAutoMovieVector3,
@@ -26,6 +27,7 @@ import { rigFinding } from "../internal/rig-reading/rigFinding";
 import { DECLARATION_KINDS } from "../internal/session/DECLARATION_KINDS";
 import { createSession } from "../internal/session/createSession";
 import { productionServices } from "../internal/session/productionServices";
+import { TRIAL_SETTING } from "../internal/test/trial/TRIAL_SETTING";
 import { atMoment } from "../internal/test/trial/atMoment";
 import { spanOf } from "../internal/test/trial/spanOf";
 import { createAdult } from "../internal/test/createAdult";
@@ -366,7 +368,8 @@ describe("The rig of a declaration", (): void => {
   });
 
   test("a rig is made once for all who name it and again only when it changes", (): void => {
-    const reading = open(crate);
+    // Changing a stated colour leaves both physical values and findings unchanged.
+    const reading = open({ ...crate, parts: [{ ...crate.parts[0]!, color: "#0000ff" }] });
     const [here, there] = [3, 8].map((line): IAutoMovieCompilerLocation => ({ file: "crate.ts", line, column: 1 }));
     const first = reading.read("model", "crate", here);
     const second = reading.read("model", "crate", there);
@@ -392,6 +395,38 @@ describe("The rig of a declaration", (): void => {
     reading.close();
     assert.ok(heavier.success && nclose(heavier.value.links[0]!.mass!.mass, 3, 0.001));
     assert.ok(reading.made.slice(afterColour).includes("rigReading.rig"));
+  });
+
+  test("stating a missing colour retires just its warning on both rig readings", () => {
+    const painted = { ...crate, parts: [{ ...crate.parts[0]!, color: "#ff0000" }] };
+    const reading = open(crate);
+    const cold = open(painted);
+    try {
+      const both = (source: IReading) => [false, true].map((drawn) =>
+        source.read("model", "crate", undefined, { drawn }));
+      const before = both(reading);
+      reading.submit(painted);
+      const changed = both(reading);
+      assert.deepEqual(changed, both(cold));
+      for (const [i, result] of changed.entries()) {
+        const prior = before[i]!;
+        assert.ok(prior.success && result.success);
+        assert.deepEqual(result.value, prior.value);
+        const material = prior.warnings?.filter(({ producer }) => producer === "model.material");
+        assert.deepEqual(material?.map(({ segments, value }) => [segments, value]), [
+          [["parts", 0, "color"], "wood"], [["parts", 0, "roughness"], "wood"],
+        ]);
+        assert.deepEqual(result.warnings, prior.warnings?.filter((one) => one !== material![0]));
+      }
+      const made = reading.made.length;
+      assert.deepEqual(both(reading), changed);
+      assert.equal(reading.made.length, made);
+      reading.submit(crate);
+      assert.deepEqual(both(reading), before);
+    } finally {
+      reading.close();
+      cold.close();
+    }
   });
 
   test("public model-reference staging skips rigReading.drawn without clearance and computes it once per distinct model when clearance is requested", (): void => {
@@ -439,8 +474,8 @@ describe("The rig of a declaration", (): void => {
           a: { bodies: ["one"] }, b: { bodies: [b] }, law: { type: "clear" as const },
         }],
       });
-      for (const model of models) assert.ok(compiler.update(model).success);
-      assert.ok(compiler.update(paired("two")).success);
+      for (const model of models) assert.ok(compiler.add(model).success);
+      assert.ok(compiler.add(paired("two")).success);
       executed.length = 0;
       const first = compiler.staging.motion({ staging: "paired" });
       assert.ok(first.success);
@@ -462,6 +497,62 @@ describe("The rig of a declaration", (): void => {
       executed.length = 0;
       assert.ok(compiler.staging.motion({ staging: "with-clear" }).success);
       assert.equal(executed.filter((n) => n === "rigReading.drawn").length, 0);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("a reference keeps both unreachable conditions, each once, through an edit and undo", () => {
+    const rig = (second: number): IAutoMovieRig => ({
+      ...lever,
+      couplings: [{
+        type: "sum", id: "clamp", terms: [{ coordinate: { of: "pivot" }, factor: 1 }],
+        range: { least: 0, most: 0 },
+        while: [50, second].map((least) => ({ coordinate: { of: "pivot" }, range: { least, most: least + 1 } })),
+      }],
+    });
+    const scene = (source: IAutoMovieStaging["bodies"][number]["rig"]): IAutoMovieStaging => ({
+      ...TRIAL_SETTING, id: "conditions", end: atMoment("end"),
+      bodies: [{ id: "arm", rig: source, fixed: true, start: {
+        in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still },
+      } }],
+      statements: [{ type: "instant", id: "end", at: { type: "second", second: 1 } }],
+    });
+    const compiler = new AutoMovieCompiler();
+    const ref = { type: "reference", target: "rig", id: "lever" } as const;
+    const request = { staging: "conditions" };
+    try {
+      assert.ok(compiler.replace([rig(60), scene(ref)]).success);
+      const first = compiler.staging.compile(request);
+      for (const second of [60, 70, 60]) {
+        assert.ok(compiler.update(rig(second)).success);
+        const named = compiler.staging.compile(request);
+        const cold = new AutoMovieCompiler({ capacity: 0 });
+        try {
+          assert.ok(cold.replace([scene(rig(second))]).success);
+          const inline = cold.staging.compile(request);
+          assert.ok(named.success && inline.success);
+          assert.equal(named.value.motion.bodies[0]!.id, "arm");
+          const reason = "The condition is never met, so the tie never binds.";
+          const placed = named.warnings?.filter((one) => one.reason === reason) ?? [];
+          const direct = inline.warnings?.filter((one) => one.reason === reason) ?? [];
+          const here = ["bodies", 0, "rig"];
+          const expected = [50, second].map((least, index) => ({
+            segments: [...here, "couplings", 0, "while", index, "range"], value: [least, least + 1],
+          }));
+          assert.deepEqual(direct.map(({ segments, value }) => ({ segments, value })), expected);
+          assert.deepEqual(placed.map(({ segments, value }) => ({ segments, value })),
+            expected.map(({ value }) => ({ segments: here, value })));
+          assert.deepEqual(placed.map(({ causes }) => causes), direct.map((one) => [one]));
+          assert.deepEqual(compiler.staging.report(request).warnings, named.warnings);
+          assert.deepEqual(compiler.staging.motion(request).warnings, named.warnings);
+          assert.ok(cold.replace([rig(second), scene(ref)]).success);
+          assert.deepEqual(named, cold.staging.compile(request));
+          if (second === 60) assert.deepEqual(named, first);
+        } finally {
+          cold.close();
+        }
+      }
     } finally {
       compiler.close();
     }

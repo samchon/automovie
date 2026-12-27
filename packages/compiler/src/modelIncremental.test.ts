@@ -615,8 +615,17 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       const evictView = evicting.open("");
       assert.deepEqual(evictView.model.product("shared-box", { type: "restExtent" }), expectedExtent);
       const pub = evictView.model.compile("shared-box");
-      assert.ok(pub.success);
-      assert.deepEqual(evictView.model.product(pub.value, { type: "restExtent" }), expectedExtent);
+      const cold = fresh.model.compile("shared-box");
+      assert.ok(pub.success && cold.success);
+      assert.deepEqual(pub, cold);
+      assert.deepEqual(pub.warnings, expectedExtent.warnings);
+      assert.deepEqual(pub.warnings?.filter(({ producer }) => producer === "model.material")
+        .map(({ segments }) => segments), [["parts", 0, "color"], ["parts", 0, "roughness"]]);
+      const published = evictView.model.product(pub.value, { type: "restExtent" });
+      assert.ok(published.success);
+      assert.deepEqual(published, fresh.model.product(cold.value, { type: "restExtent" }));
+      assert.deepEqual(published.value, expectedExtent.value);
+      assert.deepEqual(published.warnings ?? [], []);
       assert.equal(evicting.database.memory().retained, 0);
       assert.equal(evicting.database.store.bytes, 0);
       assert.equal(evicting.database.store.charges.size, 0);
