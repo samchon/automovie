@@ -319,7 +319,8 @@ describe("What bodies do with each other in company", (): void => {
   });
 
   test("pinkyPromise covers shake, non-empty closes, bearings/balanced, and join continuity", (): void => {
-    const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.6, y: 0.35, z: 0.6 }, facing: -90, values: { lift: 40, bend: -50 } });
+    // It meets the tip at a bend of -75.4 degrees. The 7.4 degrees that are left can be closed within 0.1 s.
+    const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.6, y: 0.35, z: 0.6 }, facing: -90, values: { lift: 40, bend: -68 } });
     const played = playActs({
       seconds: 3, bodies: [...pair("one", "two"), ...pair("thumb", "other", 1), finger],
       statements: [AutoMovieMotionSocial.pinkyPromise({
@@ -329,7 +330,7 @@ describe("What bodies do with each other in company", (): void => {
         hook: {
           clasp: clasp("one", "two"),
           closes: [{
-            on: { bodies: ["two"] }, depth: 0, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -50 }],
+            on: { bodies: ["two"] }, depth: 0, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -68 }],
             members: [{ solid: { body: "finger", part: "far" }, by: [{ body: "finger", of: "bend" }], later: 0, spread: 0.5 }],
             parts: null,
           }],
