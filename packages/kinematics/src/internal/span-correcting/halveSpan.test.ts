@@ -124,6 +124,22 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual([stuck.solves, stuck.ended.length], [7, 8]);
   });
 
+  test("a miss that spreads over a time is divided in the middle, and a narrow one where it lies", (): void => {
+    const allowed = { distance: 0.001, angle: 1 };
+    const chosen = (start: number, end: number, value: number, worst: number, halved: number = 0): readonly number[] => {
+      const work: ISpanWork = { ...spanOf([2.5, 3]), halved: Array.from({ length: halved }, () => ({ start: 2.5, end: 3 })) };
+      return halveSpan(work, [{ ...missOf(start, end, value), worst }], IDS, allowed).work.between;
+    };
+    // Ten tolerances of a cubic are above one in 0.83 of the time.
+    assert.deepEqual(chosen(2.54, 2.96, 0.01, 2.8125), [2.75]);
+    assert.deepEqual(chosen(2.8, 2.82, 0.01, 2.8125), [2.8125]);
+    // One that is just missed covers little even as a cubic, but the middle is in it.
+    assert.deepEqual(chosen(2.7, 2.83, 0.00105, 2.8125), [2.75]);
+    assert.deepEqual(chosen(2.77, 2.9, 0.00105, 2.8125), [2.8125]);
+    // The last division makes two parts of a miss that asks for more.
+    assert.deepEqual(chosen(2.5, 3, 1, 2.8125, 2), [2.75]);
+  });
+
   test("a bend divides its time at its own place, however near that is to a solved second, unless a cubic can follow it", (): void => {
     const plain: ISpanWork = spanOf([0, 1]);
     const chosen = (second: number, acceleration: number, worst: number = 0.5): ISpanWork =>

@@ -26,9 +26,11 @@ const ROOM: number = 1 / 4;
 /**
  * Divide the times between solved seconds in which something is still missed.
  *
- * The new solve stands where most is missed, or as near to it as the room to both sides
- * allows. So a narrow miss is met by its first solve. The error of a cubic falls with the
- * fourth power of its time, so three divisions leave little of what it strays. They give at
+ * The new solve of a narrow miss stands where most is missed, or as near to it as the room to both sides
+ * allows. So its first solve meets it. The error of a cubic falls with the
+ * fourth power of its time, so three divisions leave little of what it strays. It is flat around its most, so the
+ * second at which that is read tells little, and the longer of two unequal parts keeps most of it. A miss that
+ * spreads like it is divided in the middle. Three divisions give at
  * most nine solved moments between two first seconds, both of these included. What is missed
  * after them is told.
  *
@@ -51,7 +53,7 @@ const ROOM: number = 1 / 4;
  * inside it already names a second.
  *
  * @param ids The bodies of the staging by their numbers.
- * @param tolerance What a place and a turn may miss. Absent, every time is divided in two.
+ * @param tolerance What a place and a turn may miss. Absent, every time is divided in two where most is missed.
  * @param cornersOf Seconds within a time that go around the corners of what a missed statement ties. Absent, it has none.
  */
 export function halveSpan(
@@ -97,7 +99,10 @@ export function halveSpan(
     const room: number = ROOM * (end - start);
     const bends: readonly IBend[] = work.span.bends ?? [];
     const bend: number | null = nearestBend(bends, gap, violation.worst);
-    const second: number = bend ?? Math.min(end - room, Math.max(start + room, violation.worst));
+    const beside: boolean = around === null;
+    const asked: number = beside || tolerance === undefined ? 1 : countPieces(violation, gap, tolerance);
+    const second: number = bend ??
+      (asked > 1 ? (start + end) / 2 : Math.min(end - room, Math.max(start + room, violation.worst)));
     if ((bend === null && divided >= HALVINGS) || second <= start || second >= end) {
       ended.push({
         work: "refinement",
@@ -115,10 +120,8 @@ export function halveSpan(
       violation.of.field !== "clearance" &&
       !isRateLimit(violation)
     ) jointLimited = true;
-    const beside: boolean = around === null;
     const existing = chosen.get(start);
-    const asked: number = beside || tolerance === undefined ? 2 : countPieces(violation, gap, tolerance);
-    const pieces: number = Math.min(asked, 1 << (HALVINGS - divided));
+    const pieces: number = Math.min(Math.max(asked, 2), 1 << (HALVINGS - divided));
     const corners: readonly number[] = bend === null && !beside && violation.statement >= 0
       ? cornersOf?.(violation.statement, gap, violation.worst) ?? []
       : [];
