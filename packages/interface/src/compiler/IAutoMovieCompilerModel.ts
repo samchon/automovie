@@ -101,7 +101,9 @@ export declare namespace IAutoMovieCompilerModel {
   /** A string selects the shared model id space. Other roots keep their tag. */
   export type ISource =
     | string
-    | IAutoMovieCompilerModel.IInput<"model" | "supplied-model" | Exclude<keyof IAutoMovieGeneratorInputs, "garment">>;
+    | IAutoMovieCompilerModel.IInput<
+        "model" | "supplied-model" | "part-model" | Exclude<keyof IAutoMovieGeneratorInputs, "garment">
+      >;
 
   /** Typed selection or one-shot declaration. */
   export type IInput<Tag extends IAutoMovieDeclaration["type"]> =
