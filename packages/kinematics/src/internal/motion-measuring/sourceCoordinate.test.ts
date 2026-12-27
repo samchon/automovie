@@ -836,3 +836,35 @@ test("curve interval witnesses keep opposite hidden and readable band violations
   assert.equal(faults.find((one) => one.worst === motion.interval.start)?.remains.value, 0.25);
   assert.deepEqual(faults.find((one) => one.worst === null)?.local?.extreme, [1, -0.25, 0]);
 });
+
+test("cutAtBounds preserves exact unshifted end readings after splitting a cubic stroke", () => {
+  // Stroke [3, 4] with c = [8, 0, -27, 18] has exact acceleration -54 at t=3 and +54 at t=4.
+  const base = hinge(3, 1);
+  const motion = {
+    ...base,
+    curves: base.curves.map((curve, index) =>
+      index !== base.bodies[0]!.coordinates[0]!
+        ? curve
+        : {
+            ...curve,
+            times: Float64Array.of(3, 4),
+            coefficients: Float64Array.of(8, 0, -27, 18),
+          },
+    ),
+  };
+  const source = sourceCoordinate(motion, axis, motion.interval, 2, "deg/s2");
+  const question = {
+    least: boundNumber(-50),
+    most: boundNumber(50),
+    tolerance: 0,
+  };
+  const parts = spanMeasure(source, motion.interval, "right", question, 0, 0.001, true);
+  const failing = parts.filter((part) => part.keeps === false);
+  assert.equal(failing.length, 2);
+  assert.equal(failing[0]!.worst, 3);
+  assert.equal(failing[0]!.peak, 4);
+  assert.equal(failing[1]!.worst, 4);
+  assert.equal(failing[1]!.peak, 4);
+  assert.equal(failing[1]!.value.type === "range" ? failing[1]!.value.last : null, 54);
+  assert.equal(failing[1]!.below?.last, -4);
+});

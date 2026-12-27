@@ -106,8 +106,9 @@ export function cutAtBounds(
     ])].sort((a, b) => a - b);
     return intervals.slice(1).map((to, index): IMeasureSpan => {
       const from: number = intervals[index]!;
-      const span: IMeasureSpan = intervals.length === 2 ? whole
-        : compareSpan(source, from, to, source.enclose(from, to, null), question);
+      const span: IMeasureSpan = intervals.length === 2
+        ? whole
+        : pinEnds(compareSpan(source, from, to, source.enclose(from, to, null), question));
       const overlaps = ({ lower, upper }: ICubicBoundary): boolean => lower < to && upper > from;
       const missed: ICubicBoundary | undefined = outside.find(overlaps);
       // Re-evaluation of a translated polynomial can round a nonzero
@@ -138,8 +139,9 @@ export function cutAtBounds(
   ])].sort((a, b) => a - b);
   return cuts.slice(1).map((to, index): IMeasureSpan => {
     const from: number = cuts[index]!;
-    const span: IMeasureSpan = cuts.length === 2 ? whole
-      : compareSpan(source, from, to, source.enclose(from, to, null), question);
+    const span: IMeasureSpan = cuts.length === 2
+      ? whole
+      : pinEnds(compareSpan(source, from, to, source.enclose(from, to, null), question));
     const active: readonly ICubicOutside[] = outside.filter(({ lower, upper }) => lower < to && upper > from);
     if (!active.length) {
       // Only an artificial threshold cut may discard its rounding residue.
@@ -229,6 +231,54 @@ export function cutAtBounds(
     const [local, ...rest] = unseen;
     return { ...span, keeps: null, local: local!, ...(rest.length ? { hidden: rest } : {}) };
   });
+
+  function pinEnds(span: IMeasureSpan): IMeasureSpan {
+    if (span.value.type !== "range" || whole.value.type !== "range") return span;
+    const atStart: boolean = span.interval.start === start;
+    const atEnd: boolean = span.interval.end === end;
+    if (!atStart && !atEnd) return span;
+    const pinRange = (
+      part: IEnclosed | null,
+      full: IEnclosed | null,
+    ): IEnclosed | null => {
+      if (!part || !full) return part;
+      const first: number = atStart ? full.first : part.first;
+      const last: number = atEnd ? full.last : part.last;
+      return {
+        least: Math.min(part.least, first, last),
+        most: Math.max(part.most, first, last),
+        first,
+        last,
+      };
+    };
+    const first: number = atStart ? whole.value.first : span.value.first;
+    const last: number = atEnd ? whole.value.last : span.value.last;
+    const above: IEnclosed | null = pinRange(span.above, whole.above);
+    const below: IEnclosed | null = pinRange(span.below, whole.below);
+    const given: readonly IEnclosed[] = [above, below].filter(
+      (one): one is IEnclosed => one !== null,
+    );
+    const keeps: boolean | null = given.length === 0
+      ? span.keeps
+      : given.some((one) => one.most < -tolerance)
+        ? false
+        : given.every((one) => one.least >= -tolerance)
+          ? true
+          : null;
+    return {
+      ...span,
+      value: {
+        ...span.value,
+        least: Math.min(span.value.least, first, last),
+        most: Math.max(span.value.most, first, last),
+        first,
+        last,
+      },
+      above,
+      below,
+      keeps,
+    };
+  }
 
   function liftTo(room: IEnclosed | null, floor: number): IEnclosed | null {
     return room && {
