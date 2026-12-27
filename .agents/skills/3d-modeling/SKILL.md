@@ -1,6 +1,6 @@
 ---
 name: 3d-modeling
-description: Models forms, rigs and places, finishes their surfaces and inspects them.
+description: Models, finishes and inspects forms, rigs and places.
 ---
 
 # 3D modeling
@@ -11,5 +11,5 @@ description: Models forms, rigs and places, finishes their surfaces and inspects
 | [Rigging](rigging.md) | Change a skeleton, skin or attachment |
 | [Environments](environments.md) | Build a place |
 | [Inspecting a form](inspection.md) | Check or export a form |
-| [Correction rounds](../visual-debugging/correction-rounds.md) | Inspect and correct every form you made or changed |
+| [Correction rounds](../visual-debugging/correction-rounds.md) | Inspect and correct every new or changed form |
 | [Crafting](crafting/SKILL.md) | Build a form in code |

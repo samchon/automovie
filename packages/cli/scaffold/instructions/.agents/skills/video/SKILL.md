@@ -7,5 +7,5 @@ description: Delivers a film from a staged 3D scene or video diffusion.
 
 | Read | To |
 | --- | --- |
-| [Rendering](rendering/SKILL.md) | Render a finished 3D film from the scene |
-| [Diffusion](diffusion/SKILL.md) | Generate and finish a film from the motion hint |
+| [Rendering](rendering/SKILL.md) | Render the final film from a 3D scene |
+| [Diffusion](diffusion/SKILL.md) | Generate and finish a film from a motion hint |

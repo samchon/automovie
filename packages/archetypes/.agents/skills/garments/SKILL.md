@@ -19,11 +19,11 @@ Combine pieces that stay sewn together in one cut with `AutoMovieArchetypeGarmen
 
 ## Measure the body
 
-For a cut fitted to the body, reference wearer measurements without copying or estimating them. Use the following arc measurements where the cut encircles the body.
+For a body-fitted cut, reference wearer measurements directly. Never copy or estimate them. Where the cut encircles the body, use skin arcs.
 
-- At each level in the reference pose, reference the four skin arcs between center front, center back and both sides. Dividing girth into quarters loses front fullness and left and right differences.
+- At each level in the reference pose, use the four arcs between center front, center back and both sides. Quartering the girth loses front fullness and left-right differences.
 - Reference intermediate levels, and continue below the widest named landmark to the hem. Around both legs, distinguish the outer envelope from the two separate skin loops.
-- State the signed ease of each arc, which is the relaxed sewn length minus the reference length, and whether that length runs along the skin or along the worn cloth, since a panel can bridge a hollow.
+- State each arc's signed ease as the relaxed sewn length minus the reference length. Specify whether the reference follows skin or worn cloth. A panel can bridge a hollow.
 
 ## Draft the cut
 
@@ -32,14 +32,14 @@ For a cut fitted to the body, reference wearer measurements without copying or e
 - Require equal side seams and positive width in every quarter. When the front and back runs from the reference level differ, declare opposite adjustments of half the difference to the two faces. Leave the fit to the compiler.
 - Redraft when proportions change. Grade by uniform scaling only if widths, rises and seam runs share one scale factor.
 - Declare each seam's runs in sewing order, with corresponding notches on both stitch lines.
-- Where a hem band, cuff or trim is cut from another cloth, such as ribbing, make it its own piece and declare its `fabric` and `plies` on that piece rather than altering the whole garment's cloth.
+- Cut a hem band, cuff or trim of another cloth, such as ribbing, as a separate piece. Set `fabric` and `plies` on that piece alone.
 
 ## Supports and solid parts
 
 Declare where the item rests on a hanger, where it can be gripped and which regions support it when worn. State which edges each closure joins and which opening remains free. Choose the fastening by its construction, such as `AutoMovieArchetypeGarmentClosure.button` or `AutoMovieArchetypeGarmentClosure.zipper`. Grip, release and fastening actions belong to the motion SDK.
 
 - Declare stiff fasteners and hardware (buttons, zipper sliders, buckles, rivets) as `solids` (`IAutoMovieGarmentSolid`) fixed to their sites, with shape, offset, turn, mass and material. Every site named for a fastener carries its solid so that a hand closing on the site takes the real part.
-- Where a solid travels as closures shut, such as a zipper slider climbing along its teeth, declare the ordered `stops` on its site (`{ closure, at }`) so closing carries both the site and its solid to the last shut stop.
+- For a solid that moves as closures shut, such as a zipper slider, declare ordered `stops` (`{ closure, at }`) on its site. The site and solid move together to the last shut stop.
 - Mark unmeasured default fastener sizes, densities and finishes as estimates (`ESTIMATE`) that an author can replace through the family's parameters.
 
 ## Combine layers
@@ -49,7 +49,7 @@ Combine the items worn together on one wearer with `AutoMovieArchetypeDressing.d
 - Give each occurrence of a cut a distinct layer id with `AutoMovieArchetypeDressing.layer`. Supply a complete garment declaration as `garment`. For example, use `AutoMovieArchetypePatch.draft` for a separate patch and `AutoMovieArchetypePatch.patch` for a block sewn into a larger cut.
 - State the cut reference, placement, supports, opening passages and fastened closures for that occurrence.
 - Declare the clearance from skin to cloth midplane for each layer. Allow for the thickness of intervening layers and the required gaps between them.
-- Request coverage explicitly on the dressing, including any regions specified with a patch. Omitting `coverage` requests no judgement. Define each required region with its opening margins. In `by`, list the layer ids that may cover it together. State the permitted distance from the skin in `standoff`.
+- Request `coverage` explicitly on the dressing, including regions specified by a patch. Omission requests no judgement. Give each region its opening margins, the layer ids that may cover it together in `by` and the permitted distance from skin in `standoff`.
 
 ## Check the fit
 
@@ -59,8 +59,8 @@ Judge the delivered pose against the whole skin, including parts the starting su
 
 - Check combined coverage by the named layers in each required closure state. Report uncovered and undecided areas separately, including behind folds and at narrow openings.
 - Check clearance against the body and between every pair of layers separately. Check self-contact where the cut requires it. An undecided pair leaves clearance unverified.
-- Check dimensions arc by arc, also between draft levels, because spare width on the back can hide a short front panel in the total girth.
-- Release temporary pins before checking support. The grip must bear the item without the hanger, and the wearer and closures without the grip.
+- Check each arc even between draft levels. Total girth can hide a short front panel behind extra width at the back.
+- Release temporary pins before checking support. The grip must bear the item without the hanger. The wearer and closures must then bear it without the grip.
 - Check each dressing opening, such as a waistband pulled over the hips, against the section's shape and the layers between, never by perimeter alone.
 
 After changing one piece or layer, recheck the whole dressing. Repeat on a second wearer with the same cuts.

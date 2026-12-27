@@ -7,14 +7,14 @@ description: Reviews AutoMovie changes, including self-reviews.
 
 ## Review rules
 
-Review in complete rounds. Read the whole declared scope in the current checkout each round, features considered done included, and trace it through its consumers, tests and generated output. For a change to documents or skills only, review only its diff.
+Each round, read the entire declared scope in the current checkout, including completed features. Trace consumers, tests and generated output. For document- or skill-only changes, review only the diff.
 
-- Judge a change to a calculation, its exact parity and its deterministic [work-count guards](../development/testing/unit.md#work-count-guards) under [measurement](../optimization/measurement.md#judge-the-change). Reject any calculation that neither the picture nor a check needs, and reject wall-clock timing tests, raised timeouts or weakened tolerances.
+- Judge calculations, exact parity and deterministic [work-count guards](../development/testing/unit.md#work-count-guards) under [measurement](../optimization/measurement.md#judge-the-change). Reject calculations serving neither picture nor check, wall-clock timing tests, raised timeouts and weakened tolerances.
 - Check package layering, public entry-point imports, single-export files, generality and determinism under [conventions](../development/convention.md) and [implementation](../development/implementation.md).
-- Trace each derived value through helpers to the operation that decides it, and judge that operation by what the `AGENTS.md` and skills of its package let it compute.
+- Trace derived values through helpers to the deciding operation. Check what its package's `AGENTS.md` and skills allow it to compute.
 - For a finding based on the [writing rules](../prompting/documentation.md), name the misreading it causes. Discard unsupported preferences.
 
-Fix defects already present within the scope too, and report defects outside it. Fix each round's findings under the [workflow](../development/workflow.md#rounds) until a round finds no defect. Give each reviewer the decisions settled in earlier rounds.
+Include pre-existing defects in scope. Report those outside it. Fix findings under the [workflow](../development/workflow.md#rounds) until a round finds none. Give reviewers the decisions settled in prior rounds.
 
 ## Overall self-review
 

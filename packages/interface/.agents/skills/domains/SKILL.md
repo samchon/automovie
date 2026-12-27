@@ -5,19 +5,19 @@ description: Gives values their units, frames, clocks, missing-value meanings an
 
 # Domains
 
-- State the unit, reference frame, sign convention and clock of every field, such as film seconds, local seconds, a local phase or a sample index. State which clock each side of a rate belongs to, and what a rotation carries into what.
+- State each field's unit, reference frame, sign convention and clock, such as film seconds, local seconds, a local phase or a sample index. Identify the clocks on both sides of a rate and the source and destination of each rotation.
 - Where a value or rate can differ on the two sides of an instant, let the reader name the side.
 - Document separately what an absent field, `null` and an empty list mean. Never let one of them stand for both "none" and "not measured".
 - Describe an authored operation by its intent, parameters and references, never by solver steps, optimization decisions, callbacks or stores.
 
 ## Identity
 
-- Resolve a reference by a declared identifier that two siblings cannot share, never by display text or place in a list. Reordering independent siblings changes no reference and no result.
+- Resolve references by declared identifiers unique among siblings. Never use display text or list position. Reordering independent siblings must preserve references and results.
 - Carry the authored source location on each authored node, so that a diagnostic can point at it.
 - Address each occurrence of a definition by its path and its iteration at every enclosing repeat.
 
 ## Prepared readers
 
 - Declare the interval a reader covers, what it returns outside it, its response to an infinite bound, and which snapshot it holds after an edit or a failed preparation.
-- Add a member that saves a consumer work only when a consumer uses it, and state its equivalence to the plain read.
-- Let a member that certifies a property over an interval, such as a prop staying at rest, supply the reads it requires where it has no proof. The consumer never guesses a sampling schedule.
+- Add a member to save work only if a consumer uses it. State its equivalence to the plain read.
+- When a reader cannot prove a property over an interval, such as a prop staying at rest, its certification member must supply the required reads. The consumer never guesses a sampling schedule.

@@ -1,9 +1,13 @@
 # Every role
 
-User orders, briefs and applicable instructions bind every agent. Each agent decides what they leave open. No agent approves another's plan, step, commit or stop.
+Follow user orders, your brief and applicable instructions. Decide what they leave open. Agents neither seek nor grant one another approval for plans, steps, commits or stopping.
+
+Every subagent, including each worker, is a direct child of the main supervisor. Only the supervisor starts, pauses, resumes, stops or replaces subagents.
+
+Replace a subagent only if the user orders it, it cannot continue or it repeats a corrected violation.
 
 ## Messages
 
-Rewrite a user order as a clear instruction and send it only to the agents it concerns. Keep its scope, conditions and exceptions. Mark anything you add as yours. Never forward the raw conversation.
+Restate each user order clearly and send it only to affected agents. Preserve its scope, conditions and exceptions. Identify your additions. Never forward raw conversation.
 
-A message to a finished agent starts it again. Send one only to give it work.
+Message peers only while they run. Messaging a finished agent resumes it.

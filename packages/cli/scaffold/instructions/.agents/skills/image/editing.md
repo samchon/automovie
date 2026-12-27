@@ -1,18 +1,18 @@
 # Editing and finishing
 
-Work on a copy of the accepted image, record the original as input and preserve its content credentials.
+Edit a copy of the accepted image. Record the original as input and preserve its content credentials.
 
 ## Instruction edits
 
 <!-- @reference [FreqEdit](https://arxiv.org/abs/2512.01755) examines detail lost over successive image edits. -->
 
-Make the edits from one inspection as one [round](../development/workflow.md#rounds). Name the base, the change, and which traits, pose, framing and lighting must survive. Restore frozen references if detail drifts.
+Apply each inspection's edits in one [round](../development/workflow.md#rounds). Name the base, the change and which traits, pose, framing and lighting to preserve. Restore frozen references if detail drifts.
 
 ## Masks and markup
 
 <!-- @reference [GPT Image masked and markup edits](https://developers.openai.com/api/docs/guides/image-generation#edit-images) and [FLUX bounding-box edits](https://docs.bfl.ml/flux_3/flux3_image_layout.md#edit-with-bboxes) illustrate regional controls that can affect surrounding pixels. -->
 
-Check which input the mask or markup addresses and which mask values mark the editable region. Inspect the area outside the region for unintended changes, including lighting and reflections. Where surrounding pixels must stay identical, composite the approved change over the original, check the seam and compare the preserved pixels.
+Check which input the mask or markup addresses and which mask values mark the editable region. Check for unintended changes outside it, including lighting and reflections. Where surrounding pixels must stay identical, composite the approved change over the original, check the seam and compare the preserved pixels.
 
 ## Upscaling
 
@@ -20,4 +20,4 @@ Use faithful upscaling, never creative, for canon images, shot frames and turnar
 
 ## Transparency
 
-Use the documented transparency mode and an alpha-capable format, and check the decoded alpha after generation and each edit.
+Use the documented transparency mode and an alpha-capable format. Check the decoded alpha after generation and each edit.

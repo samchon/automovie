@@ -1,12 +1,12 @@
 # Screenplay
 
-Write only what the audience sees and hears, one file per continuous place and time (one per script scene on the long route), written for the commissioned [representation](../production/project-context.md#what-to-record); if it cannot show an essential cue, substitute an equivalent visible cue or raise the limit.
+Write only what the audience sees and hears in the commissioned [representation](../production/project-context.md#what-to-record). If it cannot show an essential cue, substitute an equivalent visible cue or report the limit. Use one file per continuous place and time (per script scene on the long route).
 
 ## From the layers before it
 
 On a short with passes, derive events, consequences, setups, payoffs, ending and reveal timing from instructions and cite the [brief](settings.md#brief).
 
-On long work with passes, extract identities, choices, states, chronology, space and audience knowledge from treatments and scripts into notes, draft in a [fresh context](../multi-agent/assignments.md#independent-review) keeping event order and fixed quotations while composing visuals, sound and dialogue afresh, then verify against both layers.
+On long work with passes, note identities, choices, states, chronology, space and audience knowledge from treatments and scripts. Draft new visuals, sound and dialogue in a [fresh context](../multi-agent/assignments.md#independent-review). Preserve event order and fixed quotations. Verify against both layers.
 
 ## Beats
 
@@ -20,15 +20,17 @@ Reread the film in viewing order before review.
 
 ## Format
 
-Apply to authored scripts and screenplays (never fixed text), following [BBC](https://downloads.bbc.co.uk/writersroom/scripts/screenplay.pdf) or [Final Draft](https://www.finaldraft.com/learn/screenplay-formatting-elements/) blocks unless commissioned otherwise:
+Format only authored scripts and screenplays, never fixed text. Use [BBC](https://downloads.bbc.co.uk/writersroom/scripts/screenplay.pdf) or [Final Draft](https://www.finaldraft.com/learn/screenplay-formatting-elements/) blocks unless commissioned otherwise.
 
 - Mark actions continuing into the next paragraph.
 - Name the clock of a fixed cue when screen time, story time and replay differ.
-- Tag music by use: `BI`/`BV` (background instrumental/vocal), `VI`/`VV` (visible source), `MT` (main title), `ET` (end title).
+- Tag music with `BI`/`BV` (background instrumental/vocal), `VI`/`VV` (visible source), `MT` (main title), `ET` (end title).
 
 ### Anchors
 
-Give script episodes H1 + H2 scenes, and screenplay scenes H1 + H2 sections + H3 beats, with explicit anchors on every lower heading. Never reuse or renumber anchors or scene numbers: leave gaps (`010-`, `020-`), suffix insertions (`{#s03-b04a}`) and replace removed headings' bodies with `OMITTED`.
+Use H1 for script episodes and H2 for their scenes. Use H1 for screenplay scenes, H2 for sections and H3 for beats. Anchor every heading below H1 explicitly.
+
+Never reuse or renumber anchors or scene numbers. Leave gaps (`010-`, `020-`), suffix insertions (`{#s03-b04a}`) and replace removed headings' bodies with `OMITTED`.
 
 ### Scene elements
 

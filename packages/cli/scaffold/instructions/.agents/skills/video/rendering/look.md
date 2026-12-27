@@ -1,10 +1,10 @@
 # Direct film look
 
-Finish scenes after coarse-form [approval](../../development/entities.md#detail), verifying the look in the decisive passage before detailing the rest. Choose forms for the nearest required view, [source, generate or build](../../3d-modeling/SKILL.md) needed detail and finish [materials](../../3d-modeling/parts.md#materials) under scene light.
+After coarse-form [approval](../../development/entities.md#detail), verify the look in the decisive passage before detailing the rest. Choose forms for the nearest required view. [Source, generate or build](../../3d-modeling/SKILL.md) required detail and finish [materials](../../3d-modeling/parts.md#materials) under scene light.
 
 ## Moving parts
 
-Keep each performer's accepted rig and proportions, using the model's detail option (such as Human detail) or [binding](../../3d-modeling/rigging.md#binding) a new skin to commissioned controls. After changing skin or build, recheck grips, gaze and support contacts on the deformed skin across film poses.
+Keep each performer's accepted rig and proportions. Use the model's detail option (such as Human detail) or [bind](../../3d-modeling/rigging.md#binding) a new skin to commissioned controls. After changing skin or build, recheck grips, gaze and support contacts on the deformed skin across film poses.
 
 Give adopted models contact surfaces and moving nodes under [import](../../3d-modeling/conditioning.md#import), and exercise every moving part to check pivots and contacts.
 
@@ -22,10 +22,12 @@ Keep walkable surfaces, openings and handholds where staging expects them. Repla
 
 <!-- @reference `IAutoMovieLightBase.castShadow`, `IAutoMovieLightShadow`, `IAutoMovieFilmShading`, `IAutoMovieIrradianceProbe` and `IAutoMovieMedium` in `@automovie/interface`. -->
 
-Motivate key light from the set, staging a light whenever a [flame or screen](../../development/entities.md#flames-screens-and-lettering) must cast direct light; source environment maps under [asset sources](../../3d-modeling/sources.md). Light one representative shot first, match neighbors in cut order and adjust competing contrast before overall exposure, comparing [clay and beauty](../../visual-debugging/capture.md#conditions) from one camera to diagnose losses.
+Motivate key light from the set. Stage a light whenever a [flame or screen](../../development/entities.md#flames-screens-and-lettering) must cast direct light. Follow [asset sources](../../3d-modeling/sources.md) for environment maps.
+
+Light one representative shot first. Match neighbors in cut order. Adjust competing contrast before overall exposure. Diagnose losses by comparing [clay and beauty](../../visual-debugging/capture.md#conditions) from one camera.
 
 For missing shadows, verify `environment.shadows.enabled`, `castShadow` on directional, point or spot lights and shadow bounds around the caster.
 
-Set `shading.occlusion` with a radius at the gap's scale when indirect light washes out contacts. For diffuse bounce, put static geometry and lights on the probes' layer, exclude moving actors, place probes in lit open space, bump the revision on changes and check for leaks or halos.
+Set `shading.occlusion` with a radius at the gap's scale when indirect light washes out contacts. For diffuse bounce, put static geometry and lights on the probes' layer. Exclude moving actors. Place probes in lit open space. Increment the revision on changes and check for leaks or halos.
 
-Add a medium to the scene's `media` when haze, smoke or steam should catch light or attenuate depth, checking through the camera move what it obscures.
+Add a medium to the scene's `media` when haze, smoke or steam should catch light or attenuate depth. Check what it obscures throughout the camera move.

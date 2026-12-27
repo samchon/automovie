@@ -2,15 +2,15 @@
 
 <!-- @reference Every linked page was opened on 2026-12-23 except the ModelArk and Kling 4.0 pages, whose text needs a browser. -->
 
-Follow [model choice](../../production/model-choice.md). Verify which input roles the endpoint combines in the required mode of editing, extension or generation, and audio input apart from sound generation. These facts were checked on 2026-12-23, except those on Seedance and Kling 4.0 Omni.
+Follow [model choice](../../production/model-choice.md). Verify which input roles combine in the required edit, extension or generation mode. Check audio input separately from sound generation. Model facts were checked on 2026-12-23 except Seedance and Kling 4.0 Omni.
 
 ## Editing and reference generation
 
-An editing endpoint changes the submitted video. A reference endpoint makes a new video that takes a character, camera path or action from it. Look for timed keyframes when a change must happen at a particular instant.
+Editing changes the submitted video. Reference generation uses its character, camera path or action in a new video. For precisely timed changes, look for timed keyframes.
 
 - [Runway Aleph 2.0](https://docs.dev.runwayml.com/guides/models/) edits a source video using [targeted instructions](https://help.runwayml.com/hc/en-us/articles/52150503729171-Aleph-2-0-Prompting-Guide) and timed keyframes. Read the API's [input requirements](https://docs.dev.runwayml.com/assets/inputs/) before rendering the source.
-- [Seedance 2.5 on ModelArk](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5) distinguishes generation from a reference, editing and extension through the task type and prompt. Identify the edited or extended video separately from a video reference. Its [prompt guide](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5-prompt-guide) uses numbered references by media type in request order. Check the separate [audio switch](https://docs.byteplus.com/en/docs/ModelArk/create-video-generation-task-api) against the soundtrack plan.
-- [Kling 4.0 Omni](https://kling.ai/document-api/api/usage-guide/kling-4-0) gives the video to edit its own input type. Other references can supply a character, camera path or action. The dedicated image-to-video endpoint uses frame anchors, and its stand-alone keyframe mode takes images without the extra media roles of Omni Reference.
+- [Seedance 2.5 on ModelArk](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5) uses task type and prompt to distinguish reference generation, editing and extension. Identify the edited or extended video separately from a video reference. Its [prompt guide](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5-prompt-guide) uses numbered references by media type in request order. Check the separate [audio switch](https://docs.byteplus.com/en/docs/ModelArk/create-video-generation-task-api) against the soundtrack plan.
+- [Kling 4.0 Omni](https://kling.ai/document-api/api/usage-guide/kling-4-0) has a distinct input type for video to edit. Other references can supply a character, camera path or action. The dedicated image-to-video endpoint uses frame anchors, and its stand-alone keyframe mode takes images without the extra media roles of Omni Reference.
 - [Gemini Omni](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/edit-videos) edits a source video from a prompt. Select a version that accepts any image references your edit needs. For [extension](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/extend-videos), check how much of the source appears in the returned clip.
 - [Luma Ray 3.2](https://docs.agents.lumalabs.ai/api/agents/operations/start-run/) derives edit controls from the source clip. For manual overrides, the schema exposes pose precision, depth blur and a face-identity toggle.
 
@@ -20,7 +20,7 @@ An editing endpoint changes the submitted video. A reference endpoint makes a ne
 | --- | --- |
 | The coarse render | A layout-to-video or previs-to-video endpoint |
 | A rendered [channel](../../motion/shot.md#preserve-the-cue) | A control or adapter for that signal, such as depth, edges, pose or tracks |
-| Several channels | A separate weight, and a region mask, for each |
+| Several channels | A weight and region mask per channel |
 | A base image checkpoint | A video model that accepts it with its adapters |
 | Geometry, material and lighting channels | A model whose full channel contract the render meets |
 
@@ -33,7 +33,7 @@ An editing endpoint changes the submitted video. A reference endpoint makes a ne
 
 ## Still-frame generation
 
-A frame anchor fixes the picture at its instant. An asset reference supplies identity or appearance without a time. Submit an image in the field that has the role you need.
+Submit images in the frame anchor field for a fixed instant or the asset reference field for identity or appearance without timing.
 
 [Veo 3.1](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate) supports first-frame and first-and-last-frame generation. Check which variant accepts asset images. Its [extension endpoint](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/extend-videos) takes a prior clip for continuation.
 
@@ -41,10 +41,10 @@ A frame anchor fixes the picture at its instant. An asset reference supplies ide
 
 | Need | Look for |
 | --- | --- |
-| Dialogue on a finished face | A dubbing model, with one bound audio track for each speaker |
-| Motion moved to another performer | A motion transfer model that accepts the performer's body and the number of performers, and shows which subject it selects |
+| Dialogue on a finished face | A dubbing model binding one audio track per speaker |
+| Motion moved to another performer | A motion transfer model supporting the body and performer count and identifying the selected subject |
 | A longer take | An extension endpoint, checking how much of the source it returns |
 
 - [Kling Motion Control](https://kling.ai/quickstart/motion-control-user-guide) transfers motion to one person, with the orientation taken from the motion video or the image by mode. Use an isolated subject when a scene has several people.
 - [Wan2.2](https://github.com/Wan-Video/Wan2.2) has separate speech-to-video and character animation workflows.
-- [InfiniteTalk](https://github.com/MeiGen-AI/InfiniteTalk) takes one speaker or several. [MultiTalk](https://github.com/MeiGen-AI/MultiTalk) can bind separate audio tracks to different speakers.
+- [InfiniteTalk](https://github.com/MeiGen-AI/InfiniteTalk) supports one or more speakers. [MultiTalk](https://github.com/MeiGen-AI/MultiTalk) can bind separate audio tracks to different speakers.

@@ -9,7 +9,7 @@ A converged fit proves only that the solver stopped. Check every claim apart fro
 
 - Return `complete` coverage, or `partial` with the established part, the undecided domains and their residual or bound. Report an exhausted budget or a failed start that established nothing as `failed`, never as `refused`.
 - Never fill a missing domain with a default or a neighbor's value.
-- Separate validation views or corners before the first fit, and score the result on them without refitting the lens. Never discard a held-out error, and report one beyond the tolerance beside the result. Without held-out evidence the error is `null`, never zero. A passing validation covers only the region and capture mode it measured.
+- Set aside validation views or corners before the first fit. Score the result on them without refitting the lens. Never discard a held-out error. Report errors beyond tolerance alongside the result. Without held-out evidence, return `null` for error, never zero. Validation covers only the measured region and capture mode.
 
 ## Learned corrections
 
@@ -22,7 +22,11 @@ A converged fit proves only that the solver stopped. Check every claim apart fro
 
 A field change is detectable when no admitted nuisance change can hide it. Use only the weighted two-sided measurement rows, without priors, damping or one-sided constraints. A garment envelope supplies an upper bound only. For a ratio, carry the common scale of its two lengths as a nuisance column.
 
-Bound the smallest residual that nuisance changes can leave, from below by a dual projection under [Boyd and Vandenberghe, §5.1](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf) and from above by the bounded least-squares fit after [Stark and Parker](https://www.stat.berkeley.edu/~stark/Preprints/bvls.pdf). A lower bound above the threshold certifies separation, an upper bound at or below it proves a compensation, and anything else is undecided. Rank and condition numbers prove neither.
+Bound the smallest residual left by nuisance changes. Use a dual projection for the lower bound under [Boyd and Vandenberghe, §5.1](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf) and bounded least squares for the upper bound after [Stark and Parker](https://www.stat.berkeley.edu/~stark/Preprints/bvls.pdf). Rank and condition numbers prove neither separation nor compensation.
+
+- A lower bound above the threshold certifies separation.
+- An upper bound at or below the threshold proves compensation.
+- Otherwise the result is undecided.
 
 Two spans whose endpoints err by at most e pixels separate only when their projected difference exceeds 4e.
 

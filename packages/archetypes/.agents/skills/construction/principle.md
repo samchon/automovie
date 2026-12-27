@@ -1,6 +1,6 @@
 # Declarations
 
-A declaration holds what the user controls: dimensions, parts, connections, joints, materials, mass inputs, contact sites, seams, spaces, authored frames, placement relations and required clearances. The compiler owns everything calculated from them.
+Declare what the user controls, including dimensions, parts, connections, joints, materials, mass inputs, contact sites, seams, spaces, authored frames, placement relations and required clearances. The compiler derives the rest.
 
 ## Recognize a bypass
 
@@ -14,6 +14,6 @@ Declare what the object or space permits: rest frames, axes, limits, coupling re
 
 ## Missing capabilities
 
-Never calculate in a declaration what the compiler cannot do yet, not even for a time, never substitute a provisional value for a missing law or coefficient, and never distort a declaration to work around a geometry or physics defect. Fix engine defects at their owning layer.
+Never calculate a missing compiler result in a declaration, even temporarily. Never substitute a provisional value for a missing law or coefficient or distort a declaration to bypass a geometry or physics defect. Fix engine defects in the owning layer.
 
-Report a missing law to the compiler owner as one general capability that takes the family's data as input and names no family, body part or action. Accept it only when another family, written after it, compiles from its declaration alone.
+Report a missing law to the compiler owner as a general capability. Specify the family's inputs without naming a family, body part or action. Accept it only when another family written afterward compiles from its declaration alone.

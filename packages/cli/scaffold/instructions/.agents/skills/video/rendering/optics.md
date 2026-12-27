@@ -4,14 +4,14 @@
 
 <!-- @reference `IAutoMovieFilmOptics` and `AutoMovieToneMapping` in `@automovie/interface` own the response inputs and limits. -->
 
-Set exposure, white balance and tone curve in the film's `optics` by the metering rule in [project context](../../production/project-context.md#what-to-record). Film shading requires optics. Add glare and ASC CDL grade when the look requires them. The metering leaves out effects such as sky images and occlusion, so judge exposure in beauty.
+Set exposure, white balance and tone curve in the film's `optics` by the metering rule in [project context](../../production/project-context.md#what-to-record). Film shading requires optics. Add glare and ASC CDL grade when the look requires them. Judge exposure in beauty because metering omits effects such as sky images and occlusion.
 
 ## Focus and motion blur
 
 <!-- @reference `IAutoMovieCompilerFilm.inspect` grades `focus` on the target. `AutoMovieRenderDrawFilm.IBeauty.sample` and `AutoMovieRenderDrawFilm.accumulateSamples` in `@automovie/render` hold each placed layer's optics through its shutter samples. -->
 
-For depth of field, set `fNumber` and `focus` on the frame action, and grade `focus` on the target over the shot with the compiler's film `inspect` on the shot's frame grid. World-space marks stay fixed, so time the marks or widen depth of field for moving subjects.
+For depth of field, set `fNumber` and `focus` on the frame action. Use the compiler's film `inspect` to grade target `focus` across the shot's frame grid. World-space marks stay fixed, so time the marks or widen depth of field for moving subjects.
 
 Set `shutter` for motion blur and `samples` for shutter or lens blur. Check consecutive beauty frames for focus and blur around fast moves and cuts.
 
-Judge a fast pan by [RED's starting point](https://www.reddigitalcinema.com/red-101/camera-panning-speed) of one frame width in seven seconds at 24 fps and 180°, adjusted to the shot's cadence and shutter. If judder hides the shot in continuous playback, adjust the path, edit or shutter.
+For fast pans, start with [RED's guideline](https://www.reddigitalcinema.com/red-101/camera-panning-speed) of one frame width in seven seconds at 24 fps and 180°. Adjust for cadence and shutter. If judder hides the shot in continuous playback, adjust the path, edit or shutter.

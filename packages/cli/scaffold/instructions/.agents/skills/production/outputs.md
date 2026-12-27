@@ -1,6 +1,6 @@
 # Commissioned outputs
 
-Record the commissioned output and its limits in [project context](project-context.md#commissioned-scope), define required [checks](checks.md) before work starts, and carry the output through its route.
+Record the output and limits in [project context](project-context.md#commissioned-scope). Define required [checks](checks.md) before starting. Complete the commissioned route.
 
 | Output | Route |
 | --- | --- |
@@ -8,9 +8,9 @@ Record the commissioned output and its limits in [project context](project-conte
 | Whole motion hint | Build the [programmed performance](#programmed-performance), [assemble](assembly.md) the hint and pass [video review](../review/delivery-review.md#video). |
 | Direct 3D film | Build the programmed performance, follow [rendering](../video/rendering/SKILL.md), assemble the film and pass video review. |
 | Generated film | [Choose the model and inputs](../video/diffusion/SKILL.md) before preparing dependent work, build the programmed performance, generate, assemble takes and pass video review. |
-| Standalone asset | Build the asset, for a motion as a [separate case](../motion/playback.md#separate-cases), and pass [asset review](../review/delivery-review.md#assets). |
+| Standalone asset | Build the asset (motion as a [separate case](../motion/playback.md#separate-cases)) and pass [asset review](../review/delivery-review.md#assets). |
 
-Use tiled animated GIFs (2 to 16 frames, optionally paired with stereo audio) only for short looping clips, stylized micro-animations or animated look-dev and storyboard tests, never as a substitute for full-rate video diffusion or direct 3D film delivery.
+Use tiled animated GIFs (2 to 16 frames, optionally paired with stereo audio) only for short looping clips, stylized micro-animations or animated look development and storyboard tests. Never substitute them for full-rate video diffusion or direct 3D film delivery.
 
 On long work with narrative passes, run [discovery](../story/planning.md#discovery) before composition and again after output review.
 

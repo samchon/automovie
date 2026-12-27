@@ -7,7 +7,7 @@ description: Sources, generates and verifies film sound, voice previews and stan
 
 | Read | To |
 | --- | --- |
-| [Film sound](film-sound.md) | Decide what a generated shot supplies, build effects, carry sound across cuts, separate stems or measure loudness |
+| [Film sound](film-sound.md) | Choose generated shot audio, build effects, carry sound across cuts, separate stems or measure loudness |
 | [Commissioned soundtrack](soundtrack.md) | Configure sound for a direct 3D render |
 | [Acquisition](acquisition.md) | Find, license, preview and adopt speech, music or recordings |
 | [Models](models.md) | Choose a speech, conversion, effects or music model |

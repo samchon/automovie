@@ -2,24 +2,24 @@
 
 ## Method
 
-Use an established method and its published values where they exist. Never invent a law or a placeholder value. When [researching](workflow.md#research) a method, study open-source implementations and their tests. Check what you take against our rules and tests.
+Use established methods and published values when available. Never invent laws or placeholder values. When [researching](workflow.md#research) a method, study open-source implementations and their tests. Check what you adopt against our rules and tests.
 
 ## Licenses
 
-Check the license of the exact file before copying it. The license of a project's code does not cover its models, checkpoints, datasets or captures.
+Check each file's license before copying. Code licenses do not cover models, checkpoints, datasets or captures.
 
-- Copy or port: MIT, BSD, Apache-2.0, zlib, ISC, Boost, CC0 and public domain.
-- Take only the principle: MPL, LGPL, GPL, AGPL and EPL. Never copy the source or port it line by line.
-- Take only the principle, and no data or weights: non-commercial, academic, source-available and unlicensed works.
+- Copy or port works under MIT, BSD, Apache-2.0, zlib, ISC, Boost, CC0 or in the public domain.
+- For MPL, LGPL, GPL, AGPL and EPL, take only principles. Never copy source or port it line by line.
+- For non-commercial, academic, source-available and unlicensed works, take only principles, never data or weights.
 
 ## References
 
-Name each outside work, papers, standards and datasets included, with its link and roughly what was taken:
+Name and link every source, including papers, standards and datasets. Summarize what you used.
 
 ```ts
 /** @reference [three.js](https://github.com/mrdoob/three.js): the softened step of its toon shading */
 ```
 
-Put the tag at the code in `src/internal/` that uses the work, never on a public declaration or a caller. If a public declaration holds that code, move the code to `src/internal/`.
+Put the tag on the code using the work in `src/internal/`, never a public declaration or caller. Move such code out of public declarations into `src/internal/`.
 
 Open the source itself before you cite it. Delete a reference when its code goes.

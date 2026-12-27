@@ -5,15 +5,15 @@ description: Preserves the intended action, optics, sound, take admission and de
 
 # Film composition
 
-- Check that the feature that carries the action is visible. A face inside the frame gives no assurance that the audience sees the object passed between two hands. An object outside the cast selection can still block the view, and so can hair, cloth and every other loose part.
+- Check visibility of the feature carrying the action. Framing a face can still hide an object passing between hands. Include occluders outside the selected cast and all loose parts, including hair and cloth.
 - Check framing, visibility and lighting on every output frame of a camera move.
-- Place a camera as a function of the shown second alone, never of the frame before it. Read a subject's speed from its motion, never as a difference of two frames.
+- Place the camera from the displayed second alone. Read speed from motion, never from the difference between frames.
 - Compute frame clocks in exact rational arithmetic and round to display seconds last.
 - At a cut, identify which side owns each event and which sound or movement continues across it. Preserve intentional delays between a visible cause and its audible effect.
-- Let all sounds of a room reverberate together through one bus and one tail, each at its own send level. Trace one reflection unless the room states more, because the tail holds the later ones.
-- Bring the master to its loudness by one gain, limit it and measure it. Correct the gain only while the loudness misses the tolerance of the plan.
-- Let a contact without a stated sound sound from its materials. Leave any other such event silent, name it in a finding, and never choose a sound for it.
-- Replay a saved take as saved only when its bytes, anchor and replay inputs match the original. Otherwise compile it from today's inputs and name each change.
+- Use one reverb bus and tail per room with a separate send level for each sound. Trace one reflection unless the room specifies more. The tail covers later reflections.
+- Apply one master gain, limit the signal and measure loudness. Adjust gain only while loudness falls outside the plan's tolerance.
+- For a contact without a declared sound, derive sound from its materials. Leave other events without declared sounds silent and name each in a finding. Never choose sounds for them.
+- Replay a saved take only if its bytes, anchor and replay inputs match the original. Otherwise recompile from current inputs and name each change.
 
 ## Verify
 

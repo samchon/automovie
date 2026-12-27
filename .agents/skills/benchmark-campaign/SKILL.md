@@ -1,33 +1,33 @@
 ---
 name: benchmark-campaign
-description: Measures AutoMovie on real productions and traces observed failures to product or scaffold improvements.
+description: Measures real productions and traces failures to product or scaffold improvements.
 ---
 
 # Benchmark campaign
 
-Measure what AutoMovie delivers by running commissions in [automovie-examples](https://github.com/samchon/automovie-examples), checked out at `examples/`.
+Run commissions in [automovie-examples](https://github.com/samchon/automovie-examples) at `examples/`.
 
 ## Scaffold wiring
 
-Clone a missing `examples/` at the AutoMovie root. On a fresh checkout or after a scaffold change, run `pnpm --filter automovie prepare` and refresh the workspace with this checkout's launcher, `pnpm automovie create examples --workspace --name automovie-examples --force`. Add missing scaffold files to a member with this checkout's CLI, run in `examples/`, never with the examples wrapper.
+Clone `examples/` at the AutoMovie root if absent. On fresh checkout or scaffold changes, run `pnpm --filter automovie prepare`, then refresh with this checkout's `pnpm automovie create examples --workspace --name automovie-examples --force`. Add missing scaffold files to members from `examples/` with this checkout's CLI, never the examples wrapper.
 
-Bring each selected member in line with the current public SDK and the starter manifest that `packages/cli` installs. Keep `resolve: { dedupe: ["three"] }` in its `vite.config.ts`. Report migrations outside the commission's authority before running affected cases.
+Align selected members with the current public SDK and the `packages/cli` starter manifest. Keep `resolve: { dedupe: ["three"] }` in each `vite.config.ts`. Report unauthorized migrations before running affected cases.
 
 Then run `pnpm install` in `examples/` and check in each member that `node -p "require.resolve('@automovie/host/executable')"` resolves to this checkout.
 
 ## Runs
 
-Start one director, the production's main agent, per production, from its directory, with the commission's run configuration. Films under one brief share a director. The run must allow workspace writes and subagent dispatch and must emit structured console events. Monitor it through handoff from those events.
+Start one director per production as its main agent from its directory with the commissioned run configuration. Films under one brief share a director. Allow workspace writes and subagent dispatch. Require structured console events and monitor them through handoff.
 
-Record run facts, the session ID included, only in the run record that the production's `production` skill describes. Relay the director's questions to the user, and return each answer by resuming the same session.
+Record run facts, including session ID, only in the run record defined by the production's `production` skill. Relay director questions to the user and resume the same session with each answer.
 
 ## Findings
 
 Record each run's task, expected result, SDK and scaffold revisions, and the observed artifact or console output. Compare runs on the same inputs and conditions.
 
-Propose each lesson as a change to its rule's owner under [rule ownership](../prompting/structure.md#rule-ownership).
+Propose each lesson as a change to its [owning rule](../prompting/structure.md#rule-ownership).
 
-For a blocking defect:
+Follow these steps for each blocking defect.
 
 1. Pause the affected production step. Keep its reproducer and last valid output.
 2. [Repair](../development/repair.md) the cause in the scaffold or its owning package and verify it through the failing production entry point.

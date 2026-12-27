@@ -4,7 +4,7 @@
 
 <!-- @reference `automovie.layout` as the host's readProductionLayout reads it. -->
 
-Commit redistributable images and generation requests, and keep audio and video ignored. Before saving a restricted asset, ignore a `private/` folder beside its kind and document how to restore it.
+Commit redistributable images and generation requests. Keep audio and video ignored by Git. Before saving a restricted asset, ignore `private/` beside its kind and document how to restore it.
 
 | Location | Holds |
 | --- | --- |
@@ -17,11 +17,11 @@ Commit redistributable images and generation requests, and keep audio and video 
 | `media/automovie/<film>/frames/accepted/<revision>/` | Accepted delivery sheets moved from capture |
 | `media/manifest.json` | Record for every gitignored media file |
 
-`<domain>` matches the subject's [record](../story/settings.md), with `cast` for every performer. Keep each frozen 3D form or motion clip beside its sidecar. `automovie.layout` in `package.json` moves these paths; keep media and records outside `cache` (which may be deleted at any time) and update `.gitignore` and `package.json` scripts accordingly.
+`<domain>` matches the subject's [record](../story/settings.md), with `cast` for every performer. Keep each frozen 3D form or motion clip beside its sidecar. If `automovie.layout` in `package.json` moves these paths, update `.gitignore` and `package.json` scripts. Always keep media and records outside `cache`, which may disappear at any time.
 
 ## Records
 
-Record for every request and media file, preserving original bytes and omitting secrets:
+Preserve original bytes. Record these details for each request and media file, omitting secrets.
 
 - source URL and creator, or generation request (provider, model, version, settings, prompt, input digests, job ID and seed if exposed)
 - license, attribution and usage terms across code, weights, body models, data, territory and service plan
@@ -31,13 +31,17 @@ Record for every request and media file, preserving original bytes and omitting 
 
 <!-- @reference `IAutoMovieFontSource` and `IAutoMovieSurfaceGraphicLayerImage` in `@automovie/interface`, with the asset ledger's `IAutoMovieAssetProvenance`. -->
 
-Record a production-synthesized font as an `"embedded"` font source with `origin` naming its source file and builder function. Record licensed font files and every still image shown by a surface graphic as project assets with provenance `license` (using `"font"` under the font source's id for fonts), and commit font files only with that record.
+Record a production-synthesized font as an `"embedded"` font source with `origin` naming its source file and builder function. Record licensed font files and each still shown by a surface graphic as project assets with provenance `license`. For fonts, use `"font"` under the font source's id. Commit font files only with that record.
 
 ## Render reports
 
 <!-- @reference `IRenderReport` and `renderVideoImplementation` in `@automovie/host` define publication, findings and guide passes. -->
 
-Verify `render-report.json` before consuming any output, because failed runs can leave stale videos and guide passes on disk: require `status: published`, match `source.sha256` to the video SHA-256 and, for guide passes, match `filmSha256` in `controls/record.json` and record that file's SHA-256. Re-render on mismatch.
+Failed runs can leave stale videos and guide passes. Before using any output, verify `render-report.json`. Re-render on mismatch.
+
+1. Require `status: published`.
+2. Match `source.sha256` to the video's SHA-256.
+3. For guides, match `filmSha256` in `controls/record.json` to the same video digest. Record the SHA-256 of the controls file.
 
 Inspect audit `findings` in `render-report.json` and repair reported defects before accepting delivery.
 

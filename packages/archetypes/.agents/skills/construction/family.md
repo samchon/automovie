@@ -4,10 +4,13 @@ Define a family by what every variant must fit, bear or let turn. Compose an unl
 
 Share a primitive across families when it describes the same part or relation. Keep unrelated objects and coverings in separate families even when they use the same profiles, panels or fasteners. Expose each primitive independently of the families that use it.
 
-Declare its [dimensions](#dimensions), parts, connections, joints with their limits and couplings, and [contact sites](#contact-sites). Give the total mass and each part's share only where a use reads them, as when the thing is carried, struck, falls, keeps its balance or presses on something that yields. Give friction, restitution, damping and stiffness, with a source, only to a material that slides, bounces or bends in use. Leave unknown what no source states.
+Declare [dimensions](#dimensions), parts, connections, joints with limits and couplings, and [contact sites](#contact-sites).
 
-- For parts, joints or sites repeated along a course, declare one copy and the course in `repeats`. Give the count, spacing or places the course requires. Keep each occurrence identifiable in connections and couplings.
-- Declare each connection once, by part occurrence, authored edge and oriented span, in the frame of the part that carries it. A turn written in the frame of the model is wrong once the part is turned.
+- Give total mass and each part's share only for uses that read them, such as carrying, impact, falling, balancing or pressing on a yielding surface.
+- State friction, restitution, damping and stiffness with sources only for materials that slide, bounce or bend in use. Leave unsourced values unknown.
+
+- For repeated parts, joints or sites, declare one copy and its course in `repeats`. Specify the required count, spacing or positions. Identify each occurrence in connections and couplings.
+- Declare each connection once by part occurrence, authored edge and oriented span in the part's frame. A turn in the model's frame becomes wrong when the part turns.
 - When a variant lacks an optional part, remove or redeclare its mass, constraints and usable sites together.
 - State a facet count only where the thing has that many sides or pieces. Leave the facets of a round shape to the compiler.
 
@@ -15,10 +18,10 @@ Declare its [dimensions](#dimensions), parts, connections, joints with their lim
 
 Define each measure by its landmarks, path, units and reference pose, with explicit reference figures and choice option tables rather than buried constants. An angle of use is a pose, never a dimension.
 
-- Keep a published range for what a seed draws when the author states nothing; never use it to cap an author's stated positive size, whatever a norm or maker allows.
-- Declare every limit the shape itself needs, such as a bore that stays inside its wall, as a constraint scoped to the choice options that require it. A constraint that couples dimensions makes a seed draw them together, and fixing one leaves unrelated draws unchanged.
+- Publish the range for seeded draws when the author omits a size. Never cap a stated positive size by that range, a norm or a maker's limits.
+- Declare every shape limit, such as keeping a bore inside its wall, as a constraint on the options that require it. The seed must draw coupled dimensions together. Fixing one must leave unrelated draws unchanged.
 - Declare a dependent dimension by reference to its inputs and an evidence-backed relation that holds across the family. Until then, expose the ratio as a parameter and keep the specimen's value in a preset, never in a hardcoded constant.
-- Keep symbolic measure expressions flat and bounded in size; express dependent geometry in closed form rather than nesting iterative loops that expand the expression tree exponentially.
+- Keep symbolic measures flat and bounded in size. Use closed forms for dependent geometry. Nested iterations can expand the expression tree exponentially.
 
 ## Visual detail
 
@@ -31,9 +34,9 @@ For a smooth surface, sketch 2D profiles with `AutoMovieArchetypeSketch.section`
 
 ## Contact sites
 
-Every size and variant keeps each contact site usable, on the coarse staging model and on the detailed form. Declare the visible surface, collider and usable region from the same dimensions, in the frame of their part. State `surface` and `holds` directly on each site rather than encoding a use in a closed kind. The compiler finds the free space around the region, so name neither an approach nor a use.
+Keep contact sites usable at every size and variant on both the coarse staging model and detailed form. Declare the visible surface, collider and usable region from the same dimensions in the part's frame. State `surface` and `holds` on each site. Never encode use in a closed kind or name a use or approach. The compiler finds the surrounding free space.
 
-A place that only a body decides, such as where one kneels or grips, is optional. Offer it beside a site over the whole surface.
+A body-specific position, such as where to kneel or grip, is optional. Offer it alongside a site covering the whole surface.
 
 ### Site names and frames
 
@@ -62,7 +65,7 @@ Name each site as `<side><Part><Role>` in camelCase, such as `leftGrip`, `doorGr
 
 ## Spaces
 
-Start with what must happen in the space. A doorway may need to admit a person carrying a tray while another opens the door, which the clear width of the frame alone cannot express. Name the supports, openings and destinations that an action depends on, and the state in which each passage must remain usable.
+Start with the action. Name its supports, openings and destinations and the state in which each passage must remain usable. Frame width alone cannot tell whether one person can carry a tray through a doorway while another opens the door.
 
 ## Place the files
 

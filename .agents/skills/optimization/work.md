@@ -2,34 +2,34 @@
 
 ## Method
 
-Calculate as little as the picture needs. AutoMovie is no simulator of the real world. Take the first way that gives the picture:
+Calculate only what the picture needs. Choose the first sufficient method.
 
 1. Skip work that changes no picture, sound, required output, effect or check.
-2. Declare a path, a cycle, a constraint, or a base motion with the target laid on it.
+2. Declare a path, cycle, constraint or base motion with a target.
 3. Evaluate a closed form whose conditions hold.
-4. Solve only for the unknowns that no closed form gives, such as the joints of a rig that reaches a target.
-5. Simulate only a response that none of these can show, for the affected parts and interval. If only the final rest is read, solve for that rest.
+4. Solve only unknowns without closed forms, such as joints reaching a target.
+5. Simulate only responses the preceding methods cannot show, limited to affected parts and times. If only final rest matters, solve for it.
 
 For the work that remains, compare [simpler arithmetic](solving.md#simplify) and [piecewise approximation](accuracy.md#approximate).
 
 ## Start from the base
 
-- Where the request names a base, such as a declared motion or pose, keep it. Solve only the instants and parts where it misses the request, and stay as near to it as possible.
+- Keep any requested base, such as a motion or pose. Solve only parts and instants where it misses the request, staying as close as possible.
 
 ## Stage
 
-- Compute each value at the first stage that has all its inputs. Judge each field by itself: a moving prop can have fixed dimensions.
-- Prepare the minimal curve or indexed structure once from the stage inputs, so reading at a time only locates and evaluates its segment and runs no solve, search, integration or re-preparation.
-- Delay a preparation to its first use only if it can give no finding.
+- Compute each field at the first stage with all its inputs. A moving prop can have fixed dimensions.
+- Prepare the minimal curve or index once from stage inputs. Reading at a time only locates and evaluates the segment, without solving, searching, integrating or preparing again.
+- Defer preparation until first use only if it cannot produce findings.
 - Derive keys, splits and steps from the motion and its tolerance, never from the output frame rate.
 
 ## Demand
 
-- Describe costly work as data before running it, so that a planner can skip or share it. Never call a callback to discover what it needs.
+- Describe costly work as data before execution so planners can skip or share it. Never invoke a callback to discover its needs.
 - Solve demands, bodies and time spans together only where they constrain one another. Order a dependent calculation after its inputs and leave independent work unordered. Never propose, test or use JavaScript workers to parallelize a calculation.
-- Answer each distinct question once per request, including in recursive calls. Pass the answer and its findings directly to every consumer you can reach.
+- Answer each distinct question once per request, even in recursion. Send the answer and findings directly to every reachable consumer.
 - Give reports the proofs that hold for the published result. Never replay a motion to check what a solve already proved.
-- When uses share a value, keep the events, random draws and findings of each use. When you skip a value, only its own findings may disappear.
+- Preserve each use's events, random draws and findings when sharing values. Skipping a value may remove only its own findings.
 
 ## Pending work
 
@@ -43,9 +43,9 @@ For the work that remains, compare [simpler arithmetic](solving.md#simplify) and
 
 ## Data and traversal
 
-- Reject misses with the cheapest exact witness or bounding test before running a heavy query, such as a cheap geometric witness before a winding number or narrowphase distance.
-- Traverse only the active frontier through compact adjacency such as compressed sparse row indices instead of scanning whole meshes, rigs or scenes per step.
-- Keep symbolic and intermediate expressions flat, such as linear combinations or indexed arrays, so repeated composition never expands into recursive expression blowup.
+- Reject misses with the cheapest exact witness or bound before a costly query. For example, try a geometric witness before computing a winding number or narrowphase distance.
+- Traverse only the active frontier via compact adjacency such as compressed sparse row indices. Avoid full mesh, rig or scene scans per step.
+- Keep symbolic and intermediate expressions flat, for example as linear combinations or indexed arrays, to prevent recursive expansion under repeated composition.
 
 ## Order
 

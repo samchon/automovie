@@ -7,7 +7,7 @@ description: Implements and tests production source.
 
 | Read | To |
 | --- | --- |
-| [Workflow](workflow.md) | Research, develop and verify a mission's whole scope |
+| [Workflow](workflow.md) | Research, develop and verify the whole mission |
 | [Installed SDK](sdk.md) | Find a declaration, request compiler results or exchange media |
 | [Entity work](entities.md) | Build subjects, effects, screens or lettering |
 | [Modules](modules.md) | Compose shots and films, share modules or document choices |

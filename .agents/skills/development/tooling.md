@@ -4,7 +4,7 @@
 
 Keep Node 22.23.2 as the `engines.node` floor of every package and generated project.
 
-Give no package runtime a direct WebAssembly dependency.
+Forbid direct runtime dependencies on WebAssembly in all packages.
 
 ## TypeScript configuration
 
@@ -14,4 +14,4 @@ Set `"types": ["*"]` in every tsconfig outside `website/`.
 
 Use only the editor, git, search tools, TypeScript and repository scripts for repository work, and run shell commands only in PowerShell. Keep repository scripts in TypeScript, including bulk edits.
 
-For profiling, judging a change on HEAD, bisecting and comparing CI artifacts, an in-memory Node or TypeScript harness may run. Feed it through standard input and write no file.
+For profiling, judging HEAD, bisection and CI artifact comparisons, you may run an in-memory Node or TypeScript harness from standard input. Write no file.

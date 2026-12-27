@@ -7,6 +7,6 @@ description: Reviews narrative, source and delivered work and estimates quality 
 
 | Read | To |
 | --- | --- |
-| [Narrative review](narrative.md) | Read a layer as its recipient, classify its sentences, record findings and close a pass |
-| [Delivery review](delivery-review.md) | Accept text, a hint, a film or an asset, check source, keep the acceptance record or send repairs |
+| [Narrative review](narrative.md) | Read as the recipient, classify sentences, record findings and close a pass |
+| [Delivery review](delivery-review.md) | Accept text, hints, films or assets, check source, record acceptance or assign repairs |
 | [Estimation](estimation.md) | Estimate quality or compare editions without approval |

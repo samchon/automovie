@@ -1,13 +1,15 @@
 # Comparison
 
-Compare matching cells so only the factor under study differs.
+Vary only the factor under study.
 
 ## Matched cells
 
-Match subject, time or pose, resolved camera, light, pass and raster size, reusing the earlier camera from its record. Measure pixel differences within one renderer backend, and compare different backends side by side.
+Match subject inputs and finish, time or pose, resolved camera, lighting, pass and raster size. Reuse the earlier camera from its record. Measure pixel differences within one renderer backend. Compare different backends side by side.
+
+If another factor differs, name it and judge each picture separately. Leave causation unverified until a matched comparison isolates it.
 
 ## Reading the difference
 
-Set the pair side by side to judge each still, and lay one over the other to find a shift in placement, silhouette, horizon or facing.
+Judge stills side by side. Overlay them to detect shifts in placement, silhouette, horizon or facing.
 
-Use measured differences to order inspection, and inspect even identical output. Treat an unexplained difference outside the target region as a regression.
+Inspect even identical output, prioritizing measured differences. Treat unexplained changes outside the target region as regressions.

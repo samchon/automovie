@@ -6,7 +6,7 @@
 
 Inspect compiler warnings and resolve errors before reading playback. Sample actors and props at the same displayed instant through the compiled timeline, including across cuts.
 
-Read each cue second from the compiled motion's `instants` or `events` by statement address, and measure only while that statement lasts. That second is on the staging clock. A cut-short action lacks later events, an edit can omit an event, and an attempt does not witness success.
+Read each cue's staging-clock time in seconds from the compiled motion's `instants` or `events` by statement address. Measure only during that statement. A truncated action lacks later events. An edit can omit an event. An attempt never proves success.
 
 ## Before capture
 
@@ -14,7 +14,7 @@ Read each cue second from the compiled motion's `instants` or `events` by statem
 
 Run `pnpm exec automovie doctor --subject <name>` on the registered film. Unrun checks and omitted frames prove nothing. For a missed reach, use the reported range to move a free mark or add a step toward a fixed one, then recheck affected joins.
 
-When a long staging slows a page, prepare it under the `"use prepared"` notes of `pnpm exec automovie render --help`. Save an exact edit instant or branch a continuation with `pnpm run motion:take`; a take opens only while its source and packages match what saved it.
+When a long staging slows a page, prepare it under the `"use prepared"` notes of `pnpm exec automovie render --help`. Save an exact edit instant or branch a continuation with `pnpm run motion:take`. A take opens only if source and packages match the saved versions.
 
 ## Passage review
 

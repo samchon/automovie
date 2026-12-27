@@ -1,12 +1,12 @@
 # Audio prompts
 
-Set format, duration, language and speaker binding in the [endpoint's](models.md) fields instead of prompt text.
+Use [endpoint](models.md) fields for format, duration, language and speaker binding. Omit these settings from prompt text.
 
 ## Speech
 
 ### Spoken text
 
-Write exact lines, spelling ambiguous numbers, dates and abbreviations as spoken and using pronunciation dictionaries, aliases or phonemes where readings matter. For [direct 3D synthesis](acquisition.md#take-adoption), sent text must match both dialogue line and receipt.
+Write exact lines. Spell ambiguous numbers, dates and abbreviations as spoken. Use pronunciation dictionaries, aliases or phonemes where readings matter. For [direct 3D synthesis](acquisition.md#take-adoption), sent text must match both dialogue line and receipt.
 
 ### Voice design
 
@@ -16,25 +16,25 @@ Describe lasting vocal traits separately from scene intonation. Reuse a designed
 
 <!-- @reference [ElevenLabs speech prompting](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices), [Gemini speech generation](https://aistudio.google.com/docs/speech-generation#prompting-guide), and [scenario-labs/skills](https://github.com/scenario-labs/skills): audio prompting uses different delivery and turn syntax. -->
 
-State delivery in audible terms using the documented delivery field or inline notation apart from the transcript, because plain transcript fields can read stage directions or speaker names aloud.
+Describe audible delivery in the documented field or inline notation. Keep directions and speaker names out of plain transcripts to avoid reading them aloud.
 
-Generate exchanges together where turn-taking is supported; otherwise align separate takes to the cut. Test the hardest line first, cast voices on identical words, [listen](listening.md) before batching and [adopt takes](acquisition.md#take-adoption) with text, controls and inputs.
+Generate exchanges together if the model supports turns. Otherwise align separate takes to the cut. Test the hardest line first. Cast voices on identical words and [listen](listening.md) before batching. [Adopt takes](acquisition.md#take-adoption) with text, controls and inputs.
 
 ## Voice cloning
 
-Clone a voice for new words; convert a performance to keep existing timing and delivery. Check [permission](acquisition.md#source-choice) first.
+Check [permission](acquisition.md#source-choice) first. Clone a voice for new words. Convert a performance to preserve timing and delivery.
 
-Use a clean single-speaker reference matching the target delivery, trimmed at phrase boundaries to the required length and format, with any reference transcript verified and kept separate from new text. Bind each character to one accepted reference throughout (recording digest, conditioning mode and transcript) and still inspect each take for drift.
+Use a clean single-speaker reference matching the target delivery. Trim at phrase boundaries to the required length and match the format. Verify any reference transcript and separate it from new text. Keep one accepted reference per character throughout. Record its digest, conditioning mode and transcript. Check every take for drift.
 
 ### Performance conversion
 
-When words and timing work but voice drifts, [separate](film-sound.md#separation) dialogue first so music and effects are untouched, convert to the accepted voice, compare duration and word boundaries, listen for expression and artifacts, then replace the stem and recheck [sync](../video/diffusion/finishing.md#partial-repair).
+If the voice drifts but words and timing hold, [separate](film-sound.md#separation) dialogue to preserve music and effects. Convert to the accepted voice. Compare duration and word boundaries. Listen for expression and artifacts before replacing the stem and rechecking [sync](../video/diffusion/finishing.md#partial-repair).
 
 ## Effects and ambience
 
 <!-- @reference [ElevenLabs sound effects](https://elevenlabs.io/docs/overview/capabilities/sound-effects) distinguishes generation controls from requested repetitions. [Stable Audio prompting](https://stability.ai/guides/stable-audio-3-prompt-guide) describes sources, triggers and acoustic perspective. -->
 
-For effects, name source, action and sound at listener position; for ambience, describe the steady bed and permitted changes. Count requested repetitions, check loop seams and place separate effects in the cut for exact contact times.
+For effects, name source, action and sound at the listener's position. For ambience, describe the steady bed and permitted changes. Count requested repetitions, check loop seams and place separate effects in the cut for exact contact times.
 
 ## Music
 

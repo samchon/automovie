@@ -1,6 +1,6 @@
 ---
 name: 3d-modeling-diffusion
-description: Generates a commissioned detail option's form with a text- or image-to-3D model.
+description: Generates commissioned 3D detail from text or images.
 ---
 
 # Diffusion

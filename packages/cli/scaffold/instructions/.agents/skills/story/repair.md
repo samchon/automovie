@@ -2,15 +2,21 @@
 
 ## Where a decision belongs
 
-Repair the earliest owning decision before its dependents: scenes trace to scripts, event causes and reveals to treatments, world and character facts to settings (or brief on a short), and disputed facts to studies. Propagate shared changes across every affected scene or film, and refer changes to user-fixed requirements or missing/unperformable decisions in fixed text to the user.
+Repair the earliest decision that caused the defect before its dependents.
+
+- Trace scenes to scripts, event causes and reveals to treatments.
+- Trace world and character facts to settings (brief on a short) and disputed facts to studies.
+- Refer changes to user-fixed requirements and missing or unperformable decisions in fixed text to the user.
+
+Apply shared changes to all affected scenes and films.
 
 ## Cause rounds
 
-Complete the route's inspection before editing, then repair findings by cause under [workflow](../development/workflow.md#rounds). Rewrite passages whose meaning would break if cut, update dependent text, quotations and values together, and reread changed passages and the full progression for uniformity, fidelity and continuity.
+Complete the route's inspection before editing, then repair findings by cause under [workflow](../development/workflow.md#rounds). Rewrite passages that would lose meaning if cut. Update dependent text, quotations and values together. Reread changed passages and the full progression for uniformity, fidelity and continuity.
 
 ## Closed passes
 
-Each verdict applies only to the recorded revision. Reopen closed decisions when performance exposes a defect, a source changes or the user asks for a revision. Recheck affected manuscripts and consumers under the route's review, replacing reviews of rewritten units; the director rereads affected passages (or the whole screenplay if causal order or rhythm changed) and inspects any rebuilt film.
+Each verdict applies only to the recorded revision. Reopen closed decisions when performance exposes a defect, a source changes or the user asks for a revision. Recheck affected manuscripts and consumers under the route's review. Replace reviews of rewritten units. The director rereads affected passages (or the whole screenplay if causal order or rhythm changed) and inspects any rebuilt film.
 
 ## Pilots
 

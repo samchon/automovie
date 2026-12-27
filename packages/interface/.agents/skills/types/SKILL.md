@@ -5,13 +5,15 @@ description: Decides which motion and rig types, union variants and fields the c
 
 # Types
 
-A type that describes a motion, a rig or the result of compiling them names only what the engine works on: joint hierarchies with limits and masses, frames, constraints with priorities and tolerances, contacts and attachments that begin and end, paths, time and dependencies. The engine knows no action, body part or human, so a new motion or body needs no new type.
+Limit motion, rig and compilation result types to joint hierarchies with limits and masses, frames, constraints with priorities and tolerances, contacts and attachments with start and end times, paths, time and dependencies. A new motion or body needs no new type.
 
-Express an action, body part or body as a value, such as a parameter, a path or the identifier of a joint that the rig declares, never as a type, union variant, field or string literal. One list of names here becomes a branch in every package below. Only the input of a figure generator may use anatomical names, and the figure it generates uses the rig types of every other body. When a law that the picture needs reads more than the rig states, add a value that any body can state, such as a mass, a limit or a site.
+Express actions, body parts and bodies as values, such as parameters, paths or declared joint identifiers. Never encode them as types, union variants, fields or string literals. A list of names here forces branches in downstream packages.
+
+Only figure generator inputs may use anatomical names. Generated figures use the same rig types as every other body. If the picture requires a law that needs more rig data, add a value any body can supply, such as a mass, limit or site.
 
 ## Test a type
 
-Write declarations with each new or changed type before any compiler code reads it. A type passes when all of these hold:
+Write declarations with each new or changed type before any compiler code reads it. Require all three conditions.
 
 1. Two different actions, and two bodies with different joint hierarchies, use it with only the values changed.
 2. Its documentation defines it without naming an action, body part or body.
